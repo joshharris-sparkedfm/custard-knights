@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fitting room • Custard Knights</title>
+<style>
+@font-face{font-family:Lilita;src:url(lilita-one-latin-400-normal.woff2)}
+@font-face{font-family:Nunito;src:url(nunito-latin-800-normal.woff2);font-weight:800}
+*{box-sizing:border-box}
+body{min-height:100vh;margin:0;color:#fff1d2;background:linear-gradient(110deg,#160917fb 12%,#240b1ecf 76%,#180a1de9),url(hall.webp) center/cover fixed #21111d;font:800 16px/1.4 Nunito,system-ui}
+main{width:min(1160px,94%);margin:auto;padding:5vh 0}
+h1,h2,h3{font:400 clamp(28px,4vw,53px)/1.1 Lilita,sans-serif;margin:5px 0 15px}
+h1{text-shadow:0 4px #772433}
+h2{font-size:23px;color:var(--tint,#ffdb90);margin:14px 0 6px}
+header,nav,article{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+header{border-bottom:1px solid #b87d5461;margin-bottom:22px}
+small{font-size:12px;color:#ffce80;letter-spacing:.14em;text-transform:uppercase}
+button,select{font:inherit;color:inherit;cursor:pointer;border:1px solid #c39468ad;background:#402032;border-radius:6px;padding:10px 13px}
+button:hover,select:hover{background:#632835}
+button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #ffe6ac;outline-offset:3px}
+button[aria-pressed=true],#mix{background:linear-gradient(112deg,#b93927,#7c1a33);border-color:#ffdb89}
+button[hidden]{display:none}
+#kit{display:grid;grid-template-columns:repeat(7,1fr);gap:10px;margin:24px 0 20px}
+label{font-size:14px;color:#efc692}
+select{display:block;width:100%;margin-top:6px;color:#ffeed6;font-size:16px;min-height:46px}
+#cast{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+figure{margin:0;background:linear-gradient(#391f2b,#39273a 28% 82%,#221622);border:1px solid #956252;border-top:4px solid var(--tint);border-radius:8px;text-align:center;overflow:hidden}
+figure:nth-child(1){--tint:#ffc667}figure:nth-child(2){--tint:#9fe3ff}figure:nth-child(3){--tint:#ffaed3}
+canvas{display:block;width:100%;aspect-ratio:1.2;margin:auto}
+figcaption{padding:10px 0 19px}
+a{color:var(--tint);font-size:14px;text-underline-offset:4px}
+article{margin-top:18px}
+p{color:#e2bfac;font-size:14px;max-width:85ch}
+#state{font-variant-numeric:tabular-nums;color:#ffdc92}
+@media(max-width:980px){#kit{grid-template-columns:repeat(4,1fr)}main{padding:20px 0}}
+@media(max-width:640px){#kit{grid-template-columns:1fr 1fr}#cast{grid-template-columns:1fr}canvas{max-width:360px}nav{gap:6px}button{padding:8px}}
+</style>
+<main>
+<header><div><small>Custard Knights &nbsp; / &nbsp; Armoury</small><h1>Fitting room</h1></div><button id="mix">Random outfit</button></header>
+<nav aria-label="View"><nav id="mount" aria-label="Mount"><button aria-pressed="true">On foot</button><button aria-pressed="false">Horse</button><button aria-pressed="false">Steve</button></nav><button id="turn" aria-pressed="false">Show back</button></nav>
+<div id="kit"></div>
+<div id="cast"></div>
+<article><button id="prev">Previous outfit</button><span role="status" id="state">Opening the wardrobe…</span><button id="next">Next outfit</button></article>
+<p>These are enlarged samples from the Windows playtest. Each house wears the same outfit. Some crests replace the plume. Open a sheet to see nearby combinations at their original size. Your game and saves stay unchanged.</p>
+</main>
+<script>
+'use strict';
+const {axes,houses,mounts,perHouse,stride,reverse}=/* catalog */null;
+const by=id=>document.getElementById(id),order=Object.keys(axes);
+const names={helm:'Helmet',metal:'Armour',visor:'Visor',plume:'Plume',blade:'Weapon',emblem:'Shield',cape:'Cape'};
+const inputs={};
+for(const key of ['helm','visor','plume','metal','blade','emblem','cape']){
+ const label=document.createElement('label'),pick=document.createElement('select');
+ label.textContent=names[key];
+ for(const id of axes[key])pick.add(new Option(id[0].toUpperCase()+id.slice(1).replace(/[A-Z]/g,a=>' '+a),id));
+ label.append(pick);by('kit').append(label);inputs[key]=pick;pick.onchange=()=>{
+  let n=0;for(const k of [...order].reverse())n=n*axes[k].length+inputs[k].selectedIndex;
+  show(n);
+ };
+}
+let mount=0,back=false,current=0,generation=0;
+const portraits=['Custard Knights','Rice Pudding','Angel Delight'].map((name,i)=>{
+ const card=document.createElement('figure');
+ card.innerHTML='<h2>'+name+'</h2><canvas width="324" height="270" aria-label="'+name+'"></canvas><figcaption><a target="_blank" rel="noopener">Open sheet</a></figcaption>';
+ by('cast').append(card);
+ return {c:card.querySelector('canvas').getContext('2d'),a:card.querySelector('a'),house:houses[i]};
+});
+async function show(id){
+ const token=++generation;
+ current=(id+perHouse)%perHouse;
+ let n=current;
+ for(const k of order){inputs[k].selectedIndex=n%axes[k].length;n=Math.floor(n/axes[k].length);}
+ by('state').textContent='Fitting…';
+ const page=Math.floor(current/stride)*stride,offset=current-page;
+ const x=offset%32,y=Math.floor(offset/32);
+ const prefix='sheets/'+(back?'rear-':'')+mounts[mount]+'-';
+ history.replaceState(null,'','#'+[current,mount,Number(back)].join('-'));
+ try{
+  const rows=await Promise.all(portraits.map(async row=>{
+   const img=new Image();
+   img.src=prefix+row.house+'-'+String(page).padStart(6,'0')+'.jpg';
+   await img.decode();return {img,...row};
+  }));
+  if(token!==generation)return;
+  for(const {img,c,a} of rows){
+   c.fillStyle='#39273a';c.fillRect(0,0,324,270);
+   c.drawImage(img,x*100,y*100,100,100,27,0,270,270);
+   a.href=img.src;a.textContent='Open sheet · row '+(y+1)+', column '+(x+1);
+  }
+  by('state').textContent='Outfit '+(current+1).toLocaleString('en-GB')+' of '+perHouse.toLocaleString('en-GB');
+ }catch(e){
+  if(token!==generation)return;
+  for(const {c,a} of portraits){c.clearRect(0,0,324,270);a.removeAttribute('href');}
+  by('state').textContent='Missing image. Keep the sheets folder beside this page.';
+ }
+}
+const buttons=Array.from(by('mount').children);
+function saddle(i){
+ mount=i;buttons.forEach((el,k)=>el.setAttribute('aria-pressed',String(k===i)));
+}
+buttons.forEach((b,i)=>b.onclick=()=>{saddle(i);show(current);});
+function turn(value){
+ back=value;by('turn').setAttribute('aria-pressed',String(back));by('turn').textContent=back?'Show front':'Show back';
+}
+by('turn').hidden=!reverse;by('turn').onclick=()=>{turn(!back);show(current);};
+by('next').onclick=()=>show(current+1);by('prev').onclick=()=>show(current-1);
+by('mix').onclick=()=>show(Math.floor(Math.random()*perHouse));
+const [start,horse,rear]=location.hash.slice(1).split('-').map(Number);
+saddle(mounts[horse]?horse:0);turn(reverse&&rear===1);
+show(Number.isInteger(start)&&start>=0&&start<perHouse?start:0);
+</script></html>

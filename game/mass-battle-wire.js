@@ -43,7 +43,8 @@
   }
   const PLAYER = ['id', 'humanId', 'name', 'bot', 'team', 'role', 'x', 'y', 'vx', 'vy', 'angle', 'hp', 'maxHp', 'alive', 'respawn', 'stamina', 'stun', 'protection', 'guarding', 'dashing', 'abilityCooldown', 'dashCooldown', 'kills', 'deaths', 'score', 'attack', 'visor', 'charge'];
   const TOP = ['version', 'mode', 'teamSize', 'duration', 'time', 'elapsed', 'status', 'winner', 'finishReason', 'scores', 'scoreLimit', 'world', 'control', 'flags', 'castles', 'projectiles', 'effects', 'difficulty', 'bell', 'delivery'];
-  const ATTACK = ['kind', 'phase', 'phaseProgress', 'progress', 'angle', 'elapsed', 'windup', 'active', 'recovery'];
+  const BASE_ATTACK = ['kind', 'phase', 'phaseProgress', 'progress', 'angle', 'elapsed', 'windup', 'active', 'recovery'];
+  const ATTACK = [...BASE_ATTACK, 'releaseCharge'];
   const PACKED = {
     control: ['x', 'y', 'radius', 'progress', 'owner', 'tick'],
     bell: ['x','y','radius','lane','left','progress','owner','contested','turns'],
@@ -123,6 +124,7 @@
       if (p.attack !== null) {
         const a = p.attack;
         if (!plain(a) || !fields(a, ATTACK) || !['light', 'heavy', 'arrow','bash','stab'].includes(a.kind) || !['windup', 'active', 'recovery'].includes(a.phase) || !ATTACK.slice(2).every(k => a[k] === undefined || number(a[k]))) return false;
+        if (a.releaseCharge !== undefined && (a.kind !== 'heavy' || a.releaseCharge < 0 || a.releaseCharge > 1)) return false;
       }
     }
     for (const [key, limit] of [['flags', 2], ['castles', 2], ['projectiles', 160], ['effects', 96]]) {
@@ -165,8 +167,8 @@
     return value.map(v => key==='castles'&&Array.isArray(v)&&v.length===6
       ?unpackObject(v,PACKED.castles.slice(0,6)):unpackObject(v,PACKED[key],key==='castles'));
   }
-  function packPlayer(key, value) { return key === 'attack' && value ? packObject(value, ATTACK) : value; }
-  function unpackPlayer(key, value) { return key === 'attack' && value ? unpackObject(value, ATTACK, true) : value; }
+  function packPlayer(key, value) { return key === 'attack' && value ? packObject(value, value.releaseCharge === undefined ? BASE_ATTACK : ATTACK) : value; }
+  function unpackPlayer(key, value) { return key === 'attack' && value ? unpackObject(value, value.length === BASE_ATTACK.length ? BASE_ATTACK : ATTACK, true) : value; }
   function createEncoder() {
     let previous = null, seq = 0;
     function full() { return previous ? { type: 'snapshot', wire: 1, seq, state: clone(previous) } : null; }

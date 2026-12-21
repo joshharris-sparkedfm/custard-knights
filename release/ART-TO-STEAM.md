@@ -1,6 +1,6 @@
 # Custard Knights • Windows production and launch brief
 
-21 December 2026 | Sparked FM Ltd | 0.3.0-beta.91 | PRIVATE PLAYTEST · STEAM HOLD
+21 December 2026 | Sparked FM Ltd | 0.3.0-beta.92 | PRIVATE PLAYTEST · STEAM HOLD
 This is the working record. The October beta.5 handoff describes an earlier export.
 
 ## Continue the current build
@@ -2222,3 +2222,15 @@ Beta 90 passed 557 tests, 18 rapid field switches, three controller-loss cases a
 [Packaged 800 by 600 comparison, Beta 90 at left](../docs/grandstand.webp). Reproduced a player running through the terrace and disappearing behind the score or minimap. Eight of 16 baseline runs overlapped HTML controls alone. The collision pass now stops feet at the two rails, including after knockback and crowd separation. All three paved lanes remain open. A 960-wide retest caught the bell timer still covering the south corner. Sized the map for each camera scale. The first screenshot after a frozen test resize could be blank. The capture now waits for a paint and checks colours in the actual screenshot.
 
 Beta 91 passed 560 tests and a relocated restart from [Arcade](../build/Steam-reunion/Arcade/Custard%20Knights.exe). The packaged --faction-edge run checked 32 staged corners at eight window sizes from 640 to 1280 wide. All 32 painted, all knights stayed inside the terrace, and none overlapped the measured controls or map. The separate seven HUD layouts and seven objective states passed. These tests use local practice. Real pads, cross-network play and the intermittent crash remain open. Steam uploads remain on hold. Next reproduce the heavy sword release snap Opus identified and compare partial and full charge on foot and mounted.
+
+## Loop 305 - Follow the hand through release
+
+[Heavy sword comparison](../docs/sword-release.webp). Beta 91 is on the left. In each half read the four cells as held, released, 20 ms and 40 ms. The pairs show partial and full draw on foot, on Bramble and on Steve. Opus traced a lost charge on release. Reproduced a jump in every one of 1,008 staged combinations covering seven blades, sixteen directions, three charge lengths and three mounts including on foot.
+
+The shared rig carries the actual draw through the first 60 ms, blends the cuff rotation with the palm on the grip, and lets the stride follow the lunge. The first pass still shifted the blade on both mounts. Retaining the mounted ready pitch resolved the remaining 672 jumps. In the final packaged --draw-release run, the torso, sword arm, shield, blade and head matrices matched at release in all 1,008 cases. Maximum component change 10 microseconds later was below 0.000001. The 6,048 contact views had no hidden, faint or clipped weapon. The combat audit checked 24 contact angles, rear and front hits and the stun buffer. Next check release when the guest receives a delayed host packet.
+
+## Loop 306 - Stop a late packet replaying the cut
+
+The isolated two-renderer test reproduced a heavy going backwards. It had 100 ms left on screen after a stall. A newer host packet then reset it to 250 ms. Brawl now sends an attack identifier alongside the release amount and observes the same 150 ms prediction limit as player movement. When host time trails the displayed swing, the guest holds that pose until the host catches up. A fresh swing starts immediately. The paired retest held at 150 ms, resumed at 110 ms and began the next heavy at 300 ms. All three tested draw lengths reached the guest, and a stale heavy could not replace a fresh light cut. Reordered inputs and poses also passed the existing 48-frame loss and jitter run.
+
+Factions carries the release through full and delta snapshots. The new reader accepts the previous attack layout. Use matching builds for playtests since older readers do not know about the extra value on a charged cut. The tests used local JSON traffic and temporary profiles. The separate browser fault suite passed 26 checks with fake peers. No WAN or physical pad run. Beta 92 passed 561 tests, archive verification and [relocated Windows restart](../build/Steam-reunion/ReleaseCut/Custard%20Knights.exe). The Beta 88 soak was still running at 09:11 UK. Next verify the soak outcome when complete and inspect story scene entrances and held props under both renderers. The intermittent crash and Steam release remain open.

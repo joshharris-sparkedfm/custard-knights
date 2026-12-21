@@ -646,6 +646,18 @@ let ws;chrome.stderr?.on('data',d=>diagnostics+=d);process.on('exit',()=>chrome.
   }
   console.log(errors);if(errors.length)throw Error('HUD runtime errors');ws.close();chrome.kill();return;
  }
+ if(process.argv.includes('--draw-release')){
+  const body=fs.readFileSync(path.join(__dirname,'draw-release.body.js'),'utf8');
+  const {rows,line,image}=await run('('+body+')()');
+  fs.writeFileSync(path.join(OUT,'draw.png'),Buffer.from(image,'base64'));
+  const count=rows.length,jumps=rows.filter(r=>r.release.some(n=>n>.00001)).length;
+  const worst=key=>[0,1,2,3,4].map(i=>Math.max(...rows.map(r=>r[key][i])));
+  const result={count,jumps,release:worst('release'),next:worst('next')};
+  console.log(JSON.stringify(result));
+  fs.writeFileSync(path.join(OUT,'draw.json'),JSON.stringify({result,rows,errors}));
+  if(errors.length||count!==1008||line!==6||(!process.argv.includes('--record-only')&&(jumps||result.next.some(n=>!Number.isFinite(n)||n>.00001))))throw Error('Heavy release regression');
+  ws.close();chrome.kill();return;
+ }
  if(process.argv.includes('--blade-visibility')){
   const body=fs.readFileSync(path.join(__dirname,'blade-visibility.body.js'),'utf8');
   await run("CK.toMenu(); CK.freeze(true);0");

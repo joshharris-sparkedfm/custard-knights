@@ -1450,7 +1450,9 @@ function ko(b,a,how){
 }
 function blockedFrom(b,sx,sy){ return b.blocking&&Math.abs(angDiff(Math.atan2(sy-b.y,sx-b.x),b.face))<COMBAT.shield; }
 function parryOk(b){ return b.blockAge<COMBAT.parry&&(b.human||b.ai.parryOk); }
-function startSwing(e,kind){ if(G.practice&&e.human)practiceAction('swing');const S=SWINGS[kind]; e.swingKind=kind; (e.swings||(e.swings=[])).push(G.clock); if(e.swings.length>8) e.swings.shift(); e.swingDur=S.dur; e.swing=S.dur; e.atkCd=S.cd; e.hitSet=[]; e.crateHit=false; e.hitLanded=false; e.charge=0; e.holdT=0; e.dashAtkT=0;
+function startSwing(e,kind){ if(G.practice&&e.human)practiceAction('swing');const S=SWINGS[kind]; e.swingKind=kind; (e.swings||(e.swings=[])).push(G.clock); if(e.swings.length>8) e.swings.shift(); e.swingDur=S.dur; e.swing=S.dur; e.atkCd=S.cd; e.hitSet=[]; e.crateHit=false; e.hitLanded=false;
+ e.strikeId=G.strikeId=(G.strikeId||0)+1;
+ e.releaseCharge=kind==='heavy'?e.charge||0:0; e.charge=0; e.holdT=0; e.dashAtkT=0;
  if(kind==='light'&&e.human&&!e.aiming) aimAssist(e); e.vx+=Math.cos(e.face)*S.lunge; e.vy+=Math.sin(e.face)*S.lunge;
  if(e.protect>0){ e.protect=0; e.inv=Math.min(e.inv,.3); } delete e.fx.ghost;
  G.stats.swings[hb(e)]++; if(kind==='heavy')G.stats.heavies++; else if(kind==='stab')G.stats.stabs++; else if(kind==='bash')G.stats.bashes++;
@@ -2449,7 +2451,7 @@ function arm(e,r,x,y){ const px=x<0?-r*.6:r*.6, py=-r*.26, M=MET(e.kit.metal); c
 // Presentation only: the simulation retains its strict 60ms startup/end exclusion.
 function combatBeat(e){
  const S=SWINGS[e.swingKind]||SWINGS.light,d=e.swingDur||S.dur,el=clamp(d-e.swing,0,d),active=e.swing>0&&el>.06&&el<d-.06;
- return {kind:e.swingKind||'light',edge:S.a0+COMBAT.sweep(S,clamp(el/d,0,1)),el,d,active,phase:e.swing<=0?'idle':el<=.06?'anticipation':active?'contact':'recovery',p:clamp((el-.06)/(d-.12),0,1),out:clamp((el-(d-.06))/.06,0,1)};
+ return {kind:e.swingKind||'light',lunge:S.lunge,edge:S.a0+COMBAT.sweep(S,clamp(el/d,0,1)),el,d,active,phase:e.swing<=0?'idle':el<=.06?'anticipation':active?'contact':'recovery',p:clamp((el-.06)/(d-.12),0,1),out:clamp((el-(d-.06))/.06,0,1)};
 }
 // Present the authoritative swept sector at contact, including its forgiving leading edge.
 function bladeSweep(e,b=combatBeat(e)){
@@ -4030,7 +4032,7 @@ function advanceFrame(now){
 /* ---------- UI ---------- */
 const $=id=>document.getElementById(id);
 /* Local observations contain only bounded enums and opaque local tokens. */
-const gameVersion='0.3.0-beta.91';
+const gameVersion='0.3.0-beta.92';
 let productEvents=null,productJoin=null;
 try{productEvents=window.CKProductEvents?.create({build:gameVersion,qa:new URLSearchParams(location.search).has('qa')});}catch(_){}
 const productRounds=new Map(),productIds=new Map();
@@ -5055,7 +5057,11 @@ function netFrame(){
 }
 function snapshot(){
  return {t:'s',roundId:G.roundId,
-  e:G.ents.map(e=>[r1(e.x),r1(e.y),r1(e.vx),r1(e.vy),Math.round(e.face*100)/100,e.hp,e.dead?1:0,r1(e.falling),Math.round(e.swing*1000)/1000,e.blocking?1:0,Math.round(e.dashT*100)/100,r1(e.inv),Math.round(e.flash*100)/100,r1(e.slip),e.score,e.deaths,Object.keys(e.fx).join(','),e.wpn?[e.wpn.kind,e.wpn.lvl,e.wpn.ammo]:0,r1(e.walk),e.name,e.human,e.netId||0,e.swingKind,Math.round(e.charge*100)/100,r1(e.protect),r1(e.stun),r1(e.guard),e.lives,e.chick?1:0,e.laps,e.cp,e.carry||0,e.finished?1:0,e.dead&&e.lastKO?[e.lastKO.how,e.lastKO.src,e.lastKO.by||0]:0,(e.lvl&&e.lvl.big)||0,e.heavyReach?1:0,r1(e.guardLock),r1(e.whiffT),e.fired&&G.clock-e.firedAt<.22?[e.fired,Math.round((G.clock-e.firedAt)*1000)]:0]),
+  e:G.ents.map(e=>{
+   const row=[r1(e.x),r1(e.y),r1(e.vx),r1(e.vy),Math.round(e.face*100)/100,e.hp,e.dead?1:0,r1(e.falling),Math.round(e.swing*1000)/1000,e.blocking?1:0,Math.round(e.dashT*100)/100,r1(e.inv),Math.round(e.flash*100)/100,r1(e.slip),e.score,e.deaths,Object.keys(e.fx).join(','),e.wpn?[e.wpn.kind,e.wpn.lvl,e.wpn.ammo]:0,r1(e.walk),e.name,e.human,e.netId||0,e.swingKind,Math.round(e.charge*1000)/1000,r1(e.protect),r1(e.stun),r1(e.guard),e.lives,e.chick?1:0,e.laps,e.cp,e.carry||0,e.finished?1:0,e.dead&&e.lastKO?[e.lastKO.how,e.lastKO.src,e.lastKO.by||0]:0,(e.lvl&&e.lvl.big)||0,e.heavyReach?1:0,r1(e.guardLock),r1(e.whiffT),e.fired&&G.clock-e.firedAt<.22?[e.fired,Math.round((G.clock-e.firedAt)*1000)]:0];
+   if(e.swing>0)row.push(Math.round((e.releaseCharge||0)*1000)/1000,e.strikeId||0);
+   return row;
+  }),
   md:G.mode==='flags'&&G.flags?{flags:G.flags.map(f=>[Math.round(f.cap*100)/100,f.own?(f.own==='red'?1:2):0,f.contested?1:0])}:G.mode==='hotpie'&&G.hot?{hot:[G.hot.holder?G.hot.holder.id:-1,r1(G.hot.t),G.hot.max]}:G.mode==='kotp'?{hill:[r1(G.hill.x),r1(G.hill.y),G.hill.r,r1(G.hill.t),G.hill.contested?1:0,G.hill.king?G.hill.king.id:-1]}:G.mode==='heist'?{pies:G.pies.map(q=>[q.team,r1(q.x),r1(q.y),q.home?1:0,q.carrier?q.carrier.id:-1])}:0,
   pk:G.pickups.map(p=>[p.x,p.y,p.kind,p.tier,r1(p.t)]),
   pr:G.proj.map(p=>[r1(p.x),r1(p.y),r1(p.vx),r1(p.vy),p.k,p.r]),
@@ -5124,11 +5130,20 @@ function applySnap(s){
  }
  (s.e||[]).forEach((a,i)=>{ const e=G.ents[i]; if(!e) return; const jump=e.dead!==!!a[6]||Math.hypot(a[0]-e.x,a[1]-e.y)>140; if(e.dead&&!a[6]&&i===NET.me) e.spot=1.6;
   e.tx=a[0]; e.ty=a[1]; if(jump){ e.x=a[0]; e.y=a[1]; }
-  e.vx=a[2]; e.vy=a[3]; e.face=a[4]; e.hp=a[5]; e.dead=!!a[6]; e.falling=a[7]; e.swing=a[8]; e.blocking=!!a[9]; e.dashT=a[10]; e.inv=a[11]; e.flash=a[12]; e.slip=a[13]; e.score=a[14]; e.deaths=a[15];
+  // A newer packet can still trail the cut already on screen. Let host
+  // time catch up at that pose. A new strike always gets its own windup.
+  const id=Number.isSafeInteger(a[40])&&a[40]>0?a[40]:0;
+  const same=id&&id===e.guestStrike&&a[22]===e.swingKind;
+  const swing=Number.isFinite(a[8])?Math.max(0,a[8]):0;
+  e.guestStrike=id;
+  e.swing=same?Math.min(swing,Math.max(0,e.swing)):swing;
+  e.swingWait=swing-e.swing;
+  e.vx=a[2]; e.vy=a[3]; e.face=a[4]; e.hp=a[5]; e.dead=!!a[6]; e.falling=a[7]; e.blocking=!!a[9]; e.dashT=a[10]; e.inv=a[11]; e.flash=a[12]; e.slip=a[13]; e.score=a[14]; e.deaths=a[15];
   e.fx={}; if(a[16]) for(const k of String(a[16]).split(',')) e.fx[k]=1;
   e.wpn=a[17]?{kind:a[17][0],lvl:a[17][1],ammo:a[17][2]}:null; e.walk=a[18]; e.name=String(a[19]); e.human=a[20]; e.netId=a[21]||null;
   e.swingKind=SWINGS[a[22]]?a[22]:'light'; e.swingDur=SWINGS[e.swingKind].dur; e.charge=a[23]||0; e.protect=a[24]||0; e.stun=a[25]||0; e.guard=a[26]!==undefined?a[26]:1.5;
   e.lives=a[27]||0; e.chick=!!a[28]; e.laps=a[29]||0; e.cp=a[30]||0; e.carry=a[31]||null; e.finished=a[32]||0; if(a[33]) e.lastKO={how:String(a[33][0]),src:String(a[33][1]),by:a[33][2]?String(a[33][2]):null}; e.lvl={big:a[34]||0};e.heavyReach=!!a[35];e.guardLock=a[36]||0;e.whiffT=a[37]||0;
+  e.releaseCharge=e.swingKind==='heavy'&&Number.isFinite(a[39])?clamp(a[39],0,1):0;
   const shot=a[38];
   if(Array.isArray(shot)&&typeof shot[0]==='string'&&(Object.hasOwn(WEAPONS,shot[0])||Object.hasOwn(CKWeapons.eventDefinitions,shot[0]))&&Number.isFinite(shot[1])){
    e.fired=shot[0];e.firedAt=G.clock-clamp(shot[1],0,220)/1000;
@@ -5184,7 +5199,12 @@ function clientTick(dt,wallDt=dt){ if(G.punch>0) G.punch-=dt;
   }
   if(!e.dead&&e.falling<=0)e.walk+=predictionDt*Math.hypot(e.vx,e.vy)*.055;
   if(e.falling>0)e.falling=Math.max(.001,e.falling-predictionDt);
-  if(e.swing>0)e.swing-=dt; if(e.flash>0)e.flash-=dt; if(e.inv>0)e.inv-=dt;
+  if(e.swing>0){
+   const wait=Math.min(e.swingWait||0,predictionDt);
+   e.swingWait=(e.swingWait||0)-wait;
+   e.swing=Math.max(0,e.swing-(predictionDt-wait));
+  }
+  if(e.flash>0)e.flash-=dt; if(e.inv>0)e.inv-=dt;
  }
  // Move only within the same prediction horizon as the riders. The host
  // owns damage, detonation and deletion, even at the end of a fuse.
@@ -5363,7 +5383,7 @@ if(window.CKMassBattle&&window.CKMassBattleUI){
     kit:{helm:profile.helm||(role==='engineer'?'kettle':role==='support'?'sallet':'great'),plume:profile.plume||'feather',metal:profile.metal||'steel',visor:p.visor||profile.visor||'closed'},
     cape:profile.cape||'plain',blade:profile.blade||'steel',emblem:profile.emblem||'star',
     swingKind:kind,swingDur:duration,swing:attack&&attack.kind!=='arrow'?Math.max(.001,duration-poseElapsed):0,
-    blocking:!!p.guarding,dashT:p.dashing?.1:0,stun:p.stun||0,charge:p.charge||0,
+    blocking:!!p.guarding,dashT:p.dashing?.1:0,stun:p.stun||0,charge:p.charge||0,releaseCharge:attack?.releaseCharge||0,
     wpn:role==='ranger'&&(!attack||attack.kind==='arrow')?{kind:'bow',lvl:1,ammo:1}:null});
    e.regimentRole=role;e.regimentBot=!!p.bot;
    if(role==='ranger'&&e.wpn)e.nock=phase==='windup'?phaseProgress:phase==='active'?1-phaseProgress:0;

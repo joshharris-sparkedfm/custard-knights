@@ -162,3 +162,42 @@ test('every clothing combination has one stable six-digit code',()=>{
  }
  assert.equal(seen.size,53760);
 });
+
+test('a released sword preserves its exact draw through baseline and delta snapshots', () => {
+  for (const [mode, ticks] of [['brawl', 2], ['ctf', 10], ['siege', 41]]) {
+    const s = Battle.create({mode, teamSize: 4, seed: 5});
+    Battle.join(s, {id: 'p1', name: 'Lead', role: 'vanguard'});
+    const p = s.players.find(p => p.humanId === 'p1');
+    const encoder = Wire.createEncoder(), decoder = Wire.createDecoder();
+    const frame = () => decoder.apply(copy(encoder.encode(Battle.snapshot(s))));
+    for (let i=0; i<ticks; i++) Battle.step(s, 1/60, {p1:{charging:true}});
+    const held = p.charge;
+    assert.ok(Math.abs(held-ticks/60)<1e-6);
+    assert.equal(frame().players.find(q => q.id===p.id).charge, held);
+    Battle.step(s, 1/60, {p1:{heavy:true}});
+    assert.equal(p.charge, 0);
+    const delta = frame();
+    assert.deepEqual(delta, copy(Battle.snapshot(s)));
+    const actor = delta.players.find(q => q.id===p.id);
+    assert.equal(actor.attack.kind,'heavy');
+    assert.equal(actor.attack.phase,'windup');
+    assert.equal(actor.attack.releaseCharge, held);
+    assert.deepEqual(Wire.createDecoder().apply(copy(encoder.full())), delta);
+    for (const invalid of [-1,1.01,Infinity,'1',null]) {
+      actor.attack.releaseCharge = invalid;
+      assert.equal(Wire.validate(delta), false);
+    }
+    actor.attack.releaseCharge = held;
+    actor.attack.kind = 'light';
+    assert.equal(Wire.validate(delta), false);
+    delete actor.attack.releaseCharge;
+    assert.equal(Wire.validate(delta), true);
+    Battle.step(s, .05, {});
+    assert.equal(p.attack.phase,'active');
+    for (let i=0; i<8; i++) Battle.step(s, .1, {});
+    Battle.step(s, 1/60, {p1:{attack:true}});
+    const next = frame().players.find(q => q.id===p.id);
+    assert.equal(next.attack.kind, 'light');
+    assert.equal(next.attack.releaseCharge, undefined);
+  }
+});

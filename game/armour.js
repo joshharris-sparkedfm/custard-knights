@@ -406,6 +406,30 @@ function hold(torso,sign,x,y,z){
  const m=pose(x,y,z,pitch,0,Math.atan2(dx,-dy)-sign*.26);
  return times(m,pose(-sign*.62,.15,-.56));
 }
+// Ease from the resting cuff to the grip solver. A hard switch at the
+// first nonzero weight rotates the sleeve even when the hand is stationary.
+// Interpolate the shortest relative rotation and keep the grip fixed.
+function reachGrip(arm,goal,w,x,y,z){
+ if(w>=1)return goal;
+ const dot=(i,j)=>arm[i]*goal[j]+arm[i+1]*goal[j+1]+arm[i+2]*goal[j+2];
+ const r00=dot(0,0),r11=dot(4,4),r22=dot(8,8);
+ let i=dot(8,4)-dot(4,8),j=dot(0,8)-dot(8,0),k=dot(4,0)-dot(0,4),s=1+r00+r11+r22;
+ if(s<1e-5){
+  // Near half a turn, use the largest diagonal for a stable axis.
+  if(r00>=r11&&r00>=r22){s=i;i=1+r00-r11-r22;j=dot(0,4)+dot(4,0);k=dot(0,8)+dot(8,0);}
+  else if(r11>=r22){s=j;i=dot(0,4)+dot(4,0);j=1-r00+r11-r22;k=dot(4,8)+dot(8,4);}
+  else{s=k;i=dot(0,8)+dot(8,0);j=dot(4,8)+dot(8,4);k=1-r00-r11+r22;}
+  if(s<0){s=-s;i=-i;j=-j;k=-k;}
+ }
+ const f=w/Math.hypot(i,j,k,s);
+ i*=f;j*=f;k*=f;s=1-w+s*f;
+ const d=2/(i*i+j*j+k*k+s*s);
+ const a=times(arm,[1-d*(j*j+k*k),d*(i*j+s*k),d*(i*k-s*j),0,
+  d*(i*j-s*k),1-d*(i*i+k*k),d*(j*k+s*i),0,
+  d*(i*k+s*j),d*(j*k-s*i),1-d*(i*i+j*j),0,0,0,0,1]);
+ for(let n=0;n<3;n++)a[12+n]=(n===0?x:n===1?y:z)+.62*a[n]+.15*a[4+n]-.56*a[8+n];
+ return a;
+}
 const joints=new Float32Array(19*16);
 // One rig drives both the GPU and the software z-buffer.
 const skin={ride:0,bird:0,pull:-1,t:0,speed:0,sway:0,cloth:0};
@@ -447,12 +471,18 @@ function animate(e,t,mount,win,beat){
  const lift=cast?ease(cast/.67)*(1-ease((.30-e.timer)/.16)):0;
  const throwThrough=e.marshal&&released(e)?(e.step==='warn'?ease((.24-e.timer)/.2):1-ease(((e.recoveryMax||2.8)-e.timer)/.58)):0;
  const ride=mount==='pony'||mount==='steve',bird=mount==='steve'||mount==='bird';
- const travel=bird&&e.state==='rush'?1:clamp(Math.hypot(e.vx||0,e.vy||0)/155),gait=(e.walk||0)*(bird?1.44:1.17);
+ // Combat applies the lunge instantly. Let the footfall and saddle follow
+ // the thrust through anticipation without moving the actor's world position.
+ const releasing=beat?.kind==='heavy'&&beat.phase==='anticipation'&&e.releaseCharge>0;
+ const held=releasing?1-ease(beat.el/.06):0;
+ const impulse=held*(beat?.lunge||0),heading=e.face||0;
+ const pace=impulse?Math.hypot((e.vx||0)-impulse*cos(heading),(e.vy||0)-impulse*sin(heading)):Math.hypot(e.vx||0,e.vy||0);
+ const travel=bird&&e.state==='rush'?1:clamp(pace/155),gait=(e.walk||0)*(bird?1.44:1.17);
  const hoofLift=travel*.049*sin(2*gait);
  let seat;
  skin.ride=ride?1:0;
  skin.bird=!bird?0:ride?1:e.chickSkin==='golden'?3:e.chickSkin==='rubber'?2:1;
- const speed=ride?0:clamp(Math.hypot(e.vx||0,e.vy||0)/145),stride=e.walk||0;
+ const speed=ride?0:clamp(pace/145),stride=e.walk||0;
  const phase=sin(stride)*speed,step=cos(stride)*speed;
  const idle=sin(t*2.76+(Number(e.id)||0)*1.72);
  const hit=clamp((e.flash||0)*5+(e.stun||0)*3),rush=e.dashT>0?1:0;
@@ -470,7 +500,8 @@ function animate(e,t,mount,win,beat){
  const swingWeight=!beat||bash?0:back?ease(p):follow?1-ease(p):1;
  const drive=stab?swingWeight*(back?.38:follow?.51:.38+.62*ease(Math.min(1,p*2))-.49*ease((p-.5)*2)):0;
  const spin=beat&&!bash&&!stab?(back?-ease(p):follow?1-ease(p):2*ease(p)-1):0;
- const strike=beat&&!back&&!follow?sin(p*PI):0,draw=clamp((e.charge||0)*2.75);
+ const strike=beat&&!back&&!follow?sin(p*PI):0;
+ const draw=held?clamp(e.releaseCharge*2.75)*held:clamp((e.charge||0)*2.75);
  const salute=win?.92+.15*sin(t*6):clamp(e.storyRaise||0)*.76;
  const rise=win?.24*Math.max(0,sin(t*5)):0;
  const yaw=PI*.5-(Number.isFinite(e.face)?e.face:PI*.5);
@@ -603,7 +634,8 @@ function animate(e,t,mount,win,beat){
    const rear=i===0?.82:i===1?.78:target+.167;
    return target+swingWeight*(nearQuarter*(front-target)+farQuarter*(rear-target));
   };
-  arm.set(hold(torso,-1,take(0),take(1),take(2)));
+  const x=take(0),y=take(1),z=take(2);
+  arm.set(reachGrip(arm,hold(torso,-1,x,y,z),swingWeight,x,y,z));
  }
  if(display>0){
   const palm=i=>arm[i+12]-.62*arm[i]-.15*arm[i+4]+.56*arm[i+8];
@@ -653,7 +685,9 @@ function animate(e,t,mount,win,beat){
  }
  const gx=arm[12]-.62*arm[0]-.15*arm[4]+.56*arm[8],gy=arm[13]-.62*arm[1]-.15*arm[5]+.56*arm[9],gz=arm[14]-.62*arm[2]-.15*arm[6]+.56*arm[10];
  // The grip follows the palm, the tip sweeps through the active interval and settles.
- const swing=beat?swingWeight:draw*.5;
+ // Blend the waiting blade into the strike. By the first active frame
+ // its yaw and pitch are entirely controlled by the combat timeline.
+ const swing=swingWeight+draw*.5;
  // Present the edge outside the visor in profile. Only the waiting
  // stance changes, the simulated beat takes over at the active frame.
  const steel=!weapon&&(!e.blade||e.blade==='steel');
@@ -661,12 +695,14 @@ function animate(e,t,mount,win,beat){
  // clears the far pauldron and taller helmet ornaments.
  const present=steel?1-ease(-sin(e.face||0)*1.32):0;
  const restPitch=(ride?.26:.39)+present*(ride?.36:.35)+.068*idle+.105*phase-(.68+.27*present)*salute+(.30-.11*present)*guard-.56*draw-.91*lift-.61*press;
- const cutPitch=restPitch+(stab?1.51-restPitch:heavy?.94+.18*strike-restPitch:1.03+.17*strike-(ride?.12:0)-restPitch)*swing-.46*high*swing-.47*saddleCut;
+ const readyPitch=ride?.91:1.03;
+ const targetPitch=stab?1.51:heavy?.94+.18*strike:readyPitch+.17*strike;
+ const cutPitch=restPitch+(targetPitch-restPitch)*swingWeight+(readyPitch-restPitch)*draw*.5-.46*high*swing-.47*saddleCut;
  // +Z in the blade mesh is the tip. World angles increase clockwise,
  // while Blender yaw increases counter-clockwise. Use the actual sweep.
  const atRest=-.70+.43*present+.10*phase-(steel?.51*nearQuarter-.35*farQuarter:0);
  const aim=stab?.025:-(beat?.edge??0);
- const turn=yaw+atRest+(aim-atRest)*swing;
+ const turn=yaw+atRest*(1-swing)+aim*swingWeight;
  // Raise the point as it passes through the sightline. Maintain the
  // ground-plane azimuth of the authoritative strike, including thrusts.
  const endOn=swing*ease((Math.abs(cos(turn))-.54)/.45);

@@ -1,13 +1,13 @@
 # Custard Knights • Windows production and launch brief
 
-21 December 2026 | Sparked FM Ltd | 0.3.0-beta.128 | PRIVATE PLAYTEST · STEAM HOLD
+21 December 2026 | Sparked FM Ltd | 0.3.0-beta.129 | PRIVATE PLAYTEST · STEAM HOLD
 This is the working record. The October beta.5 handoff describes an earlier export.
 
 ## Continue the current build
 
 [Resume on another PC](CONTINUE.md) · [Playtest tour and before and after pictures](PLAYTEST.md) · [Fitting room preview](../docs/fitting-room.webp)
 
-[Overnight priorities](OVERNIGHT.md) · [Latest local Windows build](../build/night/Beta128/Custard%20Knights.exe) · [Timed return comparison](../docs/timed-return.webp)
+[Overnight priorities](OVERNIGHT.md) · [Latest local Windows build](../build/night/Beta129/Custard%20Knights.exe) · [Timed return comparison](../docs/timed-return.webp)
 
 The following archives are the previous Beta 111 baseline. On the review PC, [play the verified Windows build](../build/Steam-Gatehouse/extracted/Custard%20Knights-win32-x64/Custard%20Knights.exe), [copy the portable ZIP](../build/Steam-Gatehouse/Custard-Knights-0.3.0-beta.111-Windows.zip), [compare outfits](../build/Steam-Gatehouse/FittingRoom/index.html) or watch [Oven Watch](../build/Steam-Gatehouse/Oven-Watch-111.mp4) and [Faction Front](../build/Steam-Gatehouse/Faction-Front-111.mp4). These large local files stay outside GitHub. Extract the entire ZIP before playing.
 
@@ -2684,3 +2684,12 @@ The wave 15 playthrough showed Motherclukka hiding P1 completely. [Compare three
 - Run `node qa/venue-review.cjs build/landing --packaged --landing`, then repeat with `--software`. Both passed 35 arena cases and two 100-slot Siege trials. A deliberate Ranger press now produced one stab. Continuous fire produced two arrows. The server tracks trigger state between packets without replaying actions. Tested missed ticks and a release and new press arriving together. Update the host alongside the client.
 - 661 tests passed. Verified the Windows package, 237 files, 23 tracks, isolated restart and relaunch, 73 matching file hashes, local delayed peers, timing, third cut, mounted controls and shield lesson. Two scripted defenders completed all 15 waves. The software Story route reached homecoming with Alf and restored Rice Pudding in Brawl. Archive SHA-256 `2e0e8e1c82bd36bab88a4cabc41a147268522137b3c58e3420ef830111e428fe`.
 - Next tackle rough armour edges during wide attacks. Keep physical controllers, lower-end hardware, authorised remote play, the intermittent crash and Steam review open.
+
+## Loop 363 - Sharper armour in a fight
+
+[Compare the same landing pose on Windows](../docs/armour-detail.webp). Beta 129 uses spare space in the existing render surface for up to four local players. In the comparison, each player's WebGL cell grew from 144 to 320 pixels across. The software cell grew from 100 to 176. Preserving both faces of the steel and cape removes dark patches and gaps. The software renderer also softens the cutout edge, limits hot reflections and matches the helmet band and fabric dye more closely to WebGL.
+
+- **Coverage.** Verified identical destination dimensions and foot anchors on both renderers for two players guarding, thrusting, carrying a crossbow and riding Steve. The 56-rider and 100-fighter WebGL grids keep their original 182 and 144 pixel cells when the sheet is full. The software boss keeps its own 256 pixel cell. Tested mixed-size overlaps, correct ownership, offscreen storage bounds, saddle ground contact, full crowds, repeated upload failures and four context loss and recovery cycles. Two scripted defenders cleared all 15 waves. The 35 arena and two Siege landing scenarios passed on both renderers.
+- **Cost.** Run `node qa/venue-review.cjs build/budget --packaged --armour-budget`, then repeat with `--software`. In an eight-fighter batch the median software draw time rose from 10.4 to 11.2 ms for a solo player and from 10.5 to 14.6 ms for four local players. The 100-fighter probe measured 25.0 and 23.3 ms respectively in the old and new builds, with 594 passive frame reuses in both. These short samples include the posed cast, exclude most of the scene and read pixels only once at the end. They cannot establish in-game frame rates. Repeated readback caused severe artificial stalls on the WebGL benchmark. No readbacks were added to play.
+- **Wardrobe.** Updated the inspection harness for mixed sizes. The 54 wardrobe views and 48 uniform views covered 1,182,720 combinations per view. Verified the source hashes and all 120,637,440 automated 64-pixel depth composites with zero missing heads, hidden weapons, cropped or invalid results. All 13,056 direct references matched. These checks sample poses and do not establish visual quality in every animated frame. Reproduce with `--packaged --wardrobe-audit` and then add `--uniform-audit`. Local matrices are in `build/night/allLooks129` and `build/night/uniform129`.
+- **Build.** 664 tests passed. Verified 237 packaged files, 23 tracks, save and restart with a fresh profile, simulated hang recovery and 73 matching Windows file hashes. Archive SHA-256 `0d3938983f208bfc5392710cb0355e52f20aa917ef28f2be8bc5e37cfd35bc05`. Next reduce the cost for software rendering with multiple seats. The original crash, external multiplayer and release approvals remain open.

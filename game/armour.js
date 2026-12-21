@@ -1193,6 +1193,21 @@ function poseActor(e,t,mount,options){
 }
 let cpu=null,cpuFault='',cpuBatch=0,reuses=0,retryAfter=0;
 const retained=[];
+// Use spare rows below the regular grid. Keep each actor's original
+// slot reserved, so a player's arrival cannot shift cached crowd poses.
+// Four couch seats fit beside the separate 258px software boss tile.
+const cpuSeat=176,gpuSeat=320;
+function partyCells(actors,options,used,side){
+ if(!options.world||used+side+4>1440)return null;
+ let cells;
+ for(const e of actors){
+  if(e.droppedHelm||e.broodBoss||!(options.local?options.local(e):e.human))continue;
+  cells??=new Map();
+  cells.set(e,{x:2+cells.size*(side+4),y:1440-side-2,side});
+  if(cells.size===4)break;
+ }
+ return cells;
+}
 function software(actors,clock,detail,options){
  if(!root.CKCastRaster||!kit?.parts?.body||!actors.length)return false;
  if(cpuFault){
@@ -1216,6 +1231,8 @@ function software(actors,clock,detail,options){
   // a transparent border so filtering never pulls in an old portrait.
   const below=Math.ceil(actors.length/columns)*side;
   const large=!detail&&below+258<=cpu.sheet.height?actors.find(e=>e.broodBoss):null;
+  const party=!detail&&partyCells(actors,options,below,cpuSeat);
+  if(party)cpu.sheet.getContext('2d').clearRect(0,1440-cpuSeat-4,party.size*(cpuSeat+4),cpuSeat+4);
   if(large)cpu.sheet.getContext('2d').clearRect(cpu.sheet.width-258,cpu.sheet.height-258,258,258);
   const canReuse=!detail&&actors.length>=18&&actors.length<=100&&side===100;
   if(!canReuse)retained.length=0;
@@ -1225,9 +1242,10 @@ function software(actors,clock,detail,options){
   const lamp={field,cool,sky:sky[options.scene]||'#b8c0ff',pool:0,key:0};
   cpuBatch++;
   for(let i=0;i<actors.length;i++){
-   const e=actors[i],mount=options.mounted(e),size=e===large?256:side;
-   const x=e===large?cpu.sheet.width-size:i%columns*side;
-   const y=e===large?cpu.sheet.height-size:Math.floor(i/columns)*side;
+   const e=actors[i],mount=options.mounted(e),hero=party&&party.get(e);
+   const size=hero?hero.side:e===large?256:side;
+   const x=hero?hero.x:e===large?cpu.sheet.width-size:i%columns*side;
+   const y=hero?hero.y:e===large?cpu.sheet.height-size:Math.floor(i/columns)*side;
    const stack=poseActor(e,Number.isFinite(clock)?clock:0,mount,options);
    const phase=actors.length>58?4:actors.length>28?3:2;
    const old=retained[i];
@@ -1235,14 +1253,14 @@ function software(actors,clock,detail,options){
    // position is always current, and action or inventory changes draw now.
    lamp.pool=incident(e,options.world);
    lamp.key=field?e.meleeLight||0:0;
-   const safe=canReuse&&!e.human&&e.windTarget==null&&!e.peckStrike&&!e.broodBoss&&!e.droppedHelm&&!e.campaignTell&&!e.marshal&&!e.storyRaise&&!(e.swing>0||e.dashT>0||e.stun>0||e.charge>0||e.flash>0||e.hitLock>0)
+   const safe=canReuse&&!hero&&!e.human&&e.windTarget==null&&!e.peckStrike&&!e.broodBoss&&!e.droppedHelm&&!e.campaignTell&&!e.marshal&&!e.storyRaise&&!(e.swing>0||e.dashT>0||e.stun>0||e.charge>0||e.flash>0||e.hitLock>0)
     &&!(e.fired&&clock-e.firedAt<Math.max(.25,e.fireSpan||0))&&Math.abs(lamp.key)<.05&&e.netId==null&&!options.winner(e);
    const key=safe?[e.id,e.house,e.color,e.kit?.metal,e.regimentBot,options.scene,field,Math.round(lamp.pool*10),Math.round((e.waterDepth||0)*16),e.chickSkin,e.cape,!!e.blocking,Math.round((e.nock||0)*8),stack.join('|')].join(':'):null;
    if(safe&&old&&old.key===key&&Math.abs(old.face-e.face)<.21&&clock>=old.time&&clock-old.time<.083&&(cpuBatch+i)%phase!==0){
     frames.set(e,old.frame);reuses++;continue;
    }
    const shade=e.chef!=null?staff[e.chef].skin:e.house==='angel'?'#ff76a9':e.house==='rice'?'#85d3ff':e.factionSpriteCache?'#c53326':e.color;
-   cpu.paint(e,stack,skin,joints,detail,x,y,size,shade,detail||e.broodBoss?0:actors.length>28?715:365,lamp);
+   cpu.paint(e,stack,skin,joints,detail,x,y,size,shade,detail||e.broodBoss?0:hero?320:actors.length>28?715:365,lamp,!!hero);
    const frame={sheet:cpu.sheet,x,y,side:size,ride:!!skin.ride,wide:skin.wide};
    frames.set(e,frame);
    if(canReuse)retained[i]=safe?{frame,key,time:clock,face:e.face}:null;
@@ -1289,14 +1307,20 @@ function prepare(actors,clock,detail,options){
   const used=side*Math.min(rows,Math.ceil(actors.length/columns)),border=2;
   gl.scissor(0,surface.height-used-border,columns*side+border,used+border);
   gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  const party=!detail&&partyCells(actors,options,used,gpuSeat);
+  if(party){
+   gl.scissor(0,0,party.size*(gpuSeat+4),gpuSeat+4);
+   gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  }
   gl.uniform1f(locations.pitch,detail?.225:.42);
   const field=!!options.world&&!detail;
   gl.uniform1f(locations.field,field?1:0);
   rgb(locations.skylight,sky[options.scene]||'#b8c0ff');
   for(let i=0;i<Math.min(actors.length,columns*rows);i++){
-   const e=actors[i],x=i%columns*side,y=Math.floor(i/columns)*side;
-   gl.viewport(x,surface.height-side-y,side,side);
-   gl.scissor(x,surface.height-side-y,side,side);
+   const e=actors[i],hero=party&&party.get(e);
+   const x=hero?hero.x:i%columns*side,y=hero?hero.y:Math.floor(i/columns)*side,size=hero?hero.side:side;
+   gl.viewport(x,surface.height-size-y,size,size);
+   gl.scissor(x,surface.height-size-y,size,size);
    const t=Number.isFinite(clock)?clock:0;
    const mount=options.mounted(e);
    const entry=poseActor(e,t,mount,options);
@@ -1309,7 +1333,7 @@ function prepare(actors,clock,detail,options){
    rgb(locations.team,e.color);rgb(locations.plumage,e.chef!=null?staff[e.chef].skin:e.house==='angel'?'#ff76a9':e.house==='rice'?'#85d3ff':e.factionSpriteCache?'#c53326':e.color);
    rgb(locations.alloy,e.regimentBot&&e.house==='custardia'?'#b78653':e.kit?.metal==='dark'?'#514765':e.kit?.metal==='gold'?'#eca943':'#96a7bc');
    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,entry.buffer);gl.drawElements(gl.TRIANGLES,entry.count,gl.UNSIGNED_INT,0);
-   frames.set(e,{x,y,side,ride:mount==='pony'||mount==='steve',wide:skin.wide});draws++;
+   frames.set(e,{x,y,side:size,ride:mount==='pony'||mount==='steve',wide:skin.wide});draws++;
   }
   gl.disable(gl.SCISSOR_TEST);
   // Validate all newly uploaded outfits together before exposing any

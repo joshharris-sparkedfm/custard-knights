@@ -1,10 +1,12 @@
 # Pick up Custard Knights on another PC
 
-**21 December 2026 · Windows 0.3.0-beta.128 · Private playtest · Steam on hold**
+**21 December 2026 · Windows 0.3.0-beta.129 · Private playtest · Steam on hold**
 
-[Play the preserved Windows copy on the review PC](../build/night/Beta128/Custard%20Knights.exe) · [Current work and launch checks](OVERNIGHT.md) · [Gameplay tour](PLAYTEST.md)
+[Play the preserved Windows copy on the review PC](../build/night/Beta129/Custard%20Knights.exe) · [Current work and launch checks](OVERNIGHT.md) · [Gameplay tour](PLAYTEST.md)
 
-**Beta 128** adds a [landing thrust with any ranged pickup](../docs/landing.webp). Tap Swing during the dash or just as you land to draw your blade and save your ammunition. Holding fire from before the dash resumes shooting. In Faction Front, try the same move with the Ranger. Use the matching host version for online tests.
+**Beta 129** gives local players [sharper armour and weapons](../docs/armour-detail.webp), especially during a long thrust. A full WebGL army keeps its previous resolution. The fallback renderer also preserves the blade and cape surfaces. See the [Steam plan](ART-TO-STEAM.md) for the cost on four-player software rendering.
+
+Beta 128 adds a [landing thrust with any ranged pickup](../docs/landing.webp). Tap Swing during the dash or just as you land to draw your blade and save your ammunition. Holding fire from before the dash resumes shooting. In Faction Front, try the same move with the Ranger. Use the matching host version for online tests.
 
 Beta 127 separates [health, guard and ammunition in a crowd](../docs/plates.webp). Four couch seats keep their own numbers. The group moves under the knights if the scoreboard would cover them.
 

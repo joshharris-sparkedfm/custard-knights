@@ -2810,7 +2810,7 @@ function drawHelm(e,hy,hr,fx,fy){
 function liveCast(){return R_MODE!=='classic'&&R_MODE!=='sprite'&&!SET.classic&&window.CKArmour;}
 function stageCast(actors,t,detail=false,scene=detail?null:G?.map?.theme,world=null){
  if(!liveCast())return;
- CKArmour.prepare(actors,t,detail,{scene,world,motion:!!SET.flash&&!!SET.shake,mounted:e=>e.droppedHelm?"":isChicken(e)?"bird":e.fx?.steve?"steve":onHorse(e)?"pony":"",winner:e=>!!G.over&&G.winners?.includes(e),beat:combatBeat});
+ CKArmour.prepare(actors,t,detail,{scene,world,local:e=>e.factionSpriteCache?!!e.human:isMine(e),motion:!!SET.flash&&!!SET.shake,mounted:e=>e.droppedHelm?"":isChicken(e)?"bird":e.fx?.steve?"steve":onHorse(e)?"pony":"",winner:e=>!!G.over&&G.winners?.includes(e),beat:combatBeat});
 }
 // Drag a warm, fading wake along the ground behind the boots. Align to
 // velocity so a sideways dodge and a retreat read differently from a lunge.
@@ -4189,7 +4189,7 @@ function advanceFrame(now){
 /* ---------- UI ---------- */
 const $=id=>document.getElementById(id);
 /* Local observations contain only bounded enums and opaque local tokens. */
-const gameVersion='0.3.0-beta.128';
+const gameVersion='0.3.0-beta.129';
 let productEvents=null,productJoin=null;
 try{productEvents=window.CKProductEvents?.create({build:gameVersion,qa:new URLSearchParams(location.search).has('qa')});}catch(_){}
 const productRounds=new Map(),productIds=new Map();

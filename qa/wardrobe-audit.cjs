@@ -13,8 +13,9 @@ module.exports=async({OUT,errors,run,save})=>{
  replace('let side=edge,columns=detail?2:mountedParty?8:10,rows=detail?2:mountedParty?7:10;', 'const side=64,columns=64,rows=64;');
  replace('surface.width=1536;surface.height=1440;', 'surface.width=64;surface.height=64;');
  replace('surface.height-used','4096-used');
- replace('surface.height-side-y','4096-side-y');
- replace('surface.height-side-y','4096-side-y');
+ // The audit uses uniform cells. Disable the game's variable player
+ // sizes here only. --armour-budget covers the mixed live layout.
+ replace('const party=!detail&&partyCells(actors,options,used,gpuSeat);','const party=null;');
  replace('return packed(arr);',`return packed(e.testGroup==null?arr:arr.filter(key=>{
    const group=/^(helm_|open_|dessert_|plume_|comb$|rice$|grains$|beads$|angel$)/.test(key)?0:
     key.startsWith('emb_')?2:/^(blade_|forged$|hilt$)/.test(key)?3:/^(bird_|rooster_saddle|pony)/.test(key)?4:1;
@@ -22,10 +23,10 @@ module.exports=async({OUT,errors,run,save})=>{
  }));`);
  // Fix the viewport to the origin for all component and reference draws.
  // Floating point screen coordinates otherwise differ across a 4096px atlas.
- replace('gl.viewport(x,4096-side-y,side,side);','gl.viewport(0,0,side,side);');
- replace('gl.scissor(x,4096-side-y,side,side);',`gl.bindFramebuffer(gl.FRAMEBUFFER,options.scratch);
+ replace('gl.viewport(x,surface.height-size-y,size,size);','gl.viewport(0,0,side,side);');
+ replace('gl.scissor(x,surface.height-size-y,size,size);',`gl.bindFramebuffer(gl.FRAMEBUFFER,options.scratch);
    gl.scissor(0,0,side,side);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);`);
- replace('frames.set(e,{x,y,side,ride:',`gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,options.dest);
+ replace('frames.set(e,{x,y,side:size,ride:',`gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,options.dest);
    gl.scissor(x,4096-side-y,side,side);
    gl.blitFramebuffer(0,0,side,side,x,4096-side-y,x+side,4096-y,gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT,gl.NEAREST);
    frames.set(e,{x,y,side,ride:`);

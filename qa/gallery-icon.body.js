@@ -10,13 +10,28 @@ async ()=>{
     if(k==='chick'){e.chick=true;e.chickSkin=v}
     else if(k in e.kit)e.kit[k]=v;else e[k]=v;
     if(k==='emblem')e.blocking=true;
+    e.samplePart=k;
     return e;
    });
    if(!CKArmour.prepare(actors,0,true,{mounted:e=>e.chick?'bird':'',winner:()=>false}))throw Error('Could not render '+k);
    for(const [i,e] of actors.entries()){
     c.save();c.translate((start+i)*size,y*size);c.beginPath();c.rect(0,0,size,size);c.clip();
-    const [x0,y0,r]={helm:[68,157,49],plume:[79,159,45],emblem:[17,74,83],cape:[74,42,66],blade:[154,116,58],chick:[72,95,47]}[k];c.translate(x0,y0);
-    if(!CKArmour.draw(c,e,r))throw Error('Missing '+k);
+    {
+     const tile=document.createElement('canvas');tile.width=tile.height=480;
+     const t=tile.getContext('2d',{willReadFrequently:true});
+     t.translate(240,300);
+     if(!CKArmour.draw(t,e,65))throw Error('Missing '+k);
+     const data=t.getImageData(0,0,480,480).data;
+     let l=480,r=0,top=480,b=0;
+     for(let p=3;p<data.length;p+=4)if(data[p]){
+      const x=(p>>2)%480,y=Math.floor(p/1920);
+      l=Math.min(l,x);r=Math.max(r,x);top=Math.min(top,y);b=Math.max(b,y);
+     }
+     if(l<=0||top<=0||b>=479||r>=479||l>r)throw Error('Clipped or absent '+k);
+     const w=r-l+1,h=b-top+1,scale=(size-14)/Math.max(w,h);
+     c.imageSmoothingQuality='high';
+     c.drawImage(tile,l,top,w,h,(size-w*scale)/2,(size-h*scale)/2,w*scale,h*scale);
+    }
     c.restore();
    }
    await new Promise(requestAnimationFrame);

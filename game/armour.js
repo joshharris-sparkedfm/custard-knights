@@ -139,8 +139,8 @@ void main(){
  if(link>=10&&bird>0.&&m==6)base=bird>2.?vec3(.98,.58,.11):bird>1.?vec3(1.,.85,.20):vec3(.98,.91,.80);
  if(m==1&&link!=6)base=alloy;
  if(m==2&&link!=6)base=alloy*vec3(.65,.69,.81);
- if(link==8&&motion.w==1.)base=m==6?vec3(.11,.31,.51):vec3(.95,.83,.64);
- if(link==8&&motion.w==2.)base=m==6?vec3(.24,.11,.09):vec3(.68,.33,.15);
+ if(link==8&&(m==0||m==6)&&motion.w==1.)base=m==6?vec3(.11,.31,.51):vec3(.95,.83,.64);
+ if(link==8&&(m==0||m==6)&&motion.w==2.)base=m==6?vec3(.24,.11,.09):vec3(.68,.33,.15);
  vec3 n=normalize(N);if(n.z>.0)n=-n;
  vec3 V=vec3(0.,0.,-1.),L=normalize(vec3(-.59,.84,-.53));
  float f=max(0.,dot(n,L));
@@ -228,7 +228,7 @@ void main(){
   // Alloy and team edge are independent, even for a custom gold Rice helm.
   if(field>0.&&houseFinish>.5&&(link==8||link==0||link==5)&&m==0){
    float weave=.045*cos(36.*local.x+4.*local.z);
-   vec3 dye=team*(.58+.45*f+weave);
+   vec3 dye=base*(.58+.45*f+weave);
    color=mix(color,dye,link==8?.62:.42);
   }
   // In a melee, carry a warm key across the local actor's actual normals.
@@ -373,6 +373,8 @@ function outfit(e,mount){
   e.keyGrip&&!e.marshal?['body','legL','legR','left','right','cape',...head]:
   ['body','edging','legL','legR','left','right','shield','cape',...head,'emb_'+(e.emblem||'star')];
  if(e.cape&&e.cape!=='plain')arr.push('capepat_'+(e.cape==='teaTowel'?'checker':e.cape==='burntToast'?'trim':e.cape));
+ if(e.cape==='teaTowel')arr.push('cape_peg');
+ if(e.cape==='burntToast')arr.push('cape_butter');
  if(bran){
   if(e.tray!==false)arr.push('tray');
   if(e.rolls===1)arr.push('wholeBun');
@@ -403,6 +405,11 @@ function outfit(e,mount){
   if(e.blade!=='spoon'&&kit.parts[key])arr.push('hilt');
   arr.push(kit.parts[key]?key:'forged');
  }
+ // The icon baker uses the same meshes, posed by the wardrobe rig.
+ if(e.samplePart==='emblem')return packed(['shield','edging','emb_'+e.emblem]);
+ if(e.samplePart==='blade')return packed(arr.filter(k=>/^(blade_|hilt|forged)/.test(k)));
+ if(e.samplePart==='cape')return packed(arr.filter(k=>k.startsWith('cape')));
+ if(e.samplePart==='helm'||e.samplePart==='plume')return packed(arr.filter(k=>head.includes(k)||k.startsWith('plume_')||['comb','rice','angel','grains','beads'].includes(k)));
  if(mount==='pony')arr.push('pony');
  if(mount==='bird'||mount==='steve'){
   if(mount==='bird')arr.length=0;
@@ -837,6 +844,9 @@ function animate(e,t,mount,win,beat){
  }
  joints.set(head,112);joints.set(torso,128);joints.set(head,144);
  
+ // Shield fittings and chest badges share an export. Keep only the
+ // shield joint in frame when baking an individual emblem icon.
+ if(e.samplePart==='emblem')joints[12]+=8;
  sendRig(t,ride?travel:speed,mount==='pony'?.067*travel*sin(2*gait):.12*phase+.23*spin,e.cape==='teaTowel'?1:e.cape==='burntToast'?2:0);
 }
 function rgb(slot,color){

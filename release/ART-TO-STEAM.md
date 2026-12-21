@@ -1,6 +1,6 @@
 # Custard Knights • Windows production and launch brief
 
-21 December 2026 | Sparked FM Ltd | 0.3.0-beta.102 | PRIVATE PLAYTEST · STEAM HOLD
+21 December 2026 | Sparked FM Ltd | 0.3.0-beta.103 | PRIVATE PLAYTEST · STEAM HOLD
 This is the working record. The October beta.5 handoff describes an earlier export.
 
 ## Continue the current build
@@ -2374,3 +2374,17 @@ The independent Beta 93 Windows soak finished 95 minutes, 117 completed bot matc
 Replayed the packaged Custardia route through all eight fights in an isolated profile. Combat used scripted input and accelerated ticks. All 17 film segments played at normal speed to their own end controls, including Rind’s intro, finale, walk home, key handoff and the 35-second supper in order. Angel Delight was restored in Brawl. No runtime errors were recorded. The alternative suggestion to carry a rival house into the campaign would break the intended story, so the campaign keeps Custardia.
 
 Added [a mixed stability test](../qa/soak-tour.cjs) and [Windows instructions](CONTINUE.md). The pilot left Horde before the oven was under attack. Increased the stay to 36 seconds and added an assertion that the attack happens. The revised run reached 100-player Siege, an active wave and an eight-knight Brawl. The 65-minute test began at 11:12 UK from a fixed Beta 102 archive. Check build/chapel/tour102b/tour.json after 12:17 before counting the run as passed. These are short visits, with returns through the menu, local bots and no remote players. Continue visual checks of equipment in the wardrobe and in matches while this runs.
+
+## Loop 328 - The back of the shield
+
+[Compare the first row with the next three](../docs/kitchen-capes.webp). The shield used to have an unbroken grey back. In Blender I fitted five shaped boards, two leather hand straps, loops and brass pins to the original heater shield. They attach to the same joint as the front, including in the campaign. The two earned capes used to share the shapes of Checker and Gold Trim. Tea Towel now has a spring peg and a double stitched edge. Burnt Toast has crust, scattered crumbs and melting butter. The details bend with the existing cloth motion. The battle lighting now uses their own fabric colour. The software renderer keeps the fittings' materials as well.
+
+The Blender 5.2.3 export with --cloth-only replaced the 1,072-triangle shield and added 242 and 784 triangles to the two optional outfits. The compiled kit is included in source control. The local Blender scene is build/lanterns/KitchenCloth.blend. Check low-end crowd performance before signing off on the extra geometry.
+
+## Loop 329 - Try the same kit on foot, on horseback and on Steve
+
+[Wardrobe before and after, with both mounts below](../docs/tack-room.webp). Try a locked item and switch mounts without changing equipment or spending anything. The mount selection is a fitting-room preview and resets on the next visit. Chicken costumes preview the chicken alone. Reduced-motion players can now step through eight views with Turn. This preview also holds the last complete frame while the next cast is unavailable. Baked a new sheet of isolated 3D equipment icons from the real models. No clipped torsos behind swords, shields or helmets. First review found Steve pushed the feathers out of frame. Reframed the rider and checked again.
+
+Beta 103 passed 588 tests, package verification and [relocated restart](../build/Steam-reunion/TackRoom/Custard%20Knights.exe). The two locked trials, mount switches and reduced-motion turns passed at 1280 by 720 with WebGL and at 800 by 600 in software. All 20,640 outfit samples on 30 sheets cleared the silhouette and transparent-boundary checks. All 6,048 weapon visibility checks passed. The separate weapon motion run covered 1,120 poses. Visually reviewed selected frames, the icon sheet and the sampled equipment grid. These checks do not establish that every possible outfit has been visually inspected.
+
+Next examine whether special helmets that replace the plume communicate that override and whether rotating closely spaced heroes in the menus stay clear of one another. The independent Beta 102 mixed stability run is ongoing. Keep the intermittent crash, remote timing, physical controllers and Steam release open.

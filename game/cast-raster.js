@@ -176,7 +176,7 @@ function create(fetchMesh){
    const occ=1-.49*(b[i+11]&255)/255;
    let colour=palette[material]??0x694236,shine=0;
    if(material===6&&skin.bird&&link>=10)colour=skin.bird===3?0xfd9423:skin.bird===2?0xffd933:0xfbe8cb;
-   if(link===8&&skin.cloth)colour=skin.cloth===1?(material===6?0x1c4f82:0xf2d4a3):(material===6?0x3d1c17:0xad5426);
+   if(link===8&&(material===0||material===6)&&skin.cloth)colour=skin.cloth===1?(material===6?0x1c4f82:0xf2d4a3):(material===6?0x3d1c17:0xad5426);
    if(slope===.225&&!(skin.ride&&!skin.bird&&link>=10)&&link!==14){
     portrait(k,material,link,colour,nx,ny,nz,z,Z,occ,metal);
     continue;

@@ -1,13 +1,13 @@
 # Custard Knights • Windows production and launch brief
 
-21 December 2026 | Sparked FM Ltd | 0.3.0-beta.112 | PRIVATE PLAYTEST · STEAM HOLD
+21 December 2026 | Sparked FM Ltd | 0.3.0-beta.113 | PRIVATE PLAYTEST · STEAM HOLD
 This is the working record. The October beta.5 handoff describes an earlier export.
 
 ## Continue the current build
 
 [Resume on another PC](CONTINUE.md) · [Playtest tour and before and after pictures](PLAYTEST.md) · [Fitting room preview](../docs/fitting-room.webp)
 
-[Overnight priorities](OVERNIGHT.md) · [Latest local Windows build](../build/night/Beta112/Custard%20Knights.exe) · [Timed return comparison](../docs/timed-return.webp)
+[Overnight priorities](OVERNIGHT.md) · [Latest local Windows build](../build/night/Beta113/Custard%20Knights.exe) · [Timed return comparison](../docs/timed-return.webp)
 
 The following archives are the previous Beta 111 baseline. On the review PC, [play the verified Windows build](../build/Steam-Gatehouse/extracted/Custard%20Knights-win32-x64/Custard%20Knights.exe), [copy the portable ZIP](../build/Steam-Gatehouse/Custard-Knights-0.3.0-beta.111-Windows.zip), [compare outfits](../build/Steam-Gatehouse/FittingRoom/index.html) or watch [Oven Watch](../build/Steam-Gatehouse/Oven-Watch-111.mp4) and [Faction Front](../build/Steam-Gatehouse/Faction-Front-111.mp4). These large local files stay outside GitHub. Extract the entire ZIP before playing.
 
@@ -2520,3 +2520,11 @@ One denied controller poll previously halted a staged Siege. The input path now 
 A shared cooldown discarded the second player's strike. Hits are now tracked separately. A cannon shot already paid for completes its flight when another defender defeats the target. A stoked shot still bursts once at the last aim point. The HUD names the player threatened by a charge or the wall or oven under threat from the ram. Dodging does not retarget the attack.
 
 Two scripted local players cleared all 15 waves, including bosses on 5, 10 and 15, with 10 builds, 37 repairs and 36 of 36 oven health. Test varied strategies before making it harder. The final package passed 602 tests, 236 source file checks, 23 music tracks, isolated launch and restart and all 73 copied file comparisons. [Play the preserved build on the review PC](../build/night/Beta112/Custard%20Knights.exe). The [next pass](OVERNIGHT.md) starts with a playable return lesson and weapon presentation.
+
+## Loop 347 - Practise a return against Moss and Rose
+
+Beta 113. Open **How to play → Shield returns**. [The new lesson](../docs/return-school.webp) puts two partners in the courtyard. First block Moss's bolt. Then turn the next shot towards Rose. Misses, early blocks and incorrect aim each get different advice. Actual combat decides the outcome, including the 120 ms window. Practice costs no health, awards nothing and leaves the original five-step introduction optional.
+
+An early version could exhaust a beginner's guard before the first shot if they followed the prompt straight away. Reproduced in the packaged game after 0.8 seconds of reading. Moss now responds to the first raised shield while the ordinary guard still has time left. The second exercise keeps the regular wind-up. Holding from the prompt, after reading and through a retry all worked in the final build.
+
+The [preserved Windows build](../build/night/Beta113/Custard%20Knights.exe) passed 605 tests, 237 source file checks, isolated restart and all 73 copied file comparisons. Both rendering paths passed miss, early block, aimed return, completion, pause, restart and leave via keyboard and a simulated standard pad. Focus, saves, seats and arena rules were restored. The original controls tour passed all 38 browser checks. The real three-way bolt and six pickup checks still pass. Next inspect the loaded crossbow during reload and the projectile silhouettes across both battle renderers.

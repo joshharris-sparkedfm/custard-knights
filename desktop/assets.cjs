@@ -27,6 +27,12 @@ function resolveAsset(root, request) {
 
 function createAssetHandler(root, net) {
   return async request => {
+    // Ephemeral WebRTC credentials belong to the launch environment, never a save or bundle.
+    if (request.url === 'custard://game/rtc' && request.method === 'GET') {
+      const {CK_TURN_URL:url, CK_TURN_USER:username, CK_TURN_CREDENTIAL:credential, CK_RELAY_ONLY:only}=process.env;
+      const ice = url && username && credential ? {url,username,credential} : null;
+      return new Response(JSON.stringify({ice,required:only==='1'}),{headers:{'Content-Type':'application/json','Cache-Control':'no-store'}});
+    }
     const asset = resolveAsset(root, request);
     if (asset.status) return new Response('Asset unavailable', {status: asset.status});
     try { return await net.fetch(pathToFileURL(asset.file).href); }

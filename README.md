@@ -1,6 +1,8 @@
 # Custard Knights
 
-**Current private Windows friends beta: 0.3.0-beta.5.** The versioned tester ZIP is exported and checked, with optional [local play reports](release/playtest/LOCAL-REPORTS.md); no public Steam release or faction server is deployed. Read [the cross-machine checkpoint](release/RESUME-CHECKPOINT.md) for setup, evidence and known test failures, and [the roadmap completion audit](release/ROADMAP-STATUS.md) for implemented work and remaining gaps.
+**Windows playtest 0.3.0-beta.84** · [Resume on another PC](release/CONTINUE.md) · [Steam plan](release/ART-TO-STEAM.md)
+
+Play the Custard Knights campaign, choose any of the three houses in Quick Brawl or defend the bakery in Oven Watch. Faction Front includes larger battles. The release is still in testing.
 
 **Development plan:** [Master build plan](BUILD-PLAN.md), covering gameplay feel, graphics and animation, the solo campaign, party Cups, earned cosmetics and validation. The [launch status](release/LAUNCH-STATUS.md) records what is implemented and tested; the plan also contains future work.
 
@@ -24,7 +26,7 @@ For friends: see the [playtest kit guide](release/playtest/README.md). The compl
 
 - **Faction Front (preview):** Brawl, Capture the Flag and Siege at 4v4, 20v20 or 50v50 total slots, with bot fill and four tactical roles. Bot practice works offline. Online faction rooms need a separate server; no public hosted service is included. An optional [private test ladder](release/PRIVATE-LADDER.md) now provides host-issued identities, persistent ratings and human-only skill queues. Steam authentication and public competitive acceptance remain unfinished.
 - **The Great Pudding War:** eight authored story encounters, optional spoon goals, checkpoints, assistance, Steve rescue and a two-phase boss.
-- **Custard Cup:** three linked rounds, human standings, arena votes, ready-up and event-backed awards.
+- **Custard Cup:** three linked rounds, arena votes, ready-up and event-backed awards. Solo scores all eight knights across the Cup. Couch and online Cups count human players only.
 - **Earned collection:** six extra cosmetics, first reward choice, pinned goals, retained partial progress, previews, three outfits and validated progression/campaign backups.
 - **Visor choice:** free closed and open options for every helmet, saved with outfits and shown online. Closed is the default; open keeps small eyes recessed inside the helmet.
 - **6 arenas:** Castle Courtyard (hedge maze, well, spike traps), Frosty Keep (ice and a chasm with bridges), Pie Factory (conveyor belts that carry you into pits), Dragon's Larder (lava pools and a lava river), Rooftop Rumble (rooftops split by drops, with springs to bounce across), Custard Bog (a mud river that slows you down, and portals)

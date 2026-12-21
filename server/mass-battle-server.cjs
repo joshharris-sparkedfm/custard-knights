@@ -15,6 +15,7 @@ const ROLES = new Set(Object.keys(Battle.roles));
 const finite = (x) => typeof x === 'number' && Number.isFinite(x);
 const clamp = (x, low, high) => Math.max(low, Math.min(high, x));
 const safeName = (x) => typeof x === 'string' ? x.replace(/[\x00-\x1f\x7f<>]/g, '').trim().slice(0, 24) : 'Knight';
+const playerCommands = require('./battle-input.cjs');
 const neutral = () => ({ moveX: 0, moveY: 0, aimX: 1, aimY: 0, attack: false, heavy: false, guard: false, dash: false, ability: false });
 
 function validateInput(msg) {
@@ -28,6 +29,9 @@ function validateInput(msg) {
     if (msg[key] !== undefined && typeof msg[key] !== 'boolean') return null;
     result[key] = msg[key] === true;
   }
+  if (msg.ride !== undefined && typeof msg.ride !== 'boolean') return null;
+  if (msg.charging !== undefined && typeof msg.charging !== 'boolean') return null;
+  if (msg.charging) result.charging=true;
   return result;
 }
 
@@ -148,6 +152,8 @@ function createBattleServer(options = {}) {
         room.inputs.set(c.session.id, neutral());
       } else {
         Battle.leave(room.state, c.session.id);
+        if (room.looks?.delete(c.session.id)) room.looksDirty = true;
+        if (room.riders?.delete(c.session.id)) room.ridersDirty = true;
         room.inputs.delete(c.session.id);
       }
       room.lastActive = performance.now();
@@ -173,12 +179,22 @@ function createBattleServer(options = {}) {
     if (!account) return;
     c.account = account; c.accessToken = token; accounts.set(account.id, c);
   }
+  // Key by human identity, never the reusable bot slot. Keep the cosmetics
+  // for reserved ranked players until the match ends or they reconnect.
+  function equip(room, id, code) {
+    if (!Wire.unpackLook(code)) return;
+    (room.looks ??= new Map()).set(id,code);
+    room.looksDirty = true;
+  }
+  function wardrobe(room) {
+    return {...(room.looks ? {looks: Array.from(room.looks)} : {}),riders:Array.from(room.riders||[])};
+  }
   function welcome(c, room, result, profile) {
-    send(c.ws, { type: 'welcome', protocol: 1, wire: c.wire ? 1 : 0, snapshotHz, sessionId: c.session.id, resumeToken: c.session.token, room: room.id, mode: room.mode, teamSize: room.teamSize, playerId: result.id || c.session.id, slot: result.slot, team: result.team, ranked: !!room.ranked, rankingLabel: room.ranked ? 'Private test ladder' : 'Unranked — anonymous session', ...(profile ? { profile } : {}) });
+    send(c.ws, { type: 'welcome', protocol: 1, houses: room.houses || ['custardia','rice'], wire: c.wire ? 1 : 0, snapshotHz, sessionId: c.session.id, resumeToken: c.session.token, room: room.id, mode: room.mode, teamSize: room.teamSize, playerId: result.id || c.session.id, slot: result.slot, team: result.team, ranked: !!room.ranked, rankingLabel: room.ranked ? 'Private test ladder' : 'Unranked — anonymous session', ...(profile ? { profile } : {}) });
     if (c.wire) {
       const full = room.encoder.full() || room.encoder.encode(Battle.snapshot(room.state));
-      send(c.ws, { ...full, room: room.id, ...counts(room) });
-    } else send(c.ws, { type: 'snapshot', room: room.id, state: Battle.snapshot(room.state), ...counts(room) });
+      send(c.ws, { ...full, room: room.id, ...counts(room), ...wardrobe(room) });
+    } else send(c.ws, { type: 'snapshot', room: room.id, state: Battle.snapshot(room.state), ...counts(room), ...wardrobe(room) });
   }
   function recordRanked(room, reason, retry = false) {
     if (room.recorded || room.persistencePending || (room.terminal && !retry)) return;
@@ -281,6 +297,7 @@ function createBattleServer(options = {}) {
             const c = e.c;
             const result = Battle.join(room.state, { id: c.session.id, name: c.account.name, rating: e.profile.rating, role: e.role, visor: e.visor });
             if (!result.ok) throw new Error('Unable to fill ranked roster');
+            equip(room,c.session.id,e.look);
             c.queued = null; c.room = room.id; c.team = result.team; c.lastInputAt = performance.now();
             room.inputs.set(c.session.id, neutral());
             const participant = { accountId: c.account.id, team: result.team, slot: result.slot, session: c.session, graceRemainingMs: rankedReconnectMs, c };
@@ -324,7 +341,7 @@ function createBattleServer(options = {}) {
     // Advance the shared wire baseline for existing clients before giving the
     // returning client a full, current frame; this avoids a stale paused view.
     const frame = room.encoder.encode(Battle.snapshot(room.state));
-    for (const other of connections) if (other !== c && other.room === room.id && other.wire) send(other.ws, { ...frame, room: room.id, ...counts(room) });
+    for (const other of connections) if (other !== c && other.room === room.id && other.wire) send(other.ws, { ...frame, room: room.id, ...counts(room), ...wardrobe(room) });
     welcome(c, room, { id: c.session.id, slot: participant.slot, team: participant.team }, profile);
     pauseStatus(room, true);
   }
@@ -394,14 +411,14 @@ function createBattleServer(options = {}) {
       detach(c);
       c.session = session; session.connection = c; session.lastSeen = Date.now(); c.wire = msg.wire === 1;
       const key = queueKey(mode, teamSize);
-      const entry = { c, key, mode, teamSize, profile, joinedAt: performance.now(), role: msg.role, visor: msg.visor };
+      const entry = { c, key, mode, teamSize, profile, joinedAt: performance.now(), role: msg.role, visor: msg.visor, look: Wire.unpackLook(msg.look) ? msg.look : null };
       c.queued = entry;
       if (!queues.has(key)) queues.set(key, []);
       queues.get(key).push(entry); queueStatus(key);
       void matchmake(); return;
     }
     if (!room) {
-      room = { id: roomId, mode, teamSize, difficulty, state: Battle.create({ mode, teamSize, difficulty, seed: crypto.randomBytes(4).readUInt32LE(0) }), inputs: new Map(), lastActive: now, recorded: false, humanOnly: true, encoder: Wire.createEncoder() };
+      room = { id: roomId, houses: Battle.matchup(msg.house,msg.rival), mode, teamSize, difficulty, state: Battle.create({ mode, teamSize, difficulty, seed: crypto.randomBytes(4).readUInt32LE(0) }), inputs: new Map(), lastActive: now, recorded: false, humanOnly: true, encoder: Wire.createEncoder() };
       rooms.set(roomId, room);
     }
     // Validate destination before disturbing an existing match.
@@ -419,6 +436,7 @@ function createBattleServer(options = {}) {
     c.lastInputAt = now;
     room.inputs.set(session.id, neutral());
     room.lastActive = now;
+    equip(room,session.id,msg.look);
     welcome(c, room, result, profile);
   }
   async function leaderboard(c, msg) {
@@ -456,8 +474,14 @@ function createBattleServer(options = {}) {
       c.lastSeq = input.seq;
       c.lastInputAt = now;
       const room = rooms.get(c.room);
+      // Riding is visual only. Never pass it into the movement or combat model.
+      if (room && msg.ride !== undefined && !!room.riders?.has(c.session.id) !== msg.ride) {
+        if (msg.ride) (room.riders ??= new Set()).add(c.session.id);
+        else room.riders.delete(c.session.id);
+        room.ridersDirty=true;
+      }
       c.input = room?.ranked && room.missing.size ? neutral() : input;
-      room?.inputs.set(c.session.id, c.input);
+      if(room){if(room.ranked&&room.missing.size)room.inputs.set(c.session.id,c.input);else playerCommands.queue(room.inputs,c.session.id,c.input);}
       return;
     }
     if (msg.type === 'leave' || msg.type === 'cancel') { detach(c); send(c.ws, { type: 'left' }); return; }
@@ -467,7 +491,7 @@ function createBattleServer(options = {}) {
       if (c.lastResyncAt !== undefined && now - c.lastResyncAt < 500) return;
       c.lastResyncAt = now;
       const full = room.encoder.full() || room.encoder.encode(room.finalSnapshot || Battle.snapshot(room.state));
-      send(c.ws, { ...full, room: room.id, ...counts(room) }); return;
+      send(c.ws, { ...full, room: room.id, ...counts(room), ...wardrobe(room) }); return;
     }
     if (msg.type === 'leaderboard') return leaderboard(c, msg);
     if (msg.type === 'ping') { send(c.ws, { type: 'pong', time: Date.now() }); return; }
@@ -500,7 +524,7 @@ function createBattleServer(options = {}) {
       room.lastActive = now;
       if (room.state.status !== 'finished') {
         if (!room.ranked && present.length !== room.teamSize * 2) room.humanOnly = false;
-        if (!room.ranked || !room.missing.size) Battle.step(room.state, dt, Object.fromEntries(room.inputs));
+        if (!room.ranked || !room.missing.size) Battle.step(room.state, dt, playerCommands.consume(room.inputs));
       }
       if (room.state.status === 'finished' && !room.recorded) {
         room.finalSnapshot = Battle.snapshot(room.state);
@@ -523,7 +547,13 @@ function createBattleServer(options = {}) {
       }
       if (broadcast) {
         const state = room.finalSnapshot || Battle.snapshot(room.state), summary = counts(room);
-        const payload = JSON.stringify({ ...room.encoder.encode(state), room: room.id, ...summary });
+        const frame = room.encoder.encode(state);
+        if (room.looksDirty || frame.type==='snapshot') {
+          Object.assign(summary,wardrobe(room));
+          room.looksDirty=false;
+        } else if(room.ridersDirty) summary.riders=Array.from(room.riders);
+        room.ridersDirty=false;
+        const payload = JSON.stringify({ ...frame, room: room.id, ...summary });
         const legacy = present.some(c => !c.wire) ? JSON.stringify({ type: 'snapshot', room: room.id, state, ...summary }) : null;
         metrics.maxSnapshotBytes = Math.max(metrics.maxSnapshotBytes, Buffer.byteLength(payload), legacy ? Buffer.byteLength(legacy) : 0);
         metrics.snapshots++;
@@ -597,7 +627,7 @@ function createBattleServer(options = {}) {
   };
 }
 
-if (require.main === module) {
+if (require.main === module && !require('../scripts/battle-runtime.cjs').relaunchIfNeeded('server')) {
   const app = createBattleServer();
   app.listen().then(address => console.log(`Custard Knights unranked battle server: ws://${address.address}:${address.port}/battle`)).catch(err => { console.error(err.message); process.exitCode = 1; });
   for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, () => app.close().then(() => process.exit(0)));

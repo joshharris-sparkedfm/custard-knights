@@ -23,6 +23,7 @@ app.whenReady().then(async()=>{
  if(smoke&&!onlineSmoke&&!factionSmoke)session.defaultSession.webRequest.onBeforeRequest({urls:['http://*/*','https://*/*','ws://*/*','wss://*/*']},(_details,callback)=>callback({cancel:true}));
  win=new BrowserWindow({title:`Custard Knights — ${app.getVersion()}`,width:1280,height:800,minWidth:800,minHeight:600,backgroundColor:'#201b2b',show:!smoke,autoHideMenuBar:true,icon:path.join(root,'desktop','icon.png'),
   webPreferences:{contextIsolation:true,nodeIntegration:false,sandbox:true,webSecurity:true,backgroundThrottling:false}});
+ if(!smoke)require('./recovery.cjs').attach({win,app,dialog:require('electron').dialog,directory:userData});
  win.webContents.setWindowOpenHandler(()=>({action:'deny'}));
  win.on('page-title-updated',event=>event.preventDefault());
  win.webContents.on('will-navigate',event=>event.preventDefault());

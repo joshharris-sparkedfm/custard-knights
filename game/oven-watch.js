@@ -1,0 +1,600 @@
+// Oven Watch uses the regular arena input, blocking window, swing arc and hit cadence.
+(function(root){
+'use strict';
+const rules=root.CKHorde,art=new Image();art.src='game/oven-watch.webp';
+const cap=(x,a,b)=>Math.min(b,Math.max(a,x)),distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const lanes=[240,440,640],colour='#ffdc88',cream='#ffefdb',rose='#ff9583';
+const waveTargets=s=>s.boss?[s.boss,...s.hens]:s.hens;
+function reset(g,seed=Math.floor(Math.random()*4294967296)){
+ const s=g.horde=rules.create({x:206,y:440},[
+  {x:510,y:240,kind:'wall'},{x:510,y:640,kind:'wall'},
+  {x:401,y:440,kind:'cannon'},{x:683,y:440,kind:'trap'},
+  {x:817,y:240,kind:'trap'},{x:817,y:640,kind:'trap'}
+ ],seed);
+ s.doors=lanes.map(()=>({lift:0,hold:0}));
+ s.bell={kind:'bell',x:272,y:604};s.message='';s.show=0;
+ g.ents.length=4;
+ const colours=['#ff6044','#54c9ff','#89f6aa','#ffbc36'];
+ const party=g.ents.filter(e=>e.human).length>1;
+ for(const [i,e] of g.ents.entries()){
+  Object.assign(e,{x:584+(i%2)*158,y:360+Math.floor(i/2)*194,face:0,protect:0,inv:0});
+  if(e.human&&party)e.color=e.plume=colours[(e.human-1)%4];
+ }
+ for(let r=1;r<g.grid.length-1;r++)for(let c=1;c<g.grid[r].length-1;c++)g.grid[r][c]='.';
+ g.pads=[];g.crateHp={};g.pickups=[];g.chaos=0;g.chaosPolicy=null;g.time=3600;g.tips=[];
+}
+// Store only the start of the build break, before anybody spends wood.
+// Rebuild every other object (including input seats and controllers) on return.
+const saveKey='ck-oven-watch-1';
+function pack(g){
+ const s=g.horde;
+ if(!s||s.phase!=='build'||s.wave<2||s.completed!==s.wave-1)return null;
+ return JSON.stringify({v:1,id:g.roundId,wave:s.wave,seed:s.seed,next:s.nextId,
+  oven:s.oven.hp,wood:s.wood,earned:s.earned,kills:s.kills,builds:s.builds,repairs:s.repairs,stokes:s.stokes||0,
+  sites:s.sites.map(b=>b.hp),books:[s.picks[6]||null,s.picks[11]||null],
+  crew:g.ents.map(e=>[e.human||0,e.score||0,e.work||0,e.deaths||0])});
+}
+function unpack(raw,paid=[]){
+ if(typeof raw!=='string'||raw.length>2048)return null;
+ try{
+  const data=JSON.parse(raw);
+  const valid=(x,hi,lo=0)=>Number.isInteger(x)&&x>=lo&&x<=hi;
+  if(!data||data.v!==1||typeof data.id!=='string'||!(/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(data.id))||
+   paid.includes(data.id)||!valid(data.wave,rules.LAST,2)||!valid(data.oven,36,1)||!valid(data.seed,4294967295)||
+   !valid(data.next,1000,1)||!['wood','earned','kills','builds','repairs','stokes'].every(k=>valid(data[k],1000)))return null;
+  if(!Array.isArray(data.books)||data.books.length!==2||!Array.isArray(data.sites)||data.sites.length!==6||
+   !Array.isArray(data.crew)||data.crew.length!==4||
+   !data.crew.every(row=>Array.isArray(row)&&row.length===4&&valid(row[0],4)&&row.every(x=>valid(x,1000))))return null;
+  // Recompute max durability and recipe bonuses from the shipped rules.
+  const game={grid:[],ents:[{},{},{},{}]};reset(game,data.seed);
+  const s=game.horde;
+  for(const [i,w] of [6,11].entries()){
+   const id=data.books[i];
+   if(w>=data.wave){if(id!==null)return null;continue;}
+   s.wave=w;
+   if(id==='wood')s.picks[w]=id;
+   else if(!rules.choose(s,rules.RECIPES.findIndex(r=>r.id===id)))return null;
+  }
+  for(const [i,hp] of data.sites.entries()){
+   if(!valid(hp,s.sites[i].max))return null;
+   s.sites[i].hp=hp;
+  }
+  for(const k of ['wood','earned','kills','builds','repairs','stokes','wave'])s[k]=data[k];
+  s.oven.hp=data.oven;s.nextId=data.next;s.completed=s.wave-1;
+  s.time=rules.recipes(s).length?30:20;
+  s.show=3.5;s.message='Mabel kept the oven warm. Get ready for wave '+s.wave+'.';
+  return {id:data.id,crew:data.crew,state:s};
+ }catch{return null}
+}
+function resume(g,checkpoint){
+ const s=g.horde=checkpoint.state;g.roundId=checkpoint.id;
+ if(g.ents.every((e,i)=>(e.human||0)===checkpoint.crew[i][0])){
+  g.ents.forEach((e,i)=>{const [,score,work,deaths]=checkpoint.crew[i];Object.assign(e,{score,work,deaths})});
+ }else s.changedCrew=true;
+}
+function read(paid){
+ try{return unpack(root.localStorage.getItem(saveKey),paid)}catch{return null}
+}
+function remember(g){
+ try{
+  const raw=pack(g);
+  if(!unpack(raw))return false;
+  root.localStorage.setItem(saveKey,raw);
+  return true;
+ }catch{return false}
+}
+function clear(id){
+ try{if(read()?.id===id)root.localStorage.removeItem(saveKey)}catch{}
+}
+function install(api){
+ function message(s,txt,t=2){s.message=txt;s.show=t}
+ function spawn(s){
+  const w=rules.wave(s.wave);
+  if(s.boss){
+   s.doors[1].hold=1.25;
+   const b=s.boss;
+   Object.assign(b,{broodBoss:true,broodQueen:b.id==='mother',x:1154,y:440,r:b.id==='mother'?55:45,face:Math.PI,vx:0,vy:0,walk:0,flash:0,color:'#ffdb76',chick:true,chickSkin:b.id==='mother'?'hen':'knight',fx:{},batch:0,lock:0,special:3,state:'walk'});
+  }
+  api.sound('crow');api.music(w.boss?'marshal':'factory');
+  message(s,w.boss||!s.sites.some(p=>p.hp)||s.wave>=3?w.warning:'Block + Swing by a defence to stoke it for 1 wood',3.6);
+ }
+ // The sword lock only debounces melee contacts. A sprung trap, one fired
+ // shell or a consumed wall charge already has a single impact of its own.
+ function hit(s,b,hp,player){
+  if(b.hp<=0||(player&&b.lock>0))return false;
+  b.hp-=b===s.boss&&b.stun>0?hp*2:hp;b.flash=.14;
+  if(player)b.lock=.16;
+  if(b!==s.boss)b.stun=Math.max(b.stun||0,b.type==='runner'?.10:.19);
+  api.spark(b.x,b.y-12);api.sound(b.hp<=0?'bawk':'hit');
+  if(b.hp<=0){
+   s.kills++;if(player)player.score++;
+   if(b===s.boss){s.boss=null;message(s,b.name+' retreats!',2.5)}
+   else if(s.kills%9===0){s.wood++;api.float(b.x,b.y-35,'+1 wood',colour)}
+  }
+  return true;
+ }
+ function swing(s,e,range,a0,a1,dmg){
+  if(s.phase==='build'){
+   if(!e.human||e.hitSet.includes('bench'))return;
+   const site=[...s.sites,s.oven,s.bell,...rules.recipes(s)].filter(b=>distance(b,e)<range+32).sort((a,b)=>distance(a,e)-distance(b,e))[0];
+   if(!site)return;
+   e.hitSet.push('bench');e.hitLanded=true;
+   if(site===s.bell){if(rules.start(s))spawn(s);return}
+   if(site.kind==='recipe'){
+    const picked=rules.choose(s,site.index);
+    if(picked){
+     api.sound('unlock');api.spark(site.x,site.y);
+     message(s,picked.name+' · '+picked.bonus+' for the rest of the watch',3);
+    }
+    return;
+   }
+   const price=rules.quote(s,site);
+   if(!price){message(s,'Already at full strength');return}
+   if(!rules.build(s,site)){message(s,'Need '+price.cost+' wood for '+price.name);return}
+   e.work=(e.work||0)+1;
+   api.sound('clang');api.spark(site.x,site.y);api.float(site.x,site.y-46,'−'+price.cost+' wood',cream);return;
+  }
+  if(e.swingKind==='bash'&&e.human){
+   const p=rules.stoke(s,e);
+   if(p){
+    e.work=(e.work||0)+1;
+    e.hitLanded=true;api.sound('clang');api.spark(p.x,p.y);
+    api.float(p.x,p.y-53,'−1 wood',colour);
+    message(s,{wall:'Hot iron burns the next three attackers',trap:'Two sticky pies slow the flock',cannon:'Two hot shots burst on impact'}[p.kind]);
+    return;
+   }
+  }
+  for(const b of waveTargets(s)){
+   const d=distance(e,b);
+   if(d>range+b.r||e.hitSet.includes(b.id))continue;
+   const angle=api.angle(Math.atan2(b.y-e.y,b.x-e.x),a0),pad=Math.asin(Math.min(1,b.r/Math.max(1,d)));
+   if(!(angle>=-pad&&angle<=a1-a0+pad)&&(d>b.r+e.r+6||e.swingKind==='stab'||e.swingKind==='bash'))continue;
+   if(hit(s,b,Math.max(1,dmg),e)){e.hitSet.push(b.id);e.hitLanded=true}
+  }
+ }
+ function bot(g,e){
+  const s=g.horde,home={x:470+e.id*32,y:lanes[(e.id+2)%3]};
+  if(s.phase==='build'){
+   home.x=622;
+   if(e.id===2)home.x=550;
+  }
+  // Spread out across lanes rather than piling onto the first hatch.
+  const pressure=b=>distance(b,home)+(b.lane===undefined||b.lane===(e.id+2)%3?0:145);
+  const threat=waveTargets(s).filter(b=>b.hp>0&&b.x<762).sort((a,b)=>pressure(a)-pressure(b))[0];
+  const goal=threat||home,dx=goal.x-e.x,dy=goal.y-e.y,d=Math.hypot(dx,dy)||1;
+  const stop=threat?(threat.type==='runner'?18:46)+threat.r:18;
+  return {mx:d>stop?dx/d:0,my:d>stop?dy/d:0,faceTo:Math.atan2(dy,dx),atk:!!threat&&d<stop+14&&e.atkCd<=0&&e.swing<=0&&!e.atkWas,block:false,dash:false};
+ }
+ function hen(s,x){
+  const data=rules.hatch(s);if(!data)return;
+  s.doors[data.lane].hold=.68;
+  const y=lanes[data.lane]+(data.id%5-2)*12;
+  s.hens.push({...data,x:x||1201,y,r:data.type==='heavy'?24:16,walk:0,face:Math.PI,flash:0,color:'#ffdb76',chick:true,chickSkin:data.type==='heavy'?'knight':data.type==='runner'?'rooster':'hen',fx:{},lock:0,stun:0,cd:.4,vx:0,vy:0});
+ }
+ function strike(g,b,target,amount,boss){
+  const s=g.horde;
+  if(target.kind){
+   target.hp=Math.max(0,target.hp-amount);api.sound('clang');api.spark(target.x,target.y-14);
+   if(target.kind==='wall'&&target.fuel>0){
+    target.fuel--;hit(s,b,2);api.spark(b.x,b.y);
+   }
+   if(target===s.oven){s.heat=.28;message(s,'Hens at the oven!',1.1)}
+   return;
+  }
+  if(target.dashT>.06||target.inv>0||target.protect>0)return;
+  if(api.blocks(target,b.x,b.y)){
+   api.block(target,b.x,b.y);
+   if(api.parry(target)){
+    b.stun=boss?2:1.2;b.state='walk';target.riposte=1.5;g.stats.parries++;
+    if(!boss)hit(s,b,1,target);else message(s,b.name+' is stunned!');
+   }else target.guard=Math.max(0,target.guard-.28);
+   return;
+  }
+  api.damage(target,null,amount,{dx:target.x-b.x,dy:target.y-b.y,kb:boss?455:245,src:'peck',how:boss?'was flattened by '+b.name:'was chased out by hens'});
+ }
+ function walk(g,b,dt){
+  const s=g.horde,boss=s.boss===b;
+  for(const k of ['lock','stun','flash','cd','special','sticky'])b[k]=Math.max(0,(b[k]||0)-dt);
+  b.peck=Math.max(0,(b.peck||0)-dt);
+  b.peckStrike=b.peck/.24;
+  b.peckWind=0;
+  b.flutter=b.state==='tell'?.95:b.state==='rush'?.6:Math.min(1,(b.peck||0)*3);
+  if(b.hp<=0||b.stun>0){b.vx=b.vy=0;b.windTarget=null;b.peckStrike=b.peck=0;return}
+  if(boss){
+   if(b.state==='tell'){
+    b.timer-=dt;
+    if(b.timer<=0){b.state='rush';b.timer=.5;api.sound('crow')}
+    return;
+   }
+   if(b.state==='rush'){
+    b.timer-=dt;
+    b.x+=Math.cos(b.face)*dt*504;b.y+=Math.sin(b.face)*dt*504;b.walk+=dt*17;
+    const wall=s.sites.find(p=>p.kind==='wall'&&p.hp>0&&distance(p,b)<b.r+35);
+    if(wall){strike(g,b,wall,3,true);b.stun=1.9;b.state='walk';message(s,'Beak stuck! Strike now.');return}
+    for(const e of g.ents)if(api.alive(e)&&distance(e,b)<b.r+25&&!b.rushed.includes(e.id)){
+     b.rushed.push(e.id);strike(g,b,e,2,true);if(b.stun)return;
+    }
+    if(b.timer<=0||b.x<180||b.x>1170||b.y<175||b.y>704){b.state='walk';b.stun=1.45}
+    return;
+   }
+   if(!b.special&&b.windTarget==null){
+    b.special=b.id==='mother'?7.4:5.6;
+    if(b.id!=='peck'&&b.batch++<(b.id==='mother'?5:4)){
+     s.pending+=b.id==='mother'?4:3;s.spawnIn=0;
+     message(s,b.id==='mother'?'Motherclukka calls her flock!':'The coop doors spring open!');
+    }
+    if(b.id!=='coop'){
+     const target=g.ents.filter(api.alive).sort((a,c)=>distance(a,b)-distance(c,b))[0]||s.oven;
+     b.face=Math.atan2(target.y-b.y,target.x-b.x);b.state='tell';b.timer=1.12;b.rushed=[];b.vx=b.vy=0;
+     message(s,b.id==='mother'?'Motherclukka charges! Dodge now.':'Sergeant Peck is lining up a charge!',1.1);return;
+    }
+   }
+  }
+  // Commit to one defender. A dodge should not pass the hit to a neighbour.
+  if(b.windTarget!=null){
+   b.windLeft-=dt;
+   b.peckWind=cap(1-b.windLeft/.22,0,1);
+   if(b.windLeft>1e-6)return;
+   const mark=g.ents.find(e=>e.id===b.windTarget&&api.alive(e));
+   b.windTarget=null;b.peckWind=0;b.peck=.24;b.peckStrike=1;b.cd=boss?1.24:1.18;
+   if(mark&&distance(b,mark)<=b.r+27){
+    const dx=mark.x-b.x,dy=mark.y-b.y;
+    if(dx*Math.cos(b.face)+dy*Math.sin(b.face)>=0)strike(g,b,mark,boss?2:1,boss);
+   }
+   return;
+  }
+  const wall=s.sites.find(p=>p.kind==='wall'&&p.hp>0&&Math.abs(p.y-b.y)<87&&b.x>p.x-30);
+  const player=b.type==='runner'?null:g.ents.filter(e=>api.alive(e)&&distance(e,b)<(boss?126:70)).sort((a,c)=>distance(a,b)-distance(c,b))[0];
+  const goal=player||wall||(b.x>439?{x:391,y:lanes[b.lane??1]}:s.oven);
+  const d=distance(goal,b)||1;
+  b.face=Math.atan2(goal.y-b.y,goal.x-b.x);
+  const range=b.r+(goal===s.oven?45:goal.kind?31:23);
+  if(d<range&&(goal.kind||player)){
+   b.vx=b.vy=0;
+   if(player&&b.cd<=.22){
+    b.windTarget=player.id;b.windLeft=.22;
+   }else if(!player&&b.cd<=0){
+    b.cd=boss?1.24:1.18;b.peck=.24;b.peckStrike=1;
+    strike(g,b,goal,boss?4:b.type==='heavy'?3:2,boss);
+   }
+  }else{
+   const speed=(boss?(b.id==='coop'?37:51):b.speed)*(b.sticky>0?.46:1);
+   b.vx=Math.cos(b.face)*speed;b.vy=Math.sin(b.face)*speed;
+   b.x+=b.vx*dt;b.y+=b.vy*dt;b.walk+=speed*dt*.072;
+  }
+ }
+ function step(g,dt){
+  const s=g.horde;
+  s.show=Math.max(0,s.show-dt);s.heat=Math.max(0,(s.heat||0)-dt);
+  if(s.phase==='attack'){
+   hen(s);
+   const foes=waveTargets(s);
+   for(const p of s.sites){
+    if(!p.hp||p.kind==='wall')continue;
+    p.cd=Math.max(0,p.cd-dt);if(p.cd)continue;
+    const nearby=foes.filter(b=>b.hp>0&&distance(b,p)<(p.kind==='trap'?74:400)).sort((a,b)=>distance(p,a)-distance(p,b));
+    if(!nearby.length)continue;
+    const hot=p.fuel>0;
+    if(hot)p.fuel--;
+    if(p.kind==='trap'){
+     const caught=hot?foes.filter(b=>b.hp>0&&distance(b,p)<158):nearby;
+     caught.forEach(b=>{
+      if(hot){b.sticky=2.8;api.spark(b.x,b.y)}
+      if(!hot||distance(b,p)<74)hit(s,b,3);
+     });p.cd=1.4;
+     api.spark(p.x,p.y);api.sound('boom');
+    }else{
+     s.shots.push({x:p.x,y:p.y-23,enemy:nearby[0].id,life:1.7,hot});p.cd=1.65;
+    }
+    p.hp--;
+   }
+   for(const shot of s.shots){
+    const target=foes.find(b=>b.id===shot.enemy&&b.hp>0);
+    if(!target){shot.life=0;continue}
+    const d=distance(target,shot);
+    if(d<target.r+12){
+     hit(s,target,target===s.boss?4:2);
+     if(shot.hot){
+      api.sound('boom');
+      for(const b of foes)if(b!==target&&b.hp>0&&distance(target,b)<128)hit(s,b,2);
+      api.spark(shot.x,shot.y);
+     }
+     shot.life=0;continue;
+    }
+    const f=Math.min(1,dt*395/d);shot.x+=(target.x-shot.x)*f;shot.y+=(target.y-shot.y)*f;shot.life-=dt;
+   }
+   s.shots=s.shots.filter(b=>b.life>0);
+   for(const b of foes)walk(g,b,dt);
+   s.hens=s.hens.filter(b=>b.hp>0);
+   for(let i=0;i<s.hens.length;i++){
+    const b=s.hens[i];
+    for(let j=0;j<i;j++){
+     const a=s.hens[j],d=distance(a,b),r=a.r+b.r;
+     if(d<r){const force=(r-d)*.42/(d||1),dx=(a.x-b.x)*force,dy=(a.y-b.y)*force;
+      a.x+=dx;b.x-=dx;a.y+=dy;b.y-=dy}
+    }
+    b.x=cap(b.x,64,1216);b.y=cap(b.y,151,738);
+   }
+  }
+  const ready=s.phase==='attack'&&s.spawnIn<=.38&&s.pending>0&&s.hens.length<rules.wave(s.wave).cap;
+  const next=ready?rules.peek(s).lane:-1;
+  for(let i=0;i<3;i++){
+   const d=s.doors[i];
+   d.hold=Math.max(0,d.hold-dt);
+   const open=s.phase==='attack'&&(d.hold>0||i===next);
+   d.lift=cap(d.lift+dt*(open?5.6:-3.6),0,1);
+  }
+  const event=rules.tick(s,dt);
+  if(event==='start')spawn(s);
+  if(event==='build'){
+   for(const e of g.ents){
+    if(api.alive(e))e.hp=3;
+    if(e.swing>0)e.hitSet.push('bench');
+   }
+   if(s.completed%5===0)s.oven.hp=Math.min(s.oven.max,s.oven.hp+4);
+   if(api.saveBreak)s.saved=api.saveBreak(g);
+   api.sound('unlock');api.music('bakery');message(s,rules.recipes(s).length?'Mabel has laid out two recipes. Pick one together.':'Wave held! Spend wood and repair.',2.5);
+  }
+  if(event==='won'||event==='lost')api.finish();
+ }
+ return {step,swing,bot};
+}
+root.CKWatch={install,reset,waveTargets,art,lanes,pack,unpack,resume,read,remember,clear};
+})(globalThis);
+
+(function(root){
+'use strict';
+const watch=root.CKWatch,rules=root.CKHorde,art=watch.art;
+const cream='#ffefdb',gold='#ffdb85',rose='#ff8474';
+function plaque(c,x,y,w,h){
+ const g=c.createLinearGradient(0,y,0,y+h);g.addColorStop(0,'#48222bf7');g.addColorStop(1,'#170d19f7');
+ c.fillStyle=g;c.strokeStyle='#e7ad66';c.lineWidth=1.5;c.beginPath();c.roundRect(x,y,w,h,7);c.fill();c.stroke();
+}
+function meter(c,x,y,w,ratio,fill){
+ c.fillStyle='#1b0a14';c.fillRect(x-2,y-2,w+4,11);
+ c.fillStyle=fill;c.fillRect(x,y,Math.max(0,w*ratio),7);
+}
+function label(c,x,y,t,tint=cream,size=18){
+ c.font=size+'px "Lilita One",sans-serif';c.textBaseline='middle';c.textAlign='center';c.fillStyle=tint;c.lineJoin='round';
+ c.strokeStyle='#210d19';c.lineWidth=4;c.strokeText(t,x,y);c.fillText(t,x,y);
+}
+function prop(c,i,x,y,w){
+ if(art.naturalWidth)c.drawImage(art,i%3*512,Math.floor(i/3)*512,512,512,x-w*.5,y-w*.71,w,w);
+}
+function shadow(c,x,y,w){
+ c.save();c.translate(x,y);c.scale(w,w*.42);
+ const g=c.createRadialGradient(0,0,0,0,0,1);
+ g.addColorStop(0,'#140920d9');g.addColorStop(.62,'#200e1b83');g.addColorStop(1,'#20081200');
+ c.fillStyle=g;c.fillRect(-1,-1,2,2);c.restore();
+}
+// Stage the kitchen crew in the same depth pass as the defenders.
+watch.kitchen=function(g,t){
+ const s=g.horde;
+ const crew=(chef,x,y,color,parcel,side,speed,length,size)=>{
+  const phase=(t*speed+chef*1.75)%(Math.PI*2),a=Math.sin(phase),step=Math.cos(phase);
+  const move=Math.min(1,Math.abs(step)*3);
+  const stride=move*(a*length/8.5);
+  return {kind:'kitchen',chef,id:'chef'+chef,x:x+(side?length*a:0),y:y+(!side?length*a:0),
+   turn:side?.98*Math.tanh(4*step):.88-1.06*Math.tanh(3*step),stride,color,parcel,size,fx:{}};
+ };
+ const ready=s.phase==='build';
+ return [
+  crew(0,126,303,'#d04c73',ready?'orders':'custardDish',false,.8,58,22),
+  crew(1,341,165,'#fbb335','sack',true,.67,101,17),
+  crew(2,812,166,'#16b9ad',ready?'soupDish':'pail',true,.57,115,18)
+ ];
+};
+watch.props=function(g){
+ const s=g.horde;
+ return [s.oven,...s.sites,...(s.phase==='build'?[s.bell,...rules.recipes(s)]:[])].filter(o=>o.hp||s.phase==='build');
+};
+const books=new Image();books.src='game/recipes.webp';
+const kits=new Image();kits.src='game/joinery.webp';
+const hatches=new Image();hatches.src='game/hatches.webp';
+function hutch(c,s,t){
+ const build=s.phase==='build',rows=build?rules.forecast(s):null;
+ const peak=build?Math.max(...rows.map(r=>r.total)):0;
+ for(let i=0;i<3;i++){
+  const x=1180,y=watch.lanes[i],d=s.doors[i],opening=d.lift;
+  const frame=t?Math.round(opening*7):opening>.45?7:0;
+  c.save();shadow(c,x,y-9,104);
+  if(hatches.naturalWidth)c.drawImage(hatches,384*(frame%4),384*Math.floor(frame/4),384,384,x-114,y-148,228,228);
+  if(opening){
+   c.save();c.globalCompositeOperation='screen';
+   c.translate(x-22,y);c.scale(1,.48);
+   c.globalAlpha=.74*opening;
+   const pool=c.createRadialGradient(0,0,5,-27,2,124);
+   pool.addColorStop(0,'#78bfff');pool.addColorStop(1,'rgba(66,129,224,0)');
+   c.fillStyle=pool;c.fillRect(-161,-125,291,250);c.restore();
+  }
+  if(build){
+   const r=rows[i],hot=r.total===peak||r.boss;
+   const special=[r.runner&&r.runner+' fast',r.heavy&&r.heavy+' heavy'].filter(Boolean).join(' · ');
+   const xx=x-(rules.recipes(s).length?77:136);
+   const line=r.boss?'Boss + '+r.total:r.total===0?'Clear':r.total+' '+(r.total===1?'hen':'hens');
+   const mid=y-29;
+   c.fillStyle='#30151d';c.fillRect(xx-45,mid,7,45);c.fillRect(xx+38,mid,7,45);
+   if(kits.naturalWidth)c.drawImage(kits,512,512,512,512,xx-87,mid-87,174,174);
+   else plaque(c,xx-79,mid-30,158,60);
+   label(c,xx,mid-(special?10:0),line,hot?gold:cream,22);
+   if(special)label(c,xx,mid+12,special,cream,16);
+  }
+  c.restore();
+ }
+}
+// The hearth casts light on the floor and gutters as the oven takes damage.
+watch.light=function(c,g,t){
+ hutch(c,g.horde,t);
+ const {oven}=g.horde,fire=oven.hp/oven.max;
+ c.save();
+ c.translate(oven.x,oven.y-22);c.scale(1.25,.84);
+ c.globalCompositeOperation='screen';
+ c.globalAlpha=(.15+.62*fire)*(1+Math.sin(t*9)*.052+Math.sin(t*16)*.04);
+ const glow=c.createRadialGradient(22,0,4,22,0,174);
+ glow.addColorStop(0,'#ff9b37');glow.addColorStop(.36,'#b14011');glow.addColorStop(1,'rgba(135,54,8,0)');
+ c.fillStyle=glow;c.fillRect(-162,-180,360,360);
+ if(t>0&&fire<.7){
+  c.save();c.globalCompositeOperation='source-over';
+  for(let j=0;j<10;j++){
+   const u=(j*.11+t*.54)%1,sz=9+u*22;
+   const ex=24+39*u+8*Math.sin(u*7+t),ey=-51-u*103;
+   const puff=c.createRadialGradient(ex,ey,0,ex,ey,sz);
+   puff.addColorStop(0,'#2b1c25');puff.addColorStop(1,'rgba(31,19,27,0)');
+   c.globalAlpha=(.75-fire)*Math.sin(u*Math.PI);
+   c.fillStyle=puff;c.fillRect(ex-sz,ey-sz,sz*2,sz*2);
+  }
+  c.restore();
+ }
+ if(t>0){
+  c.strokeStyle='#ffd081';c.lineCap='round';
+  for(let i=0;i<21;i++){
+   const u=(t*(.43+i%3*.08)+i*.731)%1;
+   const x=-25+52*Math.sin(i*3.91)+u*37+Math.cos(u*9+i)*11,y=-25-u*124;
+   c.globalAlpha=Math.sin(u*Math.PI)*fire*.87;c.lineWidth=.6+i%3*.55;
+   c.beginPath();c.moveTo(x,y);c.lineTo(x+1.4,y-2-i%4);c.stroke();
+  }
+ }
+ c.restore();
+};
+watch.paintProp=function(c,g,p,t=0){
+ const s=g.horde,x=p.x,y=p.y;
+ if(p.kind==='kitchen'){
+  if(root.CKArmour.has(p)){
+   c.save();shadow(c,x,y,p.size*1.27);c.translate(x,y-p.size*.72);root.CKArmour.draw(c,p,p.size,false);c.restore();
+  }
+  return;
+ }
+ c.save();shadow(c,x,y,49);
+ if(p.kind==='recipe'){
+  const i=p.index,r=rules.RECIPES[i];
+  if(books.naturalWidth)c.drawImage(books,512*(i%2),512*Math.floor(i/2),512,512,x-77,y-103,154,154);
+  const xx=x+139;
+  if(kits.naturalWidth)c.drawImage(kits,512,512,512,512,xx-103,y-135,206,206);
+  else plaque(c,xx-96,y-62,192,63);
+  label(c,xx,y-43,r.name,gold,22);label(c,xx,y-18,r.bonus,cream,18);
+  c.restore();return;
+ }
+ if(p.kind==='bell'){
+  root.CKTournamentArt.piece(c,0,x,y-30,82,Math.sin(g.clock*3)*.1);
+  c.restore();return;
+ }
+ const oven=p.kind==='oven',w=oven?166:p.kind==='wall'?133:106;
+ if(!p.hp&&!oven&&kits.naturalWidth){
+  const i={wall:0,trap:1,cannon:2}[p.kind];
+  c.drawImage(kits,512*(i%2),512*Math.floor(i/2),512,512,x-51,y-68,102,102);
+ }else prop(c,({wall:1,trap:2,cannon:3,oven:0})[p.kind],x,y,w);
+ if(p.fuel>0){
+  c.save();c.globalCompositeOperation='screen';
+  const glow=c.createRadialGradient(x,y-20,4,x,y-20,65);
+  glow.addColorStop(0,'#ff6409ae');glow.addColorStop(1,'#ff791000');
+  c.fillStyle=glow;c.fillRect(x-72,y-92,144,144);
+  c.strokeStyle='#ffebb6';c.lineCap='round';c.lineWidth=3;
+  for(let k=0;k<p.fuel;k++){
+   const xx=x+(k-(p.fuel-1)*.5)*13,yy=y-55,d=6*Math.sin(t*4+k);
+   c.beginPath();c.moveTo(xx,yy);c.bezierCurveTo(xx-6,yy-10,xx+10,yy-11,xx+d,yy-23);c.stroke();
+  }
+  c.restore();
+ }
+ if(oven&&s.heat>0){c.globalAlpha=s.heat*2;prop(c,0,x+4,y,166);c.globalAlpha=1}
+ if(p.hp&&p.hp<p.max)meter(c,x-30,y-4,60,p.hp/p.max,p.hp/p.max<.34?rose:gold);
+ c.restore();
+};
+// Draw prices after the cast. Reserve space for the banner, oven, crew
+// and previously placed signs before falling back to a side label.
+watch.paintOffers=function(c,g){
+ const s=g.horde;
+ if(s.phase!=='build')return;
+ const occupied=g.ents.filter(e=>!e.dead).map(e=>[e.x,e.y-39,40,e.human?79:52]);
+ const options=[s.bell,s.oven,...s.sites];
+ const books=rules.recipes(s);
+ for(const r of books)occupied.push([r.x+115,r.y-32,260,53]);
+ for(const p of options)occupied.push([p.x,p.y-33,p.kind==='oven'?75:53,42]);
+ c.save();
+ for(const p of options){
+  const bell=p===s.bell,q=rules.quote(s,p);
+  if(!q&&!bell&&p!==s.oven)continue;
+  const {x,y}=p;
+  const near=g.ents.some(e=>e.human&&!e.dead&&Math.hypot(x-e.x,y-e.y)<78);
+  const text=bell?(books.length?'Start · Skip for 3 wood':'Swing to start'):!q?'Mabel’s oven':
+   (q.verb==='Repair'?'Fix ':'')+q.name+' · '+q.cost;
+  const size=near?20:17;
+  c.font=size+'px "Lilita One",sans-serif';
+  const half=c.measureText(text).width/2+6;
+  let best=Infinity,px=x,py=y+25;
+  for(const [dx,dy] of [[0,25],[0,53],[0,85],[-half-61,-18],[half+61,-18],[0,-101],[-half-62,37],[half+62,37]]){
+   const a=x+dx,b=y+dy;
+   if(a-half<46||a+half>951||b<154||b>740)continue;
+   let penalty=0;
+   for(const [ox,oy,r,h] of occupied)penalty+=Math.max(0,r+half-Math.abs(a-ox))*Math.max(0,h+14-Math.abs(b-oy));
+   if(penalty<best){best=penalty;px=a;py=b;}
+   if(!penalty)break;
+  }
+  occupied.push([px,py,half,13]);
+  label(c,px,py,text,bell?gold:q&&q.cost>s.wood?rose:near?gold:cream,size);
+ }
+ c.restore();
+};
+watch.paintEnemy=function(c,g,b,fallback,motion=true){
+ const boss=g.horde.boss===b;
+ c.save();shadow(c,b.x,b.y,b.r*1.66);c.translate(b.x,b.y);
+ if(b.state==='tell'){
+  const wind=Math.min(1,Math.max(0,1-b.timer/1.12));
+  if(motion){
+   c.save();c.rotate(b.face);
+   for(let j=0;j<9;j++){
+    const u=(j*.301+g.clock*1.9)%1,side=j%2?1:-1,r=5+u*25;
+    const x=-.39*b.r-u*(54+wind*45),y=side*(11+j*1.85+u*17);
+    const flour=c.createRadialGradient(x,y,0,x,y,r);
+    flour.addColorStop(0,'#ffddab');flour.addColorStop(1,'#ffddab00');
+    c.globalAlpha=(1-u)*.62;c.fillStyle=flour;c.fillRect(x-r,y-r,2*r,2*r);
+   }
+   c.restore();
+   c.translate(-Math.cos(b.face)*15*wind,-Math.sin(b.face)*12*wind);
+  }
+  if(!root.CKArmour.has(b))c.scale(1.04+wind*.13,.93-.26*wind);
+ }
+ if(b.id==='coop'||!root.CKArmour.has(b))c.rotate(Math.cos(b.face)*(.22*Math.sin((b.peck||0)*13)-.13*(b.peckWind||0)));
+ if(b.id==='coop')prop(c,5,0,Math.sin(g.clock*7)*3,168);
+ else if(root.CKArmour.has(b))root.CKArmour.draw(c,b,b.r*1.17,true);
+ else{c.save();c.scale(b.r/10,b.r/10);fallback({x:0,y:-6,p:b.walk||0,vx:b.vx});c.restore()}
+ if(boss&&b.stun>0)label(c,0,-b.r*2.7,'Stunned',gold,21);
+ if(!boss&&b.max>1&&b.hp<b.max)meter(c,-20,-60,40,b.hp/b.max,rose);
+ c.restore();
+};
+watch.hud=function(c,g){
+ const s=g.horde,w=rules.wave(s.wave),build=s.phase==='build';
+ c.save();root.CKMatchRibbon.band(c);
+ const offer=build&&rules.recipes(s).length;
+ const candidate=!build&&!s.boss&&g.ents.find(e=>e.human&&rules.stokeTarget(s,e));
+ const action=offer?'Choose a recipe':build?'Build or repair':s.boss?'Protect the oven':candidate?'Stoke a defence':'Keep the flock out';
+ const centre=(x,y,t,px,w,tint=cream)=>{
+  c.textAlign='center';c.textBaseline='middle';c.fillStyle=tint;
+  c.font=px+'px "Lilita One",sans-serif';c.fillText(t,x,y,w);
+ };
+ centre(186,25,'Oven Watch   /   Wave '+s.wave+' of '+rules.LAST,23,322,gold);
+ centre(186,51,action,19,322);
+ centre(485,25,'Oven   '+s.oven.hp+' / '+s.oven.max,21,196);
+ meter(c,394,47,182,s.oven.hp/s.oven.max,s.oven.hp<12?rose:gold);
+ if(s.boss&&!build){
+  centre(728,25,s.boss.name,23,248);
+  meter(c,614,47,228,s.boss.hp/s.boss.max,rose);
+ }else if(build){
+  centre(728,25,offer?'Swing to choose':w.boss?'Next up    '+w.boss.name:'Ring the bell',20,250);
+  centre(728,51,offer?'Skip for 3 extra wood':'Swing at a plot to build',17,250,gold);
+ }else{
+  const who=candidate&&g.ents.filter(e=>e.human).length>1?'P'+candidate.human+'   ':'';
+  centre(728,25,candidate?who+'Block + Swing':'Watch the beak',20,243,gold);
+  centre(728,51,candidate?'Stoke for 1 wood':'Block as it lifts',18,243);
+ }
+ const hens=s.pending+s.hens.length;
+ centre(1008,25,build?Math.ceil(s.time)+'s to prepare':hens===1?'1 hen':!hens&&s.boss?'Boss only':hens+' hens',22,227);
+ centre(1008,51,s.wood+' wood',20,227,gold);
+ if(s.show>0){
+  c.font='19px "Lilita One",sans-serif';
+  const width=c.measureText(s.message).width+34;
+  c.globalAlpha=Math.min(1,s.show*4);plaque(c,640-width/2,82,width,33);label(c,640,99,s.message,gold,19);
+ }
+ c.restore();
+};
+watch.paintShots=function(c,g){for(const b of g.horde.shots)root.CKTournamentArt.piece(c,7,b.x,b.y,b.hot?54:34,g.clock*6)};
+})(globalThis);

@@ -1,0 +1,67 @@
+<style>
+#bench{display:grid;grid-template-columns:minmax(0,1.07fr) minmax(0,1fr);gap:20px;align-items:center}
+#stage{width:100%;background:radial-gradient(ellipse at 51% 72%,#734436,#452736 40%,#23182e 77%);border:1px solid #84594d;border-radius:18px}
+#picks{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+#picks label{font-size:14px;color:#f2bf7b;min-width:0}
+#picks select{margin:2px 0 0;width:100%;display:block}
+#picks select:disabled{opacity:.47}
+#spin{width:100%;accent-color:#ffd685}#bench button{margin:4px 4px 0 0}
+@media(max-width:760px){#bench{grid-template-columns:1fr}#stage{max-height:54vh;object-fit:contain}}
+</style>
+<h2 id="armoury">Try the armour</h2>
+<p>Turn your knight to inspect the wrist, blade and shield. Use the in-game models and materials to try any outfit here, including locked items. Your save stays untouched.</p>
+<div id="bench">
+<div><canvas width="620" height="550" id="stage" aria-label="Live three-dimensional character preview"></canvas>
+<label>Turn the model<input id="spin" type="range" min="0" max="360" value="68"></label></div>
+<div><div id="picks"></div>
+<button id="playModel" type="button">Pause</button><button id="swap" type="button">Front / back</button><button id="sample" type="button">Next outfit</button>
+<p id="notice" role="status"></p></div>
+</div>
+<script src="armour-kit.js"></script><script src="armour.js"></script><script src="collection-art.js"></script>
+<script>
+(()=>{
+const grid=GRIDDATA;
+const stage=document.getElementById('stage'),ctx=stage.getContext('2d'),fields={},spin=document.getElementById('spin'),play=document.getElementById('playModel');
+const names={custardia:'Custard Knights',rice:'Rice Pudding',angel:'Angel Delight',pony:'Bramble',bird:'Chicken form',steve:'Steve',chick:'Chicken skin',color:'Dye',blade:'Weapon',emblem:'Shield',foot:'On foot',pose:'Victory pose'};
+const dyes=['Poppy','Turquoise','Custard','Rose','Violet','Green apple','Apricot','Cornflower','Lilac','Mint','Caramel'];
+const pretty=s=>names[s]||dyes[grid.color.indexOf(s)]||s.replace(/([A-Z])/g,' $1').replace(/^./,x=>x.toUpperCase());
+for(const [key,values] of Object.entries({house:['custardia','rice','angel'],mount:['foot','pony','steve','bird'],...grid,action:['idle','run','guard','charge','victory'],scene:['grass','factory','ice','roof','bog','dungeon','siege','ctf','brawl']})){
+ const l=document.createElement('label'),f=fields[key]=document.createElement('select');
+ l.textContent=pretty(key);f.id='look-'+key;l.append(f);document.getElementById('picks').append(l);
+ for(const v of values){
+  const opt=new Option(pretty(v),v);
+  if(key==='color'){opt.style.backgroundColor=v;opt.style.color='#221129'}
+  f.add(opt);
+ }
+ f.onchange=()=>{if(key==='pose')fields.action.value='victory';if(key==='chick'&&fields.mount.value!=='steve')fields.mount.value='bird';paint()};
+}
+fields.helm.value='horned';fields.blade.value='spoon';fields.color.value='#FF5A4E';
+let visible=true;new IntersectionObserver(entries=>{visible=entries[0].isIntersecting}).observe(stage);
+let running=!matchMedia('(prefers-reduced-motion:reduce)').matches,t=1,prev=0;
+function paint(){
+ const v=Object.fromEntries(Object.entries(fields).map(([k,f])=>[k,f.value]));
+ fields.color.style.borderLeft='10px solid '+v.color;
+ const bird=v.mount==='bird',mount=v.mount==='foot'?'':v.mount,win=v.action==='victory',run=v.action==='run';
+ for(const k of ['helm','plume','visor','metal','blade','cape','emblem','color'])fields[k].disabled=bird||(k==='plume'&&['riceGuard','roosterCrown'].includes(v.helm));
+ const e={...v,id:1,kit:v,chickSkin:v.chick,face:Number(spin.value)*Math.PI/180,walk:run?t*8:.65,vx:run?155:0,blocking:v.action==='guard',charge:v.action==='charge'?.55:0};
+ ctx.clearRect(0,0,620,550);
+ if(!CKArmour.prepare([e],t,true,{scene:v.scene,mounted:()=>mount,winner:()=>win})){
+  document.getElementById('notice').textContent='Enable WebGL 2 or use the costume sheets below.';return;
+ }
+ document.getElementById('notice').textContent=bird?'Chicken form replaces the outfit.':mount==='steve'?'Steve wears his own comb. Golden and Rubber change his colour.':'';
+ const r=mount&&!bird?78:103;
+ ctx.save();ctx.translate(310,393);ctx.save();ctx.scale(1,.2);
+ const shade=ctx.createRadialGradient(0,260,0,0,260,190);shade.addColorStop(0,'#130917b0');shade.addColorStop(1,'#13091700');ctx.fillStyle=shade;ctx.fillRect(-190,70,380,380);ctx.restore();
+ CKCollectionArt.pose(ctx,e,r,t,win);CKArmour.draw(ctx,e,r,false);ctx.restore();
+}
+function tick(ms){
+ if(ms-prev>=33&&running&&visible&&!document.hidden){t+=Math.min(.05,(ms-prev)/1000);prev=ms;paint()}
+ requestAnimationFrame(tick);
+}
+function button(){play.textContent=running?'Pause':'Play'}
+play.onclick=()=>{running=!running;button()};
+spin.oninput=paint;document.getElementById('swap').onclick=()=>{spin.value=(Number(spin.value)+180)%360;paint()};
+document.getElementById('sample').onclick=()=>{for(const k of Object.keys(grid)){const f=fields[k];f.selectedIndex=Math.floor(Math.random()*f.length)}paint()};
+button();paint();requestAnimationFrame(tick);
+})();
+</script>

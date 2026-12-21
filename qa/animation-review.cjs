@@ -22,6 +22,26 @@ async function browser(name){
  await b.wait('!!window.CK','game load');await b.run(`document.getElementById('nameIn').value=${JSON.stringify(name)};CK.freeze(true);0`);return b;
 }
 (async()=>{const b=await browser('Animation review');await b.run('CK.sprLoadAll()');await b.run('CK.sprites('+(process.argv[3]!=='classic')+');0');
+ if(process.argv.includes('--visual')){
+  // file:// assigns separate origins to PNGs. Inline the unchanged local
+  // bytes for canvas readback in the isolated visual inspection only.
+  for(const film of ['theft','supper','halfway','return'])for(let page=0;page<3;page++){
+   const data=fs.readFileSync(path.join(ROOT,'game',film+page+'.webp')).toString('base64');
+   await b.run("CKTournamentArt."+film+"["+page+"].src='data:image/webp;base64,"+data+"';0");
+  }
+  for(const name of ['cast','seal','valley','props','court','company','lantern','inlays','palfrey']){
+   const src=fs.readFileSync(path.join(ROOT,'game',['company','court','lantern','inlays','palfrey'].includes(name)?name+'.png':name==='props'?'story-props.png':name==='valley'?'custardia-valley.png':'bakery-'+name+'.png')).toString('base64');
+   await b.run("CKTournamentArt."+name+".src='data:image/png;base64,"+src+"';0");
+  }
+  const sheets=await b.run(fs.readFileSync(path.join(__dirname,'visual-pass.body.js'),'utf8'));
+  for(const [id,data] of Object.entries(sheets))fs.writeFileSync(path.join(OUT,id+'.webp'),Buffer.from(data,'base64'));
+ }
+ if(process.argv.includes('--roster')){
+  const {counts,png}=await b.run(fs.readFileSync(path.join(__dirname,'roster-art.body.js'),'utf8'));
+  fs.writeFileSync(path.join(OUT,'roster.png'),Buffer.from(png,'base64'));
+  fs.writeFileSync(path.join(OUT,'atlas-counts.json'),JSON.stringify(counts,null,2));
+  console.log(counts);
+ }
  const result=await b.run(fs.readFileSync(path.join(__dirname,'animation-checks.js'),'utf8'));for(const label of result.passed)check(true,label);fs.writeFileSync(path.join(OUT,'checks.json'),JSON.stringify(result,null,2));await b.run('CK.sprites('+(process.argv[3]!=='classic')+');0');await b.send('Emulation.setDeviceMetricsOverride',{width:1500,height:1550,deviceScaleFactor:1,mobile:false});
  await b.run(`(()=>{const cv=document.createElement('canvas');cv.width=1500;cv.height=1550;cv.style.cssText='position:fixed;inset:0;z-index:100000';document.body.append(cv);const x=cv.getContext('2d');x.fillStyle='#EEDAB6';x.fillRect(0,0,1500,1550);CK.begin({humans:0,map:'courtyard',mode:'ffa'});const g=CK.G();g.clock=1;g.over=false;
  const rows=[['Light','light',.22],['Heavy','heavy',.3],['Dash-stab','stab',.18],['Shield bash','bash',.18]];

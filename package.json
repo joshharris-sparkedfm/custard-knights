@@ -1,7 +1,7 @@
 {
   "name": "custard-knights",
   "productName": "Custard Knights",
-  "version": "0.3.0-beta.17",
+  "version": "0.3.0-beta.84",
   "private": true,
   "author": "Sparked FM Ltd",
   "license": "UNLICENSED",
@@ -11,11 +11,12 @@
     "start": "electron .",
     "vendor": "node scripts/vendor.cjs",
     "music": "node scripts/music.cjs",
-    "test": "node --test tests/*.test.cjs",
+    "test": "node scripts/battle-runtime.cjs test",
     "qa:quick": "node qa/run.js quick",
     "package:win": "node scripts/package.cjs",
     "smoke:desktop": "electron . --smoke-test",
-    "battle:server": "node server/mass-battle-server.cjs"
+    "battle:balance": "node scripts/battle-runtime.cjs balance",
+    "battle:server": "node scripts/battle-runtime.cjs serve"
   },
   "devDependencies": {
     "@electron/packager": "20.3.0",

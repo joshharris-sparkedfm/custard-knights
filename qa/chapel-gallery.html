@@ -1,0 +1,101 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Custard Knights • Embers • Before and after</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;max-width:1540px;background:radial-gradient(ellipse at 35% 0,#381827,#100a12 70%);min-height:100vh;color:#fff2d9;font:16px/1.5 system-ui;padding:clamp(14px,2.5vw,42px)}
+header,nav,footer,section{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font:700 clamp(30px,4vw,46px) Georgia;margin:0;line-height:1.2}
+small{letter-spacing:2px;color:#ffcc91;font-size:12px}
+button,select,a{font:inherit;color:inherit}
+button,select{background:#321c25;border:1px solid #a17866;border-radius:5px;padding:8px 12px;cursor:pointer}
+button[aria-pressed=true]{background:#ffd68c;color:#261524;font-weight:650}
+figure{position:relative;margin:0 auto;--divider:0%;max-width:fit-content}
+img{display:block;width:auto;max-width:100%;max-height:72vh;margin:auto}
+#current{position:absolute;inset:0;height:100%;clip-path:inset(0 0 0 var(--divider))}
+#edge{position:absolute;height:100%;top:0;left:var(--divider);width:2px;background:#fff1bc}
+footer{border-top:1px solid #705248;padding-top:14px;margin-top:20px;font-size:14px;color:#edcfae}
+a{color:#ffcc72}
+section{justify-content:center;margin:15px 0}nav{margin:18px 0;justify-content:flex-start;gap:9px}
+:focus-visible{outline:3px solid #ffcf7e;outline-offset:3px}#split{accent-color:#ffc561;flex:1;max-width:55%}select{max-width:100%}
+
+body{max-width:1440px;padding:clamp(12px,2vw,28px);font-size:15px}
+header{justify-content:flex-start;gap:9px 18px;line-height:1.4}
+header div{margin-right:auto}
+h1{font-size:clamp(27px,3vw,35px)}
+header a{text-decoration-color:#986143;text-underline-offset:4px}
+header a:first-of-type{padding:10px 16px;color:#230f18;background:#ffcf83;border-radius:5px;font-weight:700;text-decoration:none}
+nav{display:grid;grid-template-columns:minmax(140px,1fr) minmax(250px,1.4fr) auto auto;gap:10px;align-items:center;margin:20px 0 12px}
+nav select{width:100%;text-overflow:ellipsis}
+nav button{min-width:42px}
+nav [hidden]{display:none}
+figure{overflow:hidden;touch-action:pan-y;cursor:ew-resize;border-radius:5px;box-shadow:0 8px 24px #0005,0 0 0 1px #b9784a}
+img{max-height:min(72vh,calc(100vh - 255px));min-height:1px;-webkit-user-drag:none;user-select:none}
+#edge{box-shadow:0 0 8px #080406;transform:translateX(-1px)}
+#count{color:#ffe2a4;white-space:nowrap}
+section{margin:12px auto 0;gap:10px}#split{cursor:ew-resize;min-width:46px}
+footer{margin-top:14px}
+@media(max-width:790px){
+ header div{width:100%}header{font-size:14px;gap:8px 12px}
+ nav{grid-template-columns:minmax(0,1fr) auto auto;gap:7px}
+ #collection{grid-column:1/-1}section{gap:6px}
+ img{max-height:68vh}
+ button,select{font-size:14px;padding:8px 9px}
+}
+@media(max-height:520px){img{max-height:76vh}}
+</style>
+<header><div><small>CUSTARD KNIGHTS &nbsp; / &nbsp; BETA 83 &nbsp; / &nbsp; PRIVATE REVIEW</small><h1>Before and after</h1></div><a href="Embers-Tour.mp4">▶ &nbsp;Watch 60 seconds</a><!--REEL--><!--ARMOUR--><a href="Oven-Watch.html">New mode · Oven Watch</a><a href="../../release/ART-TO-STEAM.md">Steam plan</a></header>
+<nav aria-label="Collection"><select id="collection" aria-label="Collection"></select><button type="button" id="back" aria-label="Previous scene">←</button><button type="button" id="forward" aria-label="Next scene">→</button></nav>
+<figure><img id="previous" alt="Beta 65"><img id="current" alt="New pass"><i id="edge"></i></figure>
+<section><button id="old">Before</button><input id="split" type="range" min="0" max="100" value="0" aria-label="Amount of earlier build to reveal"><button id="new">After</button></section>
+<footer><span>Drag across the scene to compare. Earlier build on the left. Horde starts at Beta 66. Live poses and effects can vary.</span><span id="count"></span></footer>
+<script>
+const groups=/*PAIRS*/[],byId=id=>document.getElementById(id),nav=document.querySelector('nav'),pick=document.createElement('select'),range=byId('split');
+pick.setAttribute('aria-label','Scene');
+const collection=byId('collection');
+let group;
+function scene(){
+ const file=group.list[pick.selectedIndex];
+ byId('old').textContent=group.old==='medals70'?'Before · 70':group.old==='oven75'?'Before · 75':group.old==='fuses68'?'Before · 68':group.old==='oven67'?'Before · 67':group.old==='oven66'?'Before · 66':'Before · 65';
+ byId('new').textContent='After · '+group.now.match(/\d+/)[0];
+ byId('previous').alt='Earlier game view, '+byId('old').textContent;
+ byId('previous').src='../chapel/'+group.old+'/'+file;
+ byId('current').src='../chapel/'+group.now+'/'+file;
+ byId('count').textContent='View '+(pick.selectedIndex+1)+' of '+group.list.length;
+ clearTimeout(scene.timer);
+ scene.timer=setTimeout(()=>history.replaceState(null,'','#'+(groups.indexOf(group)+1)+'-'+(pick.selectedIndex+1)),230);
+}
+const titles={ffa:'Free-for-all',lks:'Last Knight Standing',kotp:'King of the Pie',hotpie:'Hot Pie',race:'Chicken Racing',heist:'Pie Heist',flags:'Capture the Flag',teams:'Red vs Blue',ctf:'Capture the Flag',courtyard:'Castle Courtyard',roof:'Rooftop Rumble',bog:'Custard Bog',dungeon:'Dragon’s Larder',factory:'Pie Factory',frost:'Frosty Keep',boss:'Boss',menu:'Title',tQuick:'Quick Brawl',tFriends:'Friends',company:'Friends',hall:'Title',quick:'Quick Brawl',custardia:'Custard Knights',angel:'Angel Delight',rice:'Rice Pudding'};
+for(const g of groups){
+ collection.add(new Option(g.name+'  ·  '+g.list.length,collection.length));
+}
+function view(i=0){
+  group=groups[collection.selectedIndex];
+  const g=group;
+  pick.replaceChildren(...g.list.map(f=>new Option(f.slice(0,-4).split('-').map(i=>titles[i]||i).join(' ').replace(/(\d+) (\d+)$/,'$1 × $2'),f)));
+  pick.selectedIndex=Math.min(g.list.length-1,Math.max(0,i));scene();
+}
+nav.insertBefore(pick,byId('back'));pick.onchange=scene;
+collection.onchange=()=>view();
+function travel(n){
+ const i=pick.selectedIndex+n;
+ if(i<0||i>=pick.length){
+  collection.selectedIndex=(collection.selectedIndex+n+groups.length)%groups.length;
+  view(i<0?Infinity:0);
+ }else{pick.selectedIndex=i;scene()}
+}
+byId('back').onclick=()=>travel(-1);byId('forward').onclick=()=>travel(1);
+const stage=document.querySelector('figure');
+function wipe(e){
+ const box=stage.getBoundingClientRect();
+ split(Math.round(Math.max(0,Math.min(100,(e.clientX-box.left)*100/box.width))));
+}
+stage.onpointerdown=e=>{stage.setPointerCapture(e.pointerId);wipe(e)};
+stage.onpointermove=e=>{if(stage.hasPointerCapture(e.pointerId))wipe(e)};
+document.addEventListener('keydown',e=>{
+ if(!['BODY','BUTTON'].includes(e.target.tagName)||e.altKey||e.metaKey||e.ctrlKey)return;
+ if(e.key==='ArrowLeft'||e.key==='ArrowRight')travel(e.key==='ArrowLeft'?-1:1);
+});
+function split(value){range.value=value;document.querySelector('figure').style.setProperty('--divider',value+'%')}
+range.oninput=()=>split(range.value);byId('old').onclick=()=>split(100);byId('new').onclick=()=>split(0);
+const start=location.hash.slice(1).split('-').map(Number);
+collection.selectedIndex=start[0]>=1&&start[0]<=groups.length?start[0]-1:0;view((start[1]||1)-1);split(48);
+</script></html>

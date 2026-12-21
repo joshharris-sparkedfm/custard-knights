@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Custard Knights • The armourer’s book</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;max-width:1440px;padding:clamp(14px,2.5vw,42px);background:radial-gradient(ellipse at top left,#381827,#100a12 75%);min-height:100vh;color:#fff2d9;font:16px/1.5 system-ui}
+header,nav,footer{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+h1{font:700 clamp(30px,4vw,46px)/1.2 Georgia;margin:0}
+small{letter-spacing:2px;color:#ffcc91;font-size:12px}
+a{color:#ffcc72}
+button,select{background:#321c25;color:inherit;font:inherit;border:1px solid #a17866;border-radius:5px;padding:7px 12px;cursor:pointer}
+nav{margin:18px 0;justify-content:flex-start}main{display:grid;grid-template-columns:1fr 300px;gap:24px;align-items:start}
+figure{margin:0;position:relative;cursor:crosshair}
+img{display:block;width:100%}
+#frame{pointer-events:none;position:absolute;width:3.125%;height:4.54545%;outline:2px solid #ffcf7e}
+canvas{display:block;width:100%;border:1px solid #735250}
+footer{border-top:1px solid #705248;padding-top:14px;margin-top:20px;font-size:14px;color:#edcfae}
+aside p{color:#efcaab;font-size:14px}
+output{display:block;margin-top:10px;font:bold 22px Georgia}
+:focus-visible{outline:3px solid #ffcf7e;outline-offset:3px}
+@media(max-width:760px){main{grid-template-columns:1fr}aside{display:grid;grid-template-columns:42% 1fr;gap:12px}aside p{grid-column:1/-1;margin:0}}
+</style>
+<header><div><small>CUSTARD KNIGHTS &nbsp; / &nbsp; BETA 82</small><h1>The armourer’s book</h1></div><a href="index.html">Before and after</a></header>
+<nav>
+<select aria-label="House" id="house"><option value="custardia">Custard Knights</option><option value="rice">Rice Pudding</option><option value="angel">Angel Delight</option></select>
+<select aria-label="Mount" id="horse"><option value="foot">On foot</option><option value="pony">Pony</option><option value="steve">Steve</option></select>
+<select aria-label="Angle" id="angle"></select>
+<a id="full">Full resolution</a>
+</nav>
+<main>
+<figure tabindex="0" aria-label="Outfit grid. Use arrow keys to move."><img id="sheet" alt="688 knights wearing different equipment"><div id="frame"></div></figure>
+<aside><canvas width="300" height="300"></canvas><div><output></output>
+<p>Click any knight or use the arrow keys on the sheet. Keep the same square selected to compare across houses and mounts.</p></div>
+<p>Each sheet has 240 helmet, visor, plume and metal combinations followed by 448 cape, blade and emblem combinations. The final 16 squares are blank.</p></aside>
+</main>
+<footer>30 sheets · 20,640 rendered samples <a href="../chapel/ward82/matrix.json">Equipment audit</a><a href="../chapel/uniform82/matrix.json">Uniform audit</a></footer>
+<script>
+const $=s=>document.querySelector(s), img=$('#sheet'),box=$('#frame'),angle=$('#angle'),horse=$('#horse');
+let index=0;
+function focusCell(i){
+ index=Math.min(687,Math.max(0,i));
+ const x=index%32,y=Math.floor(index/32);
+ box.style.left=x/32*100+'%';box.style.top=y/22*100+'%';
+ $('output').textContent=index<240?'Headgear '+(index+1)+' / 240':'Equipment '+(index-239)+' / 448';
+ if(img.complete&&img.naturalWidth)$('canvas').getContext('2d').drawImage(img,x*100,y*100,100,100,0,0,300,300);
+}
+function update(){
+ const path='../chapel/'+horse.value+'82/'+$('#house').value+'-'+angle.value+'.jpg';
+ $('#full').href=img.src=path;
+}
+function list(){
+ const label=angle.selectedOptions[0]?.text;
+ angle.replaceChildren();
+ for(const text of horse.value==='foot'?['Front','Rear']:['Right','Left','Front · guard','Rear']){
+  angle.add(new Option(text,angle.length,false,text===label));
+ }
+ update();
+}
+$('#house').onchange=angle.onchange=update;
+horse.onchange=list;
+img.onload=()=>focusCell(index);
+img.onclick=e=>{const i=Math.floor(e.offsetY/img.height*22)*32+Math.floor(e.offsetX/img.width*32);if(i<688)focusCell(i)};
+$('figure').onkeydown=e=>{
+ const d={ArrowDown:32,ArrowUp:-32,ArrowLeft:-1,ArrowRight:1}[e.key];
+ if(d){e.preventDefault();focusCell(index+d)}
+};
+list();
+</script></html>

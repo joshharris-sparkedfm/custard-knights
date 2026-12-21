@@ -51,7 +51,7 @@ async function clientChild() {
           const number = message.offset + i;
           const c = { ws: new WebSocket(message.url), number, seq: 0, state: null, id: null, lastPacket: 0, packets: 0, sent: 0, decoder: Wire.createDecoder() }; clients.push(c);
           const timeout = setTimeout(() => reject(Error(`Join timed out: ${number}`)), 15000);
-          c.ws.on('open', () => c.ws.send(JSON.stringify({ type: 'join', room: 'load', mode: 'brawl', teamSize: 50, wire: 1, visor: number % 2 ? 'open' : 'closed', name: `Load ${number}`, role: ['vanguard', 'ranger', 'engineer', 'support'][number % 4] })));
+          c.ws.on('open', () => c.ws.send(JSON.stringify({ type: 'join', room: 'load', mode: 'brawl', teamSize: 50, wire: 1, look: [8,5,3,8,8,7].map(n=>number%n).join(''), visor: number % 2 ? 'open' : 'closed', name: `Load ${number}`, role: ['vanguard', 'ranger', 'engineer', 'support'][number % 4] })));
           c.ws.on('message', data => {
             try {
               const msg = JSON.parse(data);
@@ -60,6 +60,8 @@ async function clientChild() {
               if (msg.type === 'snapshot' || msg.type === 'delta') {
                 const state = c.decoder.apply(msg);
                 if (!state) { errors.push({ type: 'decode', client: number, seq: msg.seq }); return; }
+                if (msg.looks) c.looks = Wire.readLooks(msg.looks);
+                if (measuring && c.looks?.size !== 100) { errors.push({type:'wardrobe',client:number,size:c.looks?.size});return; }
                 c.state = state;
                 if (!measuring) return;
                 const now = performance.now(), size = data.length;
@@ -77,7 +79,14 @@ async function clientChild() {
     }
     if (message.type === 'start') {
       started = previousInput = performance.now(); finish = measurement(); measuring = true;
-      inputTimer = setInterval(() => {
+      const clock = require('../game/mass-battle.js').inputClock(20);
+      clock.reset(started + 50);
+      function schedule() {
+        inputTimer = setTimeout(pump, Math.max(1, Math.ceil(clock.wait(performance.now()))));
+      }
+      function pump() {
+        if (!measuring) return;
+        if (!clock.due(performance.now())) return schedule();
         const now = performance.now(), elapsed = (now - started) / 1000; inputGaps.push(now - previousInput); previousInput = now;
         for (const c of clients) {
           if (c.ws.readyState !== WebSocket.OPEN || !c.state) continue;
@@ -93,15 +102,17 @@ async function clientChild() {
             guard, dash: length > 150 && (Math.floor(elapsed * 3) + c.number) % 21 === 0, ability: !guard && length < 220 }));
           c.sent++; sent++;
         }
-      }, 50);
+        schedule();
+      }
+      schedule();
       setTimeout(() => {
-        clearInterval(inputTimer); measuring = false; const measured = finish();
+        clearTimeout(inputTimer); measuring = false; const measured = finish();
         publish({ type: 'result', ...measured, clients: clients.length, inputs: sent, packets, bytes, fullPackets, deltaPackets, meanDeltaBytes: deltaBytes / Math.max(1, deltaPackets), maxDeltaBytes, maxSnapshotGapMs: maxGap,
-          inputIntervalP95Ms: percentile(inputGaps, .95), minClientSnapshotHz: Math.min(...clients.map(c => c.packets / measured.seconds)), maxClientSnapshotHz: Math.max(...clients.map(c => c.packets / measured.seconds)),
+          missedInputSlots: clock.missed, inputIntervalP95Ms: percentile(inputGaps, .95), minClientSnapshotHz: Math.min(...clients.map(c => c.packets / measured.seconds)), maxClientSnapshotHz: Math.max(...clients.map(c => c.packets / measured.seconds)),
           minClientInputHz: Math.min(...clients.map(c => c.sent / measured.seconds)), errors, unexpectedCloses });
       }, message.duration * 1000);
     }
-    if (message.type === 'stop') { stopping = true; clearInterval(inputTimer); for (const c of clients) c.ws.terminate(); process.disconnect(); }
+    if (message.type === 'stop') { stopping = true; clearTimeout(inputTimer); for (const c of clients) c.ws.terminate(); process.disconnect(); }
   });
 }
 async function supervisor() {

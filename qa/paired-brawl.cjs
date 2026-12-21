@@ -1,0 +1,163 @@
+// Two isolated packaged renderers with a delayed JSON channel in this process.
+// Uses the actual net setup, host input, snapshot and guest receive paths.
+// Does not contact a signalling service or validate NAT traversal.
+'use strict';
+const {app,protocol,net,BrowserWindow,session}=require('electron');
+const fs=require('node:fs'),os=require('node:os'),path=require('node:path'),assert=require('node:assert/strict');
+const archive=path.resolve('dist/Custard Knights-win32-x64/resources/app.asar');
+const out=path.resolve(process.argv[2]||'build/voices/pair');fs.mkdirSync(out,{recursive:true});
+const wait=ms=>new Promise(r=>setTimeout(r,ms)),errors=[],shots=[],windows=[],jitter={};
+app.setPath('userData',fs.mkdtempSync(path.join(os.tmpdir(),'ck-range-')));
+protocol.registerSchemesAsPrivileged([{scheme:'custard',privileges:{standard:true,secure:true,supportFetchAPI:true,stream:true}}]);
+const deadline=setTimeout(()=>app.exit(1),75000);
+async function create(name){
+ const store=session.fromPartition('range-'+name);
+ store.protocol.handle('custard',require(archive+'/desktop/assets.cjs').createAssetHandler(archive,net));
+ store.setPermissionRequestHandler((_a,_b,cb)=>cb(false));
+ const win=new BrowserWindow({width:1280,height:720,show:false,webPreferences:{session:store,offscreen:true,backgroundThrottling:false,sandbox:true,nodeIntegration:false,contextIsolation:true}});
+ windows.push(win);
+ const wc=win.webContents;wc.setFrameRate(30);wc.on('paint',()=>{});
+ wc.on('render-process-gone',(_e,d)=>errors.push([name,d.reason]));
+ wc.on('console-message',e=>{if(e.level==='error')errors.push([name,e.message.slice(0,175)])});
+ const run=s=>wc.executeJavaScript(s);
+ await win.loadURL('custard://game/index.html?qa=1');
+ await run('CK.toMenu();CK.sprLoadAll()');await run('CK.sprLoadVisors()');
+ return run;
+}
+app.whenReady().then(async()=>{
+ const [host,guest]=await Promise.all([create('Bran'),create('Pip')]);
+ const setup=await host(`(()=>{
+  CK.begin({mode:'ffa',map:'courtyard',humans:1,arenaSize:'roomier'});
+  const n=CK.NET,g=CK.G();n.role='host';
+  const peer={peer:'pip',send:()=>{},open:true};n.conns.set('pip',peer);
+  g.ents[0].name='Bran';const e=g.ents[1];Object.assign(e,{human:2,netId:'pip',name:'Pip',x:390,y:430});
+  return CK.netSetup();
+ })()`);
+ await wait(45);
+ const ready=await guest(`(()=>{
+  const n=CK.NET;n.role='client';n.peer={id:'pip'};
+  CK.clientRecv({t:'start',setup:${JSON.stringify(setup)}});CK.freeze(true);
+  return [CK.G().roundId,n.me,CK.G().arenaSize];
+ })()`);
+ console.log('start',ready);assert.deepEqual(ready,[setup.roundId,1,setup.arenaSize]);
+ let a=0;
+ for(const kind of ['bow','crossbow','bombs','croissant','cannon','ak47']){
+  const seq=++a;
+  const input=await guest(`(()=>{
+   CK.freeze(false);CK.keys.Space=true;
+   const i=CK.humanInput(1,CK.G().ents[1]);CK.keys.Space=false;CK.freeze(true);
+   return {t:'in',roundId:CK.G().roundId,i:[0,0,+i.atk,0,0,${seq},0,.55]};
+  })()`);
+  assert.equal(input.i[2],1);
+  await wait(45);
+  const wire=await host(`(()=>{
+   const c=CK.NET.conns.get('pip'),g=CK.G(),e=g.ents[1];
+   Object.assign(e,{wpn:{kind:'${kind}',ammo:1,lvl:1},fireCd:0,stun:0,slip:0,dead:false,face:.55,x:390,y:430});
+   CK.hostRecv(c,${JSON.stringify(input)});
+   CK.freeze(false);CK.adv(1);CK.freeze(true);CK.draw();return JSON.stringify(CK.netFrame());
+  })()`);
+  const packet=JSON.parse(wire);
+  assert.equal(packet.e[1][38]?.[0],kind);
+  await wait(45);
+  const result=await guest(`(()=>{
+   const g=CK.G(),e=g.ents[1],s=${wire};
+   CK.clientRecv(s);CK.draw();
+   const t=g.clock-e.firedAt,oldX=e.tx;
+   s.roundId+='-stale';s.e[1][0]=888;
+   CK.clientRecv(s);
+   return {kind:e.fired,t,staleIgnored:e.tx===oldX,empty:!e.wpn,staged:CKArmour.has(e),renderer:CKArmour.stats().renderer};
+  })()`);
+  shots.push(result);console.log(result);
+  assert.equal(result.kind,kind);assert.ok(result.empty&&result.staleIgnored&&result.staged&&Math.abs(result.t)<.001);
+  if(kind==='cannon')for(const [i,w] of windows.entries()){
+   const image=await w.webContents.capturePage();
+   fs.writeFileSync(path.join(out,(i?'guest':'host')+'.png'),image.toPNG());
+  }
+ }
+ // Simulate independent delivery jitter and loss. The timeline uses virtual
+ // 50ms steps so the assertions don't depend on a busy graphics driver's fps.
+ const frames=[],controls=[];
+ // Start a new game and reset per-round counters on both peers.
+ const next=await host(`(()=>{
+  CK.NET.role=null;CK.begin({mode:'ffa',map:'courtyard',humans:1,arenaSize:'roomier'});
+  CK.NET.role='host';CK.NET.inputs={};CK.NET.latch={};
+  Object.assign(CK.G().ents[1],{netId:'pip',human:2});return CK.netSetup();
+ })()`);
+ await guest(`CK.clientRecv({t:'start',setup:${JSON.stringify(next)}});CK.freeze(true);0`);
+ for(let i=0;i<48;i++){
+  const wire=await host(`(()=>{
+   const e=CK.G().ents[1];e.score=${i};e.x=390+${i};e.vx=60;
+   return JSON.stringify(CK.netFrame());
+  })()`);
+  const input=await guest(`(()=>{
+   let sent;CK.NET.conn={open:true,send:m=>sent=m};CK.freeze(false);
+   CK.keys.KeyD=${i%2===0};CK.keys.KeyA=${i%2===1};CK.keys.Space=${i%5===1};
+   CK.clientSend(1000+${i*50});CK.NET.conn=null;CK.freeze(true);
+   return sent;
+  })()`);
+  assert.equal(input?.seq,i+1);assert.equal(input.i[0],i%2===0?1:-1);
+  frames.push(JSON.parse(wire));controls.push(input);
+ }
+ const delayed=items=>items.flatMap((m,i)=>i%10===3?[]:i%8===4?[{m,at:i*50+40},{m,at:i*50+190}]:[{m,at:i*50+[175,50,10,40,20,80][i%6]}]).sort((a,b)=>a.at-b.at);
+ const down=delayed(frames),up=delayed(controls);
+ const inOrder=await guest(`(()=>{
+  const g=CK.G(),e=g.ents[1];let at=0,last=0,rejected=0;
+  for(const row of ${JSON.stringify(down)}){
+   const dt=(row.at-at)/1000;at=row.at;
+   CK.clientTick(Math.min(dt,.05),dt);
+   const age=g.predictionAge;
+   CK.clientRecv(row.m);
+   if(row.m.seq<=last){
+    rejected++;
+    if(g.predictionAge!==age)throw Error('Stale frame extended prediction');
+   }
+   last=Math.max(last,row.m.seq);
+   if(e.score!==last-1||g.wireSeq!==last)throw Error('Snapshot rewind');
+  }
+  const valid=${JSON.stringify(frames.at(-1))};
+  CK.clientRecv({...valid,seq:999,bo:[null]});
+  CK.clientRecv({...valid,seq:undefined});
+  CK.clientRecv({...valid,seq:NaN});
+  if(g.wireSeq!==last)throw Error('Malformed frame accepted');
+  CK.clientTick(.05,1);const stopped=e.x;CK.clientTick(.05,.2);
+  return {last,rejected,stopped:e.x===stopped};
+ })()`);
+ const inputOrder=await host(`(()=>{
+  const c=CK.NET.conns.get('pip'),e=CK.G().ents[1];let last=0,rejected=0;
+  for(const row of ${JSON.stringify(up)}){
+   CK.hostRecv(c,row.m);
+   if(row.m.seq<=last)rejected++;
+   last=Math.max(last,row.m.seq);
+   if(CK.humanInput(2,e).mx!==(last%2?1:-1))throw Error('Input rewind');
+  }
+  const end=${JSON.stringify(controls.at(-1))};
+  CK.NET.latch.pip.at=performance.now()-900;
+  CK.hostRecv(c,end);
+  const stale=CK.humanInput(2,e);
+  CK.hostRecv(c,{...end,seq:last+1});
+  const resumed=CK.humanInput(2,e);
+  return {last,rejected,stopped:!stale.mx&&!stale.atk&&!stale.dash&&!stale.block,resumed:resumed.mx===-1};
+ })()`);
+ Object.assign(jitter,{virtual:true,frames:48,dropped:5,duplicate:6,down:inOrder,up:inputOrder});
+ console.log('jitter',JSON.stringify(jitter));
+ for(const r of [inOrder,inputOrder])assert.ok(r.last===48&&r.rejected>6&&r.stopped);
+ assert.ok(inputOrder.resumed);
+ const flight=await guest(`(()=>{
+  const frame=${JSON.stringify(frames.at(-1))},g=CK.G();
+  frame.seq++;frame.bo=[[100,200,0,0,.55,.6,1,0,320,200]];frame.pr=[[10,20,200,0,'bow',4]];
+  CK.clientRecv(frame);
+  const walk=g.ents[1].walk,b=g.bombs[0],p=g.proj[0];
+  for(let step=0;step<3;step++)CK.clientTick(.05);
+  const values=()=>[b.x,b.y,b.z,b.t,p.x,g.ents[1].walk];
+  const atCap=values();
+  CK.clientTick(.05,.5);
+  return {atCap,walk,noDrift:JSON.stringify(values())===JSON.stringify(atCap)};
+ })()`);
+ jitter.flight=flight;
+ assert.ok(flight.noDrift&&Math.abs(flight.atCap[0]-160)<.001&&flight.atCap[2]>80&&Math.abs(flight.atCap[4]-40)<.001&&flight.atCap[5]>flight.walk);
+ assert.deepEqual(errors,[]);
+}).catch(e=>{errors.push(String(e.stack));console.error(e)}).finally(async()=>{
+ clearTimeout(deadline);
+ fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({oneWayMs:45,local:true,shots,jitter,errors},null,2));
+ await Promise.all(windows.map(w=>w.loadURL('about:blank').catch(()=>{})));app.exit(errors.length?1:0);
+});

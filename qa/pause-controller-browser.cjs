@@ -26,13 +26,14 @@ async function main(){
  for(const [format,launch]of Object.entries(launches)){
   await run('CK.toMenu();'+launch);await sleep(100);
   check(format+' starts a live match',await run(`!CK.G().demo&&!CK.G().over&&${format==='story'?"CK.G().mode==='campaign'":format==='cup'?'!!CK.cup()':'true'}`));
-  await pad(9);check(format+' Menu opens pause and focuses Resume',await run("!document.getElementById('pause').hidden&&document.activeElement.id==='resumeBtn'"));
+  await pad(9);report[format+'Pause']=await run("({focus:document.activeElement.id,hidden:document.getElementById('pause').hidden, visible:[...document.querySelectorAll('.overlay:not([hidden])')].map(e=>e.id)})");check(format+' Menu opens pause and focuses Resume',await run("!document.getElementById('pause').hidden&&document.activeElement.id==='resumeBtn'"));
   const before=await run('CK.G().time');await sleep(150);check(format+' pause stops the actual match timer',await run('CK.G().time')===before);
   await pad(0);check(format+' A on Resume closes pause',await run("document.getElementById('pause').hidden&&!CK.G().demo"));
   await sleep(100);check(format+' simulation resumes',await run('CK.G().time')<before);
   await pad(9);await pad(1);check(format+' B resumes without quitting',await run("document.getElementById('pause').hidden&&!CK.G().demo"));
   await pad(9);await pad(9);check(format+' Menu resumes without quitting',await run("document.getElementById('pause').hidden&&!CK.G().demo"));
-  await pad(9);await pad(15);check(format+' D-pad right selects Quit',await run("document.activeElement.id==='quitBtn'&&!document.getElementById('pause').hidden"));
+  await pad(9);await pad(13);check(format+' D-pad down selects Quit without activating it',await run("document.activeElement.id==='quitBtn'&&!document.getElementById('pause').hidden"));await pad(14);check(format+' D-pad left selects Options',await run("document.activeElement.id==='matchOptions'"));
+  await pad(15);check(format+' D-pad right from Options selects Quit',await run("document.activeElement.id==='quitBtn'&&!document.getElementById('pause').hidden"));
   check(format+' controller selection has a visible focus outline',await run("document.body.dataset.input==='pad'&&parseFloat(getComputedStyle(document.activeElement).outlineWidth)>=3"));
   fs.writeFileSync(path.join(OUT,format+'-quit-focused.png'),Buffer.from((await send('Page.captureScreenshot',{format:'png'})).data,'base64'));
   await pad(0);check(format+' A activates Quit and restores main menu',await run("!document.getElementById('menu').hidden&&document.getElementById('pause').hidden&&CK.G().demo"));

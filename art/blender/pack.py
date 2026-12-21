@@ -58,12 +58,30 @@ def pack(ims):
     b = io.BytesIO(); A.save(b, 'WEBP', quality=92, method=6); total += len(b.getvalue()); decoded += W * H * 4
     return {'u': 'data:image/webp;base64,' + base64.b64encode(b.getvalue()).decode(), 'r': rects}, A
 
-def layer(prefix, fname, white=False, need=True):
+def build_layer(prefix, fname, white=False, need=True):
     ims = frames(prefix, fname, white)
     if ims is None:
         if need: print('missing', prefix, fname)
         return None, None
     return pack(ims)
+
+# Optional parallel WebP encoding for full production bakes. Assemble the
+# results below in metadata order, independent of completion order.
+pending = {}
+workers = int(os.environ.get('CK_PACK_WORKERS','1'))
+if workers > 1:
+    from concurrent.futures import ThreadPoolExecutor
+    pool = ThreadPoolExecutor(max_workers=workers)
+    for file in os.listdir(SRC):
+        if not file.endswith('_000.png'): continue
+        prefix, suffix = file[:-8].rsplit('_',1)
+        white = suffix in ('mask','metal','armfreeMetal','armfreeMask')
+        pending[prefix,suffix,white] = pool.submit(build_layer,prefix,suffix,white)
+
+def layer(prefix, fname, white=False, need=True):
+    job = pending.pop((prefix,fname,white),None)
+    if job: return job.result()
+    return build_layer(prefix,fname,white,need)
 
 K = {'cell': cell, 'dirs': meta['dirs'], 'per': 0, 'anims': {}, 'helms': {}, 'plumes': {}, 'blades': {}, 'pats': {}, 'embs': {}}
 o = 0

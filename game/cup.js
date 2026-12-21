@@ -17,6 +17,26 @@
   if(!players.length||players.length>8)throw Error('A Cup supports one to eight humans');
   return {version:1,id,round:0,status:'playing',players,history:[],ready:{},votes:{},choice:0};
  }
+ // Only Solo Cup registers the seven arena bots as trophy contenders.
+ // Keep names, equipment and colours attached to the same competitor across maps.
+ function dressRivals(state,actors){
+  if(!state.solo||state.status!=='playing')return;
+  const bots=actors.filter(e=>!e.human);
+  if(bots.length!==7||actors.length!==8||new Set(actors.map(e=>e.id)).size!==8)throw Error('Solo Cup needs eight unique knights');
+  const debut=state.players.length===1;
+  for(const e of bots){
+   const key='rival:'+e.id;
+   if(debut){
+    const {name,house,color,cape,blade,plume,emblem,chickSkin,kit}=e;
+    state.players.push({key,name,connected:true,seat:0,peer:null,points:0,
+     look:{house,color,cape,blade,plume,emblem,chickSkin,kit:{...kit}}});
+   }else{
+    const {name,look}=state.players.find(p=>p.key===key);
+    Object.assign(e,look,{name,kit:{...look.kit}});
+   }
+  }
+ }
+ const voter=(state,p)=>p.connected&&(!state.solo||!p.key.startsWith('rival:'));
  function config(state){const r=rounds[state.round];return r?{mode:r.mode,map:r.maps[state.choice||0],length:120,teamSplit:false}:null;}
  function options(state){const r=rounds[state.round+1];return r?r.maps.map(map=>({map,mode:r.mode,name:r.name})):[];}
  function compare(mode,a,b){return mode==='hotpie'?Number(!!a.chick)-Number(!!b.chick)||num(b.lives)-num(a.lives)||num(b.score)-num(a.score)||num(a.deaths)-num(b.deaths):num(b.score)-num(a.score)||num(a.deaths)-num(b.deaths);}
@@ -34,13 +54,13 @@
   state.status=state.round===2?'complete':'between';state.ready={};state.votes={};return true;
  }
  function ready(state,key,choice,value=true){
-  if(!state||state.status!=='between'||!state.players.some(p=>p.key===key&&p.connected)||![0,1].includes(choice))return false;
+  if(!state||state.status!=='between'||!state.players.some(p=>p.key===key&&voter(state,p))||![0,1].includes(choice))return false;
   state.ready[key]=!!value;state.votes[key]=choice;return true;
  }
- function canAdvance(state){const active=state.players.filter(p=>p.connected);return state.status==='between'&&active.length>0&&active.every(p=>state.ready[p.key]);}
- function advance(state){if(!canAdvance(state))return false;const votes=[0,0];for(const p of state.players)if(p.connected)votes[state.votes[p.key]||0]++;state.choice=votes[1]>votes[0]?1:0;state.round++;state.status='playing';state.ready={};state.votes={};return true;}
+ function canAdvance(state){const active=state.players.filter(p=>voter(state,p));return state.status==='between'&&active.length>0&&active.every(p=>state.ready[p.key]);}
+ function advance(state){if(!canAdvance(state))return false;const votes=[0,0];for(const p of state.players)if(voter(state,p))votes[state.votes[p.key]||0]++;state.choice=votes[1]>votes[0]?1:0;state.round++;state.status='playing';state.ready={};state.votes={};return true;}
  function disconnect(state,key){if(!state)return;const p=state.players.find(p=>p.key===key);if(p)p.connected=false;delete state.ready[key];delete state.votes[key];}
  function standings(state){return state.players.slice().sort((a,b)=>b.points-a.points||a.key.localeCompare(b.key));}
  function winners(state){if(state.status!=='complete')return[];const order=standings(state);return order.filter(p=>p.points===order[0].points).map(p=>p.key);}
- return {rounds,validState,create,config,options,finish,ready,canAdvance,advance,disconnect,standings,winners};
+ return {rounds,validState,create,dressRivals,config,options,finish,ready,canAdvance,advance,disconnect,standings,winners};
 });

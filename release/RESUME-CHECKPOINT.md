@@ -1,3 +1,5 @@
+> **14 December 2026**  The [current art pass and Windows review build](ART-TO-STEAM.md) supersede the earlier export for private review. Steam upload files remain pending.
+
 # Checked FE09-B source handoff - 14 October 2026
 
 ## Checked FE10-A live faction identity - 14 October 2026

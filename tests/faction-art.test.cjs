@@ -18,5 +18,5 @@ test('live bridge derives faction from the snapshot and layers it behind both ac
  const s=fs.readFileSync(require.resolve('../index.html'),'utf8'),base=fs.readFileSync(require.resolve('../game/faction-art.js'),'utf8');
  assert.match(s,/<script src="game\/faction-art\.js"><\/script>/);assert.match(s,/mkKnight\(\{factionSpriteCache:true,faction:p\.team,/);
  const draw=s.slice(s.indexOf('function drawKnight(e)'),s.indexOf('function drawCrown('));assert.ok(draw.indexOf('CKFactionArt.drawBack')<draw.indexOf('CKCollectionArt.drawBack'));assert.ok(draw.indexOf('CKFactionArt.drawBack')<draw.indexOf('drawKnightSprite'));assert.ok(draw.indexOf('CKFactionArt.drawBack')<draw.indexOf('drawBody(e,r'));
- const compose=s.slice(s.indexOf('function sprCompose('),s.indexOf('function drawKnightSprite('));assert.doesNotMatch(compose,/CKFactionArt|e\.faction\b/);assert.doesNotMatch(base,/Math\.random|Date\.|document\.|attack\s*=|hp\s*=/);
+ const compose=s.slice(s.indexOf('function sprCompose('),s.indexOf('function drawKnightSprite('));assert.doesNotMatch(compose,/CKFactionArt|e\.faction\b/);assert.doesNotMatch(base,/Math\.random|Date\.|document\.|(?:\.|['"])(?:attack|hp)(?:['"]\])?\s*(?:[+\-*/]?=(?!=)|\+\+|--)/);
 });

@@ -26,7 +26,7 @@ function uiHarness(){
  const doc={hidden:false,createElement:tag=>new Element(tag),createElementNS:(_,tag)=>new Element(tag),querySelector:()=>null,getElementById:()=>null,addEventListener(){},removeEventListener(){},defaultView:{requestAnimationFrame:()=>1,cancelAnimationFrame(){}}};doc.head=new Element('head');doc.body=new Element('body');
  const campaign=C.create({storage:null});campaign.restore({results:Object.fromEntries(C.nodes.map(n=>[n.id,{spoons:[true,true,true]}]))});const launches=[],presented=[];
  const root={CKCampaign:C,CKStoryScenes:{...S,render:()=>true}};vm.runInNewContext(fs.readFileSync(require.resolve('../game/campaign-ui.js'),'utf8'),{globalThis:root});
- const ui=root.CKCampaignUI.mount({campaign,document:doc,start:(...args)=>launches.push(args),startFinale:()=>launches.push(['rind',false,true]),interactLabel:()=> 'Q',homecoming:()=>launches.push(['homecoming']),replayHomecoming:()=>launches.push(['replay-homecoming']),resultPresented:(r,panel,unlocks)=>presented.push({r,panel,unlocks})});
+ const ui=root.CKCampaignUI.mount({campaign,document:doc,start:(...args)=>launches.push(args),startFinale:()=>launches.push(['rind',false,true]),interactLabel:()=> 'Q',aftermath:()=>launches.push(['aftermath']),homecoming:()=>launches.push(['homecoming']),replayHomecoming:()=>launches.push(['replay-homecoming']),resultPresented:(r,panel,unlocks)=>presented.push({r,panel,unlocks})});
  const find=(predicate,node=doc.body)=>predicate(node)?node:node.children.map(e=>find(predicate,e)).find(Boolean);
  const button=text=>{const b=find(e=>e.tag==='button'&&e.textContent===text);assert.ok(b,'Button exists: '+text);return b;};
  const canvas=()=>find(e=>e.tag==='canvas'&&!find(p=>p.id==='campaignStory').hidden);
@@ -51,14 +51,14 @@ test('explicit opening skip and a delivery replay after an attempt intentionally
 test('crossing identity and optional practice retain the eight-node save and spoon contract',()=>{
  const h=harness({results:{banquet:{spoons:[true]},puddings:{spoons:[true]}}});h.a.launch('guard');assert.equal(h.a.campaign.run.guard.name,C.crossingGuard.name);assert.equal(h.a.campaign.run.guard.crossingGuard,true);
  assert.equal(C.byId.biscuit.optional,true);assert.deepEqual(C.byId.bridge.requires,['guard']);assert.equal(C.nodes.length,8);assert.equal(C.KEY,'ck-campaign-v1');
- assert.equal(S.duration('banquet','disruption'),8);assert.equal(S.duration('guard','consequence'),6);assert.equal(S.duration('rind','consequence'),0,'untouched encounters use the concise text card, never silently replay a full intro');
+ assert.equal(S.duration('banquet','disruption'),8);assert.equal(S.duration('guard','consequence'),12);assert.equal(S.duration('rind','consequence'),0,'untouched encounters use the concise text card, never silently replay a full intro');
  assert.ok(C.byId.guard.dialogue.some(line=>line.startsWith('Bran:')&&/service crossing/.test(line)),'text fallback keeps the same crossing guard as theatre');assert.ok(C.byId.guard.outro.some(line=>/channel bridge/.test(line)&&/optional/.test(line)),'text fallback keeps the same onward route as theatre');
  assert.ok(S.scenes.puddings.intro.cues.some(c=>c.speaker==='Mabel'));assert.ok(S.scenes.puddings.intro.cues.some(c=>c.speaker==='Alf'));assert.ok(S.scenes.puddings.outro.cues.some(c=>/cooling channel/.test(c.text)));assert.ok(S.scenes.guard.consequence.cues.some(c=>c.speaker==='Bran'&&/winch/.test(c.text)));assert.ok(S.scenes.biscuit.intro.cues.some(c=>/Optional/.test(c.text)));
 });
 
 test('old completed map exposes a guarded finale replay and checkpoint3 briefing uses the actual sluice scene',()=>{
  const h=uiHarness(),old=JSON.stringify(h.campaign.save.results);h.ui.open('rind');assert.ok(h.button('Replay encounter from beginning'));assert.ok(h.button('Replay finale'));assert.match(h.find(e=>e.className==='campaign-brief').textContent,/Spoons earned in earlier versions stay earned/);assert.equal(JSON.stringify(h.campaign.save.results),old);h.button('Replay finale').onclick();assert.deepEqual(h.launches,[['rind',false,true]]);
- h.campaign.restore({...h.campaign.save,checkpoint:{id:'rind',phase:3}});h.ui.brief('rind',true);assert.equal(h.canvas().dataset.phase,'finale');assert.match(h.find(e=>e.className==='campaign-captions').textContent,/tools.*living skin/i);assert.equal(JSON.stringify(h.campaign.save.results),old);
+ h.campaign.restore({...h.campaign.save,checkpoint:{id:'rind',phase:3}});h.ui.brief('rind',true);assert.equal(h.canvas().dataset.phase,'finale');assert.match(h.find(e=>e.className==='campaign-captions').textContent,/tools.*old pudding skin/i);assert.equal(JSON.stringify(h.campaign.save.results),old);
  const save={...h.campaign.save,results:{...h.campaign.save.results},checkpoint:null};delete save.results.rind;h.campaign.restore(save);h.ui.open('rind');assert.equal(h.find(e=>e.tag==='button'&&e.textContent==='Replay finale'),undefined);
 });
 test('finale replay guard boots and reports nothing until owned; rescue-to-diversion remains one reported round',()=>{
@@ -75,4 +75,60 @@ test('homecoming hook scene skip completes once and Back invalidates a detached 
 });
 test('result presentation hands only the visible panel and its receipt to the explicit reward hook',()=>{
  const h=uiHarness(),r={id:'rind',receipt:'original-receipt',roundId:'original-round',next:null,won:true,added:[],outro:C.byId.rind.outro};h.ui.ended(r,['saved-unlock']);assert.equal(h.presented.length,1);const p=h.presented[0];assert.equal(p.panel.dataset.resultReceipt,'original-receipt');assert.equal(h.find(e=>e.id==='campaignResult').hidden,false);assert.deepEqual([...p.unlocks],['saved-unlock']);h.button('Continue: Story map').onclick();assert.equal(h.find(e=>e.id==='campaignMap').hidden,false);assert.equal(h.presented.length,1);assert.equal(h.launches.length,0);
+});
+
+test('the first win shows the choice before the walk home and a stale skip cannot repeat it',()=>{
+ const h=uiHarness();
+ h.ui.ended({id:'banquet',won:true,added:[],next:'puddings',outro:C.byId.banquet.outro});
+ h.button('Continue: Return to the bakery').onclick();
+ assert.equal(h.canvas().dataset.phase,'outro');
+ assert.equal(h.canvas().dataset.scene,'banquet');
+ assert.equal(h.launches.length,0);
+ const proceed=h.button('Skip story').onclick;
+ proceed();proceed();
+ assert.deepEqual(h.launches,[['aftermath']]);
+ assert.equal(h.presented.length,1);
+});
+
+test('Continue plays the short story beat for every early chapter with a consequence',()=>{
+ for(const [id,next] of [['puddings','guard'],['guard','bridge'],['biscuit','bridge']]){
+  const h=uiHarness();
+  if(next==='bridge'){
+   const save=h.campaign.save;delete save.results.bridge;h.campaign.restore(save);
+  }
+  h.ui.ended({id,next,won:true,added:[],outro:C.byId[id].outro});
+  h.button('Continue: '+C.byId[next].title).onclick();
+  assert.equal(h.canvas().dataset.phase,'consequence');
+  assert.equal(h.canvas().dataset.scene,id);
+  if(next==='bridge'){
+   h.button('Skip story').onclick();
+   assert.equal(h.canvas().dataset.scene,'bridge');
+   assert.equal(h.canvas().dataset.phase,'intro');
+   h.button('Skip story').onclick();
+   assert.equal(h.launches.at(-1)[0],'bridge');
+  }
+ }
+});
+
+test('the visible receipt follows the defended cook, the outcome and the next crossing',()=>{
+ const words=new Set();
+ for(const cook of ['pip','alf'])for(const result of ['kept','lost']){
+  const meal=C.supper({ovenMemory:cook+'-'+result});
+  const line=(t,phase='consequence')=>S.captions('puddings',phase,t,false,null,meal);
+  assert.equal(line(.2).speaker,meal.speaker);
+  assert.deepEqual(line(.2),line(.2,'outro'));
+  assert.match(line(4.9).text,/Thirty sacks.*Rind/);
+  assert.match(line(8.3).text,/Bran.*shield/);
+  words.add(line(.2).text);
+ }
+ assert.equal(words.size,4);
+ const h=uiHarness();
+ h.ui.open('puddings');
+ const before=JSON.stringify(h.campaign.save);
+ h.button('Read the receipt').onclick();
+ assert.equal(h.canvas().dataset.scene,'puddings');
+ assert.equal(h.canvas().dataset.phase,'outro');
+ h.button('Skip story').onclick();
+ assert.equal(JSON.stringify(h.campaign.save),before);
+ assert.equal(h.launches.length,0);
 });

@@ -1,3 +1,5 @@
+> **14 December 2026**  The [current art pass and Windows review build](ART-TO-STEAM.md) supersede the earlier export for private review. Steam upload files remain pending.
+
 # Sales readiness — reconciled 12 October 2026
 
 **Current exported version: 0.3.0-beta.5 for a private Windows friends beta. Public-sale sign-off is pending.** Use [PREVIEW-BUILD.md](PREVIEW-BUILD.md) for its exact runtime commit, archive hash and local launch path. [RESUME-CHECKPOINT.md](RESUME-CHECKPOINT.md) records development; [ROADMAP-STATUS.md](ROADMAP-STATUS.md) records every original ticket and the genuine engineering gaps. No Steam submission or public release is recorded. Developer/publisher is Sparked FM Ltd; GBP 7.99 / USD 9.99 remains a proposal, not a submitted price.

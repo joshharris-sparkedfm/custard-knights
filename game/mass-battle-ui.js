@@ -1,23 +1,38 @@
 /* Faction front: isolated presentation/input layer for CKMassBattle and its server. */
 (function(root){
  'use strict';
- const TEAM={custardia:{name:'Custardia',color:'#ffd376',icon:'◆'},rice:{name:'Rice Pudding Kingdom',color:'#89d9ff',icon:'●'}};
+
  const ROLES={vanguard:['Vanguard','Sword and shield. Lead the push; your ability bashes enemies in front of you.'],ranger:['Ranger','Fire arrows with your attack. Use a heavy melee strike up close; your ability fires a charged arrow.'],engineer:['Engineer','Fight with your sword and throw a bomb with your ability. Break clustered defences; use your ability near your castle to repair it.'],support:['Support','Stay with your squad. Your ability heals nearby allies; your sword still matters.']};
- const MODES={brawl:['Faction brawl','Fight as one army. Defeats and holding the central circle score for your faction. Stay together and protect your support.'],ctf:['Capture the flag','Steal the enemy flag and carry it home. Your own flag must be home to score.'],siege:['Castle siege','Hold the centre for stronger castle damage, then attack the enemy castle with your weapons. Engineers can repair your castle.']};
+ const MODES={brawl:['Faction brawl','Fight as one army. Defeats and holding the central square score for your faction. Stay together and protect your support.'],ctf:['Capture the flag','Steal the enemy flag and carry it home. Your own flag must be home to score.'],siege:['Castle siege','Hold the centre for 12 seconds to launch a giant pie at their keep. Engineers spend stores to repair the keep. Ring the bell to restock. In 50v50 the charge drops to 8s after minute four.']};
  const DIFFICULTIES={easy:['Easy','Slower reactions and forgiving aim. Learn your role and find your footing.'],medium:['Medium','Balanced reactions, aim and teamwork. A fair fight for most knights.'],hard:['Hard','Faster decisions, sharper aim and stronger coordination. Protect each other.'],steve:['STEVE (insane)','Relentless decisions, sharp aim and coordinated pressure. No extra health or damage, and no faster movement or cooldowns.']};
  const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
  function connect(options){
   options=options||{};const doc=options.document||document,host=doc.body,Core=root.CKMassBattle;
+  let TEAM={custardia:Core.houses.custardia,rice:Core.houses.rice},houseInput,rivalInput;
+  function factions(a,b){
+   const pair=Core.matchup(a,b);
+   TEAM={custardia:Core.houses[pair[0]],rice:Core.houses[pair[1]]};
+  }
   if(!Core)throw new Error('CKMassBattle must load before CKMassBattleUI.connect');
   function el(tag,text,cls){const n=doc.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n;}
   const shell=el('section',null,'ck-battle');shell.hidden=true;shell.setAttribute('aria-label','Faction Front');host.appendChild(shell);
-  const canvas=el('canvas',null,'ck-battle-canvas');canvas.tabIndex=0;canvas.setAttribute('aria-label','Faction battle. WASD or arrow keys move. J attack, L heavy, K guard, Space dash, E ability. Escape opens the battle menu.');shell.appendChild(canvas);const ctx=canvas.getContext('2d');
+  const controls=root.CKControls,blade=controls.swordInput();
+  let binds=controls.battleBindings(options.controls?.()||controls.fresh());
+  const keyGuide=el('span'),padGuide=el('p',null,'ck-battle-help');
+  function describeBindings(){
+   binds=controls.battleBindings(options.controls?.()||controls.fresh());
+   keyGuide.textContent=controls.describe(binds.kb)+' · '+controls.label(binds.skill)+' ability. Aim and swing with the mouse. Right click to block. ';
+   padGuide.textContent='Left stick or D-pad to move · right stick to aim · '+binds.padHelp+'. Hold Swing through recovery, then release for a heavy sword strike.';
+   canvas.setAttribute('aria-label','Faction battle. '+keyGuide.textContent+'Escape opens the battle menu.');
+   controlHelp.dataset.device='';guide(false);
+  }
+  const canvas=el('canvas',null,'ck-battle-canvas');canvas.tabIndex=0;shell.appendChild(canvas);const ctx=canvas.getContext('2d');
   const hud=el('div',null,'ck-battle-hud'),controllerStatus=el('span','Keyboard + mouse','ck-battle-controller'),score=el('div',null,'ck-battle-score'),tools=el('div',null,'ck-battle-tools');hud.append(controllerStatus,score,tools);shell.appendChild(hud);
-  const objective=el('div',null,'ck-battle-objective'),bottom=el('div',null,'ck-battle-bottom'),vitals=el('div',null,'ck-battle-vitals'),controlHelp=el('div','Move WASD / arrows · aim mouse · click / J attack · L / Shift heavy · right-click / K guard · Space dash · E ability','ck-battle-help');bottom.append(vitals,controlHelp);shell.append(objective,bottom);
+  const objective=el('div',null,'ck-battle-objective'),bottom=el('div',null,'ck-battle-bottom'),vitals=el('div',null,'ck-battle-vitals'),controlHelp=el('div',binds.keyboardHelp,'ck-battle-help');bottom.append(vitals,controlHelp);shell.append(objective,bottom);
   const setup=el('div',null,'ck-battle-setup'),sheet=el('div',null,'ck-battle-sheet');setup.appendChild(sheet);shell.appendChild(setup);
   const modal=el('div',null,'ck-battle-modal');modal.hidden=true;modal.setAttribute('role','dialog');modal.setAttribute('aria-modal','true');shell.appendChild(modal);
   const pauseBanner=el('div',null,'ck-battle-ranked-pause');pauseBanner.hidden=true;pauseBanner.setAttribute('role','status');pauseBanner.setAttribute('aria-live','polite');shell.appendChild(pauseBanner);
-  let captureMode=false;let opened=false,state=null,snap=null,localId='local',socket=null,epoch=0,seq=0,online=false,connected=false,raf=0,last=0,acc=0,lastSend=0,hudAt=0,lastPacket=0,disconnected='',modalKind='',returnFocus=null,endedShown=false;
+  let captureMode=false;let opened=false,state=null,snap=null,localId='local',socket=null,epoch=0,seq=0,online=false,connected=false,raf=0,last=0,acc=0,sendClock=Core.inputClock(30),hudAt=0,lastPacket=0,disconnected='',modalKind='',returnFocus=null,endedShown=false;
   let viewW=1280,viewH=720,dpr=1,camera={x:1600,y:900},aim={x:1,y:0},pointer={x:0,y:0,active:false},keys=new Set(),mouseAttack=false,mouseGuard=false,padPrev=[],padNavAt=0,lastPlayer=null;
   let aimSource='move',pointerSerial=0,seenPointerSerial=0,padAimX=0,padAimY=0,padAimActive=false,padIndex=null,inputSuspended=false;const blockedPadButtons=new Set();
   let modeSelect,sizeSelect,roleSelect,difficultySelect,nameInput,urlInput,roomInput,playlistSelect,accessInput,cancelBtn,playlistHelp,modeText,roleText,status,startBtn,onlineBtn,roomName='';
@@ -25,66 +40,316 @@
   let serverLeaderboard=[],leaderboardBox=null;
   let reconnectConfig=null,canReconnect=false,rankedPause=null,pauseSummary=null;
   let productRound=null,productAttempt=null;
+  const mountKeys=()=>options.rideBindings?.()||{key:'KeyR',button:10,help:'R or left stick click'};
+  const rideHelp=el('span');
+  const career=root.CKCareer,saveKey='ck.front.honours.1',record=el('div',null,'ck-battle-help');
+  let honours,award,stored=true;
+  if(career){
+   try{honours=career.read(JSON.parse(root.localStorage.getItem(saveKey)))}catch{honours=career.read();stored=false}
+  }
+  function displayHonours(house=houseInput?.value){
+   if(!honours)return;
+   const badge=career.badge(honours),banner=career.banner(honours,house);
+   const task=banner?.next?'Next win in a new mode · '+banner.next:banner?.goal||badge.task;
+   record.style.borderLeft='4px solid '+badge.trim;record.style.padding='7px 12px';
+   record.replaceChildren(el('strong',badge.name+' · '+honours.xp+' XP · '+honours.wins+'/'+honours.games+' wins'),
+    el('div',badge.goal+' · '+honours.seals.length+'/3 seals'),el('div',task+(stored?'':' · Session only')));
+  }
+  function houseStandards(slot,house){
+   if(!career)return;
+   const banner=career.banner(honours,house);
+   if(!banner)return;
+   slot.replaceChildren();
+   slot.dataset.house=house;
+   const note=Core.houses[house].name+' · '+banner.won.length+'/3 pennants. '+banner.goal+(banner.next?' · Next reward · '+banner.next:' · Honour guard unlocked');
+   slot.setAttribute('role','img');slot.setAttribute('aria-label',note);slot.title=note;
+   for(const mode of Object.keys(MODES)){
+    const ribbon=el('span');ribbon.dataset.piece=mode;
+    ribbon.dataset.earned=String(banner.won.includes(mode));slot.appendChild(ribbon);
+   }
+  }
+  function earnHonours(me){
+   award=career?.finish(honours,productRound,snap,me,TEAM[me.team]?.id);
+   if(!award)return;
+   honours=award.data;
+   try{root.localStorage.setItem(saveKey,JSON.stringify(honours));stored=true}catch{stored=false}
+   displayHonours();
+  }
   const report=(name,fields)=>{try{options.onProductEvent?.(name,fields);}catch(_){}};
   const productToken=()=>{try{return root.crypto.randomUUID();}catch(_){return 'local-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);}};
   function finishProductJoin(name,reason){if(!productAttempt)return;const attempt=productAttempt;productAttempt=null;report(name,{...attempt,...(reason?{reason}:{})});}
-  function startProductRound(){const me=localPlayer();if(!me||me.bot||!snap||snap.status!=='playing')return;if(productRound&&!productRound.complete)return;productRound={roundId:productToken(),format:'faction',mode:snap.mode,difficulty:snap.difficulty||'medium',humanCount:snap.players.filter(p=>!p.bot).length,botCount:snap.players.filter(p=>p.bot).length,online,joinedLate:!!(online&&snap.elapsed>1)};report('round_started',{...productRound});}
+  function startProductRound(){const me=localPlayer();if(!me||me.bot||!snap||snap.status!=='playing')return;if(productRound&&!productRound.complete)return;award=null;productRound={roundId:productToken(),format:'faction',mode:snap.mode,difficulty:snap.difficulty||'medium',humanCount:snap.players.filter(p=>!p.bot).length,botCount:snap.players.filter(p=>p.bot).length,online,joinedLate:!!(online&&snap.elapsed>1)};report('round_started',{...productRound});}
   function productAction(cmd,pad){if(!productRound||productRound.complete||productRound.action||!snap||snap.status!=='playing'||!localPlayer()?.alive)return;const action=cmd.attack||cmd.heavy?'attack':cmd.dash?'dash':cmd.guard?'block':cmd.ability?'interact':Math.hypot(cmd.moveX||0,cmd.moveY||0)>.18?'move':null;if(!action)return;productRound.action=true;const padUsed=pad&&(Math.hypot(pad.axes[0]||0,pad.axes[1]||0)>.18||[0,1,2,6,7].some(i=>pad.buttons[i]?.pressed));report('first_meaningful_action',{roundId:productRound.roundId,format:'faction',action,input:padUsed?'gamepad':'keyboard'});}
-  function finishProductRound(){if(!productRound||productRound.complete)return;const me=localPlayer();if(!me)return;productRound.complete=true;const {action,complete,...fields}=productRound;report('round_completed',{...fields,result:snap.winner==='draw'?'draw':snap.winner===me.team?'win':'loss'});}
-  const mapCanvas=el('canvas');let mapKey='';
+  function finishProductRound(){if(!productRound||productRound.complete)return;const me=localPlayer();if(!me)return;productRound.complete=true;earnHonours(me);const {action,complete,...fields}=productRound;report('round_completed',{...fields,result:snap.winner==='draw'?'draw':snap.winner===me.team?'win':'loss'});}
+  const mapCanvas=el('canvas'),mini=el('canvas'),shadows=el('canvas');let mapKey='';
+  const fieldReady=root.CKRenderer.watch([canvas,mapCanvas,mini],()=>{mapKey=''});
   function button(text,fn,primary){const b=el('button',text,primary?'ck-primary':'');b.type='button';b.onclick=fn;return b;}
   function field(label,n){const l=el('label',label);l.appendChild(n);return l;}
   function select(items,value){const s=el('select');for(const [v,label] of items){const o=el('option',label);o.value=v;s.appendChild(o);}s.value=value;return s;}
   function setStatus(s,error){status.textContent=s;status.classList.toggle('ck-battle-danger',!!error);}
+  let showPreview=()=>{},chooseHouse=()=>{},resetDrawers=()=>{};
+  const pieceSteps=new WeakMap();
   function buildSetup(){
-   sheet.replaceChildren();sheet.append(el('div','Two kingdoms. One very large disagreement.','ck-battle-eyebrow'),el('h1','Faction Front'),el('p','Two castles, armies of up to 100 knights, and room for every friend. Empty seats are filled by bots.','ck-battle-intro'));
-   const grid=el('div',null,'ck-battle-grid'),left=el('div',null,'ck-battle-card'),right=el('div',null,'ck-battle-card');grid.append(left,right);sheet.appendChild(grid);
-   left.appendChild(el('h2','Build your battle'));const fields=el('div',null,'ck-battle-fields');modeSelect=select(Object.entries(MODES).map(([v,a])=>[v,a[0]]),'ctf');sizeSelect=select([['4','4 vs 4 · skirmish'],['20','20 vs 20 · warband'],['50','50 vs 50 · grand battle']],'20');roleSelect=select(Object.entries(ROLES).map(([v,a])=>[v,a[0]]),'vanguard');difficultySelect=select(Object.entries(DIFFICULTIES).map(([value,description])=>[value,description[0]]),'medium');fields.append(field('Battle mode',modeSelect),field('Army size',sizeSelect),field('Your role',roleSelect),field('Bot difficulty',difficultySelect));left.appendChild(fields);const difficultyHelp=el('p',null,'ck-battle-help');difficultyHelp.setAttribute('aria-live','polite');difficultySelect.onchange=()=>difficultyHelp.textContent=DIFFICULTIES[difficultySelect.value][1]+' Difficulty changes bot decisions, not player rankings.';difficultySelect.onchange();left.appendChild(difficultyHelp);
-   modeText=el('p',null,'ck-battle-mode');roleText=el('p',null,'ck-battle-role');left.append(modeText,roleText);modeSelect.onchange=()=>modeText.textContent=MODES[modeSelect.value][1];roleSelect.onchange=()=>roleText.textContent=ROLES[roleSelect.value][1];modeSelect.onchange();roleSelect.onchange();
-   nameInput=el('input');nameInput.value='Knight';nameInput.maxLength=24;nameInput.autocomplete='off';left.appendChild(field('Knight name',nameInput));startBtn=button('Play with bots',startLocal,true);const actions=el('div',null,'ck-battle-actions');actions.append(startBtn,button('Back to main menu',close));left.appendChild(actions);
-   right.append(el('h2','A role in the chaos'),el('p','Casual battles fill empty seats with bots. The private test ladder waits for full teams of human players.','ck-battle-help'),el('p','Practice results stay in this battle. Private ladder ratings belong to your host’s server and account, with separate records for each mode and army size.','ck-battle-help'));
-   const details=el('details',null,'ck-battle-online');details.appendChild(el('summary','Play online · experimental'));urlInput=el('input');urlInput.type='url';urlInput.value=options.serverUrl||'ws://localhost:8787';urlInput.spellcheck=false;urlInput.setAttribute('aria-label','Battle server WebSocket address');roomInput=el('input');roomInput.placeholder='Leave blank to find a battle';roomInput.maxLength=40;roomInput.autocomplete='off';
+   sheet.replaceChildren();
+   const heading=el('header',null,'ck-front-heading'),kicker=el('div',null,'ck-front-brand');
+   kicker.append(el('div','THE GREAT PUDDING WAR','ck-battle-eyebrow'),el('h1','Faction Front'));
+   heading.appendChild(kicker);sheet.appendChild(heading);
+   if(career){record.className='ck-front-record';heading.appendChild(record);displayHonours()}
+   const notes=el('details',null,'ck-front-notes');
+   notes.appendChild(el('summary','Controls & tactics'));
+   const grid=el('div',null,'ck-battle-grid'),left=el('div',null,'ck-battle-card'),right=el('div',null,'ck-battle-card');grid.append(left,right);
+   const fields=el('div',null,'ck-battle-fields');modeSelect=select(Object.entries(MODES).map(([v,a])=>[v,a[0]]),'ctf');sizeSelect=select([['4','4 vs 4 · skirmish'],['20','20 vs 20 · warband'],['50','50 vs 50 · grand battle']],'20');roleSelect=select(Object.entries(ROLES).map(([v,a])=>[v,a[0]]),'vanguard');difficultySelect=select(Object.entries(DIFFICULTIES).map(([value,description])=>[value,description[0]]),'medium');fields.append(field('Battle mode',modeSelect),field('Army size',sizeSelect),field('Your role',roleSelect),field('Bot difficulty',difficultySelect));const choices=Object.values(Core.houses).map(h=>[h.id,h.name]);
+   houseInput=select(choices,'custardia');rivalInput=select(choices,'rice');
+   function syncHouses(){
+    const [a,b]=Core.matchup(houseInput.value,rivalInput.value);
+    for(const opt of rivalInput.options||[])opt.disabled=opt.value===a;
+    rivalInput.value=b;
+   }
+   houseInput.onchange=syncHouses;syncHouses();
+   fields.append(field('Your faction',houseInput),field('Rival faction',rivalInput));
+   left.appendChild(fields);const difficultyHelp=el('p',null,'ck-battle-help');difficultyHelp.setAttribute('aria-live','polite');difficultySelect.onchange=()=>difficultyHelp.textContent=DIFFICULTIES[difficultySelect.value][1]+' Difficulty changes bot decisions, not player rankings.';difficultySelect.onchange();
+   modeText=el('p',null,'ck-battle-mode');roleText=el('p',null,'ck-battle-role');modeSelect.onchange=()=>modeText.textContent=MODES[modeSelect.value][1];roleSelect.onchange=()=>roleText.textContent=ROLES[roleSelect.value][1];modeSelect.onchange();roleSelect.onchange();
+   nameInput=el('input');nameInput.value='Knight';nameInput.maxLength=24;nameInput.autocomplete='off';const nameField=field('Knight name',nameInput);nameField.className='ck-front-name';startBtn=button('Play with bots',startLocal,true);const actions=el('div',null,'ck-battle-actions');actions.append(startBtn,button('Back to main menu',close));
+   const match=el('div',null,'ck-front-pair'),home=el('span'),away=el('span');
+   match.append(home,el('i','VS'),away);right.appendChild(match);
+   const preview=el('canvas',null,'ck-field-preview'),title=el('h2'),tip=el('p',null,'ck-field-tip');
+   preview.width=800;preview.height=450;preview.getContext('2d',{willReadFrequently:true});
+   const view=el('div',null,'ck-front-map');
+   const caption=el('div',null,'ck-front-caption');
+   const armies=el('span');caption.append(title,armies);
+   view.appendChild(preview);right.append(view,caption,modeText);
+   // Keep the network and local launcher reading one set of form values.
+   // Each visible group has one Tab stop. Arrows change the highlighted piece.
+   const racks=[],kit={vanguard:'Bash with your shield and keep the line moving.',
+    ranger:'Shoot at range. Charge an arrow to break a defence.',
+    engineer:'Throw bombs or spend supplies to repair your keep.',
+    support:'Heal nearby allies while they fight.'};
+   const matchOrders={
+    brawl:'Hold the central square. Every knockout adds to your score.',
+    ctf:'Bring their flag to your stand. Recover your own flag to score.',
+    siege:'Hold the centre for 12 seconds to launch a pie at their keep.'
+   };
+   function rack(key,caption,selectInput,options){
+    const row=el('div',null,'ck-muster'),group=el('div',null,'ck-muster-options');
+    row.dataset.pick=key;
+    group.setAttribute('role','radiogroup');group.setAttribute('aria-label',caption);
+    if(key!=='mode')row.appendChild(el('span',caption,'ck-muster-label'));
+    row.appendChild(group);
+    const pieces=options.map(([id,text,description])=>{
+     const piece=button(text,()=>{
+      if(piece.disabled)return;
+      if(selectInput===rivalInput&&id===houseInput.value){
+       const next=rivalInput.value;rivalInput.value=id;houseInput.value=next;
+       houseInput.dispatchEvent(new Event('change',{bubbles:true}));
+      }else if(selectInput===houseInput&&id===rivalInput.value)rivalInput.value=houseInput.value;
+      selectInput.value=id;selectInput.dispatchEvent(new Event('change',{bubbles:true}));
+     });
+     piece.dataset.piece=id;piece.setAttribute('role','radio');
+     if(description){piece.title=description;piece.setAttribute('aria-label',description)}
+     group.appendChild(piece);return piece;
+    });
+    function sync(){
+     for(const p of pieces){
+      const checked=p.dataset.piece===selectInput.value;
+      if(selectInput===rivalInput){
+       const swap=p.dataset.piece===houseInput.value;
+       const other=Core.houses[p.dataset.piece];
+       p.dataset.swap=String(swap);
+       p.textContent=swap?'Swap':other.short;
+       p.title=swap?'Swap sides with '+Core.houses[rivalInput.value].name:other.name;
+       p.setAttribute('aria-label',p.title);
+      }
+      p.tabIndex=checked?0:-1;
+      p.setAttribute('aria-checked',String(checked));
+     }
+    }
+    for(const p of pieces){
+     const step=dir=>{
+      const usable=pieces.filter(item=>!item.disabled);
+      const next=usable[(usable.indexOf(p)+dir+usable.length)%usable.length];
+      next.click();next.focus();
+     };
+     pieceSteps.set(p,step);
+     p.addEventListener('keydown',e=>{
+      const dir={ArrowLeft:-1,ArrowUp:-1,ArrowRight:1,ArrowDown:1}[e.key];
+      if(!dir||e.altKey||e.ctrlKey||e.metaKey)return;
+      e.preventDefault();step(dir);
+     });
+    }
+    racks.push(sync);
+    selectInput.addEventListener('change',sync);sync();
+    return row;
+   }
+   const muster=el('div',null,'ck-muster-kit');
+   const banners=Object.values(Core.houses).map(h=>[h.id,h.short,h.name]);
+   const campaigns=rack('mode','Battle mode',modeSelect,Object.entries(MODES).map(([id,a])=>[id,a[0]]));
+   const supplies=el('div',null,'ck-muster-orders');
+   const tactic=el('span',null,'ck-muster-tactic');
+   const skirmish=rack('size','Army size',sizeSelect,[['4','4 v 4'],['20','20 v 20'],['50','50 v 50']]);
+   const bots=rack('bots','Bot skill',difficultySelect,[['easy','Easy'],['medium','Medium'],['hard','Hard'],['steve','Insane','Steve · Insane difficulty']]);
+   muster.append(rack('house','Your house',houseInput,banners),rack('rival','Rival',rivalInput,banners),
+    rack('role','Your role',roleSelect,Object.entries(ROLES).map(([id,r])=>[id,r[0]])),roleText,skirmish,bots);
+   fields.hidden=true;
+   left.append(muster,nameField,actions);
+   // Tab order follows the heading, battle type, kit, launch and drawers.
+   sheet.append(campaigns,grid);
+   const standards=el('div',null,'ck-standards');
+   if(career)heading.appendChild(standards);
+   const supplyNote=el('span','Hold the bell for 4s to heal allies and rally a flank.');
+   supplies.append(tactic,supplyNote);right.appendChild(supplies);
+   modeText.setAttribute('aria-live','polite');
+   roleText.setAttribute('aria-live','polite');
+   function updateBrief(){
+    for(const sync of racks)sync();
+    displayHonours();
+    houseStandards(standards,houseInput.value);
+    const m=modeSelect.value;
+    roleText.textContent=roleSelect.value==='engineer'&&m!=='siege'?'Throw bombs to scatter tightly packed enemies.':kit[roleSelect.value];
+    modeText.textContent=matchOrders[m];
+    tactic.textContent=m==='ctf'?'Escort the carrier to reduce incoming damage by 25%.':m==='siege'?'Engineers can repair a damaged keep.':'Paved lanes give your knights an 8% speed boost.';
+    if(m==='siege'&&sizeSelect.value==='50')tactic.textContent='After four minutes the launch takes just 8 seconds.';
+   }
+   for(const input of [roleSelect,sizeSelect])input.addEventListener('change',updateBrief);
+   updateBrief();
+   function showSize(){armies.textContent=sizeSelect.value+' vs '+sizeSelect.value;}
+   sizeSelect.addEventListener('change',showSize);showSize();
+   function refreshPreview(){
+    const m=modeSelect.value,f=Core.fields[m];showSize();updateBrief();
+    for(const [tag,key] of [[home,houseInput.value],[away,rivalInput.value]]){
+     const h=Core.houses[key];if(!h)continue;
+     tag.dataset.house=key;tag.textContent=h.name;
+    }
+    view.dataset.mode=m;
+    title.textContent=f.name;tip.textContent=f.tip+' Hold the supper bell alone or with allies for 4s. Heal the team by 18, recharge dashes faster and send a squad along the lit lane for 12s.'+(m==='ctf'?' Nearby escorts cut flag carrier damage by 25%.':'');
+    preview.setAttribute('aria-label',f.name+' map');
+    if(!opened||setup.hidden||!root.CKTournamentArt||!preview.getContext('2d')?.drawImage)return;
+    root.CKFactionArt.overview(preview,m,[houseInput.value,rivalInput.value]);
+   }
+   showPreview=()=>{
+    refreshPreview();
+    requestAnimationFrame(()=>{if(opened&&!setup.hidden)refreshPreview();});
+   };
+   chooseHouse=dx=>{
+    const n=houseInput.options.length;
+    houseInput.selectedIndex=(houseInput.selectedIndex+n+dx)%n;
+    houseInput.dispatchEvent(new Event('change',{bubbles:true}));
+   };
+   preview.addEventListener('contextrestored',refreshPreview);
+   for(const selector of [modeSelect,houseInput,rivalInput])selector.addEventListener('change',refreshPreview);
+   for(const sheet of [root.CKFactionArt.mantle,root.CKFactionArt.district,...Object.values(root.CKFactionArt.previews||{})])
+    if(sheet&&!sheet.complete)sheet.addEventListener('load',refreshPreview,{once:true});
+   if(root.CKTournamentArt?.court){
+    if(root.CKTournamentArt.court.naturalWidth)refreshPreview();
+    else root.CKTournamentArt.court.addEventListener('load',refreshPreview,{once:true});
+   }
+   const extra=el('div',null,'ck-front-drawers');sheet.appendChild(extra);
+   const details=el('details',null,'ck-battle-online');details.appendChild(el('summary','Play online · experimental'));details.appendChild(el('p','Hosts choose both factions. Existing rooms and ranked play assign teams. Private ladder matches require full human teams and a host account.','ck-battle-help'));details.append(el('p','Practice results stay in this battle. Private ladder ratings belong to your host’s server and account, with separate records for each mode and army size.','ck-battle-help'));urlInput=el('input');urlInput.type='url';urlInput.value=options.serverUrl||'ws://localhost:8787';urlInput.spellcheck=false;urlInput.setAttribute('aria-label','Battle server WebSocket address');roomInput=el('input');roomInput.placeholder='Leave blank to find a battle';roomInput.maxLength=40;roomInput.autocomplete='off';
    playlistSelect=select([['casual','Casual with bots'],['ranked','Private test ladder (human only)']],'casual');playlistSelect.setAttribute('aria-label','Online playlist');accessInput=el('input');accessInput.type='password';accessInput.setAttribute('aria-label','Player access key');accessInput.autocomplete='off';accessInput.spellcheck=false;accessInput.maxLength=512;accessInput.placeholder='Supplied privately by your host';accessInput.setAttribute('aria-describedby','ck-battle-access-help');const accessHelp=el('p','Your host supplies this optional key privately. A key is required for the private test ladder. It stays in memory until you leave Faction Front; never put it in an address, room code or invite.','ck-battle-help');accessHelp.id='ck-battle-access-help';playlistHelp=el('p',null,'ck-battle-help');playlistHelp.setAttribute('aria-live','polite');
-   details.append(el('p','Use the same battle server as your friends. Large online battles still require network and player load testing.','ck-battle-help'),field('Server address',urlInput),field('Online playlist',playlistSelect),playlistHelp,field('Player access key (optional)',accessInput),accessHelp,field('Room code (optional)',roomInput));onlineBtn=button('Join online battle',startOnline);cancelBtn=button('Cancel search',cancelOnline);cancelBtn.hidden=true;const onlineActions=el('div',null,'ck-battle-actions');onlineActions.append(onlineBtn,cancelBtn);details.appendChild(onlineActions);right.appendChild(details);
+   details.append(el('p','Use the same battle server as your friends. Large online battles still require network and player load testing.','ck-battle-help'),field('Server address',urlInput),field('Online playlist',playlistSelect),playlistHelp,field('Player access key (optional)',accessInput),accessHelp,field('Room code (optional)',roomInput));onlineBtn=button('Join online battle',startOnline);cancelBtn=button('Cancel search',cancelOnline);cancelBtn.hidden=true;const onlineActions=el('div',null,'ck-battle-actions');onlineActions.append(onlineBtn,cancelBtn);details.appendChild(onlineActions);extra.append(details,notes);
+   resetDrawers=()=>{details.open=false;notes.open=false;};
+   for(const [panel,other] of [[details,notes],[notes,details]]){
+    panel.addEventListener('toggle',()=>{
+     if(!panel.open)return;
+     other.open=false;
+     if(!setup.hidden&&opened)panel.scrollIntoView?.({block:'nearest'});
+    });
+   }
    playlistSelect.onchange=()=>{if(connectionPhase!=='idle'&&!setup.hidden)cancelOnline();clearRanking();const ladder=playlistSelect.value==='ranked';roomInput.disabled=ladder;playlistHelp.textContent=ladder?'Host-issued accounts only. Wait for full human teams; no room codes or bot fill. These are private test ratings, not Steam or public rankings.':'Join anonymously or use your host-issued key. Empty seats are filled by bots; casual games do not change ratings.';onlineBtn.textContent=ladder?'Find private ladder match':'Join online battle';};playlistSelect.onchange();
    for(const control of [modeSelect,sizeSelect,urlInput,accessInput])control.addEventListener('change',()=>{if(connectionPhase!=='idle'&&!setup.hidden)cancelOnline();clearRanking();});
-   right.append(el('p','A keyboard or standard gamepad is required; this battle has no touch controls.','ck-battle-help'),el('h3','Your controls'),el('p','WASD / arrows move · mouse aims · click or J attacks · L / Shift heavy · right-click or K guards · Space dashes · E uses your role ability.','ck-battle-help'),el('p','Controller: left stick move, right stick aim, A attack, RT heavy, LT guard, B dash, X ability. Menu opens the battle menu.','ck-battle-help'),el('p','Tab: battle scoreboard · Esc: battle menu. You respawn after defeat.','ck-battle-help'));
+   const movement=el('p',null,'ck-battle-help');movement.appendChild(keyGuide);
+   movement.appendChild(rideHelp);
+   notes.append(tip,difficultyHelp,el('p','In setup, press LB or RB to switch your faction. Use the D-pad to move through the options, A to confirm and B to go back.','ck-battle-help'),el('h3','Keyboard & mouse'),movement,el('h3','Gamepad'),padGuide,el('p','Tab opens the scoreboard. Esc opens the battle menu. You respawn after defeat. A keyboard or standard gamepad is required.','ck-battle-help'));
    status=el('p','','ck-battle-status');status.setAttribute('role','status');status.setAttribute('aria-live','polite');sheet.appendChild(status);
   }
   tools.append(button('Scoreboard',()=>showModal('score')),button('Menu',()=>showModal('pause')));buildSetup();
-  function resetPointer(){mouseAttack=false;mouseGuard=false;pointer.active=false;if(aimSource==='mouse')aimSource='move';}
-  function resetInput(){keys.clear();resetPointer();const p=Array.from(root.navigator?.getGamepads?.()||[]).find(p=>p&&p.index===padIndex);for(let i=0;i<8;i++)if(p?.buttons[i]?.pressed)blockedPadButtons.add(i);}
+  function resetPointer(){pendingTaps.delete('Mouse0');pendingTaps.delete('Mouse2');mouseAttack=false;mouseGuard=false;pointer.active=false;if(aimSource==='mouse')aimSource='move';}
+  // Hold short presses only until the next local step or network send.
+  const pendingTaps=new Set(),held=code=>keys.has(code)||pendingTaps.has(code);
+  function resetInput(){blade.reset();pendingTaps.clear();keys.clear();resetPointer();const p=Array.from(root.navigator?.getGamepads?.()||[]).find(p=>p&&p.index===padIndex);for(let i=0;i<16;i++)if(p?.buttons[i]?.pressed)blockedPadButtons.add(i);}
   function loseFocus(){inputSuspended=true;resetInput();}function regainFocus(){inputSuspended=false;}
   function clearRanking(){ranked=false;playerProfile=null;profileNotice='';ratingResult=null;serverLeaderboard=[];leaderboardLoaded=false;ratingBox=null;leaderboardBox=null;reconnectConfig=null;canReconnect=false;rankedPause=null;pauseSummary=null;pauseBanner.hidden=true;}
   function clearConnectionTimers(){clearTimeout(connectionTimer);clearInterval(queueTimer);connectionTimer=queueTimer=0;}
-  function disconnect(deliberate=true){finishProductJoin('join_failed','cancelled');epoch++;clearConnectionTimers();connectionPhase='idle';if(deliberate){reconnectConfig=null;canReconnect=false;}rankedPause=null;pauseBanner.hidden=true;if(cancelBtn)cancelBtn.hidden=true;if(onlineBtn)onlineBtn.disabled=false;if(socket){const old=socket;socket=null;old.onopen=old.onmessage=old.onclose=old.onerror=null;try{if(deliberate&&old.readyState===1)old.send(JSON.stringify({type:'leave'}));old.close();}catch(_){}}connected=false;}
+  function disconnect(deliberate=true){finishProductJoin('join_failed','cancelled');epoch++;clearConnectionTimers();connectionPhase='idle';if(deliberate){reconnectConfig=null;canReconnect=false;}rankedPause=null;pauseBanner.hidden=true;if(cancelBtn)cancelBtn.hidden=true;if(onlineBtn)onlineBtn.disabled=false;if(socket){const old=socket;socket=null;old.onopen=old.onmessage=old.onclose=old.onerror=null;try{if(deliberate&&old.readyState===1)old.send(JSON.stringify({type:'leave'}));}catch(_){}try{old.close();}catch(_){}}connected=false;}
+  function transmit(packet){
+   if(socket?.readyState!==1)return false;
+   try{socket.send(JSON.stringify(packet));return true;}
+   catch(_){connectionLost('Could not send to the battle server. Check your connection and try again.',true);return false;}
+  }
   function connectionLost(message,recoverable){finishProductJoin('join_failed','network');const retry=!!(recoverable&&ranked&&reconnectConfig&&snap&&snap.status==='playing');disconnect(!recoverable);canReconnect=retry;setStatus(message,true);if(setup.hidden){disconnected=message;resetInput();showModal('connection');}}
-  function renderRankedPause(){let message='';if(rankedPause&&ranked&&connected){if(rankedPause.paused){const seconds=Math.max(0,Math.ceil((rankedPause.until-performance.now())/1000));message=`Private ladder paused · ${rankedPause.missing} player${rankedPause.missing===1?'':'s'} reconnecting · ${seconds}s grace remaining. The match resumes when everyone returns; an expired grace period forfeits the match.`;}else if(performance.now()<rankedPause.until)message='All players returned. Private ladder battle resumed.';}pauseBanner.textContent=message;pauseBanner.hidden=!message;if(pauseSummary){pauseSummary.textContent=message;pauseSummary.hidden=!message;}}
+  function renderRankedPause(){let message='';if(rankedPause&&ranked&&connected){if(rankedPause.paused){const seconds=Math.max(0,Math.ceil((rankedPause.until-performance.now())/1000));message=`Private ladder paused · ${rankedPause.missing} player${rankedPause.missing===1?'':'s'} reconnecting · ${seconds}s grace remaining. The match resumes when everyone returns; an expired grace period forfeits the match.`;}else if(performance.now()<rankedPause.until)message='All players returned. Private ladder battle resumed.';}if(!message&&waitingForField())message='Waiting for the battlefield to catch up…';
+   if(pauseBanner.textContent!==message)pauseBanner.textContent=message;pauseBanner.hidden=!message;if(pauseSummary){pauseSummary.textContent=message;pauseSummary.hidden=!message;}}
   function cancelOnline(){disconnect();online=false;state=snap=null;clearRanking();setStatus('Online search cancelled.');onlineBtn.focus();}
-  function open(){if(opened)return;returnFocus=doc.activeElement;const pad=Array.from(root.navigator?.getGamepads?.()||[]).find(p=>p&&p.connected&&p.mapping==='standard');padIndex=pad?pad.index:null;padPrev=pad?pad.buttons.map(b=>!!b?.pressed):[];opened=true;shell.hidden=false;setup.hidden=false;hud.hidden=bottom.hidden=objective.hidden=true;modal.hidden=true;options.onEnter&&options.onEnter();resize();last=0;raf=requestAnimationFrame(frame);startBtn.focus();}
-  function close(){accessInput.value='';if(!opened)return;opened=false;disconnect();clearRanking();cancelAnimationFrame(raf);resetInput();state=snap=null;shell.hidden=true;modal.hidden=true;modalKind='';options.onExit&&options.onExit();if(returnFocus&&returnFocus.isConnected)returnFocus.focus();}
-  function enterBattle(){captureMode=false;setup.hidden=true;hud.hidden=bottom.hidden=objective.hidden=false;modal.hidden=true;modalKind='';endedShown=false;disconnected='';mapKey='';acc=0;lastPlayer=null;drawCache.clear();heardEffects.clear();effectSoundAt=-1;const me=localPlayer();if(me){camera={x:me.x,y:me.y};aim={x:Math.cos(me.angle||0),y:Math.sin(me.angle||0)};}aimSource='move';padAimActive=false;resetInput();canvas.focus();if(me&&!me.bot){finishProductJoin('join_succeeded');startProductRound();}else finishProductJoin('join_failed','invalid');}
+  function open(){if(opened)return;describeBindings();rideHelp.textContent=mountKeys().help+' to ride or dismount.';returnFocus=doc.activeElement;const pad=Array.from(root.navigator?.getGamepads?.()||[]).find(p=>p&&p.connected&&p.mapping==='standard');padIndex=pad?pad.index:null;padPrev=pad?pad.buttons.map(b=>!!b?.pressed):[];opened=true;shell.hidden=false;setup.hidden=false;hud.hidden=bottom.hidden=objective.hidden=true;modal.hidden=true;options.onEnter&&options.onEnter();resize();last=0;raf=requestAnimationFrame(frame);resetDrawers();showPreview();startBtn.focus({preventScroll:true});setup.scrollTop=0;}
+  function close(){accessInput.value='';if(!opened)return;opened=false;disconnect();clearRanking();cancelAnimationFrame(raf);releaseField();resetInput();state=snap=null;shell.hidden=true;modal.hidden=true;modalKind='';options.onExit&&options.onExit();if(returnFocus&&returnFocus.isConnected)returnFocus.focus();}
+  function releaseField(){
+   ceremony=null;root.CKFactionArt.leave?.();mapKey='';
+   // A full terrain canvas alone holds 22 MiB. Return its backing store
+   // alongside the decoded image when leaving or returning to setup.
+   for(const surface of [canvas,mapCanvas,mini,shadows]){
+    if(surface.width>1)surface.width=1;
+    if(surface.height>1)surface.height=1;
+   }
+  }
+  let skillKey=null;
+  function guide(pad,charged=false){
+   const role=localPlayer()?.role||roleSelect.value;
+   const key=charged?'charged':(pad?'pad':'keys')+role;
+   if(controlHelp.dataset.device===key)return;
+   controlHelp.dataset.device=key;skillKey=null;
+   if(charged){controlHelp.textContent='Release Swing for a heavy strike';return;}
+   const profile=pad?binds.pad:binds.kb;
+   const shortcut=action=>controls.label(profile[action][0]).replace(/^(Left|Right) Shift$/,'Shift');
+   const entries=[[shortcut('atk'),'Swing'],[shortcut('dash'),'Dash'],[shortcut('block'),'Block'],[pad?shortcut('shout'):controls.label(binds.skill),skills[role]||'Ability']];
+   controlHelp.replaceChildren(...entries.map(([key,name],i)=>{
+    const item=el('span'),cap=el('kbd',key);
+    if(i===3){skillKey=cap;cap.className='ck-ability-key';}
+    item.append(cap,el('span',name));return item;
+   }));
+  }
+  let guideUntil=0,preferPad=false;
+  function enterBattle(){
+   resize();root.CKFactionArt.landscape?.(snap.mode||modeSelect.value);
+   ceremony=null;guideUntil=performance.now()+4000;preferPad=false;guide(false);controlHelp.hidden=false;
+   const mode=snap.mode||modeSelect.value;
+   options.onMusic?.(mode==='siege'?'siege':mode==='ctf'?'mills':houseCue(localPlayer()?.team,false));
+   captureMode=false;setup.hidden=true;hud.hidden=bottom.hidden=objective.hidden=false;modal.hidden=true;modalKind='';endedShown=false;disconnected='';mapKey='';acc=0;lastPlayer=null;drawCache.clear();heardEffects.clear();effectSoundAt=-1;const me=localPlayer();if(me){camera={x:me.x,y:me.y};aim={x:Math.cos(me.angle||0),y:Math.sin(me.angle||0)};}aimSource='move';padAimActive=false;resetInput();canvas.focus();if(me&&!me.bot){finishProductJoin('join_succeeded');startProductRound();}else finishProductJoin('join_failed','invalid');}
   function selectedVisor(){const profile=options.profile?options.profile():null;return profile&&(profile.visor==='open'||profile.kit&&profile.kit.visor==='open')?'open':'closed';}
-  function startLocal(){disconnect();clearRanking();productRound=null;online=false;localId='local';try{state=Core.create({mode:modeSelect.value,teamSize:+sizeSelect.value,seed:Date.now()>>>0,difficulty:difficultySelect.value});const joined=Core.join(state,{id:localId,name:nameInput.value.trim()||'Knight',role:roleSelect.value,visor:selectedVisor()});if(joined&&joined.ok===false)throw new Error(joined.error||'Could not join the battle.');snap=Core.snapshot(state);enterBattle();}catch(e){setStatus('Could not start: '+e.message,true);}}
+  function startLocal(){disconnect();factions(houseInput.value,rivalInput.value);clearRanking();productRound=null;online=false;localId='local';try{state=Core.create({mode:modeSelect.value,teamSize:+sizeSelect.value,seed:Date.now()>>>0,difficulty:difficultySelect.value});const joined=Core.join(state,{id:localId,name:nameInput.value.trim()||'Knight',role:roleSelect.value,visor:selectedVisor()});if(joined&&joined.ok===false)throw new Error(joined.error||'Could not join the battle.');snap=Core.snapshot(state);enterBattle();}catch(e){setStatus('Could not start: '+e.message,true);}}
   function startOnline(recover){
    const recovery=recover===true&&canReconnect?reconnectConfig:null;if(recover===true&&!recovery)return;
    const wantsRanked=!!recovery||playlistSelect.value==='ranked',accessToken=recovery?recovery.accessToken:accessInput.value.trim();if(wantsRanked&&!accessToken){setStatus('The private test ladder requires a player access key from your host.',true);accessInput.focus();return;}
    let address;try{address=new URL(recovery?recovery.address:urlInput.value.trim());if(!['ws:','wss:'].includes(address.protocol)||address.username||address.password||address.search||address.hash)throw Error();if(root.location&&root.location.protocol==='https:'&&address.protocol!=='wss:')throw Error('secure');if(accessToken&&address.protocol!=='wss:'&&!['localhost','127.0.0.1','[::1]'].includes(address.hostname))throw Error('key');}catch(e){setStatus(e.message==='secure'?'This secure page needs a wss:// battle server.':e.message==='key'?'Protect your player key: use wss:// for a remote battle server. ws:// is allowed only on this computer.':'Enter a ws:// or wss:// battle server address without passwords, query parameters or fragments.',true);return;}
-   if(recovery)disconnect(false);else{disconnect();clearRanking();productRound=null;state=snap=null;localId='';activeMode=modeSelect.value;activeTeamSize=+sizeSelect.value;}online=true;decoder=root.CKMassBattleWire?root.CKMassBattleWire.createDecoder():null;resyncRequested=false;networkStats.full=networkStats.delta=networkStats.resync=0;const attempt=epoch;connectionPhase='connecting';onlineBtn.disabled=true;cancelBtn.hidden=!!recovery;setStatus(recovery?'Reconnecting to your reserved battle…':'Connecting to battle server…');
+   if(recovery)disconnect(false);else{disconnect();clearRanking();productRound=null;state=snap=null;localId='';activeMode=modeSelect.value;activeTeamSize=+sizeSelect.value;}online=true;decoder=root.CKMassBattleWire?root.CKMassBattleWire.createDecoder():null;resyncRequested=false;lastResync=-Infinity;wireActive=false;networkStats.full=networkStats.delta=networkStats.resync=0;const attempt=epoch;connectionPhase='connecting';onlineBtn.disabled=true;cancelBtn.hidden=!!recovery;setStatus(recovery?'Reconnecting to your reserved battle…':'Connecting to battle server…');
    productAttempt={attemptId:productToken(),format:'faction',mode:activeMode,online:true,reconnect:!!recovery};report('join_attempt',{...productAttempt});
-   const joinPacket=recovery?{...recovery.join,accessToken,resumeRoom:recovery.room}:{type:'join',ranked:wantsRanked,difficulty:difficultySelect.value,...(accessToken?{accessToken}:{}),...(decoder?{wire:1}:{}),...(!wantsRanked&&roomInput.value.trim()?{room:roomInput.value.trim()}:{}),mode:activeMode,teamSize:activeTeamSize,name:nameInput.value.trim()||'Knight',role:roleSelect.value,visor:selectedVisor()};
+   // Scoped to this socket so late frames cannot dress the next room.
+   let looks=new Map(),riders=new Set();
+   const joinPacket=recovery?{...recovery.join,accessToken,resumeRoom:recovery.room}:{type:'join',ranked:wantsRanked,house:houseInput.value,rival:rivalInput.value,difficulty:difficultySelect.value,...(accessToken?{accessToken}:{}),...(decoder?{wire:1}:{}),...(!wantsRanked&&roomInput.value.trim()?{room:roomInput.value.trim()}:{}),mode:activeMode,teamSize:activeTeamSize,name:nameInput.value.trim()||'Knight',role:roleSelect.value,visor:selectedVisor(),look:root.CKMassBattleWire?.packLook?.(options.profile?.())};
    if(wantsRanked&&!recovery){const join={...joinPacket};delete join.accessToken;reconnectConfig={address:address.href,accessToken,join,room:''};}
    if(recovery){disconnected='Reconnecting to your reserved battle…';showModal('connection');}
    try{socket=new WebSocket(address.href);}catch(e){connectionLost('Could not connect to the battle server.',!!recovery);return;}
    const ws=socket;const fail=(message,recoverable=false)=>connectionLost(message,recoverable);
    connectionTimer=setTimeout(()=>{if(attempt===epoch)fail('The server did not respond. Check the address and that the server is running.',!!recovery);},12000);
-   ws.onopen=()=>{if(attempt!==epoch)return;ws.send(JSON.stringify(joinPacket));delete joinPacket.accessToken;};
+   ws.onopen=()=>{if(attempt!==epoch)return;transmit(joinPacket);delete joinPacket.accessToken;};
    ws.onmessage=event=>{if(attempt!==epoch)return;let data;try{data=JSON.parse(event.data);}catch(_){return;}
     if(!data||typeof data!=='object')return;
-    if(data.type==='queue'){if(recovery){fail('Your previous battle is no longer available to reconnect. Choose another battle.');return;}if(!wantsRanked||data.ranked!==true||!['connecting','queued'].includes(connectionPhase)||data.mode!==activeMode||data.teamSize!==activeTeamSize)return;clearTimeout(connectionTimer);connectionPhase='queued';queuePacketAt=performance.now();cancelBtn.textContent='Cancel search';const waiting=Math.max(0,Number(data.waiting)||0),required=Math.max(2,Number(data.required)||activeTeamSize*2);setStatus(`Private test ladder · ${waiting} / ${required} players ready · ${MODES[activeMode][0]} · ${activeTeamSize} vs ${activeTeamSize}. Waiting for full human teams…`);if(!queueTimer)queueTimer=setInterval(()=>{if(attempt!==epoch)return;if(performance.now()-queuePacketAt>20000){fail('The ladder queue stopped responding. Try joining again.');return;}if(ws.readyState===1)ws.send(JSON.stringify({type:'ping'}));},5000);}
+    if(data.type==='queue'){if(recovery){fail('Your previous battle is no longer available to reconnect. Choose another battle.');return;}if(!wantsRanked||data.ranked!==true||!['connecting','queued'].includes(connectionPhase)||data.mode!==activeMode||data.teamSize!==activeTeamSize)return;clearTimeout(connectionTimer);connectionPhase='queued';queuePacketAt=performance.now();cancelBtn.textContent='Cancel search';const waiting=Math.max(0,Number(data.waiting)||0),required=Math.max(2,Number(data.required)||activeTeamSize*2);setStatus(`Private test ladder · ${waiting} / ${required} players ready · ${MODES[activeMode][0]} · ${activeTeamSize} vs ${activeTeamSize}. Waiting for full human teams…`);if(!queueTimer)queueTimer=setInterval(()=>{if(attempt!==epoch)return;if(performance.now()-queuePacketAt>20000){fail('The ladder queue stopped responding. Try joining again.');return;}if(ws.readyState===1)transmit({type:'ping'});},5000);}
     else if(data.type==='pong'){if(connectionPhase==='queued')queuePacketAt=performance.now();}
-    else if(data.type==='welcome'){if(!['connecting','queued'].includes(connectionPhase))return;if(data.protocol!==1){fail('This server uses a different battle protocol. Update the game and server together.');return;}if(wantsRanked&&data.ranked!==true){fail('This server did not confirm a private ladder match. Ask your host to enable the private test ladder.');return;}if(recovery&&(data.room!==recovery.room||(data.sessionId||data.playerId)!==localId)){fail('The server could not restore your reserved battle. Choose another battle.');return;}clearConnectionTimers();connectionPhase='welcome';connected=true;ranked=data.ranked===true;playerProfile=ranked&&data.profile?data.profile:null;localId=data.sessionId||data.playerId;roomName=data.room||'';if(ranked&&reconnectConfig)reconnectConfig.room=roomName;lastPacket=performance.now();setStatus('Connected. Waiting for the battlefield…');connectionTimer=setTimeout(()=>{if(attempt===epoch&&connectionPhase==='welcome')fail('The server did not send a battlefield. Try joining again.',!!recovery);},12000);}
-    else if(data.type==='snapshot'||data.type==='delta'){if(!['welcome','battle'].includes(connectionPhase))return;let incoming=null;try{incoming=decoder?decoder.apply(data):data.type==='snapshot'?data.state:null;}catch(_){}if(!incoming&&data.type==='delta'){if(!resyncRequested&&ws.readyState===1){resyncRequested=true;networkStats.resync++;ws.send(JSON.stringify({type:'resync'}));}return;}if(!validSnapshot(incoming)){fail('The server sent an incompatible battlefield. Update the game and server together.');return;}if(data.type==='snapshot'){resyncRequested=false;networkStats.full++;}else networkStats.delta++;snap=incoming;if(snap.status==='finished'){rankedPause=null;renderRankedPause();}lastPacket=performance.now();if(connectionPhase==='welcome'){connectionPhase='battle';canReconnect=false;clearConnectionTimers();onlineBtn.disabled=false;cancelBtn.hidden=true;enterBattle();}}
+    else if(data.type==='welcome'){if(!['connecting','queued'].includes(connectionPhase))return;factions(data.houses?.[0],data.houses?.[1]);if(data.protocol!==1){fail('This server uses a different battle protocol. Update the game and server together.');return;}if(wantsRanked&&data.ranked!==true){fail('This server did not confirm a private ladder match. Ask your host to enable the private test ladder.');return;}if(recovery&&(data.room!==recovery.room||(data.sessionId||data.playerId)!==localId)){fail('The server could not restore your reserved battle. Choose another battle.');return;}clearConnectionTimers();connectionPhase='welcome';connected=true;sendClock.reset(performance.now());ranked=data.ranked===true;playerProfile=ranked&&data.profile?data.profile:null;localId=data.sessionId||data.playerId;roomName=data.room||'';if(ranked&&reconnectConfig)reconnectConfig.room=roomName;lastPacket=performance.now();setStatus('Connected. Waiting for the battlefield…');connectionTimer=setTimeout(()=>{if(attempt===epoch&&connectionPhase==='welcome')fail('The server did not send a battlefield. Try joining again.',!!recovery);},12000);}
+    else if(data.type==='snapshot'||data.type==='delta'){if(!['welcome','battle'].includes(connectionPhase))return;let incoming=null;try{incoming=decoder?decoder.apply(data):data.type==='snapshot'?data.state:null;}catch(_){}if(!incoming&&data.type==='delta'){wireActive=!!decoder&&data.wire===1;requestSnapshot(performance.now());return;}if(!validSnapshot(incoming)){fail('The server sent an incompatible battlefield. Update the game and server together.');return;}if(data.type==='snapshot'){
+      wireActive=!!decoder&&data.wire===1;networkStats.full++;
+     }else networkStats.delta++;
+     if(resyncRequested||performance.now()-lastPacket>900)drawCache.clear();
+     if(data.riders!==undefined)riders=new Set(Array.isArray(data.riders)&&data.riders.length<=100?data.riders.filter(id=>typeof id==='string'&&id.length<=128):[]);
+     if(data.looks!==undefined)looks=root.CKMassBattleWire?.readLooks?.(data.looks)||new Map();
+     for(const player of incoming.players){
+      const kit=player.bot?null:looks.get(player.humanId);
+      if(!player.bot&&riders.has(player.humanId))player.riding=true;
+      else if(Object.hasOwn(player,'riding'))delete player.riding;
+      if(kit)player.appearance=kit;
+      else if(Object.hasOwn(player,'appearance'))delete player.appearance;
+     }
+     resyncRequested=false;snap=incoming;
+     if(snap.status==='finished'){rankedPause=null;renderRankedPause();}lastPacket=performance.now();if(!pauseBanner.hidden&&!rankedPause)renderRankedPause();if(connectionPhase==='welcome'){connectionPhase='battle';canReconnect=false;clearConnectionTimers();onlineBtn.disabled=false;cancelBtn.hidden=true;enterBattle();}}
     else if(data.type==='ranked_pause'){if(!ranked||data.room!==roomName||snap&&snap.status==='finished'||!['welcome','battle'].includes(connectionPhase)||typeof data.paused!=='boolean')return;rankedPause={paused:data.paused,missing:Math.max(1,Number(data.missingCount)||1),until:performance.now()+(data.paused?Math.max(0,Number(data.remainingSeconds)||0)*1000:4000)};resetInput();renderRankedPause();}
     else if(data.type==='rating'){if(!ranked||data.ranked!==true||(Object.hasOwn(data,'room')&&data.room!==roomName)||!['welcome','battle'].includes(connectionPhase))return;ratingResult=data;playerProfile=data.profile||(data.eligible===true?null:playerProfile);profileNotice='';renderRating();if(socket&&socket.readyState===1)requestLeaderboard();}
     else if(data.type==='error'){const message=data.message||data.error||'The server could not join this battle.';if(data.code==='RATING_UNAVAILABLE'||data.code==='RATING_PROFILE_UNAVAILABLE'){if(!ranked||(Object.hasOwn(data,'room')&&data.room!==roomName)||!['welcome','battle'].includes(connectionPhase))return;if(data.code==='RATING_PROFILE_UNAVAILABLE'){playerProfile=null;profileNotice=message;}else ratingResult={eligible:false,reason:message};renderRating();}else fail(message);}
@@ -94,33 +359,129 @@
    ws.onclose=()=>{if(attempt!==epoch)return;fail('The connection to the battle server closed. Reconnect promptly if your private ladder match is still in progress.',true);};
   }
   function validSnapshot(s){const finite=(o,fields)=>o&&fields.every(k=>Number.isFinite(o[k]));return s&&s.version===1&&(s.difficulty===undefined||Object.hasOwn(DIFFICULTIES,s.difficulty))&&Object.hasOwn(MODES,s.mode)&&['playing','finished'].includes(s.status)&&finite(s.world,['width','height'])&&s.world.width>0&&s.world.width<=5000&&s.world.height>0&&s.world.height<=3000&&Array.isArray(s.players)&&s.players.length<=100&&s.players.every(p=>p&&Object.hasOwn(TEAM,p.team)&&Object.hasOwn(ROLES,p.role)&&finite(p,['x','y','angle','hp','maxHp'])&&p.maxHp>0)&&['flags','castles','projectiles','effects'].every(k=>Array.isArray(s[k])&&s[k].length<=256&&s[k].every(o=>finite(o,['x','y'])&&(!o.team||Object.hasOwn(TEAM,o.team))));}
-  let decoder=null,resyncRequested=false;const networkStats={full:0,delta:0,resync:0};const drawCache=new Map(),heardEffects=new Set();let effectSoundAt=-1;
+  let decoder=null,resyncRequested=false,lastResync=-Infinity,wireActive=false;
+  function requestSnapshot(now){
+   if(!wireActive||socket?.readyState!==1||now-lastResync<1000)return;
+   lastResync=now;resyncRequested=true;networkStats.resync++;
+   transmit({type:'resync'});
+  }
+  function waitingForField(){
+   return online&&connected&&connectionPhase==='battle'&&snap?.status==='playing'&&!rankedPause?.paused&&performance.now()-lastPacket>900;
+  }
+  const networkStats={full:0,delta:0,resync:0};const drawCache=new Map(),heardEffects=new Set();let effectSoundAt=-1;
   function profileText(profile){const matches=Number(profile.matches)||0;return `${Number(profile.rating)||0} rating${profile.provisional?' · provisional':''} · ${matches} ${matches===1?'match':'matches'} · ${Number(profile.wins)||0} W / ${Number(profile.losses)||0} L / ${Number(profile.draws)||0} D`;}
   function renderRating(){if(!ratingBox)return;ratingBox.replaceChildren(el('h3','Your private ladder record'),el('p',`${MODES[activeMode][0]} · ${activeTeamSize} vs ${activeTeamSize}`,'ck-battle-help'));if(playerProfile)ratingBox.appendChild(el('p',profileText(playerProfile),'ck-battle-profile'));else ratingBox.appendChild(el('p',profileNotice||(ratingResult&&ratingResult.eligible===true?'Your updated profile is temporarily unavailable. The saved rating result is shown below.':'Your host has not supplied a rating profile.'),'ck-battle-help'));if(ratingResult){const change=ratingResult.changes||ratingResult;if(ratingResult.eligible===true&&['before','after','delta'].every(k=>Number.isFinite(change[k])))ratingBox.appendChild(el('p',`Rating saved: ${change.before} → ${change.after} (${change.delta>=0?'+':''}${change.delta}).`,'ck-battle-notice'));else ratingBox.appendChild(el('p',`No rating awarded: ${({participant_left:'A player left before the match ended.',participant_disconnected:'A player disconnected before the match ended.',credential_revoked:'A player’s access key was revoked.',server_shutdown:'The host shut down before the match ended.',match_removed:'The match ended without a completed result.'}[ratingResult.reason]||ratingResult.reason||'This match was not eligible.')}`,'ck-battle-notice'));}else if(snap&&snap.status==='finished')ratingBox.appendChild(el('p',connected&&!disconnected?'Waiting for the server to confirm the rating result…':'Rating result unconfirmed: the connection closed before confirmation.','ck-battle-help'));}
-  function requestLeaderboard(){if(socket&&socket.readyState===1)socket.send(JSON.stringify({type:'leaderboard',ranked,mode:activeMode,teamSize:activeTeamSize}));}
+  function requestLeaderboard(){if(socket&&socket.readyState===1)transmit({type:'leaderboard',ranked,mode:activeMode,teamSize:activeTeamSize});}
   function renderLeaderboard(){if(!leaderboardBox)return;leaderboardBox.replaceChildren(el('h3',ranked?'Private test ladder':'Server session results · unranked'),el('p',ranked?`${MODES[activeMode][0]} · ${activeTeamSize} vs ${activeTeamSize} · Records on this host only. Provisional ratings need more completed matches.`:'Temporary server records, not a competitive ladder. Bot-filled matches count participation only.','ck-battle-help'));if(!leaderboardLoaded){leaderboardBox.appendChild(el('p','Loading server records…','ck-battle-help'));return;}if(!serverLeaderboard.length){leaderboardBox.appendChild(el('p',ranked?'No completed private ladder matches in this playlist yet.':'No completed session results on this server yet.','ck-battle-help'));return;}for(const e of serverLeaderboard.slice(0,12))leaderboardBox.appendChild(el('p',ranked?`${e.name||'Knight'} · ${profileText(e)}`:`${e.name||'Knight'} · ${Number(e.matches)||0} matches · ${Number(e.wins)||0} all-human wins · ${Number(e.score)||0} score`,'ck-battle-help'));}
-  function backToSetup(){disconnect();clearRanking();state=snap=null;setup.hidden=false;modal.hidden=true;modalKind='';hud.hidden=bottom.hidden=objective.hidden=true;resetInput();setStatus('');startBtn.focus();}
+  function backToSetup(){releaseField();options.onMusic?.('custardia');disconnect();clearRanking();state=snap=null;setup.hidden=false;modal.hidden=true;modalKind='';hud.hidden=bottom.hidden=objective.hidden=true;resetInput();setStatus('');resetDrawers();showPreview();startBtn.focus({preventScroll:true});setup.scrollTop=0;}
   function localPlayer(){if(!snap)return null;return snap.players.find(p=>p.humanId===localId||p.id===localId)||null;}
+  let ceremony=null;
+  function salute(now){
+   if(!ceremony||modal.hidden||modalKind!=='result'||!ceremony.canvas.isConnected)return;
+   const quiet=typeof options.reducedFlash==='function'?options.reducedFlash():options.reducedFlash;
+   const {canvas,cast,guard}=ceremony;
+   if(now-ceremony.last<50||quiet&&ceremony.last>0)return;
+   const t=quiet?1.4:(now-ceremony.start)/1000;
+   for(let i=0;i<cast.length;i++)cast[i].face=1.44+(i===1?-.44:i===2?.44:0)+.13*Math.sin(t*1.5+i);
+   const rig=root.CKArmour;
+   if(!rig?.prepare(cast,t,true,{mounted:()=>'',winner:e=>e===cast[0]}))return;
+   const c=canvas.getContext('2d');
+   c.clearRect(0,0,720,540);
+   for(let i=cast.length-1;i>=0;i--){
+    const x=i===0?360:i===1?172:548,y=i===0?449:409;
+    const r=i?58:guard?82:88;
+    c.save();c.translate(x,y);
+    const soft=c.createRadialGradient(0,0,1,0,0,r*1.78);
+    soft.addColorStop(0,'#13091ee0');soft.addColorStop(1,'#190b2000');
+    c.save();c.scale(1,.32);c.fillStyle=soft;c.fillRect(-2*r,-2*r,4*r,4*r);c.restore();
+    c.translate(0,-r*.73);rig.draw(c,cast[i],r,false);c.restore();
+   }
+   ceremony.last=now;canvas.hidden=false;canvas.parentElement.classList.add('present');
+  }
+  function trophy(card){
+   const me=localPlayer(),winner=TEAM[snap.winner],own=TEAM[me?.team];
+   card.dataset.result=winner?.id||'draw';
+   const lead=el('div',null,'ck-triumph');
+   const cast=el('div',null,'ck-triumph-crest');
+   cast.dataset.house=winner?.id||'draw';
+   ceremony=null;
+   if(winner&&me?.team===snap.winner&&options.makeActor&&root.CKArmour){
+    const guard=career?.banner(honours,winner.id)?.won.length===3;
+    const canvas=el('canvas');canvas.width=720;canvas.height=540;canvas.hidden=true;
+    canvas.setAttribute('aria-label',winner.name+(guard?' with the honour guard':' victory salute'));
+    cast.appendChild(canvas);
+    const members=[me];
+    if(guard)members.push(...snap.players.filter(p=>p!==me&&p.team===me.team).slice(0,2));
+    const models=members.map((p,i)=>{
+     const actor=options.makeActor({...p,local:!i,teamColor:winner.color,house:winner.id,elapsed:0,role:'vanguard',
+      vx:0,vy:0,angle:1.4,riding:false,dashing:false,guarding:false,charge:0,attack:null,stun:0});
+     return {...actor,walk:0,fx:{},wpn:null,hero:1,regimentBot:false,honour:!i,pose:!i?'salute':'idle'};
+    });
+    ceremony={canvas,cast:models,guard,start:performance.now(),last:-Infinity};
+   }
+   const notes=el('div'),line=el('div',(MODES[snap.mode]?.[0]||'Battle')+'   ·   '+(snap.players.length/2)+' v '+(snap.players.length/2),'ck-triumph-mode');
+   notes.appendChild(line);
+   if(me&&own){
+    const feats=el('strong',own.name+'   ·   '+(me.kills||0)+' KO   ·   '+(me.score||0)+' points');
+    const banners=el('div',null,'ck-standards');
+    houseStandards(banners,own.id);
+    notes.append(feats,banners);
+    if(career){
+     const banner=career.banner(honours,own.id);
+     notes.appendChild(el('div',award?.honour?'Earned '+award.honour:banner.goal,'ck-triumph-goal'));
+     if(award?.honour||banner.next)notes.appendChild(el('div',award?.honour?banner.reward+' unlocked':'Next reward · '+banner.next,'ck-triumph-prize'));
+    }
+   }
+   lead.append(cast,notes);card.appendChild(lead);
+  }
   function showModal(kind){if(!snap)return;resetInput();leaderboardBox=ratingBox=pauseSummary=null;modalKind=kind;modal.hidden=false;modal.replaceChildren();const card=el('div',null,'ck-battle-card');modal.appendChild(card);const finished=snap.status==='finished';const title=kind==='score'?'Battle scoreboard':kind==='connection'?'Connection interrupted':finished?(snap.winner==='draw'?'An honourable draw':(TEAM[snap.winner]||{name:'The victors'}).name+' wins'):'Battle menu';card.appendChild(el('h2',title));modal.setAttribute('aria-label',title);
+   if(finished&&kind==='result')trophy(card);
+   if(finished&&award)card.appendChild(el('p',award.line+(stored?'':' · Session only'),'ck-battle-help'));
    if(kind==='connection')card.appendChild(el('p',disconnected||'Waiting for the server.','ck-battle-danger'));
-   else if(finished)card.appendChild(el('p',snap.finishReason==='forfeit'?'The battle ended by forfeit: a player did not return before their reconnect grace expired. Their faction forfeits the match.':'The battle is complete. Start another to change role, mode or army size.'));
+   else if(finished){
+    if(snap.finishReason==='forfeit')card.appendChild(el('p','The battle ended by forfeit because a player did not return before their reconnect grace expired. Their faction forfeited the match.'));
+    else if(online)card.appendChild(el('p','The battle is complete. Start another to change role, mode or army size.'));
+   }
    else card.appendChild(el('p',online?(ranked?'The private ladder pauses during reconnect grace and resumes when everyone returns.':'The online battle continues while this menu is open.'):'Bot practice is paused while this menu is open.','ck-battle-help'));
-   if(kind==='score'||finished){card.appendChild(el('p',online?(ranked?'Private test ladder · the server confirms rating eligibility when the battle ends.':'This battle’s scores. Casual online play is unranked; no competitive rating is awarded.'):'Bot practice · these scores do not affect online rankings.','ck-battle-help'));const wrap=el('div',null,'ck-battle-table-wrap'),table=el('table',null,'ck-battle-table'),head=el('thead'),tr=el('tr');['Knight','Faction','Role','K / D','Score'].forEach(t=>tr.appendChild(el('th',t)));head.appendChild(tr);table.appendChild(head);const body=el('tbody');[...snap.players].sort((a,b)=>(b.score||0)-(a.score||0)).forEach(p=>{const row=el('tr');row.dataset.local=String(p===localPlayer());const faction=TEAM[p.team]||TEAM.custardia;[`${p.name||p.id}${p.bot?' · bot':' · player'}`,faction.icon+' '+faction.name,(ROLES[p.role]||[p.role])[0],`${p.kills||0} / ${p.deaths||0}`,String(p.score||0)].forEach(s=>row.appendChild(el('td',s)));body.appendChild(row);});table.appendChild(body);wrap.appendChild(table);card.appendChild(wrap);}
+   if(kind==='score'||finished){card.appendChild(el('p',online?(ranked?'Private test ladder · the server confirms rating eligibility when the battle ends.':'This battle’s scores. Casual online play is unranked; no competitive rating is awarded.'):'Bot practice · these scores do not affect online rankings.','ck-battle-help'));const wrap=el('div',null,'ck-battle-table-wrap'),table=el('table',null,'ck-battle-table'),head=el('thead'),tr=el('tr');['Knight','Faction','Role','K / D','Score'].forEach(t=>tr.appendChild(el('th',t)));head.appendChild(tr);table.appendChild(head);const body=el('tbody');[...snap.players].sort((a,b)=>(b.score||0)-(a.score||0)).forEach(p=>{const row=el('tr');row.dataset.local=String(p===localPlayer());const faction=TEAM[p.team]||TEAM.custardia;[`${p.bot?faction.short+' '+(1+Number(String(p.id).split('-').pop())):p.name||p.id}${p.bot?' · bot':' · player'}`,faction.icon+' '+faction.name,(ROLES[p.role]||[p.role])[0],`${p.kills||0} / ${p.deaths||0}`,String(p.score||0)].forEach(s=>row.appendChild(el('td',s)));body.appendChild(row);});table.appendChild(body);wrap.appendChild(table);
+    if(finished&&kind==='result'){
+     const results=el('details',null,'ck-result-table');
+     results.append(el('summary','Full scoreboard'),wrap);card.appendChild(results);
+    }else card.appendChild(wrap);
+   }
    if(online&&ranked){pauseSummary=el('p',null,'ck-battle-notice');pauseSummary.setAttribute('aria-live','polite');card.appendChild(pauseSummary);renderRankedPause();ratingBox=el('section',null,'ck-battle-rating');ratingBox.setAttribute('aria-live','polite');card.appendChild(ratingBox);renderRating();}
    if(online&&(kind==='score'||finished)){leaderboardBox=el('section',null,'ck-battle-ladder');card.appendChild(leaderboardBox);renderLeaderboard();requestLeaderboard();}
-   if(kind==='pause')card.append(el('p',MODES[snap.mode||modeSelect.value][1]),el('p','Controller: A attack · RT heavy · LT guard · B dash · X ability. Keyboard: J attack · L heavy · K guard · Space dash · E ability.','ck-battle-help'));
-   const actions=el('div',null,'ck-battle-actions');if(kind==='connection'&&!finished&&canReconnect&&reconnectConfig){const retry=button('Reconnect to battle',()=>startOnline(true),true);retry.disabled=connectionPhase==='connecting'||connectionPhase==='welcome';actions.appendChild(retry);card.appendChild(el('p','Reconnect with your private key to reclaim your reserved knight before the host’s grace period expires.','ck-battle-help'));}if(!finished&&kind!=='connection')actions.appendChild(button('Resume battle',hideModal,true));actions.append(button('Choose another battle',backToSetup),button('Back to main menu',close));card.appendChild(actions);Array.from(actions.children).find(b=>b.tagName==='BUTTON'&&!b.disabled).focus();
+   if(kind==='pause'||kind==='score')card.appendChild(el('p',sessionLine(),'ck-battle-help'));
+   if(kind==='pause')card.append(el('p',MODES[snap.mode||modeSelect.value][1]),el('p','Hold the supper bell for 4 seconds. Your army heals, dashes recharge faster and a squad follows the lit road for 12 seconds.','ck-battle-help'),el('p',binds.keyboardHelp+' / '+binds.padHelp+'. Hold Swing and release after recovery for a heavy.','ck-battle-help'));
+   const actions=el('div',null,'ck-battle-actions');if(kind==='connection'&&!finished&&canReconnect&&reconnectConfig){const retry=button('Reconnect to battle',()=>startOnline(true),true);retry.disabled=connectionPhase==='connecting'||connectionPhase==='welcome';actions.appendChild(retry);card.appendChild(el('p','Reconnect with your private key to reclaim your reserved knight before the host’s grace period expires.','ck-battle-help'));}if(!finished&&kind!=='connection')actions.appendChild(button('Resume battle',hideModal,true));if(finished&&!online&&kind==='result')actions.appendChild(button('Play again',startLocal,true));actions.append(button('Choose another battle',backToSetup),button('Back to main menu',close));card.appendChild(actions);Array.from(actions.children).find(b=>b.tagName==='BUTTON'&&!b.disabled).focus();
   }
   function hideModal(){modal.hidden=true;modalKind='';resetInput();canvas.focus();}
   function focusedUI(){return !setup.hidden||!modal.hidden;}
-  function uiControls(box){return Array.from(box.querySelectorAll('button:not(:disabled),input:not(:disabled),select:not(:disabled),summary')).filter(n=>{const closed=n.closest('details:not([open])');return n.getClientRects().length&&(!closed||n.tagName==='SUMMARY'&&n.parentElement===closed);});}
-  function readPad(now){const pads=Array.from(root.navigator?.getGamepads?.()||[]).filter(p=>p&&p.connected&&p.mapping==='standard');let p=pads.find(p=>p.index===padIndex);if(!p){p=pads[0];padPrev=[];blockedPadButtons.clear();padAimActive=false;if(aimSource==='pad')aimSource='move';padIndex=p?p.index:null;}if(!p){controllerStatus.textContent='Keyboard + mouse';return null;}controllerStatus.textContent='Controller connected';const b=p.buttons.map(x=>!!(x&&x.pressed));
-   if(focusedUI()){const box=!modal.hidden?modal:setup;const elems=uiControls(box);let index=elems.indexOf(doc.activeElement);const dy=(b[13]?1:0)-(b[12]?1:0)||(Math.abs(p.axes[1])>.65?Math.sign(p.axes[1]):0),dx=(b[15]?1:0)-(b[14]?1:0)||(Math.abs(p.axes[0])>.65?Math.sign(p.axes[0]):0);if(now-padNavAt>190&&(dy||dx)){padNavAt=now;const focus=doc.activeElement;if(dx&&focus&&focus.tagName==='SELECT'){focus.selectedIndex=clamp(focus.selectedIndex+dx,0,focus.options.length-1);focus.dispatchEvent(new Event('change'));}else if(elems.length){index=(index+(dy||dx)+elems.length)%elems.length;elems[index].focus();}}if(b[0]&&!padPrev[0]&&doc.activeElement&&doc.activeElement!==canvas){const focus=doc.activeElement;if(focus.tagName==='SUMMARY')focus.parentElement.open=!focus.parentElement.open;else if(focus.tagName==='BUTTON')focus.click();}if(b[1]&&!padPrev[1]){if(!setup.hidden)close();else if(!modal.hidden&&modalKind!=='connection'&&snap.status!=='finished')hideModal();}}
-   else if(b[9]&&!padPrev[9])showModal('pause');padPrev=b;return p;
+  function uiControls(box){return Array.from(box.querySelectorAll('button:not(:disabled),input:not(:disabled),select:not(:disabled),summary')).filter(n=>{const closed=n.closest('details:not([open])');return (!pieceSteps.has(n)||n.tabIndex===0)&&n.getClientRects().length&&(!closed||n.tagName==='SUMMARY'&&n.parentElement===closed);});}
+  function readPad(now){const pads=Array.from(root.navigator?.getGamepads?.()||[]).filter(p=>p&&p.connected&&p.mapping==='standard');let p=pads.find(p=>p.index===padIndex);if(!p){if(padIndex!==null)for(const code of pendingTaps)if(code.startsWith('Pad'))pendingTaps.delete(code);p=pads[0];padPrev=[];blockedPadButtons.clear();padAimActive=false;if(aimSource==='pad')aimSource='move';padIndex=p?p.index:null;}if(!p){label(controllerStatus,'Keyboard + mouse');return null;}label(controllerStatus,'Controller connected');const b=p.buttons.map(x=>!!(x&&x.pressed));
+   if(focusedUI()){
+    if(!setup.hidden&&modal.hidden){
+     const step=Number(b[5]&&!padPrev[5])-Number(b[4]&&!padPrev[4]);
+     if(step)chooseHouse(step);
+    }
+    const box=!modal.hidden?modal:setup;const elems=uiControls(box);let index=elems.indexOf(doc.activeElement);const dy=(b[13]?1:0)-(b[12]?1:0)||(Math.abs(p.axes[1])>.65?Math.sign(p.axes[1]):0),dx=(b[15]?1:0)-(b[14]?1:0)||(Math.abs(p.axes[0])>.65?Math.sign(p.axes[0]):0);if(now-padNavAt>190&&(dy||dx)){padNavAt=now;const focus=doc.activeElement;if(dx&&pieceSteps.has(focus))pieceSteps.get(focus)(dx);else if(dx&&focus&&focus.tagName==='SELECT'){let next=focus.selectedIndex;
+     for(let tries=0;tries<focus.options.length;tries++){
+      next=(next+dx+focus.options.length)%focus.options.length;
+      if(!focus.options[next].disabled){focus.selectedIndex=next;break;}
+     }
+     focus.dispatchEvent(new Event('change'));}else if(elems.length){index=(index+(dy||dx)+elems.length)%elems.length;elems[index].focus();}}if(b[0]&&!padPrev[0]&&doc.activeElement&&doc.activeElement!==canvas){const focus=doc.activeElement;if(focus.tagName==='SUMMARY')focus.parentElement.open=!focus.parentElement.open;else if(focus.tagName==='BUTTON')focus.click();}if(b[1]&&!padPrev[1]){if(!setup.hidden)dismissSetup();else if(!modal.hidden&&modalKind!=='connection'&&snap.status!=='finished')hideModal();}}
+   else if(b[9]&&!padPrev[9])showModal('pause');else if(!inputSuspended&&!doc.hidden&&!disconnected&&!rankedPause?.paused){
+    // Poll at display rate and retain rising edges until a simulation or
+    // network tick consumes them. Holding a button still works as usual.
+    for(let i=0;i<b.length;i++){
+     if(!b[i])blockedPadButtons.delete(i);
+     else if(!padPrev[i]&&!blockedPadButtons.has(i))pendingTaps.add('Pad'+i);
+    }
+    const ride=mountKeys().button;if(ride!==null&&b[ride]&&!padPrev[ride]&&!blockedPadButtons.has(ride))options.toggleRide?.();}padPrev=b;return p;
   }
   function pointerPoint(){return {x:camera.x+(pointer.x-viewW/2)/zoom(),y:camera.y+(pointer.y-viewH/2)/zoom()};}
   function input(pad){const n0=Math.hypot(aim.x,aim.y)||1;if(focusedUI()||inputSuspended||doc.hidden||disconnected||rankedPause&&rankedPause.paused)return {moveX:0,moveY:0,aimX:aim.x/n0,aimY:aim.y/n0};
-   const dead=v=>Math.abs(v||0)>.18?v:0;let mx=(keys.has('KeyD')||keys.has('ArrowRight')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')?1:0),my=(keys.has('KeyS')||keys.has('ArrowDown')?1:0)-(keys.has('KeyW')||keys.has('ArrowUp')?1:0);const keyboardMove=Math.hypot(mx,my)>.1,player=localPlayer(),right=pad?root.CKInputAim.stick(pad.axes[2],pad.axes[3]):null,padMoved=right&&(!padAimActive||Math.hypot((pad.axes[2]||0)-padAimX,(pad.axes[3]||0)-padAimY)>.015);
+   const dead=v=>Math.abs(v||0)>.18?v:0;const key=a=>binds.kb[a].some(held);let mx=+key('right')-key('left'),my=+key('down')-key('up');const keyboardMove=Math.hypot(mx,my)>.1,player=localPlayer(),right=pad?root.CKInputAim.stick(pad.axes[2],pad.axes[3]):null,padMoved=right&&(!padAimActive||Math.hypot((pad.axes[2]||0)-padAimX,(pad.axes[3]||0)-padAimY)>.015);
    if(pad&&Math.hypot(dead(pad.axes[0]),dead(pad.axes[1]))>.1){mx=dead(pad.axes[0]);my=dead(pad.axes[1]);}
    const pointerChanged=pointer.active&&pointerSerial!==seenPointerSerial;if(pointerChanged){aimSource='mouse';seenPointerSerial=pointerSerial;}
    else if(padMoved){aimSource='pad';pointer.active=false;}
@@ -128,51 +489,440 @@
    if(aimSource==='pad'&&right)aim={x:right.x,y:right.y};
    else if(aimSource==='mouse'&&pointer.active&&player){const p=pointerPoint(),x=p.x-player.x,y=p.y-player.y;if(Math.hypot(x,y)>4)aim={x,y};}
    else if(aimSource==='move'&&Math.hypot(mx,my)>.1)aim={x:mx,y:my};
-   padAimActive=!!right;if(padMoved||pointerChanged||aimSource==='pad'||!right){padAimX=pad?.axes[2]||0;padAimY=pad?.axes[3]||0;}const n=Math.hypot(aim.x,aim.y)||1;for(const i of blockedPadButtons)if(!pad?.buttons[i]?.pressed)blockedPadButtons.delete(i);const press=i=>!!(pad?.buttons[i]?.pressed&&!blockedPadButtons.has(i));
-   return {moveX:mx,moveY:my,aimX:aim.x/n,aimY:aim.y/n,attack:mouseAttack||keys.has('KeyJ')||press(0),heavy:keys.has('KeyL')||keys.has('ShiftLeft')||keys.has('ShiftRight')||press(7),guard:mouseGuard||keys.has('KeyK')||press(6),dash:keys.has('Space')||press(1),ability:keys.has('KeyE')||press(2)};
+   padAimActive=!!right;if(padMoved||pointerChanged||aimSource==='pad'||!right){padAimX=pad?.axes[2]||0;padAimY=pad?.axes[3]||0;}const n=Math.hypot(aim.x,aim.y)||1;for(const i of blockedPadButtons)if(!pad?.buttons[i]?.pressed)blockedPadButtons.delete(i);const press=i=>!blockedPadButtons.has(i)&&(!!pad?.buttons[i]?.pressed||pendingTaps.has('Pad'+i));
+   const action=a=>binds.pad[a].some(press);
+   if(pad){
+    const dx=+press(15)-press(14),dy=+press(13)-press(12);
+    if(dx||dy){mx=dx;my=dy;if(aimSource==='move')aim={x:mx,y:my};}
+   }
+   const len=Math.hypot(aim.x,aim.y)||1;
+   // The last active device owns the prompt. An idle connected pad
+   // must not mask the keyboard profile.
+   const keyboardAction=keyboardMove||mouseAttack||mouseGuard||key('atk')||key('dash')||key('block')||held(binds.skill);
+   const padAction=pad&&(Math.hypot(mx,my)>.18||padMoved||action('atk')||action('dash')||action('block')||action('shout'));
+   const oldPad=preferPad;
+   if(!pad||keyboardAction||pointerChanged)preferPad=false;
+   else if(padAction)preferPad=true;
+   const now=performance.now();
+   if(preferPad!==oldPad)guideUntil=now+3000;
+   else if(keyboardAction||padAction)guideUntil=Math.min(guideUntil,now+1450);
+   const canRelease=blade.ready(player);
+   guide(preferPad,canRelease);
+   const hide=!player?.alive||(!canRelease&&now>guideUntil);
+   if(controlHelp.hidden!==hide)controlHelp.hidden=hide;
+   return {moveX:mx,moveY:my,aimX:aim.x/len,aimY:aim.y/len,attack:mouseAttack||pendingTaps.has('Mouse0')||key('atk')||action('atk'),heavy:false,guard:mouseGuard||pendingTaps.has('Mouse2')||key('block')||action('block'),dash:key('dash')||action('dash'),ability:held(binds.skill)||action('shout')};
   }
-  function onKey(e){if(!opened)return;const typing=e.target&&['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName);if(e.type==='keyup'){keys.delete(e.code);return;}if(e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();if(!setup.hidden)close();else if(modal.hidden)showModal('pause');else if(modalKind!=='connection'&&snap.status!=='finished')hideModal();return;}if(typing&&e.code!=='Tab')return;if(e.code==='Tab'&&setup.hidden&&modal.hidden){e.preventDefault();e.stopImmediatePropagation();showModal('score');return;}if(!focusedUI()&&['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyJ','KeyK','KeyL','ShiftLeft','ShiftRight','Space','KeyE'].includes(e.code)){e.preventDefault();e.stopImmediatePropagation();keys.add(e.code);return;}if(e.code==='Tab'&&focusedUI()){const box=modal.hidden?setup:modal;const list=uiControls(box);const first=list[0],end=list[list.length-1];if(e.shiftKey&&doc.activeElement===first){e.preventDefault();end.focus();}else if(!e.shiftKey&&doc.activeElement===end){e.preventDefault();first.focus();}}}
+  function dismissSetup(){
+   const drawer=setup.querySelector('details[open]');
+   if(!drawer){close();return;}
+   drawer.open=false;drawer.querySelector('summary')?.focus({preventScroll:true});setup.scrollTop=0;
+  }
+  function onKey(e){if(!opened)return;const typing=e.target&&['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName);if(e.type==='keyup'){keys.delete(e.code);return;}if(e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();if(!setup.hidden)dismissSetup();else if(modal.hidden)showModal('pause');else if(modalKind!=='connection'&&snap.status!=='finished')hideModal();return;}if(typing&&e.code!=='Tab')return;
+   if(!focusedUI()&&e.code===mountKeys().key&&!e.ctrlKey&&!e.metaKey&&!e.altKey){if(!e.repeat)options.toggleRide?.();e.preventDefault();return;}if(e.code==='Tab'&&setup.hidden&&modal.hidden){e.preventDefault();e.stopImmediatePropagation();showModal('score');return;}if(!focusedUI()&&!e.metaKey&&!e.altKey&&binds.codes.has(e.code)){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat&&!inputSuspended&&!doc.hidden&&!disconnected)pendingTaps.add(e.code);keys.add(e.code);return;}if(e.code==='Tab'&&focusedUI()){const box=modal.hidden?setup:modal;const list=uiControls(box);const first=list[0],end=list[list.length-1];if(e.shiftKey&&doc.activeElement===first){e.preventDefault();end.focus();}else if(!e.shiftKey&&doc.activeElement===end){e.preventDefault();first.focus();}}}
   doc.addEventListener('keydown',onKey,true);doc.addEventListener('keyup',onKey,true);root.addEventListener('blur',loseFocus);root.addEventListener('focus',regainFocus);doc.addEventListener('visibilitychange',resetInput);
   function pointerAim(e){if(focusedUI()||inputSuspended||e.pointerType==='touch')return;const r=canvas.getBoundingClientRect();pointer={x:(e.clientX-r.left)*viewW/r.width,y:(e.clientY-r.top)*viewH/r.height,active:true};pointerSerial++;}
-  canvas.addEventListener('pointermove',pointerAim);canvas.addEventListener('pointerdown',e=>{if(focusedUI()||inputSuspended)return;pointerAim(e);canvas.focus();if(e.button===0)mouseAttack=true;if(e.button===2)mouseGuard=true;e.preventDefault();});const releaseMouse=e=>{if(e.button===0)mouseAttack=false;if(e.button===2)mouseGuard=false;};root.addEventListener('pointerup',releaseMouse);canvas.addEventListener('pointerleave',resetPointer);canvas.addEventListener('pointercancel',resetPointer);canvas.addEventListener('contextmenu',e=>e.preventDefault());
-  function resize(){viewW=shell.clientWidth||innerWidth;viewH=shell.clientHeight||innerHeight;dpr=Math.min(root.devicePixelRatio||1,2);canvas.width=Math.round(viewW*dpr);canvas.height=Math.round(viewH*dpr);}
-  root.addEventListener('resize',resize);function zoom(){return viewW<800?.76:1;}
-  function frame(now){if(!opened)return;const dt=Math.min(.1,last?(now-last)/1000:0);last=now;const pad=readPad(now);if(captureMode&&!online){raf=requestAnimationFrame(frame);return;}if(snap){const cmd=input(pad);if(!online&&state&&modal.hidden){acc=Math.min(acc+dt,.12);while(acc>=1/60){productAction(cmd,pad);Core.step(state,1/60,{[localId]:cmd});acc-=1/60;}snap=Core.snapshot(state);}else if(online&&socket&&socket.readyState===1&&connected&&now-lastSend>=33){socket.send(JSON.stringify({type:'input',seq:++seq,...cmd}));productAction(cmd,pad);lastSend=now;}if(online&&connected&&now-lastPacket>6000&&!disconnected){connectionLost('The server has stopped sending updates. Reconnect to try restoring your battle.',true);}dispatchEffects();draw(dt);if(now-hudAt>160){refreshHUD();hudAt=now;}if(snap.status==='finished'&&!endedShown){endedShown=true;finishProductRound();showModal('result');}}raf=requestAnimationFrame(frame);}
+  canvas.addEventListener('pointermove',pointerAim);canvas.addEventListener('pointerdown',e=>{if(focusedUI()||inputSuspended||doc.hidden||disconnected||rankedPause?.paused)return;pointerAim(e);canvas.focus();if(e.button===0||e.button===2)pendingTaps.add('Mouse'+e.button);if(e.button===0)mouseAttack=true;if(e.button===2)mouseGuard=true;e.preventDefault();});const releaseMouse=e=>{if(e.button===0)mouseAttack=false;if(e.button===2)mouseGuard=false;};root.addEventListener('pointerup',releaseMouse);canvas.addEventListener('pointerleave',resetPointer);canvas.addEventListener('pointercancel',resetPointer);canvas.addEventListener('contextmenu',e=>e.preventDefault());
+  function resize(event){if(!opened||!snap)return;viewW=shell.clientWidth||innerWidth;viewH=shell.clientHeight||innerHeight;
+   if(viewW>=960&&vitals.parentNode!==hud)hud.append(objective,vitals);
+   if(viewW<960&&vitals.parentNode!==bottom){shell.append(objective);bottom.prepend(vitals);}
+   dpr=Math.min(root.devicePixelRatio||1,2);
+   const width=Math.round(viewW*dpr),height=Math.round(viewH*dpr);
+   if(canvas.width===width&&canvas.height===height)return;
+   root.CKRenderer.fitSurface(canvas,width,height);
+   // A backing-store resize clears the entire field, even during a freeze.
+   if(event&&setup.hidden)paintFrame(()=>draw(0));
+  }
+  root.addEventListener('resize',resize);function zoom(){return viewW<800?.72:viewW<1120?.82:.9;}
+  const paintFrame=root.CKRenderer.frameGuard('front',()=>{ctx.reset?.();mapCanvas.getContext('2d')?.reset?.();mapKey='';});
+  const frame=root.CKRenderer.protectLoop('front',advanceFrame);
+  function advanceFrame(now){if(!opened)return;const dt=Math.min(.1,last?(now-last)/1000:0);last=now;const pad=readPad(now);if(captureMode&&!online){raf=requestAnimationFrame(frame);return;}if(snap){let cmd=input(pad);if(!online&&state&&modal.hidden){acc=Math.min(acc+dt,.12);while(acc>=1/60){productAction(cmd,pad);Core.step(state,1/60,{[localId]:blade.sample(cmd,state.elapsed,state.players.find(p=>p.humanId===localId))});acc-=1/60;if(pendingTaps.size){pendingTaps.clear();if(acc>=1/60)cmd=input(pad);}}snap=Core.snapshot(state);}else if(online&&socket&&socket.readyState===1&&connected&&sendClock.due(now)){if(transmit({type:'input',seq:++seq,ride:!!options.isRiding?.(),...blade.sample(cmd,now/1000,localPlayer())})){pendingTaps.clear();productAction(cmd,pad);}}if(waitingForField()&&now-lastPacket<6000)requestSnapshot(now);if(online&&connected&&now-lastPacket>6000&&!disconnected){connectionLost('The server has stopped sending updates. Reconnect to try restoring your battle.',true);}dispatchEffects();if(!paintFrame(()=>{
+     // Keep the final battlefield on the existing surface. Only the
+     // winners need a new pose while the results card is open.
+     if(snap.status!=='finished'||!endedShown||modal.hidden||!mapKey)draw(dt);
+     salute(now);
+    }))return;if(now-hudAt>160){refreshHUD();hudAt=now;}if(snap.status==='finished'&&!endedShown){endedShown=true;options.onMusic?.(houseCue(snap.winner,true));finishProductRound();showModal('result');}}raf=requestAnimationFrame(frame);}
   function dispatchEffects(){if(!options.onEffect||!snap||!modal.hidden)return;const me=localPlayer();if(!me)return;const effects=(snap.effects||[]).filter(e=>!heardEffects.has(e.id)).map(e=>({e,distance:Math.hypot(e.x-me.x,e.y-me.y)})).sort((a,b)=>a.distance-b.distance);for(const {e,distance} of effects){heardEffects.add(e.id);if((distance<650||e.kind==='capture')&&snap.elapsed-effectSoundAt>.075){effectSoundAt=snap.elapsed;options.onEffect(e,{distance,localPlayer:me,volume:clamp(1-distance/800,.12,.8)});}}if(heardEffects.size>512){const current=new Set((snap.effects||[]).map(e=>e.id));heardEffects.clear();for(const id of current)heardEffects.add(id);}}
-  function refreshHUD(){renderRankedPause();const me=localPlayer(),scores=snap.scores||{};const people=snap.players.filter(p=>!p.bot).length,bots=snap.players.length-people;score.replaceChildren();const a=el('span','◆ Custardia','ck-custardia'),b=el('span','Rice ●','ck-rice');score.append(a,el('strong',`${scores.custardia||0} : ${scores.rice||0}`),b,el('small',`${Math.max(0,Math.ceil(snap.time||0)/60|0)}:${String(Math.max(0,Math.ceil(snap.time||0)%60)).padStart(2,'0')} · ${people} player${people===1?'':'s'} + ${bots} bots · ${online?(ranked?'Private test ladder':'online · '+roomName):'bot practice'} · ${ranked?'human only':DIFFICULTIES[snap.difficulty||'medium'][0]+' bots'}`));
-   if(me){lastPlayer=me;vitals.textContent=me.alive?`${TEAM[me.team].icon} ${ROLES[me.role][0]} · ${Math.ceil(me.hp)} / ${me.maxHp} health · ${Math.round(me.stamina||0)} guard · Ability ${me.abilityCooldown>0?Math.ceil(me.abilityCooldown)+'s':'ready'}`:`Respawning in ${Math.max(0,Math.ceil(me.respawn||0))}s · Your faction needs you`;}
-   const mode=snap.mode||modeSelect.value;objective.textContent=mode==='ctf'?(me&&snap.flags.some(f=>f.carrier===me.id)?'You have the flag! Return to your own flag stand.':'Steal the enemy flag · defend your own · bring both home'):mode==='siege'?'Hold the central circle · assault the enemy castle':'Hold the central circle · defeat enemy knights · fight as a faction';
+  // Keep these nodes alive across frames. Updating the clock must not
+  // rebuild the whole score panel or invalidate controls in the same frame.
+  const a=el('span',null,'ck-custardia'),b=el('span',null,'ck-rice');
+  const clock=el('strong',null,'ck-battle-clock'),scoreA=el('b'),scoreB=el('b');
+  const lead=el('div',null,'ck-front-progress'),bars=[el('span'),el('span')];
+  lead.setAttribute('aria-hidden','true');lead.append(...bars);
+  score.append(a,scoreA,clock,scoreB,b,lead);
+  const order=el('strong'),detail=el('span');
+  objective.append(order,detail);
+  const skills={vanguard:'Bash',ranger:'Power shot',engineer:'Bomb',support:'Heal'};
+  const portrait=el('i',null,'ck-unit-icon'),roleTitle=el('span'),cooldown=el('span'),health=el('span'),guard=el('span');
+  const hpFill=el('i'),guardFill=el('i'),hpBar=el('div',null,'ck-hp-track'),guardBar=el('div',null,'ck-guard-track');
+  hpBar.append(hpFill,health);guardBar.append(guardFill,guard);
+  vitals.append(portrait,roleTitle,cooldown,hpBar,guardBar);
+  function label(node,value){if(node.textContent!==value)node.textContent=value}
+  function meter(node,value){
+   const number=Math.round(1000*clamp(value,0,1))/10;
+   if(node._last!==number){node.style.width=number+'%';node._last=number;}
+  }
+  function sessionLine(){
+   const people=snap.players.filter(p=>!p.bot).length,bots=snap.players.length-people;
+   return [online?(ranked?'Private test ladder':'Online · '+roomName):'Bot practice',
+    people+' player'+(people===1?'':'s'),bots?bots+' '+DIFFICULTIES[snap.difficulty||'medium'][0].toLowerCase()+' bots':'No bots',controllerStatus.textContent].join(' · ');
+  }
+  function refreshHUD(){
+   renderRankedPause();
+   const me=localPlayer(),scores=snap.scores||{},mode=snap.mode||modeSelect.value;
+   const keep=team=>snap.castles?.find(k=>k.team===team);
+   const seconds=Math.max(0,Math.ceil(snap.time||0));
+   label(clock,Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0'));
+   const total=(scores.custardia||0)+(scores.rice||0);
+   const ratio=mode==='ctf'?(total?scores.custardia/total:.5):.5+.5*clamp(snap.control?.progress||0,-1,1);
+   for(const side of ['custardia','rice']){
+    const first=side==='custardia',name=first?a:b,num=first?scoreA:scoreB,bar=bars[first?0:1],team=TEAM[side],castle=keep(side);
+    if(name.dataset.house!==team.id){
+     name.dataset.house=team.id;name.style.color=bar.style.backgroundColor=team.color;label(name,team.short);
+    }
+    const fraction=mode==='siege'?(castle?castle.hp/castle.maxHp:0):first?ratio:1-ratio;
+    meter(bar,mode==='siege'?fraction/2:fraction);
+    label(num,mode==='siege'?Math.ceil(fraction*100)+'%':String(scores[side]||0));
+   }
+   if(me){
+    lastPlayer=me;
+    if(!me.alive&&!controlHelp.hidden)controlHelp.hidden=true;
+    const house=TEAM[me.team];
+    if(portrait.dataset.house!==house.id){
+     portrait.dataset.house=house.id;
+     vitals.style.setProperty('--side',house.color);
+     vitals.setAttribute('aria-label',house.name);
+     portrait.title=house.name;
+    }
+    const returning=!me.alive;
+    vitals.classList.toggle('returning',returning);
+    bottom.classList.toggle('returning',returning);
+    label(roleTitle,ROLES[me.role][0]);
+    const charge=me.alive?Math.round(100*clamp(1-(me.abilityCooldown||0)/Core.roles[me.role].cooldown,0,1)):0;
+    if(cooldown._charge!==charge){
+     cooldown._charge=charge;
+     cooldown.style.setProperty('--ready',charge+'%');
+    }
+    label(cooldown,me.alive?skills[me.role]+' '+(me.abilityCooldown>0?Math.ceil(me.abilityCooldown)+'s':'ready'):(me.kills||0)+' KO');
+    if(skillKey&&skillKey._charge!==charge){
+     skillKey.style.setProperty('--ready',charge+'%');skillKey._charge=charge;
+    }
+    const low=me.alive&&me.hp<=me.maxHp*.25;
+    hpBar.classList.toggle('critical',low);
+    label(health,me.alive?(low?'Low · ':'')+Math.ceil(me.hp)+' / '+me.maxHp+' health':house.name);
+    label(guard,me.alive?Math.round(me.stamina||0)+' guard':'');
+    meter(hpFill,me.alive?me.hp/me.maxHp:0);meter(guardFill,me.alive?me.stamina/100:0);
+   }
+   let {title,message:sub}=fieldOrder(mode,me);
+   if(me?.alive){
+    const speed=Core.terrain(mode,me.x,me.y);
+    if(speed!==1&&mode!=='ctf')sub+=speed<1?' · Wading −29%':mode==='brawl'?' · Paving +8%':' · Bridge +14%';
+   }
+   label(order,title);label(detail,sub);
   }
   function circle(c,x,y,r,fill,stroke,width){c.beginPath();c.arc(x,y,r,0,Math.PI*2);if(fill){c.fillStyle=fill;c.fill();}if(stroke){c.strokeStyle=stroke;c.lineWidth=width||2;c.stroke();}}
-  function castle(c,b){const color=TEAM[b.team].color,gold=b.team==='custardia';c.save();c.translate(b.x,b.y);const round=(x,y,w,h,r,fill,stroke)=>{c.beginPath();c.roundRect(x,y,w,h,r);c.fillStyle=fill;c.fill();if(stroke){c.strokeStyle=stroke;c.lineWidth=5;c.stroke();}};
-   c.fillStyle='#17232955';c.beginPath();c.ellipse(12,83,166,92,0,0,Math.PI*2);c.fill();round(-128,-103,256,226,20,gold?'#927951':'#687f81','#283138');round(-103,-121,206,227,12,gold?'#dbc699':'#bdcfca','#283138');
+  function groundMarks(c,x,y,r,color){
+   // Recessed corner stones match the brass course on the bridge.
+   c.save();c.translate(x,y);c.scale(r/190,r/190);
+   for(let i=0;i<4;i++){
+    c.rotate(Math.PI/2);
+    c.save();c.translate(0,-188);
+    for(const [dy,tint] of [[3,'#3d263e'],[0,'#ae7956'],[-1,'#ffdf96']]){
+     c.fillStyle=tint;c.fillRect(-45,dy,90,dy<0?1:4);
+    }
+    c.translate(0,2);c.rotate(Math.PI/4);c.fillStyle='#56394b';c.fillRect(-9,-9,18,18);
+    c.fillStyle='#ffdc99';c.fillRect(-7,-7,14,14);c.fillStyle=color;c.fillRect(-5,-5,10,10);
+    c.restore();
+   }
+   c.restore();
+  }
+  function castle(c,b){const color=TEAM[b.team].color,gold=TEAM[b.team].id==='custardia';c.save();c.translate(b.x,b.y);const round=(x,y,w,h,r,fill,stroke)=>{c.beginPath();c.roundRect(x,y,w,h,r);c.fillStyle=fill;c.fill();if(stroke){c.strokeStyle=stroke;c.lineWidth=5;c.stroke();}};
+   c.fillStyle='#17232955';c.beginPath();c.ellipse(12,83,166,92,0,0,Math.PI*2);c.fill();
+   if(!root.CKFactionArt.keep(c,TEAM[b.team].id,0,127,380)&&!CKTournamentArt.model(c,gold?0:1,0,127,344)){
+   round(-128,-103,256,226,20,gold?'#927951':'#687f81','#283138');round(-103,-121,206,227,12,gold?'#dbc699':'#bdcfca','#283138');
    c.save();c.beginPath();c.rect(-99,-117,198,215);c.clip();c.strokeStyle=gold?'#a5916c':'#8aa6a2';c.lineWidth=2;for(let row=0;row<7;row++){const y=-115+row*32;c.beginPath();c.moveTo(-100,y);c.lineTo(100,y);c.stroke();for(let col=0;col<5;col++){const x=-126+col*52+(row%2?26:0);c.beginPath();c.moveTo(x,y);c.lineTo(x,y+32);c.stroke();}}c.restore();
    for(const x of [-129,85]){round(x,-133,44,263,13,gold?'#c7ae81':'#a7bfbc','#283138');round(x+6,-126,9,245,4,gold?'#e6d1a6':'#d4e4d9');for(let i=0;i<3;i++)round(x-3+i*18,-150,15,28,3,gold?'#e3cea5':'#d2e1d5','#283138');round(x+13,-82,18,42,8,'#283138');c.fillStyle=gold?'#796544':'#526c6e';c.fillRect(x+16,-75,4,29);}
    for(const x of [-91,-56,-21,14,49,84])round(x,-144,22,30,4,gold?'#e4cfa6':'#d2e1d5','#283138');
    c.fillStyle='#263039';c.beginPath();c.arc(0,39,40,Math.PI,0);c.lineTo(40,111);c.lineTo(-40,111);c.closePath();c.fill();c.strokeStyle=gold?'#846640':'#597877';c.lineWidth=5;c.stroke();c.strokeStyle='#958065';c.lineWidth=4;for(let x=-26;x<=26;x+=13){c.beginPath();c.moveTo(x,13);c.lineTo(x,110);c.stroke();}c.strokeStyle='#c1aa80';c.beginPath();c.moveTo(-32,70);c.lineTo(32,70);c.stroke();
    c.strokeStyle='#493e34';c.lineWidth=5;c.beginPath();c.moveTo(0,-153);c.lineTo(0,-228);c.stroke();c.fillStyle=color;c.strokeStyle='#283138';c.lineWidth=3;c.beginPath();c.moveTo(3,-228);c.bezierCurveTo(22,-243,47,-213,67,-226);c.lineTo(64,-184);c.bezierCurveTo(44,-173,22,-201,3,-189);c.closePath();c.fill();c.stroke();c.fillStyle='#293440';c.font='bold 18px Nunito,sans-serif';c.textAlign='center';c.fillText(TEAM[b.team].icon,29,-205);
    for(const x of [-72,56]){c.fillStyle=color;c.beginPath();c.moveTo(x,-97);c.lineTo(x+16,-97);c.lineTo(x+16,-47);c.lineTo(x+8,-37);c.lineTo(x,-47);c.closePath();c.fill();}
+   }
+   const tier=localPlayer()?.team===b.team?honours?.honours?.[TEAM[b.team].id]?.length||0:0;
+   if(tier){
+    const speed=typeof options.reducedFlash==='function'?options.reducedFlash():options.reducedFlash;
+    const t=speed?0:snap.elapsed||0;
+    for(const side of [-1,1]){
+     root.CKFactionArt.beacon(c,TEAM[b.team].id,side*139,103,90,t);
+     if(tier>1)CKTournamentArt.standard(c,TEAM[b.team].id,side*130,-103,88,t);
+    }
+   }
+   if(!root.CKFactionArt.mantle?.naturalWidth&&TEAM[b.team].id==='angel')CKTournamentArt.standard(c,'angel',-12,-126,91,snap.elapsed||0);
    round(-101,145,202,14,5,'#17222c');round(-98,148,196*clamp(b.hp/b.maxHp,0,1),8,3,color);c.fillStyle='#fff3d3';c.font='bold 17px Nunito,sans-serif';c.textAlign='center';c.fillText(TEAM[b.team].name,0,185);c.restore();}
-  function bakeMap(){const w=snap.world||{width:3200,height:1800,obstacles:[]},key=`${w.width}:${w.height}:${JSON.stringify(w.obstacles)}`;if(key===mapKey)return;mapKey=key;mapCanvas.width=w.width;mapCanvas.height=w.height;const c=mapCanvas.getContext('2d');c.fillStyle='#506647';c.fillRect(0,0,w.width,w.height);for(let i=0;i<420;i++){const x=(i*137.53)%w.width,y=(i*293.71)%w.height;c.fillStyle=i%2?'#5b725133':'#344c3733';circle(c,x,y,18+i%19,c.fillStyle);}
-   for(let i=0;i<1100;i++){const x=30+(i*137.531)%(w.width-60),y=30+(i*293.711)%(w.height-60);c.strokeStyle=i%3?'#354d3680':'#78915b80';c.lineWidth=1.5;c.beginPath();c.moveTo(x-4,y+4);c.lineTo(x-2,y-2);c.moveTo(x,y+4);c.lineTo(x+1,y-5);c.moveTo(x+2,y+3);c.lineTo(x+6,y);c.stroke();if(i%19===0){circle(c,x-2,y-3,2,'#dfc76d99');circle(c,x+4,y+1,1.6,'#dfddba99');}}
-   c.strokeStyle='#354e3466';c.lineWidth=155;c.lineCap='round';for(const y of [520,900,1280]){c.beginPath();c.moveTo(240,900);c.bezierCurveTo(900,y,2200,y,2960,900);c.stroke();}c.strokeStyle='#b9a47b';c.lineWidth=145;c.lineCap='round';for(const y of [520,900,1280]){c.beginPath();c.moveTo(240,900);c.bezierCurveTo(900,y,2200,y,2960,900);c.stroke();}c.strokeStyle='#d6bc8755';c.lineWidth=110;for(const y of [520,900,1280]){c.beginPath();c.moveTo(240,900);c.bezierCurveTo(900,y,2200,y,2960,900);c.stroke();}c.strokeStyle='#d6bc8733';c.lineWidth=107;c.beginPath();c.moveTo(260,900);c.lineTo(2940,900);c.stroke();for(let i=0;i<640;i++){const x=400+(i*79.213)%2400,t=(x-240)/2720,lane=[520,900,1280][i%3],center=900+3*t*(1-t)*(lane-900),y=center-49+(i*27.423)%98;c.fillStyle=i%3?'#6d60462e':'#f8d9a043';c.beginPath();c.roundRect(x,y,9+i%8,5+i%5,3);c.fill();}for(const o of w.obstacles||[]){c.fillStyle='#263a2f';c.strokeStyle='#829578';c.lineWidth=4;if(o.radius||o.r)circle(c,o.x,o.y,o.radius||o.r,'#344b3a','#829578',4);else{c.fillRect(o.x,o.y,o.w||o.width||60,o.h||o.height||60);c.strokeRect(o.x,o.y,o.w||o.width||60,o.h||o.height||60);}}
-   c.strokeStyle='#253832';c.lineWidth=35;c.strokeRect(0,0,w.width,w.height);c.font='bold 30px Nunito,sans-serif';c.textAlign='center';c.fillStyle='#f5ddb755';c.fillText('CUSTARDIA',420,150);c.fillStyle='#b5e5ff66';c.fillText('RICE PUDDING KINGDOM',2780,150);
+  function bakeMap(){
+   const w=snap.world||{width:3200,height:1800},mode=snap.mode||modeSelect.value;
+   const houses=[TEAM.custardia.id,TEAM.rice.id];
+   const key=[mode,...houses,root.CKFactionArt.landscape?.(mode)?.naturalWidth||root.CKFactionArt.available?.(mode)?.naturalWidth,root.CKFactionArt.bastions?.naturalWidth,root.CKFactionArt.mantle?.naturalWidth,root.CKFactionArt.district?.naturalWidth,root.CKRenderer.paving.naturalWidth,CKTournamentArt.seal.naturalWidth,CKTournamentArt.court.naturalWidth,CKTournamentArt.harvest?.naturalWidth,CKTournamentArt.lantern?.naturalWidth,CKTournamentArt.vale?.naturalWidth,CKTournamentArt.inlays?.naturalWidth,w.width,w.height].join('/');
+   if(key===mapKey)return;
+   root.CKRenderer.fitSurface(mapCanvas,w.width,w.height);
+   const terrain=mapCanvas.getContext('2d');
+   terrain.setTransform(1,0,0,1,0,0);terrain.clearRect(0,0,w.width,w.height);
+   root.CKFactionArt.field(terrain,mode,Core.fields[mode],CKTournamentArt,root.CKRenderer,houses);
+   root.CKRenderer.light(terrain,w.width,w.height,mode);
+   root.CKRenderer.fitSurface(mini,256,144);
+   const mc=mini.getContext('2d');mc.drawImage(mapCanvas,0,0,256,144);
+   mc.fillStyle='#23173370';mc.fillRect(0,0,256,144);
+   mapKey=key;
+  }
+  // One shared mask for the whole rank. Overlapping shadows have the
+  // same opacity as a single one and always sit underneath other actors.
+  function sundown(models,z){
+   const rig=root.CKArmour;
+   if(!models.size||!rig?.has||!rig.draw)return;
+   const scale=Math.min(.58,900/viewW,600/viewH);
+   const w=Math.ceil(viewW*scale),h=Math.ceil(viewH*scale);
+   if(shadows.width!==w)shadows.width=w;
+   if(shadows.height!==h)shadows.height=h;
+   const c=shadows.getContext('2d');
+   c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,w,h);
+   const k=scale*z;
+   let used=false;
+   for(const [p,body] of models){
+    if(!body||!rig.has(body))continue;
+    const pos=drawCache.get(p.id);
+    if(!pos)continue;
+    const lean=p.dashing?.65:1;
+    c.setTransform(k,0,-.79*k*lean,-.42*k*lean,w*.5+k*(pos.x-camera.x),h*.5+k*(pos.y-camera.y));
+    c.globalAlpha=1-(body.waterDepth||0)*.84;
+    rig.draw(c,body,body.r*1.12,false);
+    used=true;
+   }
+   c.setTransform(1,0,0,1,0,0);c.globalAlpha=1;
+   if(!used)return;
+   c.globalCompositeOperation='source-in';c.fillStyle='#210e30';c.fillRect(0,0,w,h);
+   c.globalCompositeOperation='source-over';
+   ctx.save();ctx.globalAlpha=.32;
+   ctx.drawImage(shadows,camera.x-w/(2*k),camera.y-h/(2*k),w/k,h/k);ctx.restore();
   }
   function draw(dt){
+   if(!fieldReady())return;
    bakeMap();const me=localPlayer()||lastPlayer,w=snap.world||{width:3200,height:1800},z=zoom();if(me){const t=1-Math.exp(-dt*12);camera.x+=(me.x-camera.x)*t;camera.y+=(me.y-camera.y)*t;}camera.x=clamp(camera.x,Math.min(w.width/2,viewW/2/z),Math.max(w.width/2,w.width-viewW/2/z));camera.y=clamp(camera.y,Math.min(w.height/2,viewH/2/z),Math.max(w.height/2,w.height-viewH/2/z));ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#24362d';ctx.fillRect(0,0,viewW,viewH);ctx.save();ctx.translate(viewW/2,viewH/2);ctx.scale(z,z);ctx.translate(-camera.x,-camera.y);ctx.drawImage(mapCanvas,0,0);
-   if(snap.control&&(snap.mode||modeSelect.value)!=='ctf'){const cp=snap.control,color=cp.owner?TEAM[cp.owner].color:'#eee1b2';circle(ctx,cp.x,cp.y,cp.radius,color+'22',color,5);ctx.save();ctx.setLineDash([15,12]);circle(ctx,cp.x,cp.y,cp.radius+10,null,color+'88',2);ctx.restore();ctx.font='bold 18px Nunito,sans-serif';ctx.textAlign='center';ctx.fillStyle=color;ctx.fillText('HOLD THE CENTRE',cp.x,cp.y-cp.radius-18);}
-   (snap.castles||[]).forEach(b=>castle(ctx,b));for(const f of snap.flags||[]){if((snap.mode||modeSelect.value)!=='ctf')break;const color=TEAM[f.team].color;circle(ctx,f.homeX,f.homeY,34,color+'33',color,3);if(!f.carrier){ctx.strokeStyle='#f8e4b4';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(f.x,f.y+8);ctx.lineTo(f.x,f.y-54);ctx.stroke();ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(f.x,f.y-55);ctx.lineTo(f.x+35,f.y-42);ctx.lineTo(f.x,f.y-28);ctx.fill();}}
-   for(const e of snap.effects||[]){const a=clamp((e.life||0)*2,0,1);ctx.globalAlpha=a;circle(ctx,e.x,e.y,e.radius||35,null,e.kind==='heal'?'#a7eea6':e.team?TEAM[e.team].color:'#ffc784',4);ctx.globalAlpha=1;}
-   const visible=snap.players.filter(p=>p.alive&&Math.abs(p.x-camera.x)<viewW/2/z+100&&Math.abs(p.y-camera.y)<viewH/2/z+120).sort((a,b)=>a.y-b.y);for(const p of visible){const color=TEAM[p.team].color;let drawn=drawCache.get(p.id);if(!drawn||!online||Math.hypot(p.x-drawn.x,p.y-drawn.y)>300)drawn={x:p.x,y:p.y};else{const f=1-Math.exp(-dt*22);drawn.x+=(p.x-drawn.x)*f;drawn.y+=(p.y-drawn.y)*f;}drawCache.set(p.id,drawn);ctx.save();ctx.translate(drawn.x,drawn.y);drawAttackGround(p,color);ctx.strokeStyle=color;ctx.lineWidth=p===me?4:2;ctx.beginPath();ctx.ellipse(0,13,p===me?28:23,10,0,0,Math.PI*2);ctx.stroke();if(p===me){ctx.fillStyle='#fff3c2';ctx.beginPath();ctx.moveTo(0,-74);ctx.lineTo(-7,-85);ctx.lineTo(7,-85);ctx.fill();}
-    if(options.renderKnight)options.renderKnight(ctx,{...p,x:0,y:0,teamColor:color,local:p===me,elapsed:snap.elapsed});else{circle(ctx,0,-8,17,'#bfc2b6','#252434',3);ctx.fillStyle='#252434';ctx.fillRect(-12,-11,24,5);ctx.strokeStyle='#fff2c8';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(Math.cos(p.angle)*15,Math.sin(p.angle)*15);ctx.lineTo(Math.cos(p.angle)*43,Math.sin(p.angle)*43);ctx.stroke();}
-    ctx.fillStyle='#18212b';ctx.fillRect(-23,-58,46,5);ctx.fillStyle=color;ctx.fillRect(-23,-58,46*clamp(p.hp/p.maxHp,0,1),5);ctx.font='bold 10px Nunito,sans-serif';ctx.textAlign='center';ctx.fillStyle=color;ctx.fillText(TEAM[p.team].icon+' '+(p.role||'vanguard').slice(0,1).toUpperCase(),0,-63);if(p===me||!p.bot){ctx.font='bold 11px Nunito,sans-serif';ctx.fillStyle='#fff4d7';ctx.fillText(p.name||'Knight',0,34);}if((snap.flags||[]).some(f=>f.carrier===p.id)){ctx.fillStyle='#ffe582';ctx.fillText('⚑ FLAG',0,-91);}ctx.restore();}
-   for(const p of snap.projectiles||[]){ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.angle||0);if(p.kind==='bomb'){circle(ctx,0,0,7,'#202336',TEAM[p.team].color,2);}else{ctx.strokeStyle=TEAM[p.team].color;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-12,0);ctx.lineTo(10,0);ctx.lineTo(4,-4);ctx.moveTo(10,0);ctx.lineTo(4,4);ctx.stroke();}ctx.restore();}drawAimCue(me,z);ctx.restore();drawObjectiveMarkers(me);drawMinimap(w,me);
+   const still=typeof options.reducedFlash==='function'?options.reducedFlash():options.reducedFlash;
+   const time=still?0:snap.elapsed||0,mode=snap.mode||modeSelect.value;
+   root.CKFactionArt.life(ctx,mode,Core.fields[mode],CKTournamentArt,time);
+   root.CKFactionArt.rally(ctx,snap.bell,mode,time,TEAM);
+   root.CKFactionArt.supper(ctx,snap.bell,time,TEAM,CKTournamentArt);
+   if(snap.control&&(snap.mode||modeSelect.value)!=='ctf'){const cp=snap.control,color=cp.owner?TEAM[cp.owner].color:'#eee1b2';groundMarks(ctx,cp.x,cp.y,cp.radius,color);
+    if(cp.owner){
+     ctx.save();ctx.globalAlpha=.76;
+     const house=TEAM[cp.owner].id;
+     CKTournamentArt.inlay(ctx,house==='rice'?3:house==='angel'?2:1,cp.x,cp.y,158,121);ctx.restore();
+    }
+   }
+   (snap.castles||[]).forEach(b=>castle(ctx,b));for(const f of snap.flags||[]){if((snap.mode||modeSelect.value)!=='ctf')break;const color=TEAM[f.team].color;groundMarks(ctx,f.homeX,f.homeY,43,color);
+    if(f.carrier||f.dropped){
+     ctx.save();ctx.globalAlpha=.72;CKTournamentArt.inlay(ctx,TEAM[f.team].id==='rice'?3:TEAM[f.team].id==='angel'?2:1,f.homeX,f.homeY,62,46);ctx.restore();
+    }
+    if(!f.carrier&&!CKTournamentArt.standard(ctx,TEAM[f.team].id,f.x,f.y,f.dropped?76:98,time)){ctx.strokeStyle='#f8e4b4';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(f.x,f.y+8);ctx.lineTo(f.x,f.y-54);ctx.stroke();ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(f.x,f.y-55);ctx.lineTo(f.x+35,f.y-42);ctx.lineTo(f.x,f.y-28);ctx.fill();}}
+   for(const e of snap.effects||[]){const a=clamp((e.life||0)*2,0,1);ctx.globalAlpha=a;const tint=e.kind==='heal'?'#a7eea6':e.team?TEAM[e.team].color:'#ffc784';
+    for(let i=0;i<6;i++){
+     ctx.save();ctx.translate(e.x,e.y);ctx.rotate(i*1.0472+.31);ctx.fillStyle=tint;
+     ctx.fillRect(-1,-(8+11*(1-a)),2,5*a);ctx.restore();
+    }
+    ctx.globalAlpha=1;}
+   const actors=[];let myTop=-65;const visible=snap.players.filter(p=>p.alive&&Math.abs(p.x-camera.x)<viewW/2/z+100&&Math.abs(p.y-camera.y)<viewH/2/z+120).sort((a,b)=>a.y-b.y);
+   // Position actors once, then use the same sample for warnings and bodies.
+   const live=new Set();
+   for(const p of visible){
+    live.add(p.id);
+    let pos=drawCache.get(p.id);
+    if(!pos||!online||Math.hypot(p.x-pos.x,p.y-pos.y)>300)pos={x:p.x,y:p.y};
+    else{
+     const f=1-Math.exp(-dt*(p===me?38:22));
+     pos.x+=(p.x-pos.x)*f;pos.y+=(p.y-pos.y)*f;
+    }
+    drawCache.set(p.id,pos);
+   }
+   for(const id of drawCache.keys())if(!live.has(id))drawCache.delete(id);
+   // The camera follows one knight. Paint that knight last so a crossing
+   // crowd never erases the local pose or leaves a transparent double image.
+   const mine=visible.indexOf(me);
+   if(mine>=0&&mine<visible.length-1)visible.push(...visible.splice(mine,1));
+   const models=new Map();
+   if(options.makeActor){
+    for(const p of visible)models.set(p,options.makeActor({...p,...drawCache.get(p.id),charge:p===me?(blade.ready(p)?p.charge:0):p.charge||0,teamColor:TEAM[p.team].color,house:TEAM[p.team].id,local:p===me,elapsed:snap.elapsed}));
+    if(me?.alive&&models.has(me)){
+     const here=drawCache.get(me.id);
+     let pressure=0;
+     for(const [p,body] of models){
+      if(p===me||!body)continue;
+      const pos=drawCache.get(p.id);
+      const near=clamp((158-Math.hypot(pos.x-here.x,pos.y-here.y))/112,0,1);
+      body.meleeLight=-near;
+      pressure=Math.max(pressure,near);
+     }
+     if(models.get(me))models.get(me).meleeLight=.2+.8*pressure;
+    }
+    for(const [p,body] of models){
+     if(!body)continue;
+     const {x,y}=drawCache.get(p.id);
+     body.waterDepth=root.CKFactionArt.waterDepth(Core.fields[mode],x,y);
+    }
+    options.stageActors?.([...models.values()],snap.elapsed||0,mode,w);
+    sundown(models,z);
+   }
+   for(const p of visible){const color=TEAM[p.team].color;const drawn=drawCache.get(p.id);ctx.save();ctx.translate(drawn.x,drawn.y);
+    const depth=models.get(p)?.waterDepth;
+    if(depth)root.CKFactionArt.wake(ctx,p,depth,time,!!p.riding);
+    if(mode==='ctf'){
+     const carried=snap.flags.find(f=>f.carrier===p.id);
+     if(carried)CKTournamentArt.standard(ctx,TEAM[carried.team].id,carried.team==='rice'?-13:13,-6,82,time);
+    }
+    let head=-55;if(options.renderKnight)head=options.renderKnight(ctx,{...p,actor:models.get(p),x:0,y:0,teamColor:color,local:p===me,elapsed:snap.elapsed})??-55;else{circle(ctx,0,-8,17,'#bfc2b6','#252434',3);ctx.fillStyle='#252434';ctx.fillRect(-12,-11,24,5);ctx.strokeStyle='#fff2c8';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(Math.cos(p.angle)*15,Math.sin(p.angle)*15);ctx.lineTo(Math.cos(p.angle)*43,Math.sin(p.angle)*43);ctx.stroke();}
+    if(p===me)myTop=head;
+    actors.push({p,x:drawn.x,y:drawn.y,top:drawn.y+head,local:p===me,index:snap.players.indexOf(p),
+     carrier:mode==='ctf'&&snap.flags.some(f=>f.carrier===p.id)});
+    ctx.restore();
+   }
+   for(const {actor,bar,badge,name,flag,flagBelow} of root.CKFactionArt.labels(actors,snap.players.length<=16)){
+    const {p,x,top}=actor,color=TEAM[p.team].color;
+    if(bar){
+     const width=actor.local?58:42;
+     CKTournamentArt.health(ctx,x,top-7,width,p.hp/p.maxHp,actor.local&&p.hp<=p.maxHp*.25?'#ff7256':color,actor.local?4:0);
+     root.CKChapterArt?.status(ctx,x,top-7,width,p.protection,false,p.charge);
+    }
+    if(badge)root.CKChapterArt?.status(ctx,x+10,top-10,0,p.protection,false,0);
+    if(name){
+     ctx.save();ctx.textAlign='center';ctx.font='bold 14px Nunito,sans-serif';ctx.strokeStyle='#251832';ctx.lineWidth=3;
+     ctx.strokeText(p.name||'Knight',x,top-17,98);ctx.fillStyle='#fff4d7';ctx.fillText(p.name||'Knight',x,top-17,98);
+     ctx.restore();
+    }
+    if(flag)CKTournamentArt.marker(ctx,x,flagBelow?actor.y+49:top-26,'FLAG',color,flagBelow);
+   }
+   if(me?.alive){
+    const pos=drawCache.get(me.id)||me;
+    const flag=(snap.flags||[]).some(f=>f.carrier===me.id);
+    const top=(pos.y-camera.y+myTop-23)*z+viewH/2;
+    const labelBelow=top<151&&pos.y<camera.y;
+    CKTournamentArt.marker(ctx,pos.x,labelBelow?pos.y+63:pos.y+myTop-23,flag?(Core.escorted(snap,me)?'ESCORTED':'FLAG'):'YOU',honours?career.badge(honours).trim:TEAM[me.team].color,labelBelow);
+   }
+   for(const p of snap.projectiles||[]){
+    if(options.renderProjectile?.(ctx,p,TEAM[p.team].color))continue;
+    ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.angle||0);if(p.kind==='bomb'){circle(ctx,0,0,7,'#202336',TEAM[p.team].color,2);}else{ctx.strokeStyle=TEAM[p.team].color;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-12,0);ctx.lineTo(10,0);ctx.lineTo(4,-4);ctx.moveTo(10,0);ctx.lineTo(4,4);ctx.stroke();}ctx.restore();}if(snap.delivery){
+    const u=1-snap.delivery.left/2,dir=snap.delivery.team==='custardia'?-1:1;
+    const x=1600-dir*1340*u;
+    ctx.save();ctx.translate(x,840-270*Math.sin(Math.PI*u));ctx.rotate(.45*Math.sin(6*u));
+    if(!CKTournamentArt.feast(ctx,0,0,0,175))CKTournamentArt.piece(ctx,7,0,0,154);
+    ctx.restore();
+   }
+   ctx.restore();drawObjectiveMarkers(me);drawMinimap(w,me);
+   if(me&&!me.alive&&snap.status==='playing'&&me.respawn>0){
+    const compact=viewW<600,margin=compact?10:18,mapWidth=viewW<800?154:214;
+    const width=Math.min(448,viewW-mapWidth-32-margin);
+    const tip=fieldOrder(snap.mode||modeSelect.value,me).title;
+    const title='Back in '+Math.ceil(me.respawn)+'s';
+    CKTournamentArt.knockout(ctx,margin,viewH-76,width,compact?title:TEAM[me.team].short+'  \u00b7  '+title,tip,1-me.respawn/Core.respawnSeconds);
+   }
   }
   function aimCue(){const me=localPlayer();if(!me?.alive||focusedUI()||inputSuspended||doc.hidden||disconnected||rankedPause?.paused||aimSource==='move')return null;const n=Math.hypot(aim.x,aim.y)||1,p=aimSource==='mouse'&&pointer.active?pointerPoint():{x:me.x+aim.x/n*150,y:me.y+aim.y/n*150};return {...p,source:aimSource};}
-  function drawAimCue(me,z){const cue=aimCue();if(!cue||!me)return;if(cue.source==='pad'){const n=Math.hypot(aim.x,aim.y)||1;ctx.save();ctx.strokeStyle=TEAM[me.team].color;ctx.lineWidth=2/z;ctx.setLineDash([4/z,6/z]);ctx.beginPath();ctx.moveTo(me.x+aim.x/n*32,me.y+aim.y/n*32);ctx.lineTo(cue.x,cue.y);ctx.stroke();ctx.restore();}root.CKInputAim.reticle(ctx,cue.x,cue.y,'#fff7e0',1/z);}
-  function drawAttackGround(p,color){const attack=p.attack;if(!attack||attack.phase==='recovery')return;const spec=Core.swings[attack.kind];if(!spec)return;const angle=Number.isFinite(attack.angle)?attack.angle:p.angle,heavy=attack.kind==='heavy',reduced=typeof options.reducedFlash==='function'?options.reducedFlash():options.reducedFlash;ctx.save();if(attack.kind==='arrow'){ctx.strokeStyle=color;ctx.globalAlpha=.4;ctx.setLineDash([5,7]);ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(Math.cos(angle)*26,Math.sin(angle)*26);ctx.lineTo(Math.cos(angle)*150,Math.sin(angle)*150);ctx.stroke();ctx.restore();return;}const reach=Core.roles[p.role].reach+(heavy?24:0)+15;ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,reach,angle-spec.arc,angle+spec.arc);ctx.closePath();ctx.fillStyle=heavy?'#ffc25f':color;ctx.globalAlpha=attack.phase==='active'?(reduced?.045:.10):.025;ctx.fill();ctx.strokeStyle=heavy?'#ffc25f':color;ctx.globalAlpha=attack.phase==='active'?.65:.34;ctx.lineWidth=heavy?2.5:1.5;if(heavy)ctx.setLineDash([8,5]);ctx.stroke();if(heavy){ctx.setLineDash([]);ctx.globalAlpha=.27;ctx.beginPath();ctx.arc(0,0,reach-7,angle-spec.arc,angle+spec.arc);ctx.stroke();}ctx.restore();}
-  function drawObjectiveMarkers(me){if(!me)return;const mode=snap.mode||modeSelect.value;let targets=[];if(mode==='ctf'){const carried=snap.flags.find(f=>f.carrier===me.id);targets=carried?snap.flags.filter(f=>f.team===me.team).map(f=>({...f,x:f.homeX,y:f.homeY,label:'HOME · return the flag'})):snap.flags.filter(f=>f.team!==me.team).map(f=>({...f,label:f.carrier?'FLAG CARRIER':'ENEMY FLAG'}));}else if(mode==='siege')targets=snap.castles.filter(c=>c.team!==me.team).map(c=>({...c,label:'ENEMY CASTLE'}));else if(snap.control)targets=[{...snap.control,team:me.team,label:'CENTRAL CIRCLE'}];for(const target of targets){let px=(target.x-camera.x)*zoom()+viewW/2,py=(target.y-camera.y)*zoom()+viewH/2;if(px>100&&px<viewW-100&&py>150&&py<viewH-130)continue;const dx=px-viewW/2,dy=py-viewH/2,a=Math.atan2(dy,dx),k=Math.min((viewW/2-110)/Math.max(1,Math.abs(dx)),(viewH/2-150)/Math.max(1,Math.abs(dy)));px=viewW/2+dx*k;py=viewH/2+dy*k;const color=TEAM[target.team||me.team].color;ctx.save();ctx.translate(px,py);ctx.rotate(a);ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(15,0);ctx.lineTo(-4,-8);ctx.lineTo(-4,8);ctx.fill();ctx.restore();ctx.font='bold 11px Nunito,sans-serif';ctx.textAlign='center';const label=target.label,width=ctx.measureText(label).width+14;ctx.fillStyle='#18212bec';ctx.fillRect(px-width/2,py+14,width,22);ctx.fillStyle=color;ctx.fillText(label,px,py+29);}}
-  function drawMinimap(w,me){const width=viewW<800?154:214,height=width*w.height/w.width,x=viewW-width-16,y=viewH-height-25;ctx.fillStyle='#15202bef';ctx.fillRect(x-6,y-20,width+12,height+26);ctx.strokeStyle='#ddd2a877';ctx.lineWidth=1;ctx.strokeRect(x-6,y-20,width+12,height+26);ctx.fillStyle='#eee4cd';ctx.font='bold 10px Nunito,sans-serif';ctx.textAlign='left';ctx.fillText('BATTLEFIELD · ◆ CUSTARDIA / ● RICE',x,y-7);const sx=width/w.width,sy=height/w.height;ctx.fillStyle='#425840';ctx.fillRect(x,y,width,height);for(const b of snap.castles||[]){ctx.fillStyle=TEAM[b.team].color;ctx.fillRect(x+b.x*sx-5,y+b.y*sy-6,10,12);}if((snap.mode||modeSelect.value)==='ctf'){for(const f of snap.flags||[]){ctx.fillStyle=TEAM[f.team].color;ctx.fillRect(x+f.x*sx-1,y+f.y*sy-7,2,10);ctx.fillRect(x+f.x*sx,y+f.y*sy-7,7,4);}}else if(snap.control)circle(ctx,x+snap.control.x*sx,y+snap.control.y*sy,6,null,snap.control.owner?TEAM[snap.control.owner].color:'#eee1b2',1);for(const p of snap.players){if(!p.alive)continue;circle(ctx,x+p.x*sx,y+p.y*sy,p===me?3.5:p.bot?1.4:2,p===me?'#fff':TEAM[p.team].color);}ctx.strokeStyle='#fff8';ctx.strokeRect(x+(camera.x-viewW/2/zoom())*sx,y+(camera.y-viewH/2/zoom())*sy,viewW/zoom()*sx,viewH/zoom()*sy);}
+  function houseCue(side,won){
+   const house=TEAM[side]?.id;
+   return house==='angel'?'mills':house==='custardia'||house==='rice'?house:won&&house?'victory':'courtyard';
+  }
+  function fieldOrder(mode,me){
+   if(mode==='ctf')return flagTask(me)||{title:MODES.ctf[0],message:'Bring their flag back to your stand'};
+   if(mode==='siege')return root.CKFactionArt.siegeTask(snap,me,Core.deliveryInterval(snap));
+   const owner=snap.control?.owner;
+   return {title:!owner?'Take the central square':owner===me?.team?'Defend the central square':'Retake the central square',
+    message:'Knockouts also score'};
+  }
+  function flagTask(me){
+   return me&&root.CKFactionArt.flagTask(snap.flags,me,Core.escorted(snap,me));
+  }
+  function drawObjectiveMarkers(me){
+   if(!me?.alive)return;
+   const mode=snap.mode||modeSelect.value;
+   const target=mode==='ctf'?flagTask(me):mode==='siege'?
+    root.CKFactionArt.siegeTask(snap,me,Core.deliveryInterval(snap)):
+    snap.control&&{...snap.control,team:me.team,label:'CENTRE'};
+   if(!target)return;
+   const dx=(target.x-camera.x)*zoom(),dy=(target.y-camera.y)*zoom();
+   const a=Math.atan2(dy,dx),xLimit=Math.max(32,viewW/2-96);
+   const inset=dy<0?(viewW<960?164:120):(viewW<960?208:132);
+   const yLimit=Math.max(32,viewH/2-inset);
+   const k=Math.min(xLimit/Math.max(1,Math.abs(dx)),yLimit/Math.max(1,Math.abs(dy)));
+   if(k>=1)return;
+   const px=viewW/2+dx*k;
+   let py=viewH/2+dy*k;
+   // Keep the bearing badge above the bell timer and the minimap.
+   const mapWidth=viewW<800?154:214;
+   if(px>viewW-mapWidth-106)py=Math.min(py,viewH-mapWidth*9/16-150);
+   const color=TEAM[target.team||me.team].color;
+   ctx.save();ctx.translate(px,py);ctx.rotate(a);ctx.fillStyle=color;
+   ctx.beginPath();ctx.moveTo(15,0);ctx.lineTo(-5,-9);ctx.lineTo(-5,9);ctx.closePath();
+   ctx.lineWidth=3;ctx.strokeStyle='#241617';ctx.stroke();ctx.fill();ctx.restore();
+   ctx.save();ctx.font='bold 14px Nunito,sans-serif';ctx.textAlign='center';
+   const label=target.label,width=Math.min(166,ctx.measureText(label).width+18);
+   const centre=clamp(px,width/2+8,viewW-width/2-8);
+   ctx.fillStyle='#2c181cf5';ctx.beginPath();ctx.roundRect(centre-width/2,py+14,width,24,6);ctx.fill();
+   ctx.fillStyle=color;ctx.fillText(label,centre,py+31,width-14);ctx.restore();
+  }
+  function drawMinimap(w,me){
+   const width=viewW<800?154:214,height=width*w.height/w.width,x=viewW-width-16,y=viewH-height-25;
+   const sx=width/w.width,sy=height/w.height,mode=snap.mode||modeSelect.value,bell=snap.bell;
+   const head=bell?57:26;
+   ctx.save();ctx.fillStyle='#24161bf7';ctx.beginPath();ctx.roundRect(x-6,y-head,width+12,height+head+6,10);
+   ctx.fill();ctx.strokeStyle='#d39355';ctx.lineWidth=2;ctx.stroke();
+   ctx.fillStyle='#eee4cd';ctx.font='bold 13px Nunito,sans-serif';ctx.textAlign='left';
+   ctx.fillText(Core.fields[mode].name.toUpperCase(),x+3,y-7,width-6);
+   if(bell){
+    const edge=bell.lane?'South':'North',hue=bell.owner?TEAM[bell.owner].color:'#ffe291';
+    const label=bell.owner?edge+(me?.team===bell.owner?' · Rally':' · Enemy rush'):edge+(bell.contested?' · Tied':' bell');
+    ctx.fillStyle=hue;ctx.font='16px "Lilita One",sans-serif';
+    ctx.fillText(label,x+3,y-36,width-46);ctx.textAlign='right';
+    ctx.fillText(Math.ceil(bell.left)+'s',x+width-3,y-36,36);
+    ctx.fillStyle='#69433b';ctx.fillRect(x-5,y-29,width+10,3);
+    ctx.fillStyle=hue;ctx.fillRect(x-5,y-29,(width+10)*Math.abs(bell.progress),3);
+   }
+   ctx.beginPath();ctx.rect(x,y,width,height);ctx.clip();
+   ctx.drawImage(mini,x,y,width,height);
+   const vw=viewW/zoom()*sx,vh=viewH/zoom()*sy;
+   const left=x+camera.x*sx-vw/2,top=y+camera.y*sy-vh/2;
+   ctx.fillStyle='#fff4cc14';ctx.fillRect(left,top,vw,vh);
+   ctx.strokeStyle='#fff2c89c';ctx.lineWidth=1.2;ctx.strokeRect(left,top,vw,vh);
+   for(const b of snap.castles||[]){
+    ctx.fillStyle=TEAM[b.team].color;ctx.fillRect(x+b.x*sx-5,y+b.y*sy-6,10,12);
+   }
+   for(const p of snap.players){
+    if(!p.alive||p.id===me?.id)continue;
+    circle(ctx,x+p.x*sx,y+p.y*sy,p.bot?1.6:2.2,TEAM[p.team].color);
+   }
+   if(mode==='ctf'){
+    for(const f of snap.flags||[]){
+     const fx=x+f.x*sx,fy=y+f.y*sy;
+     ctx.fillStyle='#281820';ctx.fillRect(fx-2,fy-10,11,8);
+     ctx.fillStyle=TEAM[f.team].color;ctx.fillRect(fx-1,fy-9,2,13);ctx.fillRect(fx,fy-9,8,6);
+    }
+   }else if(snap.control){
+    const c=snap.control;
+    circle(ctx,x+c.x*sx,y+c.y*sy,6,null,c.owner?TEAM[c.owner].color:'#eee1b2',2);
+   }
+   if(bell){
+    const bx=x+bell.x*sx,by=y+bell.y*sy;
+    if(bell.owner){
+     const dir=bell.owner==='custardia'?1:-1,reach=width*.275;
+     ctx.fillStyle=TEAM[bell.owner].color;ctx.fillRect(bx-reach,by-1.5,reach*2,3);
+     CKTournamentArt.standard(ctx,TEAM[bell.owner].id,bx+dir*reach,by+2,28,0);
+    }
+    CKTournamentArt.piece(ctx,0,bx,by,22);
+   }
+   // Always draw our heading above the crowd, even under a carried standard.
+   if(me?.alive){
+    ctx.translate(clamp(x+me.x*sx,x+6,x+width-6),clamp(y+me.y*sy,y+6,y+height-6));
+    ctx.rotate(me.angle||0);ctx.fillStyle='#fffef4';ctx.strokeStyle='#1f0e12';ctx.lineWidth=3;ctx.lineJoin='round';
+    ctx.beginPath();ctx.moveTo(7,0);ctx.lineTo(-5,-5);ctx.lineTo(-3,0);ctx.lineTo(-5,5);ctx.closePath();
+    ctx.stroke();ctx.fill();
+   }
+   ctx.restore();
+  }
   const api={open,close,active:()=>opened,snapshot:()=>snap,destroy(){close();shell.remove();doc.removeEventListener('keydown',onKey,true);doc.removeEventListener('keyup',onKey,true);root.removeEventListener('blur',loseFocus);root.removeEventListener('focus',regainFocus);doc.removeEventListener('visibilitychange',resetInput);root.removeEventListener('pointerup',releaseMouse);root.removeEventListener('resize',resize);}};
   if(root.location&&/[?&]qa(?:=1)?(?:&|$)/.test(root.location.search))api.qa={captureMode(value){if(online||!state)return false;captureMode=!!value;return true;},captureStep(delta,inputs){if(online||!state||!captureMode)return false;let remaining=clamp(Number(delta)||0,0,1);while(remaining>1e-7){const dt=Math.min(remaining,1/60);Core.step(state,dt,inputs||{});remaining-=dt;}snap=Core.snapshot(state);draw(clamp(Number(delta)||0,0,1));refreshHUD();return true;},networkStats:()=>({...networkStats}),practiceState:()=>online?null:state,startPractice(config){if(!opened)open();config=config||{};if(config.mode)modeSelect.value=config.mode;if(config.teamSize)sizeSelect.value=String(config.teamSize);if(config.role)roleSelect.value=config.role;if(config.difficulty&&Object.hasOwn(DIFFICULTIES,config.difficulty))difficultySelect.value=config.difficulty;difficultySelect.onchange();modeSelect.onchange();roleSelect.onchange();startLocal();}};
   if(api.qa)Object.assign(api.qa,{readInput:()=>input(readPad(performance.now())),aimState:()=>({source:aimSource,x:aim.x,y:aim.y,padIndex,camera:{...camera},zoom:zoom(),width:viewW,height:viewH}),aimCue});

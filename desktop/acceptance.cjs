@@ -85,6 +85,10 @@ async function run({app,win,options}) {
     clearGuards();place(960,420);CK.adv(361);
     assert(adventure.campaign.run.phase===3,'Pantry defence did not enable the exit');
     place(1100,420);CK.adv(100);
+    assert(adventure.campaign.run.status==='playing'&&adventure.campaign.run.hold===0,'Standing near Pip completed the rescue');
+    CK.freeze(false);CK.keys.Space=true;CK.adv(65);
+    assert(me.rescue?.reach>0&&adventure.campaign.run.hold>1,'Swing did not reach Pip '+JSON.stringify({hidden:document.hidden,hold:adventure.campaign.run.hold,pull:adventure.campaign.run.pull}));
+    CK.adv(121);CK.keys.Space=false;CK.freeze(true);
     assert(adventure.campaign.run.status==='won'&&adventure.campaign.save.results.banquet.spoons[0],'Actual campaign encounter did not save its completion');
     assert(CK.collection().progress['golden-whisk']===1,'Pinned goal partial progress absent');
     assert(adventure.campaign.unlocked('puddings'),'Next campaign encounter not unlocked');

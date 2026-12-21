@@ -56,6 +56,16 @@ node qa/venue-review.cjs build/light-cpu --packaged --portrait-light --software
 
 The community scenery and actor hooks are retained as fallback assets. The main chapter uses the lit Blender set and live cast. The planter collision bounds are shared. The existing detailed actor atlases take priority over the older community walk sheets. Blender source experiments can need local intermediates for rebaking. Shipped art is already present.
 
+## Stress mode changes on Windows
+
+After packaging, use a fresh output directory. This runs a local simulation with separate progress. Each visit lasts about 16 seconds in Quick Brawl or 100-player bot practice and 36 seconds in Horde to include the first attack. The harness leaves via the menu and records samples in tour.json. Visits are partial rounds. The check expects a working WebGL 2 renderer.
+
+```powershell
+$env:CK_SOAK_MINUTES='65'
+node qa/venue-review.cjs build/mixed --packaged --soak-build --mixed
+Remove-Item Env:CK_SOAK_MINUTES
+```
+
 ## Release checks still open
 
 Try real gamepads, independent networks, a lower-spec Windows PC and the reported intermittent crash. Review store, content and signing requirements before launch. Steam upload files are deferred. See [the live plan](ART-TO-STEAM.md).

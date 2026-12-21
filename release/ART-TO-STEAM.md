@@ -1,13 +1,13 @@
 # Custard Knights • Windows production and launch brief
 
-21 December 2026 | Sparked FM Ltd | 0.3.0-beta.121 | PRIVATE PLAYTEST · STEAM HOLD
+21 December 2026 | Sparked FM Ltd | 0.3.0-beta.122 | PRIVATE PLAYTEST · STEAM HOLD
 This is the working record. The October beta.5 handoff describes an earlier export.
 
 ## Continue the current build
 
 [Resume on another PC](CONTINUE.md) · [Playtest tour and before and after pictures](PLAYTEST.md) · [Fitting room preview](../docs/fitting-room.webp)
 
-[Overnight priorities](OVERNIGHT.md) · [Latest local Windows build](../build/night/Beta121/Custard%20Knights.exe) · [Timed return comparison](../docs/timed-return.webp)
+[Overnight priorities](OVERNIGHT.md) · [Latest local Windows build](../build/night/Beta122/Custard%20Knights.exe) · [Timed return comparison](../docs/timed-return.webp)
 
 The following archives are the previous Beta 111 baseline. On the review PC, [play the verified Windows build](../build/Steam-Gatehouse/extracted/Custard%20Knights-win32-x64/Custard%20Knights.exe), [copy the portable ZIP](../build/Steam-Gatehouse/Custard-Knights-0.3.0-beta.111-Windows.zip), [compare outfits](../build/Steam-Gatehouse/FittingRoom/index.html) or watch [Oven Watch](../build/Steam-Gatehouse/Oven-Watch-111.mp4) and [Faction Front](../build/Steam-Gatehouse/Faction-Front-111.mp4). These large local files stay outside GitHub. Extract the entire ZIP before playing.
 
@@ -2607,3 +2607,13 @@ Keep the promised counter standing and its cook returns in The Seventh Place. Pi
 Two isolated keyboard runs cleared all eight encounters and returned home as Custard Knights. Checked Pip with the bun and truce on the regular renderer, and Alf without the bun on software rendering. The preferred Angel Delight and Rice Pudding houses respectively returned in Quick Brawl. Also checked abandoning Story on both renderers, simultaneous counter hits, checkpoint restarts and protected guards. These were scripted playthroughs with film skips. Human pacing review remains open.
 
 All 630 tests passed, along with 237 packaged files, 23 tracks, isolated restart and 73 matching Windows copy hashes. Next investigate whether a single sweep can grant the third-hit bonus and whether stale combos survive a pause in combat.
+
+## Loop 356 - The third cut
+
+Beta 122. [Compare the Windows builds](../docs/third-cut.webp) or [try the sequence](PLAYTEST.md). Reproduced both problems that the combat review and Opus identified. In Beta 121 a single sweep through three opponents pushed one at 700 and the others at 420. An unbroken chain could also award 700 after a 1.3 second pause, a miss, a shield or a parry. These cases now give a normal 420 on the next fresh unguarded target.
+
+A light swing banks at most one hit. Start another within 0.8 seconds of the hit. On the third swing the sword rises above the hand, the knight turns into the cut and the first clean contact plays a deeper impact. Every fresh target struck by that swing receives 700 before existing modifiers. A fourth light returns to 420. No additional damage. Faction Front resolves the push on the host, with an optional flag in the attack record. Update both clients and the server together. Oven Watch lets the third cut send hens sliding. The boss stays planted and only a bash can cause secondary collision damage.
+
+Ran the same packaged Quick Brawl scene on both renderers with `node qa/venue-review.cjs build/third --packaged --third-cut` and the software flag. Reviewed eight facing directions. The comparison shows staged poses at 56 ms. Knockback comes from separate controlled hits. A delayed local guest saw the raised sword, received one finishing sound event and ignored stale and duplicate impact frames. Both local peer suites passed including Faction Front Brawl, Capture the Flag and Siege. Rechecked shields, field controls, graphics recovery, controller handoff and Pip’s eight scripted encounters with films skipped. No original crash reproduction or human audio sign-off.
+
+All 636 tests passed. Verified 237 packaged files, 23 tracks, isolated restart and 73 hashes for the preserved Windows copy. Archive SHA-256 `53fee26a8d5f2a02aed1fd8fa16a27bc21f49332e5c53f49d1a40127aefeea6d`. Next try the three taps against moving opponents with regular input, including delayed guest controls. Steam remains on hold.

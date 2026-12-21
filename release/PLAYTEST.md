@@ -4,6 +4,14 @@ Start in the hall. The red book opens Story. The projector opens Films, where yo
 
 ![The current Windows hall](../docs/hall-111.webp)
 
+## Land the third cut
+
+Try Quick Brawl with a sword. Tap Swing, follow the opponent and tap again as your sword comes back. Start the next light swing within 0.8 seconds of contact. You can switch targets. Watch for the raised blade on the third swing and listen for the deeper hit. Look for a chance to knock a rival into a pit. A shield stops the cut. Holding Swing to charge a heavy starts a different attack.
+
+In Faction Front, try the same sequence with the Vanguard. In Oven Watch, use it to drive back a line of hens. Motherclukka stands her ground. A finisher keeps the damage of a normal light hit.
+
+![The third swing in Quick Brawl before and after, with recorded knockback for four scenarios](../docs/third-cut.webp)
+
 ## Keep a promise in the bakery
 
 After the banquet, help Alf with the flour or Pip with the water. Their barricade takes one blow. When the sack bursts or the bucket tips, nearby raiders stumble. Use that moment to protect the other cooks. You can still win with a single station standing.

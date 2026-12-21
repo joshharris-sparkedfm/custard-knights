@@ -131,6 +131,32 @@ app.whenReady().then(async()=>{
   jitter.swords.push(result);
   assert.ok(result.before===charge&&result.release===charge&&result.active&&result.cleared);
  }
+ // Prime the light chain on the host. The next strike and its impact
+ // travel separately. Reordering both must not restart the lift or sparks.
+ const third=await host(`(()=>{
+  const g=CK.G(),[b,e]=g.ents;
+  Object.assign(e,{combo:2,comboT:g.clock-.4,aiming:true,face:0,wpn:null});
+  CK.startSwing(e,'light');e.swing=.164;
+  const lift=CK.netFrame(),saved={...b};
+  Object.assign(b,{dead:false,falling:0,inv:0,hitLock:0,protect:0,hp:3,fx:{}});
+  e.swing=.13;CK.hurt(b,e,1,{src:'sword',kb:420,dx:1,dy:0});
+  const hit=CK.netFrame();Object.assign(b,saved);
+  CK.startSwing(e,'light');e.aiming=false;
+  return JSON.stringify([lift,hit,CK.netFrame()]);
+ })()`);
+ await wait(62);
+ jitter.third=await guest(`(()=>{
+  const g=CK.G(),e=g.ents[1],[lift,hit,next]=${third};
+  CK.clientRecv(lift);CK.draw();
+  const raised=e.cutStep===3&&CKArmour.has(e);
+  CK.clientRecv(hit);const count=g.parts.length;
+  CK.clientRecv(hit);CK.clientRecv(lift);
+  const once=g.parts.length===count&&e.swing===.13;
+  CK.clientRecv(next);CK.clientRecv(hit);
+  return [raised,hit.fx.filter(f=>f[0]==='sfx'&&f[1][0]==='finish').length,once,e.cutStep===0];
+ })()`);
+ console.log('guest third cut',jitter.third);
+ if(!process.argv.includes('--record-only'))assert.deepEqual(jitter.third,[true,1,true,true]);
  // Delay the second packet until the guest has already presented 150 ms
  // of a heavy. A fresh sequence can still describe an earlier pose.
  const burst=await host(`(()=>{

@@ -14,7 +14,23 @@
     contact, contactOrder, swords: Object.freeze(swords), speed: 235, acceleration: 14, reach: 46,
     dashSpeed: 680, dashTime: .16, dashCooldown: .95, thrust: .12,
     shield: 1, parry: .12, guard: 1.5, guardLock: .8, bashCooldown: 1.2, edge: .06,
-    fullDraw: .35, reachBonus: 1.3,
+    fullDraw: .35, reachBonus: 1.3, finishPush: 700,
+    // Spend the last hit at windup. A missed swing therefore breaks the
+    // chain. Only the first damaging contact can prime the next swing.
+    beginCut(p, kind, now) {
+      const age = now - p.comboT;
+      const prior = age >= 0 && age < .8 ? p.combo || 0 : 0;
+      p.cutStep = kind === 'light' ? prior + 1 : 0;
+      p.combo = 0;
+      p.cutLanded = false;
+    },
+    landCut(p, now) {
+      if (!p.cutStep || p.cutLanded) return false;
+      p.cutLanded = true;
+      p.combo = p.cutStep === 3 ? 0 : p.cutStep;
+      p.comboT = now;
+      return true;
+    },
     pace: (swing, block, charge) => (swing ? .6 : 1) * (block ? .45 : 1) * (charge ? .4 : 1),
     sweep: (spec, progress) => spec.arc * (1 - Math.pow(1 - progress, 3)),
   });
@@ -128,6 +144,7 @@
     p.angle = p.team === 'custardia' ? 0 : Math.PI; p.vx = 0; p.vy = 0;
     p.maxHp = spec.hp; p.hp = spec.hp; p.alive = true; p.respawn = 0;
     p.heavyBuffer = p.attackCd = p.bashCd = p.thrust = p.buffer = p.guardLock = p.charge = p.dashBuffer = 0;
+    p.combo = p.cutStep = 0;
     p.stamina = 100; p.stun = 0; p.protection = 2.5; p.attack = null; p._skillAfter = null;
     p.guarding = false; p.dashing = false; p.dashTime = 0; p.dashCooldown = 0;
     p.abilityCooldown = 0; p.guardTime = 0; p.aiTimer = 0; p._ai = {}; p._aiTarget = null; p._intent = null;
@@ -249,6 +266,7 @@
     if (blocked && sword?.guardBreak) {
       target.guardLock = combat.guardLock; target.stamina = 0; target.guarding = false;
     } else if (blocked) {
+      if (sword) attacker.combo = 0;
       if (target.guardTime < combat.parry && attacker.id && attacker.alive) {
         const angle = Math.atan2(attacker.y-target.y,attacker.x-target.x);
         attacker.vx=Math.cos(angle)*260;attacker.vy=Math.sin(angle)*260;
@@ -278,10 +296,22 @@
         return true;
       }
     }
+    // These hits were gathered before any player was interrupted.
+    // Award the same displacement in either seat order, never extra HP damage.
+    let impact = 'hit';
+    if (sword === SWINGS.light) {
+      const first = combat.landCut(attacker, s.elapsed);
+      if (attacker.cutStep === 3) {
+        const angle = Math.atan2(target.y-attacker.y,target.x-attacker.x);
+        target.vx += Math.cos(angle)*combat.finishPush;
+        target.vy += Math.sin(angle)*combat.finishPush;
+        if (first) impact = 'finish';
+      }
+    }
     const protectedRunner=escorted(s,target);
     if(protectedRunner)amount*=.75;
     target.hp = Math.max(0, target.hp - amount); target.stun = Math.max(target.stun, extraStun || (protectedRunner ? .04 : .10));
-    effect(s, 'hit', target.x, target.y, 24, attacker.team);
+    effect(s, impact, target.x, target.y, 24, attacker.team);
     if (target.hp <= 0) {
       target.alive = false; target.deaths++; target.respawn = respawnSeconds; target.attack = null; target.guarding = false; target.dashing = false;
       dropFlag(s, target);
@@ -308,7 +338,8 @@
       angle: p.angle, speed: bomb ? 300 : 680, radius: bomb ? 9 : 5,
       life: bomb ? .72 : .9, damage: bomb ? 33 : powered ? 35 : 16, powered: !!powered, hit: [] });
   }
-  function startAttack(p, kind, releaseCharge = 0) {
+  function startAttack(p, now, kind, releaseCharge = 0) {
+    combat.beginCut(p, kind, now);
     const spec = SWINGS[kind];
     p.protection = p.buffer = p.heavyBuffer = p.charge = p.thrust = 0;
     p.guarding = false;
@@ -317,6 +348,7 @@
     p.vx += Math.cos(p.angle) * (spec.lunge || 0);
     p.vy += Math.sin(p.angle) * (spec.lunge || 0);
     p.attack = { kind, time: 0, angle: p.angle, hit: [], fired: false, phase: 'windup', progress: 0 };
+    if (p.cutStep === 3) p.attack.finish = 1;
     if (releaseCharge > 0) p.attack.releaseCharge = releaseCharge;
   }
   // A single tick can cross several shoulders. Measure where the leading
@@ -609,7 +641,7 @@
     p.dashCooldown = Math.max(0, p.dashCooldown - dt * (s.bell.owner===p.team ? 1.5 : 1)); p.abilityCooldown = Math.max(0, p.abilityCooldown - dt);
     for (const timer of ['attackCd','guardLock','bashCd','thrust','buffer','dashBuffer','heavyBuffer']) p[timer] = Math.max(0,p[timer]-dt);
     if (p.stun > 0) {
-      p.guarding = p.dashing = false; p.dashTime = p.buffer = p.heavyBuffer = p.charge = p.dashBuffer = 0; p.attack = null;
+      p.combo = 0; p.guarding = p.dashing = false; p.dashTime = p.buffer = p.heavyBuffer = p.charge = p.dashBuffer = 0; p.attack = null;
       p.vx *= 1-6*dt; p.vy *= 1-6*dt;
       p.x = clamp(p.x+p.vx*dt,30,s.world.width-30); p.y = clamp(p.y+p.vy*dt,30,s.world.height-30);
       return;
@@ -652,9 +684,9 @@
     const ready = !p.attack && p.attackCd<=1e-7 && !p.guarding && !p.dashing && !p._abilityRequested;
     const held = p.charge;
     p.charge = input.charging && ready ? Math.min(1,p.charge+dt) : 0;
-    if (input.attack && p.guarding && !p.bashCd && !p._abilityRequested) startAttack(p,'bash');
-    else if (ready && p.heavyBuffer) startAttack(p,'heavy',held);
-    else if (ready && p.buffer && !p.charge) startAttack(p,p.thrust ? 'stab' : p.role==='ranger' ? 'arrow' : 'light');
+    if (input.attack && p.guarding && !p.bashCd && !p._abilityRequested) startAttack(p,s.elapsed,'bash');
+    else if (ready && p.heavyBuffer) startAttack(p,s.elapsed,'heavy',held);
+    else if (ready && p.buffer && !p.charge) startAttack(p,s.elapsed,p.thrust ? 'stab' : p.role==='ranger' ? 'arrow' : 'light');
     p.x = clamp(p.x+p.vx*dt,30,s.world.width-30); p.y = clamp(p.y+p.vy*dt,30,s.world.height-30);
   }
   function arrowContacts(s, shot) {
@@ -894,6 +926,7 @@
         attack: p.attack ? { kind: p.attack.kind, phase: p.attack.phase, phaseProgress: p.attack.phaseProgress, progress: p.attack.progress, angle: p.attack.angle,
           elapsed: p.attack.time, windup: SWINGS[p.attack.kind].windup, active: SWINGS[p.attack.kind].active,
           recovery: SWINGS[p.attack.kind].recovery,
+          ...(p.attack.finish ? {finish:1} : {}),
           ...(p.attack.releaseCharge ? {releaseCharge:p.attack.releaseCharge} : {}) } : null })),
       flags: s.flags.map(f => ({ ...f })), castles: s.castles.map(c => ({ ...c })),
       projectiles: s.projectiles.map(p => ({ id: p.id, team: p.team, x: p.x, y: p.y, angle: p.angle, kind: p.kind, radius: p.radius })),

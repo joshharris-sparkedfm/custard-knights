@@ -1,10 +1,12 @@
 # Pick up Custard Knights on another PC
 
-**21 December 2026 · Windows 0.3.0-beta.121 · Private playtest · Steam on hold**
+**21 December 2026 · Windows 0.3.0-beta.122 · Private playtest · Steam on hold**
 
-[Play the preserved Windows copy on the review PC](../build/night/Beta121/Custard%20Knights.exe) · [Current work and launch checks](OVERNIGHT.md) · [Gameplay tour](PLAYTEST.md)
+[Play the preserved Windows copy on the review PC](../build/night/Beta122/Custard%20Knights.exe) · [Current work and launch checks](OVERNIGHT.md) · [Gameplay tour](PLAYTEST.md)
 
-**Beta 121** brings [the cook you helped](../docs/bakery-promise.webp) back to fight beside you in Story. Keep the kitchen counter you chose standing through both waves. [Playtest notes](PLAYTEST.md) include the later story consequence.
+**Beta 122** adds a [third cut](../docs/third-cut.webp). Land three quick light swings to launch opponents. A single swing through a crowd counts once. Use matching builds of the game and host for online tests.
+
+Beta 121 brings [the cook you helped](../docs/bakery-promise.webp) back to fight beside you in Story. Keep the kitchen counter you chose standing through both waves. [Playtest notes](PLAYTEST.md) include the later story consequence.
 
 Beta 120 fixes a controller press that could reopen Faction Front on leaving a match. [Compare the same exit](../docs/hall-return.webp). Beta 119 shows [how you helped your team](../docs/front-service.webp) in Faction Front. Open Full scoreboard after the match for the whole army. Online reports require an updated host. Beta 118 lets a knight [stop a sword with a shield](../docs/guard-line.webp) before it reaches an ally or keep. Try a heavy to break through. For earlier changes see [charged reach](../docs/full-reach.webp), [wood runners](../docs/wood-runner.webp), [shoving hens](../docs/shield-drive.webp), [crossbow reloads](../docs/crossbow.webp) and [timed returns](../docs/timed-return.webp). How to play includes a two-part shield lesson. The ZIPs below are the previous verified Beta 111 baseline.
 

@@ -556,8 +556,12 @@ function animate(e,t,mount,win,beat){
  const guard=e.storyGuard??(e.blocking?1:braceUp);
  const back=beat?.phase==='anticipation',follow=beat?.phase==='recovery',p=beat?clamp(back?beat.el/.06:follow?beat.out:beat.p):0;
  const stab=beat?.kind==='stab',heavy=beat?.kind==='heavy';
+ // A third cut starts high over the gauntlet and drops through contact.
+ // Keep its reach, blade yaw and active frames identical to a light cut.
+ const finish=beat?.kind==='light'&&e.cutStep===3;
+ const chop=finish?(back?ease(p):follow?-.34*(1-ease(p)):1-1.34*ease(p)):0;
  // Full extension needs the wider cell, even with both feet on the floor.
- skin.wide=!ride&&(stab||e.charge>0||heavy&&(e.releaseCharge>0||e.heavyReach));
+ skin.wide=!ride&&(stab||finish||e.charge>0||heavy&&(e.releaseCharge>0||e.heavyReach));
  const swingWeight=!beat||bash?0:back?ease(p):follow?1-ease(p):1;
  const drive=stab?swingWeight*(back?.38:follow?.51:.38+.62*ease(Math.min(1,p*2))-.49*ease((p-.5)*2)):0;
  const spin=beat&&!bash&&!stab?(back?-ease(p):follow?1-ease(p):2*ease(p)-1):0;
@@ -646,7 +650,7 @@ function animate(e,t,mount,win,beat){
  const press=(pulse-.49*coil)*(ride?.55:1);
  // A truce bends from the hips while both boots remain planted.
  const respect=e.bowRespect||0;
- const torso=times(rootM,pose(.024*phase,-.085*drive+.075*kick-.131*press,.014*idle-.045*drive-.061*coil+rebound,.13*drive+.158*press+posting-.085*kick+.28*kneel+.36*respect-.17*lift+.39*throwThrough+.09*speed+.24*rush-.18*hit+.11*guard,-phase*.055+.042*idle,phase*.115+spin*.54+shoulder-.47*saddleCut-.29*press-draw*.56-(instructor?.48+.36*aimDraw:0)));
+ const torso=times(rootM,pose(.024*phase,-.085*drive+.075*kick-.131*press,.014*idle-.045*drive-.061*coil+rebound,.13*drive+.158*press+posting-.085*kick+.28*kneel+.36*respect-.17*lift+.39*throwThrough+.09*speed+.24*rush-.18*hit+.11*guard,-phase*.055+.042*idle,phase*.115+spin*(finish?.74:.54)+shoulder-.47*saddleCut-.29*press-draw*.56-(instructor?.48+.36*aimDraw:0)));
  joints.set(torso);
  for(const sign of [-1,1]){
   let leg;
@@ -696,11 +700,13 @@ function animate(e,t,mount,win,beat){
   // Lead with the shoulder, then straighten the elbow. The existing
   // simulation still supplies the blade's yaw and the contact interval.
   const reach=(stab?.34*drive:(heavy&&e.heavyReach?.37:.184)*strike)+.099*swingWeight;
-  const extend=times(rootM,pose(-.374+.195*spin,-.84-reach,.916+.119*strike+.196*high+.32*saddleCut));
+  const liftCut=Math.max(0,chop);
+  const reachSide=finish?swingWeight*(.53*high+.21*liftCut):0;
+  const extend=times(rootM,pose(-.374+.195*spin-reachSide,-.84-reach-.14*liftCut,.916+.66*chop+.119*strike+.196*high+.32*saddleCut));
   const hand=i=>arm[i+12]-.62*arm[i]-.15*arm[i+4]+.56*arm[i+8];
   const take=i=>{
    const target=hand(i)+(extend[12+i]-hand(i))*swingWeight*(ride?.48:.73);
-   const front=i===0?-.64:i===1?-.96:target;
+   const front=i===0?-.64-.53*liftCut:i===1?-.96-.16*liftCut:target;
    const rear=i===0?.82:i===1?.78:target+.167;
    return target+swingWeight*(nearQuarter*(front-target)+farQuarter*(rear-target));
   };
@@ -816,7 +822,8 @@ function animate(e,t,mount,win,beat){
  // ground-plane azimuth of the authoritative strike, including thrusts.
  const endOn=swing*ease((Math.abs(cos(turn))-.54)/.45);
  const limit=cos(turn)>0?.63:.97;
- const pitch=cutPitch-endOn*Math.max(0,cutPitch-limit)+draw*ease((-cos(turn)-.23)/.72)*Math.max(0,-.27-cutPitch);
+ const pitched=cutPitch-.56*chop;
+ const pitch=Math.max(finish?.18:-Infinity,pitched-endOn*Math.max(0,pitched-limit)+draw*ease((-cos(turn)-.23)/.72)*Math.max(0,-.27-cutPitch));
  // Open the wrist a little at rest so the short spoon clears the horned helm.
  const spoon=e.blade==='spoon'&&!e.wpn;
  let item=pose(gx,gy,gz,pitch,-.38+(stab?.38:.36)*swing-(spoon?.24*(1-swing):0),turn,spoon?1.13:1.04);

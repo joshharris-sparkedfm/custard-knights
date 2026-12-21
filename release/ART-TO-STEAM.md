@@ -1,6 +1,6 @@
 # Custard Knights • Windows production and launch brief
 
-21 December 2026 | Sparked FM Ltd | 0.3.0-beta.104 | PRIVATE PLAYTEST · STEAM HOLD
+21 December 2026 | Sparked FM Ltd | 0.3.0-beta.105 | PRIVATE PLAYTEST · STEAM HOLD
 This is the working record. The October beta.5 handoff describes an earlier export.
 
 ## Continue the current build
@@ -2396,3 +2396,13 @@ Opus flagged a missing field. Reproduced in packaged Beta 103 using generated pr
 Verified four local profiles in one export and import, then Save and Wear after changing house. Loaded a pre-faction preset through the file picker code with a synthetic file. WebGL and software both kept the intended Rice Pudding house. No personal saves were read or shared. Private progress still travels separately from the GitHub checkout.
 
 [Compare the fixed crest controls, before above and after below](../docs/fixed-helm.webp). Rice Guard and Rooster Crown now show why the ordinary plume is unavailable, including when trying a locked helm. Your plume remains saved and becomes selectable again on a regular helm. Verified both helms and the return to Great Helm on both renderers. Beta 104 passed 589 tests, Windows package verification and a [relocated restart](../build/Steam-reunion/Households/Custard%20Knights.exe). Next address the main knight's sword crossing the Rice Pudding visor in the title lineup. The independent Beta 102 stability test is still running.
+
+## Loop 331 - Keep every visor clear
+
+[Beta 104 on the left, Beta 105 on the right](../docs/honour-line.webp). The front knight's sword passed through the left knight's visor in screen space. The Golden Spoon covered most of the face. The opposite sword looked attached to the main shield. The new hall stance pivots the arm from the shoulder, raises the blade upright, turns the spoon bowl and draws the supporting shield in. Both attendants stand further up the carpet. Play with Friends keeps its greeting, with a shorter turn and a smaller lift. Single combat, the Wardrobe and Quick Brawl use their own unchanged poses.
+
+A new check redraws each model in isolation at its actual menu transform, excluding the carpet shadows. The old centre knight overlapped an attendant in all 84 sampled title poses. The first correction still overlapped during the friends greeting, so that staging changed too. The final Windows package tested 84 title and 84 friends poses per renderer across three houses, seven weapons and four time and helm pairings. Both WebGL and software recorded zero overlaps with the lead knight above the half-opacity threshold and at least 11 canvas pixels to the frame edge. The three-house route test also returned to the title without a missing helmet.
+
+Beta 105 passed 589 tests, Windows verification and [relocated restart](../build/Steam-reunion/HonourLine/Custard%20Knights.exe). A two-minute packaged title watch recorded 3,619 frames with no missing helmet samples or stalls above 250 ms. The longest frame gap was 38.4 ms on this system. The separate Beta 102 tour continues. Neither test rules out the reported intermittent crash.
+
+Next reproduce the brief controller taps Opus identified during Quick Brawl hit-stop. Compare those taps with keyboard and Faction Front. Also check whether the pad ride toggle is still blocked after releasing all buttons on match entry. Use synthetic pads and isolated saves.

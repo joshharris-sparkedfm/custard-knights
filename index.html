@@ -4041,7 +4041,7 @@ function advanceFrame(now){
 /* ---------- UI ---------- */
 const $=id=>document.getElementById(id);
 /* Local observations contain only bounded enums and opaque local tokens. */
-const gameVersion='0.3.0-beta.104';
+const gameVersion='0.3.0-beta.105';
 let productEvents=null,productJoin=null;
 try{productEvents=window.CKProductEvents?.create({build:gameVersion,qa:new URLSearchParams(location.search).has('qa')});}catch(_){}
 const productRounds=new Map(),productIds=new Map();
@@ -4647,7 +4647,7 @@ function localName(n){ try{ return (localStorage.getItem(n===1?'ck-name':'ck-nam
 function openWardrobe(){ wardRide='';inspectKit();if(!$('wardrobe').dataset.built){ buildWardrobe(); $('wardrobe').dataset.built='1'; } syncWardrobe(); showScreen('wardrobe');ensureCollectionUI(); }
 const wardEnt={id:9,hero:1,name:'',team:null,human:0,netId:null,x:100,y:112,vx:0,vy:0,r:22,hp:3,face:.6,atkCd:0,swing:0,swingKind:'light',swingDur:.22,hitSet:[],crateHit:true,hitDone:true,dashCd:0,dashT:0,fireCd:0,wpn:null,blocking:false,falling:0,lastHit:null,dead:false,respawn:0,inv:0,protect:0,score:0,deaths:0,walk:0,flash:0,slip:0,fx:{},bananaT:0,bawkCd:0,sayCd:9,stun:0,charge:0,guard:1.5,spot:0,ai:{}};
 function mkKnight(o={}){ return Object.assign({id:30,name:'',team:null,human:0,netId:null,x:0,y:0,vx:0,vy:0,r:22,hp:3,face:Math.PI/2,atkCd:0,swing:0,swingKind:'light',swingDur:.22,hitSet:[],crateHit:true,dashCd:0,dashT:0,fireCd:0,wpn:null,blocking:false,falling:0,lastHit:null,dead:false,respawn:0,inv:0,protect:0,score:0,deaths:0,walk:0,flash:0,slip:0,fx:{},bananaT:0,bawkCd:0,sayCd:9,stun:0,charge:0,guard:1.5,spot:0,ai:{},kit:{helm:'great',plume:'feather',metal:'steel'},emblem:'star',color:'#FF5A4E',plume:CUST,cape:'plain',blade:'steel',chickSkin:'hen'},o); }
-const heroMain=mkKnight({id:31,hero:1}),heroL=mkKnight({id:32,hero:1}),heroR=mkKnight({id:33,hero:1});
+const heroMain=mkKnight({id:31,hero:1,hallGuard:'lead'}),heroL=mkKnight({id:32,hero:1,hallGuard:'left'}),heroR=mkKnight({id:33,hero:1,hallGuard:'right'});
 const honoursStage=new Image(),hallWall=new Image();
 honoursStage.src='game/hall-plinth.png';hallWall.src='game/great-hall.webp';
 const livery={
@@ -4703,7 +4703,7 @@ function routePreview(){
  const pr=loadProfile(1),t=still?0:G.clock,tag=(solo?'one':'two')+pr.house;
  if(tag!==lastPreview){previewAt=t;lastPreview=tag;}
  const elapsed=Math.max(0,t-previewAt),turn=still?0:Math.sin(t*.85)*.17+.5*Math.exp(-elapsed*5);
- const main=Object.assign(routeActor,knightAppearance(pr),{pose:pr.pose,face:Math.PI*.56+turn,storyRaise:still?0:Math.max(0,Math.sin(Math.min(1,elapsed/1.25)*Math.PI))*.85});
+ const main=Object.assign(routeActor,knightAppearance(pr),{hallGuard:solo?'':'lead',pose:pr.pose,face:Math.PI*.56+turn*(solo?1:.48),storyRaise:still?0:Math.max(0,Math.sin(Math.min(1,elapsed/1.25)*Math.PI))*.85});
  const actors=solo?[main]:[main,heroL,heroR];
  if(!solo)attendants(pr.house,turn);
  const c=hallFrame(canvas,actors,t);if(!c)return;
@@ -4716,8 +4716,8 @@ function routePreview(){
    carpetShadow(c,x,y+18*size,w);
    c.setTransform(size,0,0,size,x,y);drawKnight(e);
   }
-  if(!solo){put(heroL,156,510,3.94);put(heroR,804,510,3.94);}
-  put(main,solo?480:496,solo?565:579,solo?7.35:6.1);
+  if(!solo){put(heroL,132,474,3.68);put(heroR,828,474,3.68);}
+  put(main,solo?480:489,solo?565:579,solo?7.35:6.02);
   presentHall(canvas,c);
  }finally{ctx=keep;}
 }
@@ -4737,7 +4737,7 @@ function drawHero(){ const c=$('heroCv'); if(!c||$('menu').hidden||!G) return; c
  px.setTransform(1,0,0,1,0,0);px.clearRect(0,0,S,S);
  const keep=ctx;ctx=px;
  try{
-  for(const [e,x,y,scale] of [[heroL,.159,.647,3.58],[heroR,.841,.647,3.58],[heroMain,.5,.715,6.65]]){
+  for(const [e,x,y,scale] of [[heroL,.135,.577,3.36],[heroR,.869,.577,3.36],[heroMain,.493,.715,6.05]]){
    px.setTransform(1,0,0,1,0,0);carpetShadow(px,x*S,y*S+18*scale,scale*72);
    px.setTransform(scale,0,0,scale,x*S,y*S);drawKnight(e);
   }
@@ -5479,6 +5479,7 @@ if(new URLSearchParams(location.search).has('qa')){
   },
   cosmeticGrid:()=>({helm:HELMS,plume:PLUMES,metal:METAL_KEYS,visor:['closed','open'],color:PLAYER_COLS,cape:CAPES,blade:BLADES,emblem:EMBLEMS,pose:['plain','steveStrut'],chick:CHICKS}),
  portraitFrame:t=>{const clock=G.clock;try{G.clock=t;drawHero();return [heroMain,heroL,heroR].map(e=>sprFrame(e,false));}finally{G.clock=clock;}},
+ companyFrame:(t,elapsed)=>{const clock=G.clock,start=previewAt,tag=lastPreview;try{G.clock=t;previewAt=t-elapsed;lastPreview='two'+loadProfile(1).house;routePreview();}finally{G.clock=clock;previewAt=start;lastPreview=tag;}},
  portraitReady:()=>!portraitPending&&!!SPRH&&sprReady,
  scoreCue:()=>musicCue,practice:()=>practice?practice.lesson.state():null,arenaGeometry:()=>({size:G.arenaSize,W,H,T,COLS,ROWS,OY,WB,worldFit:{scale:fitS,x:fitX,y:fitY},hudFit:{scale:hudS,x:hudX,y:hudY},camera:{...cam,scale,offX,offY},backings:{bg:[bg.width,bg.height],wl:[wl.width,wl.height],darkness:[dk.width,dk.height],custard:[custCv.width,custCv.height]}}),mapThumb,validNetSetupShape,firstFight:()=>firstFight?Object.freeze({...firstFightFields(firstFight),config:Object.freeze({...firstFight.assignment.config})}):null,productReport:()=>productEvents?.report()||null,initArenaChaos,startRareEvent,endRareEvent,updateRareEvent,syncRareMusic,ko,startFall,setPause,spriteCacheEnabled:value=>{if(value!==undefined){sprFactionCacheEnabled=!!value;clearFactionSprites();}return sprFactionCacheEnabled;},spriteCompose: (e,i,open=false)=>sprCompose(e,i,open?SPR_OPEN.knight:SPR),spriteFrameCount:()=>SPR.per*5,spriteCache:spritePool.stats,clearFactionSprites,botInput,DIFFS,speedOf,MODES,massBattle:()=>massBattleUI,menuNav,menuActivate,combatBeat,bladeSweep,swingArc,sprFrame,headTop,applySnap,clientTick,clientSend,netFrame,presentationSettings:o=>{Object.assign(SET,o);setMusicVolume();syncWarningAudio();return {...SET};},collection:()=>COLLECTION,setCollection:saveCollection,awardCollection,campaignCollectionReward,reloadWardrobeSaves,drawCollectionPreview,openWardrobe,owned,cleanKit,collectionUI:()=>collectionUI,adventure:ADVENTURE,hurt,startSwing,hitCrate,clang,doHit,fire,draw,toMenu,cup:()=>CUP,startCup,cupReady,nextCupRound,cancelCup,musicState:()=>({cue:musicCue,wanted:musicWant,src:music.getAttribute('src'),saved:SET.music,base:musicBaseVolume,duck:warningDuck,warningFactor:warningDuck,volume:music.volume,muted}),cueMusic,showBanner,clearBanner,stepBanner,syncWarningAudio,audioStats:()=>({...sfxMixer?.stats(),max:MAX_AUDIO_VOICES,cueKeys:warningCueKeys.size}),sfx,hostOnline,joinOnline,leaveOnline,G:()=>G,PROG,NET,clientRecv,hostRecv,hostDrop,snapshot,humanInput,endMatch,netSetup,rematch,seats:()=>SEATS,setSeats:v=>{SEATS=v;partyGo=true;},cfg,keys,touch,update,newGame,start,loadProfile,saveProfile,drawKnight:e=>drawKnight(e),sprites:v=>{ SET.classic=!v; },spritesReady:()=>sprReady,sprLoadAll:()=>sprLoadSet(SPR),sprLoadVisors:loadOpenVisors,visorAssets:()=>({requested:!!SPR_OPEN.promise,knightReady:SPR_OPEN.knightReady,heroReady:SPR_OPEN.heroReady}),mkKnight:o=>mkKnight(o),withCtx:(c,fn)=>{ const k=ctx; ctx=c; try{ fn(); }finally{ ctx=k; } },startEvent,startMayhem,applyPU,giveWeapon,spawnPickup,MAYHEM,PU,MAPS,WEAPONS,
   controls:()=>CKControls.normalize(CONTROLS),controlLine,deviceRecovery:()=>({selected:recoverySeat,missing:missingDevices().map(x=>({seat:x.seat,dev:x.st.dev,idx:x.st.idx})),paused,menuOpen:NET.menuOpen}),partySeats:()=>PARTY.seats,partyJoin,partyLeave,openParty,cupLocalKeys,localSeatNumbers,reclaimDevice,inputAim:e=>{const a=localAim.get(e);return a?{source:a.source,angle:a.angle,padIndex:a.padIndex}:null;},arenaAimCue,pollPads,padState,

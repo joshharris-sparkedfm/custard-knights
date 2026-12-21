@@ -701,6 +701,13 @@ function animate(e,t,mount,win,beat){
   const pz=z+display*((e.marshal?1.35:1.07)-z);
   arm.set(hold(torso,-1,px,py,pz));
  }
+ if(e.hallGuard){
+  // The point rests outside the visor. Each knight breathes independently
+  // and keeps a bent elbow when the hand comes up for a greeting.
+  const lead=e.hallGuard==='lead',greet=lead?(e.storyRaise||0):0;
+  const pitch=lead?-.89-.065*idle-.28*greet:-.72-.058*idle;
+  arm.set(pivot(torso,-.5,0,1,pitch,0,lead?-.57:e.hallGuard==='left'?-.81:.32));
+ }
  if(e.assist!=null){
   // The free hand meets the other actor at the authored contact point.
   const extend=clamp(e.assist),side=e.crossingGuard?-1:1;
@@ -733,7 +740,11 @@ function animate(e,t,mount,win,beat){
  joints.set(arm,48);joints.set(left,64);
  const serve=e.serve||0,offer=e.offer||0;
  const shield=e.crossingGuard&&e.storyPose?times(torso,pose(.50-.28*guard,-.67-.24*guard-.39*serve-.11*offer,.78+.27*guard+.09*serve+.18*offer,.1+.12*guard-1.67*serve,.06*phase,-.51+.26*guard+.63*serve,1.37)):times(torso,pose(.74-.57*guard,-.38-.48*guard-.56*pulse+.126*coil,.79+.20*guard+.068*phase+.156*pulse-.092*coil,.05+.11*guard-.27*press,.075*phase,-.47+.42*guard+.21*press,1.29));
- if(e.training||bash||e.blocking&&!e.storyPose||e.rolls&&e.crossingGuard){
+ if(e.hallGuard){
+  const leftWing=e.hallGuard==='left';
+  shield.set(times(torso,pose(leftWing?.42:.64,-.54,.777+.028*idle,.07,0,leftWing?-.25:-.53,1.29)));
+ }
+ if(e.hallGuard||e.training||bash||e.blocking&&!e.storyPose||e.rolls&&e.crossingGuard){
   // The fist stays locked to the grip, including at full extension.
   joints.set(hold(torso,1,shield[12]+shield[4]*.115,shield[13]+shield[5]*.115,shield[14]+shield[6]*.115),64);
  }
@@ -802,6 +813,12 @@ function animate(e,t,mount,win,beat){
   item=pose(gx,gy,gz,raise,(-.38+.36*swing)*(1-display),bearing,spoon?1.13:1.04);
   // Roll the bowl toward the lens instead of presenting its thin edge.
   if(spoon)item=times(item,pose(0,0,0,0,0,1.42*side*display));
+ }
+ if(e.hallGuard){
+  const lead=e.hallGuard==='lead',greet=lead?(e.storyRaise||0):0;
+  const tilt=lead?-.065-.015*idle+.026*greet:-.057-.014*idle;
+  item=pose(gx,gy,gz,.23-.17*greet,tilt,0,spoon?1.13:1.04);
+  if(spoon)item=times(item,pose(0,0,0,0,0,-.44));
  }
  // This Meshy spoon is authored bowl-first at local Z=0, with its
  // handle at +Z. Turn only the held instance around the palm. The

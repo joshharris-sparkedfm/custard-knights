@@ -1,13 +1,13 @@
 # Custard Knights • Windows production and launch brief
 
-21 December 2026 | Sparked FM Ltd | 0.3.0-beta.114 | PRIVATE PLAYTEST · STEAM HOLD
+21 December 2026 | Sparked FM Ltd | 0.3.0-beta.115 | PRIVATE PLAYTEST · STEAM HOLD
 This is the working record. The October beta.5 handoff describes an earlier export.
 
 ## Continue the current build
 
 [Resume on another PC](CONTINUE.md) · [Playtest tour and before and after pictures](PLAYTEST.md) · [Fitting room preview](../docs/fitting-room.webp)
 
-[Overnight priorities](OVERNIGHT.md) · [Latest local Windows build](../build/night/Beta114/Custard%20Knights.exe) · [Timed return comparison](../docs/timed-return.webp)
+[Overnight priorities](OVERNIGHT.md) · [Latest local Windows build](../build/night/Beta115/Custard%20Knights.exe) · [Timed return comparison](../docs/timed-return.webp)
 
 The following archives are the previous Beta 111 baseline. On the review PC, [play the verified Windows build](../build/Steam-Gatehouse/extracted/Custard%20Knights-win32-x64/Custard%20Knights.exe), [copy the portable ZIP](../build/Steam-Gatehouse/Custard-Knights-0.3.0-beta.111-Windows.zip), [compare outfits](../build/Steam-Gatehouse/FittingRoom/index.html) or watch [Oven Watch](../build/Steam-Gatehouse/Oven-Watch-111.mp4) and [Faction Front](../build/Steam-Gatehouse/Faction-Front-111.mp4). These large local files stay outside GitHub. Extract the entire ZIP before playing.
 
@@ -2538,3 +2538,20 @@ The Opus review highlighted upgrading during recovery and picking up a crossbow 
 [Windows copy for local review](../build/night/Beta114/Custard%20Knights.exe). All 606 tests, 237 packaged sources, 23 tracks, the isolated restart and all 73 file comparisons passed. Captured 45 poses per renderer across three houses, on foot, on the pony and on Steve. All stayed inside the frame. Rechecked shield practice, returns and graphics loss with recovery. The reported intermittent crash remains open.
 
 Next focus on the Siege Coop. In a six-seed Beta 113 rehearsal all twelve unprepared crews lost on wave 10. All eighteen crews using scripted defences won and fifteen finished with full oven health. Investigate the sudden swing at the second boss before raising difficulty. The accelerated tour uses ordinary simulation with scripted purchases, shortened breaks and bots. Human balance needs separate testing.
+
+## Loop 349 - Save the oven with a shield
+
+Beta 115. [Same keyboard input, two Windows builds](../docs/shield-drive.webp). Above, a runner loses one health to a bash and keeps moving into the knight. Below, the shield sends it flying into a second hen. That first collision damages both birds once. A charged cut strikes directly and pushes its surviving target. The armour rig tucks the feet and spreads the wings in flight. Bosses resist the shove. The jump in the example left both the shared wood and oven health intact on WebGL and software graphics.
+
+The Siege Coop investigation reproduced defenders running away from hens at the oven immediately after respawning. The Opus review also identified the lane bias. The nearest available bot now breaks formation to recover a breach. The others can keep protecting their lanes. Boss health, reinforcements, wood and checkpoint format are unchanged.
+
+Compared 54 rehearsals per packaged version using the same six seeds. The first two rows used accelerated breaks. The last two rows used two scripted keyboard seats on the normal match clock. Both studies used ordinary attacks to isolate the bot change.
+
+| Crew | Beta 114 cleared wave 10 | Beta 115 cleared wave 10 | Beta 115 cleared wave 15 |
+| --- | ---: | ---: | ---: |
+| Idle player or all bots, no building | 0/12 | 11/12 | 0/12 |
+| Bots with defences | 18/18 | 18/18 | 18/18 |
+| Two seats, no building | 0/6 | 5/6 | 0/6 |
+| Two seats, at least one builder | 18/18 | 18/18 | 18/18 |
+
+All six pairs following the split construction route still finished at 36/36. Keep that route for first-time human testing. The [preserved Windows package](../build/night/Beta115/Custard%20Knights.exe) passed 610 tests, 237 packaged file checks, 23 tracks, isolated restart and 73 file comparisons. Rechecked the twelve Siege Coop poses, local join and return, stoking, shield returns and a full two-seat clear. Next investigate an optional intercept on the approach to each fifth wave, keeping the standard wood total and the saved break intact.

@@ -4,6 +4,7 @@
 const rules=root.CKHorde,art=new Image();art.src='game/oven-watch.webp';
 const cap=(x,a,b)=>Math.min(b,Math.max(a,x)),distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const lanes=[240,440,640],colour='#ffdc88',cream='#ffefdb',rose='#ff9583';
+const atOven=(s,b)=>b.hp>0&&distance(b,s.oven)<169;
 const waveTargets=s=>s.boss?[s.boss,...s.hens]:s.hens;
 // Presentation state is deliberately separate from cooldowns, save data
 // and the seeded hatch stream. A stoke must not reset the last animation.
@@ -113,24 +114,48 @@ function install(api){
  }
  // Each defender debounces independently on the wave clock. Traps,
  // shells and wall charges already have one impact of their own.
- function hit(s,b,hp,player){
+ function hit(s,b,hp,player,credit=player){
   if(b.hp<=0)return false;
   if(player){
    const until=b.meleeUntil??=[];
    if(until[player.id]>s.time)return false;
    until[player.id]=s.time+.16;
   }
-  b.hp-=b===s.boss&&b.stun>0?hp*2:hp;b.flash=.14;
+  b.hp-=b===s.boss&&b.stun>0?hp*2:hp;if(hp)b.flash=.14;
   if(b!==s.boss)b.stun=Math.max(b.stun||0,b.type==='runner'?.10:.19);
-  api.spark(b.x,b.y-12);api.sound(b.hp<=0?'bawk':'hit');
+  api.spark(b.x,b.y-12);api.sound(b.hp<=0?'bawk':hp?'hit':'clang');
   if(b.hp<=0){
-   s.kills++;if(player)player.score++;
+   s.kills++;if(credit)credit.score++;
    if(b===s.boss){s.boss=null;message(s,b.name+' retreats!',2.5)}
    else if(s.kills%9===0){s.wood++;api.float(b.x,b.y-35,'+1 wood',colour)}
   }
   return true;
  }
- function swing(s,e,range,a0,a1,dmg){
+ // A shield can send one bird into another. The impact is a separate
+ // source of damage from the swing and may resolve after its owner falls.
+ function drive(b,e,kb){
+  const a=distance(e,b)<1?e.face:Math.atan2(b.y-e.y,b.x-e.x);
+  const speed=kb*(b.type==='heavy'?.60:1);
+  b.shove={x:Math.cos(a)*speed,y:Math.sin(a)*speed,age:0,owner:e.id,bash:e.swingKind==='bash'};
+  b.windTarget=null;b.peckWind=0;b.stun=Math.max(b.stun,.34);
+ }
+ function slide(g,b,dt){
+  const q=b.shove;
+  if(!q||b.hp<=0)return;
+  const end=Math.min(.30,q.age+dt),step=(end-q.age)*(1-(end+q.age)/.60);
+  b.x+=q.x*step;b.y+=q.y*step;q.age=end;
+  if(end>=.30)b.shove=null;
+  if(!q.bash)return;
+  const other=g.horde.hens.find(p=>p!==b&&p.hp>0&&distance(b,p)<b.r+p.r&&
+   (p.x-b.x)*q.x+(p.y-b.y)*q.y>0);
+  if(!other)return;
+  const owner=g.ents.find(e=>e.id===q.owner);
+  b.shove=other.shove=null;
+  hit(g.horde,b,1,null,owner);
+  hit(g.horde,other,1,null,owner);
+  api.sound('clang');
+ }
+ function swing(s,e,range,a0,a1,dmg,kb){
   if(s.phase==='build'){
    if(!e.human||e.hitSet.includes('bench'))return;
    const site=[...s.sites,s.oven,s.bell,...rules.recipes(s)].filter(b=>distance(b,e)<range+32).sort((a,b)=>distance(a,e)-distance(b,e))[0];
@@ -167,7 +192,10 @@ function install(api){
    if(d>range+b.r||e.hitSet.includes(b.id))continue;
    const angle=api.angle(Math.atan2(b.y-e.y,b.x-e.x),a0),pad=Math.asin(Math.min(1,b.r/Math.max(1,d)));
    if(!(angle>=-pad&&angle<=a1-a0+pad)&&(d>b.r+e.r+6||e.swingKind==='stab'||e.swingKind==='bash'))continue;
-   if(hit(s,b,Math.max(1,dmg),e)){e.hitSet.push(b.id);e.hitLanded=true}
+   if(hit(s,b,dmg,e)){
+    e.hitSet.push(b.id);e.hitLanded=true;
+    if(b.hp>0&&b!==s.boss&&kb>0&&(e.swingKind==='bash'||e.swingKind==='heavy'))drive(b,e,kb);
+   }
   }
  }
  function bot(g,e){
@@ -178,7 +206,17 @@ function install(api){
   }
   // Spread out across lanes rather than piling onto the first hatch.
   const pressure=b=>distance(b,home)+(b.lane===undefined||b.lane===(e.id+2)%3?0:145);
-  const threat=waveTargets(s).filter(b=>b.hp>0&&b.x<762).sort((a,b)=>pressure(a)-pressure(b))[0];
+  // When a lane breaks, send just one helper back. Otherwise the entire
+  // crew can march past a runner as they respawn between it and the front.
+  let threat;
+  const breach=s.hens.filter(b=>atOven(s,b))
+   .sort((a,b)=>distance(a,s.oven)-distance(b,s.oven))[0];
+  if(breach){
+   const guard=g.ents.filter(p=>!p.human&&api.alive(p))
+    .sort((a,b)=>distance(a,breach)-distance(b,breach)||a.id-b.id)[0];
+   if(e===guard)threat=breach;
+  }
+  threat??=waveTargets(s).filter(b=>b.hp>0&&b.x<762).sort((a,b)=>pressure(a)-pressure(b))[0];
   const goal=threat||home,dx=goal.x-e.x,dy=goal.y-e.y,d=Math.hypot(dx,dy)||1;
   const stop=threat?(threat.type==='runner'?18:46)+threat.r:18;
   return {mx:d>stop?dx/d:0,my:d>stop?dy/d:0,faceTo:Math.atan2(dy,dx),atk:!!threat&&d<stop+14&&e.atkCd<=0&&e.swing<=0&&!e.atkWas,block:false,dash:false};
@@ -352,6 +390,7 @@ function install(api){
     const f=Math.min(1,dt*395/d);shot.x+=(aim.x-shot.x)*f;shot.y+=(aim.y-shot.y)*f;shot.life-=dt;
    }
    s.shots=s.shots.filter(b=>b.life>0);
+   for(const b of s.hens)slide(g,b,dt);
    for(const b of foes)walk(g,b,dt);
    s.hens=s.hens.filter(b=>b.hp>0);
    for(let i=0;i<s.hens.length;i++){
@@ -387,7 +426,7 @@ function install(api){
  }
  return {step,swing,bot};
 }
-root.CKWatch={install,reset,waveTargets,mechanism:p=>movement.get(p),art,lanes,pack,unpack,resume,read,remember,clear};
+root.CKWatch={install,reset,waveTargets,atOven,mechanism:p=>movement.get(p),art,lanes,pack,unpack,resume,read,remember,clear};
 })(globalThis);
 
 (function(root){
@@ -699,9 +738,10 @@ watch.hud=function(c,g){
   centre(728,25,offer?'Swing to choose':w.boss?'Next up    '+w.boss.name:'Ring the bell',20,250);
   centre(728,51,offer?'Skip for 3 extra wood':'Swing at a plot to build',17,250,gold);
  }else{
+  const rescue=!candidate&&s.hens.length>1&&s.hens.some(b=>watch.atOven(s,b));
   const who=candidate&&g.ents.filter(e=>e.human).length>1?'P'+candidate.human+'   ':'';
-  centre(728,25,candidate?who+'Block + Swing':'Watch the beak',20,243,gold);
-  centre(728,51,candidate?'Stoke for 1 wood':'Block as it lifts',18,243);
+  centre(728,25,candidate||rescue?who+'Block + Swing':'Watch the beak',20,243,gold);
+  centre(728,51,candidate?'Stoke for 1 wood':rescue?'Bash hens into each other':'Block as it lifts',18,243);
  }
  const hens=s.pending+s.hens.length+(s.brood?.left||0);
  centre(1008,25,build?Math.ceil(s.time)+'s to prepare':hens===1?'1 hen':!hens&&s.boss?'Boss only':hens+' hens',22,227);

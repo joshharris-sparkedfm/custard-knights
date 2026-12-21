@@ -1486,7 +1486,7 @@ const watchGame=CKWatch.install({
 });
 function doHit(a,el){
  const S=SWINGS[a.swingKind]||SWINGS.light, R=reach(a)*S.reachM*(a.swingKind==='heavy'&&a.heavyReach?1.3:1), ar=a.r*sizeMul(a), [a0,a1]=swingArc(a,el);
- if(G.horde)watchGame.swing(G.horde,a,R,a0,a1,S.dmg);
+ if(G.horde)watchGame.swing(G.horde,a,R,a0,a1,S.dmg,S.kb);
  for(const b of G.ents){
   if(b===a||!alive(b)||isAlly(a,b)||a.hitSet.includes(b.id)) continue;
   const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy),br=b.r*sizeMul(b);
@@ -4095,7 +4095,7 @@ function advanceFrame(now){
 /* ---------- UI ---------- */
 const $=id=>document.getElementById(id);
 /* Local observations contain only bounded enums and opaque local tokens. */
-const gameVersion='0.3.0-beta.114';
+const gameVersion='0.3.0-beta.115';
 let productEvents=null,productJoin=null;
 try{productEvents=window.CKProductEvents?.create({build:gameVersion,qa:new URLSearchParams(location.search).has('qa')});}catch(_){}
 const productRounds=new Map(),productIds=new Map();

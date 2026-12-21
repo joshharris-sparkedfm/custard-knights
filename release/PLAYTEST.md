@@ -44,6 +44,12 @@ Choose **Play with Friends → Horde · Oven Watch** for local co-op. For one pl
 
 ![Oven damage stages](../docs/mabels-hearth.webp)
 
+On wave 3, stand between the oven and an approaching runner. Line up a second hen behind it. Hold Block and tap Swing. A shield bash sends the runner backwards and the first collision hurts both birds. A heavy swing cuts and pushes even a lone bird. Armoured hens travel less. Bosses hold their ground, so parry the ram or dodge the charge. Near a quiet defence, the same bash still spends one wood to stoke it.
+
+![Same shield bash in Beta 114 above and Beta 115 below. The new bash knocks out the second hen.](../docs/shield-drive.webp)
+
+Rehearse this exchange with `node qa/venue-review.cjs build/drive --packaged --shield-drive`. For a shared keyboard test, use `node qa/venue-review.cjs build/bakers --packaged --two-bakers`. Add `--baker-study` to compare four build strategies over six seeds.
+
 Expect bosses on waves 5, 10 and 15. Time a block against the [Siege Coop](../docs/siege-coop.webp) and listen for the [side gates](../docs/side-gates.webp). Save a defender for the oven when Motherclukka calls her hens.
 
 ## Return to Custardia

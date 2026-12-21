@@ -31,6 +31,48 @@ module.exports=async({OUT,errors,send,run,snap,sleep,software})=>{
  await sleep(310);await snap('door');
  await run(click('quickHorde')+"CK.freeze(true);CK.adv(5);0");
  await view('build');
+ if(process.argv.includes('--hearth')){
+  const baseline=process.argv.includes('--record-only');
+  const check=await run(`(async()=>{
+   const g=CK.G(),s=g.horde,p=s.oven,a=CKWatch.hearth;
+   if(a)await a.decode();
+   const c=document.createElement('canvas');c.width=1200;c.height=1080;
+   const pen=c.getContext('2d');pen.fillStyle='#231928';pen.fillRect(0,0,c.width,c.height);
+   const states=[],draw=pen.drawImage.bind(pen);let cell;
+   pen.drawImage=(img,x,y,...args)=>{
+    if(a&&img===a)cell=[x/384,y/384];
+    draw(img,x,y,...args);
+   };
+   for(const [j,hp] of [36,24,11,0].entries()){
+    s.phase=hp?'attack':'lost';p.hp=hp;
+    for(let i=0;i<4;i++){
+     cell=null;
+     s.heat=i===3?.23:0;
+     pen.setTransform(1.55,0,0,1.55,150+300*i-p.x*1.55,199+270*j-p.y*1.55);
+     const t=i*.13;
+     if(CKWatch.props(g).includes(p))CKWatch.paintProp(pen,g,p,t);
+     states.push(cell);
+    }
+   }
+   p.hp=11;s.phase='build';s.heat=0;s.wood=10;
+   const repair=CKHorde.build(s,p);
+   pen.setTransform(1,0,0,1,-1000,-1000);
+   CKWatch.paintProp(pen,g,p,0);
+   const fixed=[repair,p.hp,s.wood,cell];
+   p.hp=36;CKHorde.start(s);s.spawnIn=55;
+   return {png:location.protocol==='file:'?null:c.toDataURL().split(',')[1],states,fixed};
+  })()`);
+  if(check.png)fs.writeFileSync(path.join(OUT,'hearth.png'),Buffer.from(check.png,'base64'));
+  if(!baseline){
+   assert.deepEqual(check.fixed,[true,19,7,[0,1]]);
+   assert.deepEqual(check.states,Array.from({length:16},(_,i)=>[i%4,Math.floor(i/4)]));
+  }
+  for(const n of [36,24,11]){
+   await run('CK.G().horde.oven.hp='+n+';0');
+   await view('hearth-'+n);
+  }
+  assert.deepEqual(errors,[]);return;
+ }
  await run("CK.G().horde.wave=15;CK.G().horde.oven.hp=9;CK.draw();0");await view('forecast');
  await run("CK.G().horde.wave=1;CK.G().horde.oven.hp=36;0");
  const first=await run(`(()=>{

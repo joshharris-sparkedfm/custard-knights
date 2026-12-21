@@ -424,8 +424,18 @@ watch.kitchen=function(g,t){
 };
 watch.props=function(g){
  const s=g.horde;
- return [s.oven,...s.sites,...(s.phase==='build'?[s.bell,...rules.recipes(s)]:[])].filter(o=>o.hp||s.phase==='build'||(watch.mechanism(o)?.age??Infinity)<.55);
+ return [s.oven,...s.sites,...(s.phase==='build'?[s.bell,...rules.recipes(s)]:[])].filter(o=>o===s.oven||o.hp||s.phase==='build'||(watch.mechanism(o)?.age??Infinity)<.55);
 };
+const hearth=watch.hearth=new Image();hearth.src='game/hearth.webp';
+function hearthStage(p){return !p.hp?3:p.hp/p.max<1/3?2:p.hp/p.max<=2/3?1:0;}
+function bakery(c,p,t,heat){
+ if(hearth.naturalWidth!==1536||hearth.naturalHeight!==1536)return false;
+ const row=hearthStage(p),hit=t&&heat>0;
+ const i=hit?3:Math.floor(t*8)%3;
+ const w=211,shake=hit?Math.sin(heat*32)*heat*11:0;
+ c.drawImage(hearth,i*384,row*384,384,384,p.x-w*.5+shake,p.y-w*(.5+Math.sqrt(1-.53**2)/6.5),w,w);
+ return true;
+}
 const workshop=watch.workshop=new Image();workshop.src='game/oven-workshop.webp';
 const pitch=.53,step=Math.PI/12,origin=.5+Math.sqrt(1-pitch*pitch)/5;
 function facing(angle){return (Math.round(angle/step)%24+24)%24;}
@@ -480,11 +490,24 @@ watch.light=function(c,g,t){
  c.save();
  c.translate(oven.x,oven.y-22);c.scale(1.25,.84);
  c.globalCompositeOperation='screen';
- c.globalAlpha=(.15+.62*fire)*(1+Math.sin(t*9)*.052+Math.sin(t*16)*.04);
+ c.globalAlpha=fire?(.15+.62*fire)*(1+Math.sin(t*9)*.052+Math.sin(t*16)*.04):0;
  const glow=c.createRadialGradient(22,0,4,22,0,174);
  glow.addColorStop(0,'#ff9b37');glow.addColorStop(.36,'#b14011');glow.addColorStop(1,'rgba(135,54,8,0)');
  c.fillStyle=glow;c.fillRect(-162,-180,360,360);
- if(t>0&&fire<.7){
+ if(t>0&&hearth.naturalWidth===1536){
+  // The first hit to the arch tips the flue. The next brings it down.
+  const row=hearthStage(oven),startX=[24,31,29,29][row],startY=[-121,-119,-98,-98][row];
+  c.save();c.globalCompositeOperation=row<2?'screen':'source-over';
+  for(let j=0;j<7;j++){
+   const u=(j/7+t*.47)%1,sz=6+u*17;
+   const ex=startX+27*u+7*Math.sin(u*5+t)*u,ey=startY-u*88;
+   const smoke=c.createRadialGradient(ex,ey,0,ex,ey,sz);
+   smoke.addColorStop(0,row<2?'#ffe4b8':'#231628');smoke.addColorStop(1,row<2?'#ffe4b800':'#23162800');
+   c.globalAlpha=(.23+.16*row)*Math.sin(u*Math.PI);
+   c.fillStyle=smoke;c.fillRect(ex-sz,ey-sz,sz*2,sz*2);
+  }
+  c.restore();
+ }else if(t>0&&fire<.7){
   c.save();c.globalCompositeOperation='source-over';
   for(let j=0;j<10;j++){
    const u=(j*.11+t*.54)%1,sz=9+u*22;
@@ -544,7 +567,7 @@ watch.paintProp=function(c,g,p,t=0){
   wall?(spent?62:p.hp/p.max<=.34?50:p.hp/p.max<=.67?49:48):
   trap?(t&&age<.18?52:spent?63:t&&age<.48?53:51):
   facing(pose?.angle||0)+(t&&age<.133?24:0);
- if(!model(c,cell,x+rock,y,w)){
+ if(!(oven&&bakery(c,p,t,s.heat))&&!model(c,cell,x+rock,y,w)){
   prop(c,({wall:1,trap:2,cannon:3,oven:0})[p.kind],x,y,oven?166:wall?133:106);
  }
  if(p.fuel>0&&!spent){
@@ -558,7 +581,7 @@ watch.paintProp=function(c,g,p,t=0){
   }
   c.restore();
  }
- if(p.hp&&p.hp<p.max)meter(c,x-30,y+14,60,p.hp/p.max,p.hp/p.max<.34?rose:gold);
+ if(p.hp&&p.hp<p.max)meter(c,x-(oven?46:30),y+(oven?23:14),oven?92:60,p.hp/p.max,p.hp/p.max<1/3?rose:gold);
  c.restore();
 };
 // Draw prices after the cast. Reserve space for the banner, oven, crew
@@ -570,7 +593,7 @@ watch.paintOffers=function(c,g){
  const options=[s.bell,s.oven,...s.sites];
  const books=rules.recipes(s);
  for(const r of books)occupied.push([r.x+115,r.y-32,260,53]);
- for(const p of options)occupied.push([p.x,p.y-33,p.kind==='oven'?75:53,42]);
+ for(const p of options)occupied.push(p.kind==='oven'?[p.x,p.y-46,81,76]:[p.x,p.y-33,53,42]);
  c.save();
  for(const p of options){
   const bell=p===s.bell,q=rules.quote(s,p);

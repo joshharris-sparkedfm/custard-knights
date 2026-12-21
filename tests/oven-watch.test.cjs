@@ -271,3 +271,32 @@ test('a parry drops the wing signal but both announced side gates still hatch',(
  assert.deepEqual(Array.from(s.hens,e=>e.lane),[0,2]);
  assert.equal(s.brood.left,2);
 });
+
+test('oven facade tracks health, hit and recovery, including a cold oven and missing art',()=>{
+ const watch=ctx.CKWatch,plate=watch.hearth,old=watch.workshop;
+ const {g,s}=rehearsal('wall'),p=s.oven;
+ let frame;
+ const pen={save(){},restore(){},translate(){},scale(){},fillRect(){},
+  createRadialGradient(){return {addColorStop(){}}},
+  drawImage(img,x,y,w){frame=[img===plate,x/w,y/w];}};
+ try{
+  plate.naturalWidth=plate.naturalHeight=1536;old.naturalWidth=old.naturalHeight=2560;
+  for(const [hp,row] of [[36,0],[25,0],[24,1],[12,1],[11,2],[1,2],[0,3]]){
+   p.hp=hp;
+   s.heat=.2;
+   assert(watch.props(g).includes(p));
+   watch.paintProp(pen,g,p,.28);
+   assert.deepEqual(frame,[true,3,row]);
+   watch.paintProp(pen,g,p,0);
+   assert.deepEqual(frame,[true,0,row]);
+   s.heat=0;
+   watch.paintProp(pen,g,p,.28);
+   assert.deepEqual(frame,[true,2,row]);
+  }
+  p.hp=11;s.phase='build';s.wood=3;
+  assert(rules.build(s,p));
+  watch.paintProp(pen,g,p,0);assert.deepEqual(frame,[true,0,1]);
+  plate.naturalWidth=0;
+  watch.paintProp(pen,g,p,0);assert.deepEqual(frame,[false,6,6]);
+ }finally{for(const a of [plate,old]){delete a.naturalWidth;delete a.naturalHeight;}}
+});

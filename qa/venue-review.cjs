@@ -1384,6 +1384,9 @@ let ws;chrome.stderr?.on('data',d=>diagnostics+=d);process.on('exit',()=>chrome.
   await require('./after-whistle.cjs')({send,run,snap,sleep,OUT,errors});
   ws.close();chrome.kill();return;
  }
+ if(process.argv.includes('--hall-poses')){
+  await require('./honour-line.cjs')({OUT,run,errors,send,sleep,snap});ws.close();chrome.kill();return;
+ }
  if(process.argv.includes('--house-presets')){
   await require('./house-presets.cjs')({OUT,run,errors,software,send,sleep,snap});ws.close();chrome.kill();return;
  }
@@ -1704,7 +1707,7 @@ let ws;chrome.stderr?.on('data',d=>diagnostics+=d);process.on('exit',()=>chrome.
      const now=performance.now(),gap=now-prev;prev=now;
      if(gap>250)stalls++;
      largestGap=Math.max(gap,largestGap);
-     if([[.159,.538],[.5,.52],[.841,.538]].some(([x,y])=>p.getImageData(x*c.width,y*c.height,1,1).data[3]<240))missing++;
+     if([[.135,.444],[.493,.466],[.869,.444]].some(([x,y])=>p.getImageData(x*c.width,y*c.height,1,1).data[3]<240))missing++;
      frames++;
     }
     return {seconds:(performance.now()-start)/1000,frames,missing,stalls,largestGap};
@@ -1732,7 +1735,7 @@ let ws;chrome.stderr?.on('data',d=>diagnostics+=d);process.on('exit',()=>chrome.
     const c=document.getElementById('heroCv'),p=c.getContext('2d'),samples=[];
     for(let i=0;i<40;i++){
      await new Promise(requestAnimationFrame);
-     samples.push([[.159,.538],[.5,.52],[.841,.538]].map(([x,y])=>p.getImageData(x*c.width,y*c.height,1,1).data[3]));
+     samples.push([[.135,.444],[.493,.466],[.869,.444]].map(([x,y])=>p.getImageData(x*c.width,y*c.height,1,1).data[3]));
     }return samples;
    })()`);
    result.push({house,samples});

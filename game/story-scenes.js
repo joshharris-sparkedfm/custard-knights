@@ -18,7 +18,9 @@
   bridge:{intro:{duration:12,cues:[cue(0,4,'Sir Stirling','Hear the birds? First time in thirty years.'),cue(4,8,'Recruit','Rind’s chained the wheel. How do we get across?'),cue(8,12,'Sir Stirling','See the flour on the dry boards? Follow those little feet.')]},outro:{duration:12,cues:[cue(0,5,'Recruit','I was supposed to bring the Spoon back.'),cue(5,9,'Sir Stirling','I saw you pull Pip out with your bare hands.'),cue(9,12,'Recruit','She mended my sleeve. The stitches spell Pip.')] }},
   stirling:{intro:{duration:12,cues:[cue(0,4,'Sir Stirling','My millers are trapped. I’ll take the north lane.'),cue(4,8,'Recruit','Our tool cart. Why’s your shield raider guarding it?'),cue(8,12,'Sir Stirling','She thinks we cut the water. Hold the tools.')]},outro:{duration:12,cues:[cue(0,5,'Sir Stirling','Three knocks. That’s a miller’s distress call.'),cue(5,8,'Steve','BAWK!'),cue(8,12,'Recruit','That’s our breakfast call. Steve?')] }},
   steve:{intro:{duration:15,cues:[cue(0,5,'Recruit','Bakery scraps again? Steve, you saw him tie the string.'),cue(5,9,'Steve','Bawk.'),cue(9,12,'Sir Stirling','Break the lock. Take the egg. Three gates to the winch.'),cue(12,15,'Recruit','Has anybody taught him to stop?')]},outro:{duration:12,cues:[cue(0,5,'The Official History','This was the last recorded use of a chicken as a siege engine.'),cue(5,9,'Recruit','Bran’s striped shield! Bakery scraps by the winch.'),cue(9,12,'Sir Stirling','Rind got to him first.')]}},
-  rind:{intro:{duration:19,cues:[cue(0,4,'Marshal Rind','Last winter I fed the town. I buried six soldiers.'),cue(4,7,'Recruit','This winter you starved the town. Where’s Bran?'),cue(7,11,'Marshal Rind','There. I caught him feeding the prisoners.'),cue(11,15,'Recruit','He fed you too.'),cue(15,19,'Recruit','Mum’s laying seven places. Give me the keys and come home.')]},outro:{duration:18,cues:[cue(0,5,'Pip','The cooling channel is open! Listen to the stones!'),cue(5,9,'Mabel','Straight into the catch basin. Clear of our ovens!'),cue(9,13,'Bran','My boy’s safe. Rind’s trapped on the winch side.'),cue(13,18,'Recruit','Heave together. We all go home, Rind. Even you.')]}}
+  rind:{intro:{duration:19,cues:[cue(0,4,'Marshal Rind','Last winter I fed the town. I buried six soldiers.'),cue(4,7,'Recruit','You locked up the flour. And Bran’s boy?'),cue(7,11,'Marshal Rind','I let him go. His father fed my prisoners.'),cue(11,15,'Recruit','He split his last loaf with you, Rind.'),cue(15,19,'Recruit','Give me the keys. Mum’s kept your place.')]},outro:{duration:18,cues:[cue(0,4,'Pip','The cooling channel is open! Listen!'),cue(4,8.6,'Mabel','Straight into the catch basin. Clear of our ovens!'),
+   cue(8.6,10.9,'Bran’s son','Dad! I brought two.'),cue(10.9,13.6,'Bran','One for me. Who gets the other?'),
+   cue(13.6,15.9,'Bran’s son','Him. On the winch side.'),cue(15.9,18,'Recruit','Come on, Rind. We all go home.')]}}
  };
  scenes.banquet.disruption={duration:8,cues:[cue(0,2.5,'Rice King','Clear that seventh place!'),cue(2.5,5,'Recruit','That pudding skin’s got the Golden Spoon!'),cue(5,8,'Pip','The Spoon’s jammed in the door! Help!')]};
  scenes.rind.finale={duration:9,cues:[cue(0,3,'Pip','Tools, quick! Old pudding skin’s jammed the gate!'),cue(3,6,'Marshal Rind','Bran, give me your hand. I’ll take the weight.'),cue(6,9,'Recruit','Turn the water away from the ovens!')]};
@@ -314,7 +316,7 @@
   knight(c,o,125,483,'cook',{scale:1.47,color:'#2ec4b6',cookName:'Pip'});
   toolCart(c,229,502);
   knight(c,o,375,501,'recruit',{scale:1.83,face:.37});
-  knight(c,o,bx,471-22*stand,'rice',{scale:2.06,face:.39-.49*help+.25*release,contact:hand(-1),guardName:'Bran',
+  knight(c,o,bx,471-22*stand,'rice',{scale:2.06,face:.39-.49*help+.25*release,contact:hand(-1),guardName:'Bran',tray:false,
    glance:-.18*help,assist:help,walk:close>0&&close<1?t*7:0});
   knight(c,o,rx,451,'marshal',{scale:2.15,face:2.84+.42*help-2.38*release,contact:hand(1),assist:help,
    glance:.19*help,walk:close>0&&close<1||release>0&&release<1?t*7:0});
@@ -330,18 +332,22 @@
   if(!millFloor(c,t,flow))return false;
   basin(c,t,out);
   if(out){
-   knight(c,o,793,443,'marshal',{scale:2.24,face:.64,assist:0,glance:.17*Math.sin(t*.96)});
+   const offer=ease(t,13.87,15.83),accept=ease(t,15.21,17.23);
+   knight(c,o,793,443,'marshal',{scale:2.24,face:.64+1.83*ease(t,12.88,15.2),assist:.66*accept,
+    kneel:.85*accept,glance:.17*Math.sin(t*.96)-.28*offer});
    mechanism(c,880,424,t*1.99);
    const step=ease(t,2,6);
-   const run=ease(t,8,10.9),embrace=ease(t,10.42,11.38),turn=ease(t,11.88,13.74);
+   const run=ease(t,8,10.9),turn=ease(t,13.28,14.67),embrace=ease(t,10.42,11.38)*(1-turn);
    knight(c,o,620-135*step,442+35*step,'rice',{scale:2.28,face:2.64-.45*step-1.68*run+.22*turn,
-    kneel:.72*embrace,assist:embrace,glance:.49*turn,guardName:'Bran',walk:step>0&&step<1?t*6:0});
-   if(t>8)knight(c,o,mix(1080,565,run),mix(532,494,run),'rice',{guardName:'Bran',boy:true,scale:1.38,serve:1,
-    face:2.89-.47*embrace,glance:-.46*embrace,walk:run<1?t*12:0});
+    kneel:.72*embrace,assist:embrace,glance:.49*turn,guardName:'Bran',tray:false,walk:step>0&&step<1?t*6:0});
+   if(t>8)knight(c,o,mix(1040,570,run)+128*offer,mix(517,494,run)-17*offer,'rice',{guardName:'Bran',boy:true,scale:1.46,serve:1,rolls:2,
+    face:2.89-.47*embrace-2.79*turn,glance:-.46*embrace,offer:accept,walk:run<1?run*Math.PI*8:offer*Math.PI*4});
    knight(c,o,263,476,'recruit',{scale:2.31,face:.66,glance:-.22*ease(t,12,14)});
   }else{
    mechanism(c,918,404,0);
-   knight(c,o,818,402,'rice',{scale:1.48,face:2.27,guardName:'Bran'});
+   knight(c,o,818,402,'rice',{scale:1.48,face:2.27,guardName:'Bran',tray:false,glance:-.35*ease(t,7.2,8.7)});
+   shadow(c,899,467,34);
+   stageParts(c,[{scenery:'tray',x:899,y:441,scale:62,angle:-.35,turn:.2,storyPose:true}]);
    membrane(c,818,376,52,70,t);
    const draw=ease(t,7,10)*(1-ease(t,11.6,13.55)),hesitate=ease(t,12,13.5);
    knight(c,o,621,481,'marshal',{scale:2.81,face:2.38+.28*hesitate,glance:-.22*draw-.38*hesitate,raise:draw});
@@ -768,6 +774,10 @@
    const p=ease(t,0,6.6),x=mix(103,529,p);
    knight(c,o,886,454,'marshal',{scale:1.87,face:2.48-.42*ease(t,7.5,10.5)});
    mechanism(c,746,427,0);
+   for(const [x,y,size,turn] of [[623,470,21,.8],[647,477,14,-.5],[668,470,12,.4],[699,484,17,-1],[726,479,11,1.2]]){
+    shadow(c,x,y+3,size*.48);
+    globalThis.CKTournamentArt?.piece?.(c,7,x,y,size,turn);
+   }
    shadow(c,672,469,46);
    stageParts(c,[{scenery:'tray',x:672,y:426,scale:88,angle:-.35,turn:.2,storyPose:true}]);
    const live=!!globalThis.CKTournamentArt?.liveRider?.();
@@ -805,7 +815,7 @@
    const hero=mix(459,751,path),child=hero-197;
    knight(c,o,115,433,'rice',{guardName:'Bran',scale:1.97,face:.6,glance:-.23*path});
    knight(c,o,hero,457,'recruit',{walk:stride,scale:2.79,ceremony:true,face:.63+1.93*ease(t,14.5,16.28),glance:.16});
-   knight(c,o,child,487,'rice',{guardName:'Bran',boy:true,serve:1,scale:1.66,walk:stride*1.36,face:.44});
+   knight(c,o,child,487,'rice',{guardName:'Bran',boy:true,serve:1,rolls:2,scale:1.66,walk:stride*1.36,face:.44});
    return true;
   }
   if((o.vow==='tray'||!o.vow)&&art?.bakehouse?.naturalWidth){
@@ -870,7 +880,7 @@
    c.drawImage(art.nightShift,0,0,1000,560);
    const lead=ease(t,9,11.5);
    knight(c,o,265,451,'recruit',{scale:3.29,face:.63,ceremony:true,glance:.3*lead});
-   knight(c,o,760-102*lead,427+24*lead,o.vow==='tray'?'stirling':'rice',{scale:2.92,face:2.59,walk:lead<1?t*7:0,guardName:o.vow==='tray'?undefined:'Bran',serve:lead});
+   knight(c,o,760-102*lead,427+24*lead,o.vow==='tray'?'stirling':'rice',{scale:2.92,face:2.59,walk:lead<1?t*7:0,guardName:o.vow==='tray'?undefined:'Bran',serve:1,rolls:o.vow==='tray'?0:3,offer:lead});
    return;
   }
   bakery(c,t,true);
@@ -972,7 +982,14 @@
   options={...options,stageTime:t};
   // Follow the speaker with a short, eased push. Keep the dialogue UI fixed.
   c.save();
-  if(!options.reducedMotion){
+  // Cut in for the boy's answer. The winch stays in view as he turns
+  // to offer the other roll. Held tableaux use the same framing.
+  if(id==='rind'&&phase==='outro'&&t>=10.9&&t<15.9){
+   const pan=options.reducedMotion?(t>=13.6?1:0):ease(t,13.25,15.55);
+   c.translate(500,280);c.scale(1.64,1.64);c.translate(-655-36*pan,-367);
+  }else if(id==='rind'&&phase==='intro'&&t>=7&&t<11){
+   c.translate(500,280);c.scale(1.58,1.58);c.translate(-680,-335);
+  }else if(!options.reducedMotion){
    const voice=captions(id,phase,Math.min(t,duration(id,phase)-.001),options.sharedBun,options.vow,options.supper);
    const push=voice?ease(t,voice.start,voice.start+1.3)*(1-ease(t,voice.end-.8,voice.end)):0;
    const focus={Mabel:650,Bran:625,'Marshal Rind':724,'Biscuit Keeper':719,Recruit:345,'Rice King':692,'Sir Stirling':391,Steve:615}[voice?.speaker]||500;

@@ -1,6 +1,6 @@
 # Custard Knights • Windows production and launch brief
 
-21 December 2026 | Sparked FM Ltd | 0.3.0-beta.92 | PRIVATE PLAYTEST · STEAM HOLD
+21 December 2026 | Sparked FM Ltd | 0.3.0-beta.93 | PRIVATE PLAYTEST · STEAM HOLD
 This is the working record. The October beta.5 handoff describes an earlier export.
 
 ## Continue the current build
@@ -2234,3 +2234,17 @@ The shared rig carries the actual draw through the first 60 ms, blends the cuff 
 The isolated two-renderer test reproduced a heavy going backwards. It had 100 ms left on screen after a stall. A newer host packet then reset it to 250 ms. Brawl now sends an attack identifier alongside the release amount and observes the same 150 ms prediction limit as player movement. When host time trails the displayed swing, the guest holds that pose until the host catches up. A fresh swing starts immediately. The paired retest held at 150 ms, resumed at 110 ms and began the next heavy at 300 ms. All three tested draw lengths reached the guest, and a stale heavy could not replace a fresh light cut. Reordered inputs and poses also passed the existing 48-frame loss and jitter run.
 
 Factions carries the release through full and delta snapshots. The new reader accepts the previous attack layout. Use matching builds for playtests since older readers do not know about the extra value on a charged cut. The tests used local JSON traffic and temporary profiles. The separate browser fault suite passed 26 checks with fake peers. No WAN or physical pad run. Beta 92 passed 561 tests, archive verification and [relocated Windows restart](../build/Steam-reunion/ReleaseCut/Custard%20Knights.exe). The Beta 88 soak was still running at 09:11 UK. Next verify the soak outcome when complete and inspect story scene entrances and held props under both renderers. The intermittent crash and Steam release remain open.
+
+## Loop 307 - Two lunches at the winch
+
+[Packaged comparison with Beta 92 at left](../docs/two-lunches.webp). Opus spotted two timing mistakes. Bran carried his shield in prison just after the Recruit found it on the ground. During the reunion loaves flew in from off screen, then stuck to a vertical tray at supper. Put the shield by the winch, freed Bran's hands and rebuilt the loaves in Blender. The new --lunch-only export changed exactly three mesh groups. The flat serving tray now follows the hand throughout the walk and turn, with the loaves attached even when seeking or using reduced motion.
+
+Rewrote the reunion around the loaf Mabel shared on the bridge. Rind admits he let the boy go. The boy arrives with two rolls, hugs Bran and offers the second to Rind, who kneels to meet him. Reframed the prisoner reveal and the offer. Kept the bakery scraps and striped shield clue in Steve's scene and placed scraps at the winch. Kept all chapter timings, the three witness endings and Custardia's role. Next verify that first visits, replay, pauses and the end of the film lead to the correct next scene.
+
+## Loop 308 - Rehearse the complete theatre and review the soak
+
+Beta 93 passed 562 tests and an isolated [Windows restart](../build/Steam-reunion/TwoLunches/Custard%20Knights.exe). The new --rehearsal check rendered 88 sampled frames across 22 story sequences plus 23 targeted shots on each of WebGL and software. The seven theatre sizes passed. The initial browser transition test still assumed the return to the bakery and diversion films were absent, skipped first-visit introductions and missed the Spoon subtitle. Updated it to follow the actual controls, sample each caption and open Replay options. All 35 checks passed, including a remapped keyboard, simulated controller, duplicate reward checks and optional Biscuit bypass. These use staged progress and isolated saves.
+
+The separate Beta 88 stability run passed 50 real minutes in Electron. It finished 61 matches across all 48 Quick Brawl arena and rule combinations and sampled 89,940 frames. No recorded browser errors, context losses, stalled frames or voice budget violations. The largest recorded frame gap was 100.1 ms. This older muted run does not resolve the intermittent crash. Repeat on a later build. No real pads, WAN or Steam signoff.
+
+Next address the four five-second inserts. The packaged rehearsal shows flat character cut-ins in the middle of otherwise dimensional scenes. Compare the Golden Spoon theft, the bridge meal, the doorstep and the last place at supper in both Story and Watch cinematics. Preserve the old films as fallbacks and the existing music, captions, seek controls and reduced-motion views.

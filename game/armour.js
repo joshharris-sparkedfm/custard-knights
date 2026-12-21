@@ -335,7 +335,11 @@ function outfit(e,mount){
  const bran=!!e.crossingGuard;
  const arr=bran?['body','left','right','legL','legR','cape','bran','look']:['body','edging','legL','legR','left','right','shield','cape',...head,'emb_'+(e.emblem||'star')];
  if(e.cape&&e.cape!=='plain')arr.push('capepat_'+(e.cape==='teaTowel'?'checker':e.cape==='burntToast'?'trim':e.cape));
- if(bran){arr.push('tray');if(e.lunch)arr.push('roll0','roll2');else if(e.serve!=null)arr.push('roll0','roll1','roll2');}
+ if(bran){
+  if(e.tray!==false)arr.push('tray');
+  if(e.rolls===2)arr.push('roll0','roll2');
+  if(e.rolls===3)arr.push('roll0','roll1','roll2');
+ }
  else if(e.marshal)arr.push('coronet');
  else if(helm==='riceGuard')arr.push('rice');
  else if(helm==='roosterCrown')arr.push('comb');
@@ -646,7 +650,7 @@ function animate(e,t,mount,win,beat){
   arm.set(hold(torso,-1,px,py,pz));
  }
  if(e.assist!=null){
-  // Rind offers an empty gauntlet, Bran keeps his tray in the other hand.
+  // The free hand meets the other actor at the authored contact point.
   const extend=clamp(e.assist),side=e.crossingGuard?-1:1;
   const offered=pivot(torso,side*.5,0,1,-.48-1.04*extend,0,-side*.22*extend);
   const reach=times(offered,pose(0,-.045*extend,-.31*extend));
@@ -664,9 +668,9 @@ function animate(e,t,mount,win,beat){
   arm.set(hand);
  }
  joints.set(arm,48);joints.set(left,64);
- const serve=e.serve||0;
- const shield=e.crossingGuard&&e.storyPose?times(torso,pose(.50-.28*guard,-.67-.24*guard-.39*serve,.78+.27*guard+.09*serve,.1+.12*guard-1.67*serve,.06*phase,-.51+.26*guard+.63*serve,1.37)):times(torso,pose(.74-.57*guard,-.38-.48*guard-.56*pulse+.126*coil,.79+.20*guard+.068*phase+.156*pulse-.092*coil,.05+.11*guard-.27*press,.075*phase,-.47+.42*guard+.21*press,1.29));
- if(e.training||bash||e.blocking&&!e.storyPose){
+ const serve=e.serve||0,offer=e.offer||0;
+ const shield=e.crossingGuard&&e.storyPose?times(torso,pose(.50-.28*guard,-.67-.24*guard-.39*serve-.11*offer,.78+.27*guard+.09*serve+.18*offer,.1+.12*guard-1.67*serve,.06*phase,-.51+.26*guard+.63*serve,1.37)):times(torso,pose(.74-.57*guard,-.38-.48*guard-.56*pulse+.126*coil,.79+.20*guard+.068*phase+.156*pulse-.092*coil,.05+.11*guard-.27*press,.075*phase,-.47+.42*guard+.21*press,1.29));
+ if(e.training||bash||e.blocking&&!e.storyPose||e.rolls&&e.crossingGuard){
   // The fist stays locked to the grip, including at full extension.
   joints.set(hold(torso,1,shield[12]+shield[4]*.115,shield[13]+shield[5]*.115,shield[14]+shield[6]*.115),64);
  }
@@ -675,12 +679,12 @@ function animate(e,t,mount,win,beat){
   shield.set(tucked);
  }
  joints.set(shield,80);
- if(e.serve!=null&&e.crossingGuard){
+ // The child arrives carrying both lunches. Every loaf rides the tray
+ // in local space, including during a turn or a seek in the story player.
+ if(e.rolls&&e.crossingGuard){
   for(let i=0;i<3;i++){
-   const pass=ease((t-9-i*.58)/1.1),roll=times(shield,pose(0,-.205,(i-1)*.255,0,0,0,pass>0?.94:0));
-   roll[12]+=(3.46-roll[12])*(1-pass);
-   roll[14]+=(1.22-roll[14])*(1-pass)+1.07*sin(PI*pass);
-   joints.set(roll,16*(11+i));
+   const spacing=e.rolls===2?.185:.244;
+   joints.set(times(shield,pose(0,-.204,(i-1)*spacing,0,0,0,e.rolls===2?1.15:.94)),16*(11+i));
   }
  }
  const gx=arm[12]-.62*arm[0]-.15*arm[4]+.56*arm[8],gy=arm[13]-.62*arm[1]-.15*arm[5]+.56*arm[9],gz=arm[14]-.62*arm[2]-.15*arm[6]+.56*arm[10];

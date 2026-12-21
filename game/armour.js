@@ -7,6 +7,31 @@ const kit=root.CKArmourKit,parts={},locations={},outfits=new Map();
 const {sin,cos,PI}=Math,clamp=x=>Math.min(1,Math.max(0,x)),ease=x=>(x=clamp(x),x*x*(3-2*x));
 const surface=document.createElement('canvas');
 let gl,program,offline=false,fault='',draws=0,batches=0,frames=new WeakMap(),resolution=0;
+// A failed draw on a live device has no context-restored event. Only
+// retry that class of failure. Missing WebGL and shader errors stay on CPU.
+class SubmissionError extends Error{}
+const retryDelays=[1000,4000,16000];
+let probeAt=Infinity,failures=0,checkUpload=true;
+function lost(){
+ offline=true;fault='context lost';probeAt=Infinity;
+ outfits.clear();frames=new WeakMap();
+}
+function rejectBatch(error){
+ frames=new WeakMap();
+ if(gl?.isContextLost?.()){lost();return;}
+ offline=true;fault=String(error.message);probeAt=Infinity;
+ if(error instanceof SubmissionError){
+  // Rebuild only visible outfits on retry. A valid program and vertex
+  // buffer survive an index or draw failure.
+  for(const entry of outfits.values())gl.deleteBuffer(entry.buffer);
+  outfits.clear();
+  // An allocation failure can also invalidate draws in the same batch.
+  // Consume that batch's pending errors before the next attempt.
+  for(let i=0;i<8;i++)if(gl.getError()===gl.NO_ERROR)break;
+  if(failures<retryDelays.length)probeAt=Date.now()+retryDelays[failures++];
+ }
+ console.warn('Knight renderer fallback',fault);
+}
 const vertex=`#version 300 es
 layout(location=0) in vec3 coordinate;
 layout(location=1) in vec2 labels;
@@ -302,16 +327,27 @@ function initialise(){
   const {v,idx}=readMesh(key);
   parts[key]=Uint32Array.from(idx,x=>x+offset);buffers.push(v);offset+=v.length/12;
  }
- gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,offset*12,gl.STATIC_DRAW);
+ const vertices=gl.createBuffer();
+ function abortUpload(){
+  if(vertices)gl.deleteBuffer(vertices);
+  gl.useProgram(null);gl.deleteProgram(program);program=null;
+  throw new SubmissionError('Mesh upload failed');
+ }
+ if(!vertices)abortUpload();
+ gl.bindBuffer(gl.ARRAY_BUFFER,vertices);gl.bufferData(gl.ARRAY_BUFFER,offset*12,gl.STATIC_DRAW);
+ if(gl.getError()!==gl.NO_ERROR)abortUpload();
  offset=0;for(const data of buffers){gl.bufferSubData(gl.ARRAY_BUFFER,offset,data);offset+=data.length;}
  for(const [slot,size,type,start] of [[0,3,gl.SHORT,0],[1,2,gl.UNSIGNED_BYTE,6],[2,3,gl.BYTE,8],[3,1,gl.UNSIGNED_BYTE,11]]){
   gl.enableVertexAttribArray(slot);gl.vertexAttribPointer(slot,size,type,false,12,start);
  }
- if(gl.getError()!==gl.NO_ERROR)throw Error('Mesh upload failed');
+ if(gl.getError()!==gl.NO_ERROR)abortUpload();
  gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.clearColor(0,0,0,0);
 }
-surface.addEventListener('webglcontextlost',event=>{event.preventDefault();if(root.location?.protocol==='custard:')console.info('CK_CONTEXT cast lost');offline=true;fault='context lost';outfits.clear();frames=new WeakMap();});
-surface.addEventListener('webglcontextrestored',()=>{if(root.location?.protocol==='custard:')console.info('CK_CONTEXT cast restored');outfits.clear();offline=false;program=null;fault='';cpu=null;cpuFault='';retained.length=0;frames=new WeakMap();});
+surface.addEventListener('webglcontextlost',event=>{event.preventDefault();if(root.location?.protocol==='custard:')console.info('CK_CONTEXT cast lost');lost();});
+surface.addEventListener('webglcontextrestored',()=>{if(root.location?.protocol==='custard:')console.info('CK_CONTEXT cast restored');
+ outfits.clear();offline=false;program=null;fault='';cpu=null;cpuFault='';retained.length=0;frames=new WeakMap();
+ probeAt=Infinity;failures=0;checkUpload=true;
+});
 // Archers stow the buckler while drawing, then bring it back for a block.
 const twoHandBow=e=>e.wpn?.kind==='bow'&&!e.blocking&&!(e.swing>0);
 function outfit(e,mount){
@@ -384,7 +420,10 @@ function packed(arr){
  const list=arr.map(k=>parts[k]).filter(Boolean);
  const merged=new Uint32Array(list.reduce((n,d)=>n+d.length,0));let at=0;
  for(const d of list){merged.set(d,at);at+=d.length;}
- const buffer=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,buffer);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,merged,gl.STATIC_DRAW);
+ const buffer=gl.createBuffer();
+ if(!buffer)throw new SubmissionError('Outfit allocation failed');
+ gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,buffer);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,merged,gl.STATIC_DRAW);
+ checkUpload=true;
  // One hundred distinct fighters can be visible at once. A smaller LRU
  // evicts every entry on each traversal. Reserve extra slots for UI and props.
  if(outfits.size>=128){const oldest=outfits.keys().next().value;gl.deleteBuffer(outfits.get(oldest).buffer);outfits.delete(oldest);}
@@ -1076,10 +1115,13 @@ function software(actors,clock,detail,options){
 function prepare(actors,clock,detail,options){
  frames=new WeakMap();
  if(!actors.length)return false;
- if(offline)return software(actors,clock,detail,options);
+ if(offline){
+  if(probeAt===Infinity||Date.now()<probeAt)return software(actors,clock,detail,options);
+  offline=false;checkUpload=true;probeAt=Infinity;
+ }
  try{
   if(!program)initialise();
-  if(gl.isContextLost()){offline=true;fault='context lost';outfits.clear();return software(actors,clock,detail,options);}
+  if(gl.isContextLost()){lost();return software(actors,clock,detail,options);}
   // Fit the entire cast before the depth-sorted paint pass. Truncating one
   // actor would cause a single-character retry to erase every staged pose.
   // A rider occupies 6.46 units rather than 5.12. Keep the same
@@ -1130,9 +1172,13 @@ function prepare(actors,clock,detail,options){
    frames.set(e,{x,y,side,ride:mount==='pony'||mount==='steve',wide:skin.wide});draws++;
   }
   gl.disable(gl.SCISSOR_TEST);
-  if((batches===0||batches%180===0)&&gl.getError()!==gl.NO_ERROR)throw Error('Character render failed');
+  // Validate all newly uploaded outfits together before exposing any
+  // of their frames. Cached batches keep the periodic device check.
+  if((checkUpload||batches%180===0)&&gl.getError()!==gl.NO_ERROR)throw new SubmissionError('Character render failed');
+  checkUpload=false;
+  if(failures){fault='';failures=0;cpu=null;cpuFault='';retained.length=0;}
   batches++;return true;
- }catch(error){offline=true;fault=String(error.message);frames=new WeakMap();console.warn('Knight renderer fallback',fault);return software(actors,clock,detail,options);}
+ }catch(error){rejectBatch(error);return software(actors,clock,detail,options);}
 }
 function draw(c,e,r,flash){
  const frame=frames.get(e);if(!frame)return false;
@@ -1143,5 +1189,5 @@ function draw(c,e,r,flash){
  if(e.flash>0&&flash){c.save();c.globalCompositeOperation='lighter';c.globalAlpha*=.36;c.drawImage(frame.sheet||surface,x,y,side,side,-w/2,top,w,w);c.restore();}
  return true;
 }
-root.CKArmour={liveRig:()=>!offline||!!root.CKCastRaster&&(!cpuFault||Date.now()>=retryAfter),visitor,cook,stage,prepare,draw,has:e=>frames.has(e),stats:()=>({renderer:offline?'fallback':program?'webgl2':'cold',fault,draws,batches,outfits:outfits.size,cpu:cpu?.stats(),cpuFault,reuses})};
+root.CKArmour={liveRig:()=>!offline||probeAt!==Infinity&&Date.now()>=probeAt||!!root.CKCastRaster&&(!cpuFault||Date.now()>=retryAfter),visitor,cook,stage,prepare,draw,has:e=>frames.has(e),stats:()=>({renderer:offline?'fallback':program?'webgl2':'cold',fault,draws,batches,outfits:outfits.size,cpu:cpu?.stats(),cpuFault,reuses})};
 })(window);

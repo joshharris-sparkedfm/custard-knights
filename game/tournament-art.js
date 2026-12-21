@@ -119,6 +119,48 @@
   }
   c.restore();
  }
+ // In a brawl a giant's crest can reach the marker above another player.
+ // Arrange the entire stack in world space. Merge again if moving two bars
+ // side by side would put either one over the next group.
+ function brawlPlates(entries,left,right,ceiling,floor){
+  const slots=new Map(),groups=[];
+  const fit=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
+  function arrange(row){
+   row.sort((a,b)=>a.e.x-b.e.x||a.e.id-b.e.id);
+   let width=0,used=0,line=0;
+   for(const p of row){
+    if(used+p.span>right-left){used=0;line++;}
+    used+=p.span;
+    width=Math.max(width,used);
+   }
+   const x=fit(row.reduce((s,p)=>s+p.e.x,0)/row.length-width/2,left,right-width);
+   const up=Math.max(...row.map(p=>p.above)),down=Math.max(...row.map(p=>p.below));
+   const step=up+down+6;
+   const top=Math.min(...row.map(p=>p.head))-down-3-line*step;
+   const below=top-up<ceiling;
+   const y=below?fit(Math.max(...row.map(p=>p.e.y))+20+up,ceiling+up,floor-down-line*step):top;
+   return {row,x,y,below,step,right:x+width,min:y-up,max:y+down+line*step};
+  }
+  for(const entry of entries){
+   let group=arrange([entry]);
+   for(let i=0;i<groups.length;){
+    const o=groups[i];
+    if(o.x>=group.right||group.x>=o.right||o.min>=group.max+4||group.min>=o.max+4){i++;continue;}
+    group=arrange(group.row.concat(o.row));
+    groups.splice(i,1);i=0;
+   }
+   groups.push(group);
+  }
+  for(const g of groups){
+   let x=g.x,y=g.y;
+   for(const p of g.row){
+    if(x+p.span>g.right+.001){x=g.x;y+=g.step;}
+    slots.set(p.e,{...p,x:x+p.span/2,y,under:g.below,min:g.min,max:g.max});
+    x+=p.span;
+   }
+  }
+  return slots;
+ }
  function health(c,x,y,width,fraction,color,units=0){
   c.save();c.fillStyle=ink;c.beginPath();c.roundRect(x-width/2-2,y-2,width+4,10,3);c.fill();
   c.fillStyle=color;c.fillRect(x-width/2,y,width*Math.max(0,Math.min(fraction,1)),6);
@@ -337,5 +379,5 @@
   c.globalCompositeOperation='destination-in';c.drawImage(img,0,0);
   return layer;
  }
- root.CKTournamentArt={filmImage,prepareFilm,winter,doorstep,roostReserve,shed,yard,causeway,place,nightShift,supperTable,visitor,visitorReserve,dais,pantry,kitchenReserve,stageReserve,bakehouse,locks,crossingCast,understudy,crossing,standards,standard,vale,district,inlays,inlay,palfrey,mount,health,knockout,marker,return:returning,company,actor,feast,lantern,tile,harvest,piece,weather,court,model,theft,supper,halfway,closeup,props,prop,valley,cook,cast,enamel,themes,seal,stamp,skyline,floor,battlement};
+ root.CKTournamentArt={filmImage,prepareFilm,winter,doorstep,roostReserve,shed,yard,causeway,place,nightShift,supperTable,visitor,visitorReserve,dais,pantry,kitchenReserve,stageReserve,bakehouse,locks,crossingCast,understudy,crossing,standards,standard,vale,district,inlays,inlay,palfrey,mount,brawlPlates,health,knockout,marker,return:returning,company,actor,feast,lantern,tile,harvest,piece,weather,court,model,theft,supper,halfway,closeup,props,prop,valley,cook,cast,enamel,themes,seal,stamp,skyline,floor,battlement};
 })(window);

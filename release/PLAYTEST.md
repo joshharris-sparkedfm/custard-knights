@@ -4,6 +4,12 @@ Start in the hall. The red book opens Story. The projector opens Films, where yo
 
 ![The current Windows hall](../docs/hall-111.webp)
 
+## Find your player number
+
+Try Last Knight Standing with two players. Pick up a crossbow and hold Block beside a friend. Look for the lives, ammunition and guard on separate rows. In Red vs Blue, run four knights into the top corner. Follow your number as the group moves below the scoreboard.
+
+[Compare one, two and four players](../docs/plates.webp)
+
 ## Keep sight of your shield
 
 Stand just behind a larger rival and turn while blocking. Your helm and guard should stay visible where the rival hides you. Step out from behind them and check that your armour looks solid again. Try it with both players behind Motherclukka on wave 15. Watch the boss turn before you decide who will parry.

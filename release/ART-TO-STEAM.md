@@ -1,13 +1,13 @@
 # Custard Knights • Windows production and launch brief
 
-21 December 2026 | Sparked FM Ltd | 0.3.0-beta.126 | PRIVATE PLAYTEST · STEAM HOLD
+21 December 2026 | Sparked FM Ltd | 0.3.0-beta.127 | PRIVATE PLAYTEST · STEAM HOLD
 This is the working record. The October beta.5 handoff describes an earlier export.
 
 ## Continue the current build
 
 [Resume on another PC](CONTINUE.md) · [Playtest tour and before and after pictures](PLAYTEST.md) · [Fitting room preview](../docs/fitting-room.webp)
 
-[Overnight priorities](OVERNIGHT.md) · [Latest local Windows build](../build/night/Beta126/Custard%20Knights.exe) · [Timed return comparison](../docs/timed-return.webp)
+[Overnight priorities](OVERNIGHT.md) · [Latest local Windows build](../build/night/Beta127/Custard%20Knights.exe) · [Timed return comparison](../docs/timed-return.webp)
 
 The following archives are the previous Beta 111 baseline. On the review PC, [play the verified Windows build](../build/Steam-Gatehouse/extracted/Custard%20Knights-win32-x64/Custard%20Knights.exe), [copy the portable ZIP](../build/Steam-Gatehouse/Custard-Knights-0.3.0-beta.111-Windows.zip), [compare outfits](../build/Steam-Gatehouse/FittingRoom/index.html) or watch [Oven Watch](../build/Steam-Gatehouse/Oven-Watch-111.mp4) and [Faction Front](../build/Steam-Gatehouse/Faction-Front-111.mp4). These large local files stay outside GitHub. Extract the entire ZIP before playing.
 
@@ -2667,3 +2667,11 @@ The wave 15 playthrough showed Motherclukka hiding P1 completely. [Compare three
 - Two scripted defenders cleared all 15 waves with 323 kills and the oven at 36/36. Inspected the two helmets in the actual wave 15 clash. All 15 cover trials passed. Completed the Pip route and returned to Angel Delight in Quick Brawl. Checked Faction Front on foot and mounted with 100 fighters. Local simulated Brawl and Faction Front peers passed with impaired timing. Remote play remains untested.
 - All 653 tests passed. Verified the packaged Windows app, 237 files, 23 tracks, render fallback and recovery, fresh save and restart, simulated stall and real relaunch. Hashes matched for all 73 files in the preserved copy. Archive SHA-256 `7c9b0c05a30d84d2d34d774f446f9df1703ead527610e948e03ab150571302eb`.
 - Next fix the Quick Brawl health bars that can overlap the player marker when a rival grows. The original crash still needs a reproduction. The release gates in [Overnight](OVERNIGHT.md) remain open.
+
+## Loop 361 - Separate health and guard in a crowd
+
+[Compare the Windows captures](../docs/plates.webp). A giant could cover YOU with a health bar, two players could share one unreadable stack and ammo could hide remaining lives. Beta 127 places crowded labels side by side, groups each knight's health, guard and ammunition, and moves them below the boots near the scoreboard. Hot Pie and Pie Heist keep their carried items clear of the seat number. Story timing cues, Race laps, Oven Watch and Faction Front retain their own displays.
+
+- Replayed 280 staged layouts across Quick Brawl, Last Knight Standing, Red vs Blue, Hot Pie and Pie Heist, with one, two and four seats. Ran `node qa/venue-review.cjs build/plates --packaged --plates` and repeated with `--software`. The old Windows build had intersecting player markers or health bars in 100 layouts. Both new runs had zero. This measures drawn marker and health bounds. Inspected the giant, crossbow pickup, lives and ammo, pie timer, team colours and top corner separately. Four new unit tests include 500 eight-knight layouts.
+- Verified 657 tests, 237 packaged files, 23 tracks, fresh save and restart, simulated stall recovery, all 73 Windows copy hashes, timed taps, third swings, hidden armour, 15 co-op parry situations and local delayed Brawl and Faction Front peers. Archive SHA-256 `5b18b2de3c41535725e4aabcb550669ac83307025c76751a7136e37db834a414`.
+- Next compare how ranged weapons respond to a fresh attack during a dash and to holding fire through one. See [the handoff](OVERNIGHT.md). Remote sessions, the intermittent crash reproduction and Steam approval remain open.

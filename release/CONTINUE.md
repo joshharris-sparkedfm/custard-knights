@@ -1,10 +1,12 @@
 # Pick up Custard Knights on another PC
 
-**21 December 2026 · Windows 0.3.0-beta.122 · Private playtest · Steam on hold**
+**21 December 2026 · Windows 0.3.0-beta.123 · Private playtest · Steam on hold**
 
-[Play the preserved Windows copy on the review PC](../build/night/Beta122/Custard%20Knights.exe) · [Current work and launch checks](OVERNIGHT.md) · [Gameplay tour](PLAYTEST.md)
+[Play the preserved Windows copy on the review PC](../build/night/Beta123/Custard%20Knights.exe) · [Current work and launch checks](OVERNIGHT.md) · [Gameplay tour](PLAYTEST.md)
 
-**Beta 122** adds a [third cut](../docs/third-cut.webp). Land three quick light swings to launch opponents. A single swing through a crowd counts once. Use matching builds of the game and host for online tests.
+**Beta 123** keeps one early tap after a clean sword hit. [Compare the same chase](../docs/tempo.webp). Clicking between frames now works in Quick Brawl. Leaving the window while charging cancels the heavy.
+
+Beta 122 adds a [third cut](../docs/third-cut.webp). Land three quick light swings to launch opponents. A single swing through a crowd counts once. Use matching builds of the game and host for online tests.
 
 Beta 121 brings [the cook you helped](../docs/bakery-promise.webp) back to fight beside you in Story. Keep the kitchen counter you chose standing through both waves. [Playtest notes](PLAYTEST.md) include the later story consequence.
 

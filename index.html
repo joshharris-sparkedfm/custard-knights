@@ -1570,8 +1570,11 @@ addEventListener('keyup',ev=>{heldArenaKeys.delete(ev.code);blockedArenaKeys.del
 const joy={id:null,mx:0,my:0}, touch={atk:false,dash:false,block:false};
 const mouse={x:0,y:0,active:false,attack:false,guard:false};
 const localAim=new WeakMap(),classicPads=new WeakMap(),classicDevices=new Map(),blockedArenaPads=new Map();let pointerAimSerial=0,arenaInputSuspended=false;
-function resetMouse(){mouse.active=false;mouse.attack=false;mouse.guard=false;}
-function clearArenaInput(){arenaTaps.clear();resetMouse();for(const code of heldArenaKeys)blockedArenaKeys.add(code);for(const k of Object.keys(keys))keys[k]=false;touch.atk=touch.dash=touch.block=false;joy.mx=joy.my=0;for(let i=0;i<PADS.length;i++){const p=padState(i),blocked=blockedArenaPads.get(p.index)||new Set();if(p.buttons?.some(Boolean))blocked.add('release');else for(const k of ['atk','dash','block'])if(p[k])blocked.add(k);blockedArenaPads.set(p.index,blocked);}}
+function resetMouse(){arenaTaps.delete('Mouse0');arenaTaps.delete('Mouse2');mouse.active=false;mouse.attack=false;mouse.guard=false;}
+// Losing control is a cancellation, never a physical release of a charged
+// sword. Keep an attack already in flight and leave other seats alone.
+function cancelSwingInput(e){e.atkBuf=e.dashBuf=e.holdT=e.charge=0;e.atkWas=false;}
+function clearArenaInput(){for(const e of G?.ents||[])if(isMine(e))cancelSwingInput(e);arenaTaps.clear();resetMouse();for(const code of heldArenaKeys)blockedArenaKeys.add(code);for(const k of Object.keys(keys))keys[k]=false;touch.atk=touch.dash=touch.block=false;joy.mx=joy.my=0;for(let i=0;i<PADS.length;i++){const p=padState(i),blocked=blockedArenaPads.get(p.index)||new Set();if(p.buttons?.some(Boolean))blocked.add('release');else for(const k of ['atk','dash','block'])if(p[k])blocked.add(k);blockedArenaPads.set(p.index,blocked);}}
 function gameplayPad(pd,n=1,raw=false){if(!pd)return null;if(pd.buttons)pd={...pd,...CKControls.padInput(CONTROLS.pads[Math.max(0,Math.min(3,n-1))],pd.buttons)};const blocked=blockedArenaPads.get(pd.index);if(!blocked?.size)return raw?pd:CKControls.withPadTaps(pd,n,arenaTaps);if(blocked.has('release')){if(padAtRest(pd))blocked.delete('release');return {...pd,mx:0,my:0,atk:false,dash:false,block:false,shout:false,aim:null};}const out={...pd};for(const k of blocked){if(!pd[k])blocked.delete(k);out[k]=false;}return out;}
 function classicPad(n,ent){if(!ent)return null;let st=classicDevices.get(n);if(!st){const used=new Set([...classicDevices.values()].filter(s=>s.dev==='pad').map(s=>s.idx)),preferred=PADS[n-1],gp=preferred&&!used.has(preferred.index)?preferred:PADS.find(p=>!used.has(p.index));if(gp){st=bindDevice({dev:'pad',idx:gp.index});classicDevices.set(n,st);}}if(st?.dev==='pad'){classicPads.set(ent,st.idx);return st.missing?null:padStateIdx(st.idx);}return null;}
 function mousePlayable(){return G&&!G.demo&&!G.over&&!paused&&!NET.menuOpen&&!arenaInputSuspended&&!document.hidden&&!massBattleUI?.active();}
@@ -1587,7 +1590,7 @@ function rememberAim(ent,out,pd,keyboardMove,ownsMouse){
  else if(state.source==='pad'&&keyboardMove&&(!pd||pd.aim===null&&Math.hypot(pd.mx,pd.my)<.2)){state.source='move';}
  if(state.source==='pad'&&(!pd||state.padIndex!==pd.index))state.source='move';
  if(state.source==='mouse'&&(!ownsMouse||!mouse.active))state.source='move';
- if(state.source==='mouse'){const p=mousePoint();if(Number.isFinite(p.x)&&Number.isFinite(p.y)&&Math.hypot(p.x-ent.x,p.y-ent.y)>4)state.angle=Math.atan2(p.y-ent.y,p.x-ent.x);out.atk=!!out.atk||mouse.attack;out.block=!!out.block||mouse.guard;}
+ if(state.source==='mouse'){const p=mousePoint();if(Number.isFinite(p.x)&&Number.isFinite(p.y)&&Math.hypot(p.x-ent.x,p.y-ent.y)>4)state.angle=Math.atan2(p.y-ent.y,p.x-ent.x);out.atk=!!out.atk||mouse.attack||arenaTaps.has('Mouse0');out.block=!!out.block||mouse.guard||arenaTaps.has('Mouse2');}
  if(state.source==='pad'&&pd&&pd.aim!==null)state.angle=pd.aim;
  state.padActive=!!(pd&&pd.aim!==null);if(padMoved||pointerChanged||state.source==='pad'||!state.padActive){state.padX=pd?.aimX||0;state.padY=pd?.aimY||0;}
  if(state.source==='mouse'||state.source==='pad')out.faceTo=state.angle;
@@ -1596,17 +1599,28 @@ function rememberAim(ent,out,pd,keyboardMove,ownsMouse){
 function mouseAimEvent(ev){mouse.x=ev.clientX;mouse.y=ev.clientY;mouse.active=true;pointerAimSerial++;}
 function arenaAimCue(e){if(!mousePlayable()||!isMine(e)||!alive(e))return null;const aim=localAim.get(e);if(!aim||aim.source==='move')return null;if(aim.source==='mouse'){const owned=NET.role==='client'||(SEATS?SEATS[e.human-1]?.dev==='kb1':e.human===1);return owned&&mouse.active?{...mousePoint(),source:'mouse'}:null;}const dx=Math.cos(aim.angle),dy=Math.sin(aim.angle),left=Math.max(0,-offX/scale)+17,right=Math.min(W,(stW-offX)/scale)-17,top=Math.max(OY,-offY/scale)+17,bottom=Math.min(H,(stH-offY)/scale)-17;let distance=110;if(dx>0)distance=Math.min(distance,(right-e.x)/dx);else if(dx<0)distance=Math.min(distance,(left-e.x)/dx);if(dy>0)distance=Math.min(distance,(bottom-e.y)/dy);else if(dy<0)distance=Math.min(distance,(top-e.y)/dy);distance=Math.max(0,distance);return {x:e.x+dx*distance,y:e.y+dy*distance,source:'pad',distance};}
 cv.addEventListener('pointermove',ev=>{if(ev.pointerType==='mouse'&&mousePlayable())mouseAimEvent(ev);});
-cv.addEventListener('pointerdown',ev=>{if(ev.pointerType!=='mouse'||!mousePlayable())return;mouseAimEvent(ev);if(ev.button===0)mouse.attack=true;if(ev.button===2)mouse.guard=true;});
+// A mouse click can begin and end between two updates, especially on
+// impact. The pointer and mouse events for one press share one token.
+function mousePress(ev){
+ mouseAimEvent(ev);
+ if(ev.button===0){mouse.attack=true;arenaTaps.add('Mouse0');}
+ if(ev.button===2){mouse.guard=true;arenaTaps.add('Mouse2');}
+}
+cv.addEventListener('pointerdown',ev=>{if(ev.pointerType==='mouse'&&mousePlayable())mousePress(ev);});
 addEventListener('pointerup',ev=>{if(ev.button===0)mouse.attack=false;if(ev.button===2)mouse.guard=false;});
 // Mouse events also fire for secondary-button chords (Pointer Events do not).
-cv.addEventListener('mousedown',ev=>{if(!mousePlayable())return;mouseAimEvent(ev);if(ev.button===0)mouse.attack=true;if(ev.button===2)mouse.guard=true;ev.preventDefault();});
+cv.addEventListener('mousedown',ev=>{if(!mousePlayable())return;mousePress(ev);ev.preventDefault();});
 addEventListener('mouseup',ev=>{if(ev.button===0)mouse.attack=false;if(ev.button===2)mouse.guard=false;});
 cv.addEventListener('pointerleave',resetMouse);cv.addEventListener('pointercancel',resetMouse);
 cv.addEventListener('contextmenu',ev=>{if(mousePlayable())ev.preventDefault();});
 let primeAfterFocus=false;
-addEventListener('blur',()=>{arenaInputSuspended=true;primeAfterFocus=true;clearArenaInput();});
+function suspendArena(){
+ primeAfterFocus=true;clearArenaInput();
+ if(NET.role==='client'&&G&&!G.demo&&!G.over)clientSend(performance.now());
+}
+addEventListener('blur',()=>{arenaInputSuspended=true;suspendArena();});
 addEventListener('focus',()=>{arenaInputSuspended=false;});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){primeAfterFocus=true;clearArenaInput();}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)suspendArena();});
 
 // which device the player is using right now: 'touch', 'pad' or 'kbm'. It follows the last thing they pressed, so a
 // phone with a pad plugged in, or a touchscreen laptop, shows the right controls and hints at every moment.
@@ -1673,7 +1687,7 @@ function humanInput(n,ent){
   // The guest refreshes held controls every 250ms. On a silent channel
   // stop walking, guarding and auto-firing until a fresh input arrives.
   if(Number.isFinite(L.at)&&performance.now()-L.at>850){
-   L.a=L.d=L.b=0;delete NET.inputs[ent.netId];
+   cancelSwingInput(ent);L.a=L.d=L.b=0;delete NET.inputs[ent.netId];
   }
   const i=NET.inputs[ent.netId]||[0,0,0,0,0]; const out={mx:i[0],my:i[1],atk:!!i[2]||!!L.a,dash:!!i[3]||!!L.d,block:!!i[4]||!!L.b,faceTo:Number.isFinite(i[5])&&Math.abs(i[5])<=Math.PI?i[5]:null}; L.a=L.d=L.b=0; return out; }
  if(NET.menuOpen)return {mx:0,my:0,atk:false,dash:false,block:false,faceTo:null};
@@ -1889,7 +1903,10 @@ function update(dt){
   if(isChicken(e)&&inp.atk&&e.bawkCd<=0){ e.bawkCd=.6; fxRing(e.x+Math.cos(e.face)*35,e.y+Math.sin(e.face)*35,24,CUST,.18); say(e,'PECK!',.5); sfx('bawk'); const rr0=e.r*sizeMul(e); e.vx+=Math.cos(e.face)*120; e.vy+=Math.sin(e.face)*120;
    for(const o of G.ents){ if(o===e||!alive(o)||(isTeams(G.mode)&&o.team===e.team))continue; const d=Math.hypot(o.x-e.x,o.y-e.y); if(d<rr0+o.r*sizeMul(o)+12&&Math.abs(angDiff(Math.atan2(o.y-e.y,o.x-e.x),e.face))<1.3&&o.dashT<=.06){ hurt(o,e,0,{kb:420,src:'peck',stunT:.12}); } } }
   const atkPress=!!inp.atk&&!e.atkWas, atkRelease=!inp.atk&&e.atkWas; e.atkWas=!!inp.atk;
-  if(atkPress) e.atkBuf=.2; else if(e.atkBuf>0) e.atkBuf-=dt;
+  if(atkPress) e.atkBuf=e.human&&!e.wpn?COMBAT.followUp(e,e.atkCd):.2;
+  else if(e.atkBuf>0) e.atkBuf-=dt;
+  if(inp.block||e.stun>0)e.atkBuf=0;
+  else if(inp.dash||e.dashT>0)e.atkBuf=Math.min(.2,e.atkBuf||0);
   if(inp.atk) e.holdT+=dt; else e.holdT=0;
   if(inp.dash) e.dashBuf=.15; else if(e.dashBuf>0) e.dashBuf-=dt;
   if(e.dashBuf>0&&e.dashCd<=0&&e.slip<=0&&e.charge<=0&&e.stun<=0){ e.dashBuf=0; const dl=Math.hypot(mx,my); const dx=dl>.1?mx/dl:Math.cos(e.face), dy=dl>.1?my/dl:Math.sin(e.face); e.vx=dx*COMBAT.dashSpeed;e.vy=dy*COMBAT.dashSpeed;e.dashT=COMBAT.dashTime;e.dashCd=COMBAT.dashCooldown;e.blocking=false; dust(e.x,e.y+12,8); if(e.human)sfx('dash'); G.stats.dashes++;if(G.practice&&e.human)practiceAction('dash'); }
@@ -4111,7 +4128,7 @@ function advanceFrame(now){
 /* ---------- UI ---------- */
 const $=id=>document.getElementById(id);
 /* Local observations contain only bounded enums and opaque local tokens. */
-const gameVersion='0.3.0-beta.122';
+const gameVersion='0.3.0-beta.123';
 let productEvents=null,productJoin=null;
 try{productEvents=window.CKProductEvents?.create({build:gameVersion,qa:new URLSearchParams(location.search).has('qa')});}catch(_){}
 const productRounds=new Map(),productIds=new Map();
@@ -5198,6 +5215,8 @@ function hostRecv(conn,d){
    L.bn=guard;
   }else if(i[4]&&!NET.inputs[conn.peer]?.[4])L.b=1;
   if(d.menu===true){
+   const player=G.ents.find(e=>e.netId===conn.peer);
+   if(player)cancelSwingInput(player);
    L.a=L.d=L.b=0;L.an=i[5];L.dn=i[6];delete NET.inputs[conn.peer];return;
   }
   NET.inputs[conn.peer]=[clamp(+i[0]||0,-1,1),clamp(+i[1]||0,-1,1),i[2]?1:0,i[3]?1:0,i[4]?1:0,i.length===8&&Math.abs(i[7])<=Math.PI?i[7]:null]; const an=+i[5]||0, dn=+i[6]||0; if(an>L.an){L.a=1} if(dn>L.dn){L.d=1} L.an=an; L.dn=dn; }
@@ -5407,8 +5426,9 @@ function clientTick(dt,wallDt=dt){ if(G.punch>0) G.punch-=dt;
 }
 function clientSend(now){
  if(!NET.conn||!NET.conn.open) return;
- const i=humanInput(1); arenaTaps.clear(); if(i.atk&&!NET.pa) NET.an++; if(i.dash&&!NET.pd) NET.dn++; if(i.block&&!NET.pb) NET.bn++; NET.pb=i.block; NET.pa=i.atk; NET.pd=i.dash; const mv=[r1(clamp(i.mx,-1,1)),r1(clamp(i.my,-1,1)),i.atk?1:0,i.dash?1:0,i.block?1:0,NET.an,NET.dn,Number.isFinite(i.faceTo)?clamp(Math.round(i.faceTo*1000)/1000,-Math.PI,Math.PI):4], key=mv.join()+'|'+Number(NET.menuOpen);
- if(key!==NET.lastIn||now-NET.lastInT>250){ NET.lastIn=key; NET.lastInT=now; try{ NET.conn.send({t:'in',roundId:G.roundId,i:mv,seq:++NET.inputNumber,guardPress:NET.bn,menu:NET.menuOpen});productControls(G.ents[NET.me],i); }catch(e){} }
+ const menu=NET.menuOpen||arenaInputSuspended||document.hidden;
+ const i=humanInput(1); arenaTaps.clear(); if(i.atk&&!NET.pa) NET.an++; if(i.dash&&!NET.pd) NET.dn++; if(i.block&&!NET.pb) NET.bn++; NET.pb=i.block; NET.pa=i.atk; NET.pd=i.dash; const mv=[r1(clamp(i.mx,-1,1)),r1(clamp(i.my,-1,1)),i.atk?1:0,i.dash?1:0,i.block?1:0,NET.an,NET.dn,Number.isFinite(i.faceTo)?clamp(Math.round(i.faceTo*1000)/1000,-Math.PI,Math.PI):4], key=mv.join()+'|'+Number(menu);
+ if(key!==NET.lastIn||now-NET.lastInT>250){ NET.lastIn=key; NET.lastInT=now; try{ NET.conn.send({t:'in',roundId:G.roundId,i:mv,seq:++NET.inputNumber,guardPress:NET.bn,menu});productControls(G.ents[NET.me],i); }catch(e){} }
 }
 $('hostBtn').onclick=hostOnline;
 $('joinBtn').onclick=()=>joinOnline($('codeIn').value);

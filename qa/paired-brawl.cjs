@@ -276,6 +276,29 @@ app.whenReady().then(async()=>{
   return {fast,dropped,duplicate,timedOut,stale,menu,invalid,legacy};
  })()`);
  assert.deepEqual(jitter.guard,{fast:[true,false],dropped:[true,false],duplicate:false,timedOut:false,stale:false,menu:false,invalid:false,legacy:[true,false]});
+ // A guest switching windows while holding Swing must cancel, even when
+ // rendering stops immediately. Re-deliver the old hold after the cancel.
+ const away=await guest(`(()=>{
+  const out=[];CK.NET.conn={open:true,send:m=>out.push(m)};CK.freeze(false);
+  CK.keys.Space=true;CK.clientSend(performance.now());
+  dispatchEvent(new Event('blur'));dispatchEvent(new Event('focus'));
+  CK.freeze(true);CK.NET.conn=null;return out;
+ })()`);
+ assert.deepEqual(away.map(m=>[m.i[2],m.menu]),[[1,false],[0,true]]);
+ jitter.away=await host(`(()=>{
+  const [held,cancel]=${JSON.stringify(away)},c=CK.NET.conns.get('pip'),e=CK.G().ents[1];
+  held.seq=90;cancel.seq=91;
+  CK.hostRecv(c,held);
+  const pressed=CK.humanInput(2,e).atk;
+  Object.assign(e,{atkWas:true,atkBuf:.19,charge:.75,holdT:1.5});
+  CK.hostRecv(c,cancel);CK.hostRecv(c,held);
+  const after=[CK.humanInput(2,e).atk,e.atkWas,e.atkBuf,e.charge,e.holdT];
+  CK.hostRecv(c,{...held,seq:92});e.charge=.75;e.atkWas=true;
+  CK.NET.latch.pip.at=performance.now()-900;
+  return {pressed,after,silence:[CK.humanInput(2,e).atk,e.charge,e.atkWas]};
+ })()`);
+ console.log('guest focus',jitter.away);
+ assert.deepEqual(jitter.away,{pressed:true,after:[false,false,0,0,0],silence:[false,0,false]});
  const flight=await guest(`(()=>{
   const frame=${JSON.stringify(frames.at(-1))},g=CK.G();
   frame.seq++;frame.bo=[[100,200,0,0,.55,.6,1,0,320,200]];frame.pr=[[10,20,200,0,'bow',4]];

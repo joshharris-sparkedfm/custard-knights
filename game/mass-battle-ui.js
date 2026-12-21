@@ -363,7 +363,16 @@
    try{return Array.from(root.navigator?.getGamepads?.()||[]);}
    catch{return [];}
   }
-  function resetInput(){blade.reset();pendingTaps.clear();keys.clear();resetPointer();const p=gamepads().find(p=>p&&p.index===padIndex);for(let i=0;i<16;i++)if(p?.buttons[i]?.pressed)blockedPadButtons.add(i);}
+  function resetInput(){
+   blade.reset();pendingTaps.clear();keys.clear();resetPointer();
+   const me=!online&&state?.players.find(p=>p.humanId===localId);
+   if(me){
+    me.buffer=me.dashBuffer=me.heavyBuffer=me.charge=0;
+    me._skillAfter=null;
+   }
+   const p=gamepads().find(p=>p&&p.index===padIndex);
+   for(let i=0;i<16;i++)if(p?.buttons[i]?.pressed)blockedPadButtons.add(i);
+  }
   function visibilityChanged(){if(doc.hidden)awaitRest=true;resetInput();}
   function loseFocus(){inputSuspended=true;awaitRest=true;resetInput();}function regainFocus(){inputSuspended=false;}
   function clearRanking(){lateRecords=false;ranked=false;playerProfile=null;profileNotice='';ratingResult=null;serverLeaderboard=[];leaderboardLoaded=false;ratingBox=null;leaderboardBox=null;reconnectConfig=null;canReconnect=false;rankedPause=null;pauseSummary=null;pauseBanner.hidden=true;}

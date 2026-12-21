@@ -740,3 +740,40 @@ test('a shield stops the third cut without banking another finisher',()=>{
   assert.ok(!s.effects.some(e=>e.kind==='finish'));
  }
 });
+
+test('a player chasing a moving sword target can tap just after each hit without skipping recovery',()=>{
+ for(const mode of ['brawl','ctf','siege']){
+  const {s,a,b}=fixture(mode);
+  a.role='vanguard';b.hp=b.maxHp=130;b.x=1050;
+  const blade=require('../game/controls.js').swordInput(),starts=[],landed=[];
+  let prev=null;
+  for(let tick=0;tick<86;tick++){
+   const before=b.hp;
+   const press=tick===0||landed.some(n=>tick===n+3);
+   const cmd=blade.sample({attack:press,moveX:1,aimX:1},s.elapsed,a);
+   battle.step(s,1/60,{[a.id]:cmd,[b.id]:{moveX:.46,aimX:-1}});
+   if(a.attack&&a.attack!==prev)starts.push(tick);
+   if(b.hp<before)landed.push(tick);
+   prev=a.attack;
+  }
+  assert.ok(a.x>1050&&b.x>1100);
+  assert.deepEqual(starts,[0,25,50],mode);
+  assert.deepEqual(landed,[3,28,53],mode);
+  assert.equal(b.hp,70);
+ }
+});
+
+test('an early follow-up is a single tap and respects guard, stagger and misses',()=>{
+ for(const action of ['block','stun','miss','double']){
+  const {s,a,b}=fixture();
+  a.role='vanguard';b.x=action==='miss'?1200:1050;
+  const starts=[];
+  for(let tick=0;tick<55;tick++){
+   if(tick===11&&action==='stun')a.stun=.14;
+   const prev=a.attack;
+   battle.step(s,1/60,{[a.id]:{attack:tick===0||tick===6||action==='double'&&tick===10,guard:action==='block'&&tick===11,aimX:1}});
+   if(a.attack&&a.attack!==prev)starts.push(tick);
+  }
+  assert.deepEqual(starts,action==='double'?[0,25]:[0],action);
+ }
+});

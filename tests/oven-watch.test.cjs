@@ -107,3 +107,34 @@ test('failed storage cannot block the next wave',()=>{
  assert.equal(ctx.CKWatch.remember(g),false);assert.equal(ctx.CKWatch.read([]),null);
  assert.equal(rules.start(s),true);
 });
+
+test('last scrap of durability still delivers both paid trap or cannon charges',()=>{
+ for(const kind of ['trap','cannon']){
+  const {s,p,e,hen,advance}=rehearsal(kind);
+  p.stoked=0;p.hp=1;p.fuel=0;e.hitSet=[];s.wood=1;
+  assert.equal(rules.stoke(s,e),p);
+  assert.equal(s.wood,0);
+  const dx=kind==='trap'?20:110;
+  hen(dx);advance(105);hen(dx);advance(30);
+  assert.equal(s.kills,2,kind);assert.equal(p.hp,0);assert.equal(p.fuel,0);
+ }
+});
+
+test('a last hit by hot iron ends the charge without a false stun prompt',()=>{
+ const {s,p,advance}=rehearsal('wall');
+ p.hp=3;
+ s.boss={...rules.BOSSES[5],hp:2,x:p.x+34,y:p.y,r:45,face:Math.PI,walk:0,state:'rush',timer:.4,rushed:[]};
+ advance(1);
+ assert.equal(s.boss,null);assert.equal(s.kills,1);
+ assert.equal(s.message,'Sergeant Peck retreats!');assert.equal(p.fuel,0);
+});
+
+test('a simultaneous oven hit does not hide a live boss warning',()=>{
+ const {s,hen,advance}=rehearsal('wall');
+ const b=hen(0);b.x=s.oven.x+12;b.y=s.oven.y;
+ s.boss={...rules.BOSSES[15],x:884,y:410,r:55,state:'tell',timer:1,walk:0,special:7};
+ s.show=1;s.message='Dodge Motherclukka!';
+ advance(1);assert.ok(s.heat>0);assert.equal(s.oven.hp,34);
+ assert.equal(s.message,'Dodge Motherclukka!');
+ s.boss=null;b.cd=0;advance(1);assert.equal(s.message,'Hens at the oven!');
+});

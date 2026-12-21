@@ -1,6 +1,6 @@
 # Custard Knights • Windows production and launch brief
 
-21 December 2026 | Sparked FM Ltd | 0.3.0-beta.88 | PRIVATE PLAYTEST · STEAM HOLD
+21 December 2026 | Sparked FM Ltd | 0.3.0-beta.89 | PRIVATE PLAYTEST · STEAM HOLD
 This is the working record. The October beta.5 handoff describes an earlier export.
 
 ## Continue the current build
@@ -2192,3 +2192,11 @@ The two outside gates now glow amber and open for 1.15 seconds before the first 
 [Beta 87 on the left, 88 on the right](../docs/side-gates.webp). The upper row shows the warning, the lower row the two flanks. Both keyboard routes won on all six seeds. The one-builder team won four and lost two on wave 15. Teams without defences lost all six on 10. A separate 30-run bot study had 18 fortified wins and 12 losses without building. These scripts cannot establish human difficulty. To repeat the 24 full runs use node qa/venue-review.cjs build/bakers --packaged --two-bakers --baker-study. Local records are study87, study88 and solo88 in build/chapel.
 
 The ordinary full two-seat runs matched on WebGL and software at 545.5 simulated seconds, 327 enemies defeated, 12 builds and 35 repairs. Both seats worked on defences. 552 tests passed. The [private Windows folder](../build/Steam-reunion/Rally/Custard%20Knights.exe) passed package verification and isolated restart. Started a 50-minute crash investigation on this frozen copy at 08:32:57 UK. Check build/chapel/soak88/soak-status.json after 09:23. The harness now accepts CK_SOAK_ARCHIVE to hold the tested package steady through later builds. Next inspect crowd readability during boss stuns and the transitions between Horde and other modes.
+
+## Loop 300 - 21 December - Keep the boss counter window visible
+
+[Same instant, Beta 88 on the left and 89 on the right](../docs/stun-window.webp). Moved the stun cue out of the cluster of P1 and P2 markers and into the existing ribbon. It now tells players how long they have to strike. A charge gets a dodge instruction even when other messages compete for the banner.
+
+Reproduced three issues raised in the second Opus review. A nearly spent cannon or trap can now deliver both paid charges. A broken wall goes cold. Hot iron defeating the boss no longer instructs players to attack a defeated bird. A peck at the oven still applies damage without erasing a charge warning. Three focused tests failed on the prior code and passed after the changes.
+
+All 555 tests passed. Both keyboards reached the end of wave 15 in the packaged game and the Factions recovery checks stayed green. Verified [Beta 89 on Windows](../build/Steam-reunion/Iron/Custard%20Knights.exe) through a fresh start and restart. The separate Beta 88 soak is still running against its own archive. Leave it in place until 09:23 UK and check build/chapel/soak88/soak-status.json. Next review the three Factions maps in Blender, starting with the repeated stalls and empty stands in Brawl, then check the changes at normal combat zoom. The three finished scene sources are under build/orchard/finish on the review PC. See art/blender/lantern_front.py for the lighting pass.

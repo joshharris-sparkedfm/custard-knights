@@ -81,6 +81,7 @@ function stoke(s,e){
  e.hitSet.push('stoke');
  p.stoked=s.wave;p.fuel=p.kind==='wall'?3:2;p.cd=0;
  if(p.kind==='wall')p.hp=Math.min(p.max,p.hp+4);
+ else p.hp=Math.max(p.hp,p.fuel); // One wood buys two usable shots even at one remaining.
  s.wood--;s.stokes=(s.stokes||0)+1;
  return p;
 }

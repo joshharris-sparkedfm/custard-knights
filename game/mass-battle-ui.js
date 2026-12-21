@@ -15,7 +15,7 @@
    heard.add(e.id);
    const distance=Math.hypot(e.x-me.x,e.y-me.y);
    if(distance>=650&&e.kind!=='capture')continue;
-   const decisive=distance<=124&&(e.kind==='guardBreak'||e.kind==='parry');
+   const decisive=distance<=124&&(e.kind==='guardBreak'||e.kind==='parry'||e.kind==='riposte');
    if(!decisive&&snap.elapsed-last<=.075)continue;
    const key=distance-(decisive?150:0);
    if(key<rank){rank=key;best={e,distance};}
@@ -904,7 +904,7 @@
     const low=me.alive&&me.hp<=me.maxHp*.25;
     hpBar.classList.toggle('critical',low);
     label(health,me.alive?(low?'Low · ':'')+Math.ceil(me.hp)+' / '+me.maxHp+' health':house.name);
-    label(guard,me.alive?me.guardLock>0?'Guard down':Math.round(me.stamina||0)+' guard':'');
+    label(guard,me.alive?me.guardLock>0?'Guard down':me.riposte>0?'Riposte':Math.round(me.stamina||0)+' guard':'');
     meter(hpFill,me.alive?me.hp/me.maxHp:0);meter(guardFill,me.alive?me.stamina/100:0);
    }
    let {title,message:sub}=fieldOrder(mode,me);

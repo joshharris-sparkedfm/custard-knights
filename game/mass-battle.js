@@ -14,7 +14,14 @@
     contact, contactOrder, swords: Object.freeze(swords), speed: 235, acceleration: 14, reach: 46,
     dashSpeed: 680, dashTime: .16, dashCooldown: .95, thrust: .12,
     shield: 1, parry: .12, guard: 1.5, guardLock: .8, bashCooldown: 1.2, edge: .06,
-    fullDraw: .35, reachBonus: 1.3, finishPush: 700,
+    fullDraw: .35, reachBonus: 1.3, finishPush: 700, riposteTime: 1.5,
+    // Spend on the first accepted melee contact in sweep order. Reflections,
+    // props and missed attacks never reach this point.
+    takeCounter(p) {
+      if (!(p.riposte > 1e-8)) return false;
+      p.riposte = 0;
+      return true;
+    },
     // A player can answer a clean hit during its impact pause. Keep just
     // that next tap until the first legal frame. Misses keep the short buffer.
     followUp(p, cooldown) {
@@ -161,7 +168,7 @@
     p.angle = p.team === 'custardia' ? 0 : Math.PI; p.vx = 0; p.vy = 0;
     p.maxHp = spec.hp; p.hp = spec.hp; p.alive = true; p.respawn = 0;
     p.heavyBuffer = p.attackCd = p.bashCd = p.thrust = p.buffer = p.guardLock = p.charge = p.dashBuffer = 0;
-    p.combo = p.cutStep = 0;
+    p.combo = p.cutStep = p.riposte = 0;
     p.stamina = 100; p.stun = 0; p.protection = 2.5; p.attack = null; p._skillAfter = null;
     p.triggerDown = p.waitForTrigger = p.landingBlade = false;
     p.guarding = false; p.dashing = false; p.dashTime = 0; p.dashCooldown = 0;
@@ -295,6 +302,7 @@
         attacker.vx=Math.cos(angle)*260;attacker.vy=Math.sin(angle)*260;
         attacker.stun = Math.max(attacker.stun, .5); attacker.attack = null;
         target.service.parries++;
+        if (sword) target.riposte = combat.riposteTime;
         target.stamina = Math.min(100, target.stamina + 50 / combat.guard); effect(s, 'parry', target.x+16*Math.cos(angle), target.y+16*Math.sin(angle), 40, target.team); return false;
       }
       if (sword) {
@@ -310,21 +318,27 @@
       target.stamina = Math.max(0, target.stamina - amount * 1.1); amount *= .30;
       if (target.stamina <= 0) { target.guarding = false; target.stun = .45; }
     }
+    const counter = sword && combat.takeCounter(attacker);
     if (sword) {
       attacker.attackCd = Math.min(attacker.attackCd, sword.hitCd);
-      if (!sword.dmg) {
+      if (!sword.dmg || counter) {
         const angle = Math.atan2(target.y-attacker.y,target.x-attacker.x);
-        target.vx += Math.cos(angle)*sword.kb; target.vy += Math.sin(angle)*sword.kb;
+        const third = sword === SWINGS.light && attacker.cutStep === 3;
+        const push = (counter ? 1.5 : 1) * Math.max(sword.kb, third ? combat.finishPush : 0);
+        target.vx += Math.cos(angle)*push; target.vy += Math.sin(angle)*push;
+        if (counter && !sword.dmg && !blocked) effect(s,'riposte',target.x,target.y,24,attacker.team);
+      }
+      if (!sword.dmg) {
         target.stun = .22;
         return true;
       }
     }
     // These hits were gathered before any player was interrupted.
     // Award the same displacement in either seat order, never extra HP damage.
-    let impact = 'hit';
+    let impact = counter ? 'riposte' : 'hit';
     if (sword === SWINGS.light) {
       const first = combat.landCut(attacker, s.elapsed);
-      if (attacker.cutStep === 3) {
+      if (attacker.cutStep === 3 && !counter) {
         const angle = Math.atan2(target.y-attacker.y,target.x-attacker.x);
         target.vx += Math.cos(angle)*combat.finishPush;
         target.vy += Math.sin(angle)*combat.finishPush;
@@ -389,7 +403,8 @@
     return d <= close && close > 0 ? { entry: Math.PI*2, d } : null;
   }
   function contactOrder(a,b) {
-    return a.entry-b.entry || a.d-b.d || Number(b.guarded)-Number(a.guarded);
+    return a.entry-b.entry || a.d-b.d || Number(b.guarded)-Number(a.guarded) ||
+      (a.target && b.target ? Number(a.target.id>b.target.id)-Number(a.target.id<b.target.id) : 0);
   }
   function queueCut(s,p,a,spec) {
     const charged = a.kind === 'heavy' && a.releaseCharge >= combat.fullDraw;
@@ -664,7 +679,7 @@
     }
     p.stun = Math.max(0, p.stun - dt); p.protection = Math.max(0, p.protection - dt);
     p.dashCooldown = Math.max(0, p.dashCooldown - dt * (s.bell.owner===p.team ? 1.5 : 1)); p.abilityCooldown = Math.max(0, p.abilityCooldown - dt);
-    for (const timer of ['attackCd','guardLock','bashCd','thrust','buffer','dashBuffer','heavyBuffer']) p[timer] = Math.max(0,p[timer]-dt);
+    for (const timer of ['attackCd','guardLock','riposte','bashCd','thrust','buffer','dashBuffer','heavyBuffer']) p[timer] = Math.max(0,p[timer]-dt);
     const ranger = p.role === 'ranger' && !p.bot;
     const press = input.attack && (!p.triggerDown || input.triggerRestarted);
     if (input.triggerRestarted) input.triggerRestarted = false;
@@ -897,7 +912,7 @@
       if(dx>=28||dx<=-28)continue;
       const dy=b.y-a.y, d2=dx*dx+dy*dy;
       if (d2 >= 28 ** 2) continue;
-      const d = Math.sqrt(d2), ux = d > .001 ? dx / d : 1, uy = d > .001 ? dy / d : 0, push = (28 - d) * .32;
+      const d = Math.sqrt(d2), ux = d > .001 ? dx / d : a.id < b.id ? 1 : -1, uy = d > .001 ? dy / d : 0, push = (28 - d) * .32;
       a.x = clamp(a.x - ux * push, 30, s.world.width - 30); b.x = clamp(b.x + ux * push, 30, s.world.width - 30);
       a.y = clamp(a.y - uy * push, 30, s.world.height - 30); b.y = clamp(b.y + uy * push, 30, s.world.height - 30);
     }
@@ -957,7 +972,7 @@
       world: { width: s.world.width, height: s.world.height, obstacles: [] }, control: { ...s.control }, bell: { ...s.bell }, delivery:s.delivery?{...s.delivery}:null,
       players: s.players.map(p => ({ id: p.id, humanId: p.humanId, name: p.name, bot: p.bot, team: p.team, role: p.role, visor: p.visor,
         x: p.x, y: p.y, vx: p.vx, vy: p.vy, angle: p.angle, hp: p.hp, maxHp: p.maxHp, alive: p.alive, respawn: p.respawn,
-        charge: p.charge, stamina: p.stamina, guardLock: Math.round(p.guardLock*100)/100, stun: p.stun, protection: p.protection, guarding: p.guarding, dashing: p.dashing,
+        charge: p.charge, stamina: p.stamina, guardLock: Math.round(p.guardLock*100)/100, riposte: Math.round(p.riposte*100)/100, stun: p.stun, protection: p.protection, guarding: p.guarding, dashing: p.dashing,
         abilityCooldown: p.abilityCooldown, dashCooldown: p.dashCooldown, kills: p.kills, deaths: p.deaths, score: p.score,
         attack: p.attack ? { kind: p.attack.kind, phase: p.attack.phase, phaseProgress: p.attack.phaseProgress, progress: p.attack.progress, angle: p.attack.angle,
           elapsed: p.attack.time, windup: SWINGS[p.attack.kind].windup, active: SWINGS[p.attack.kind].active,

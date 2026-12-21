@@ -875,3 +875,37 @@ test('only the first accepted impact breaks an exhausted guard',()=>{
  assert.ok(!b.guarding&&b.guardLock>0);
  assert.equal(s.effects.filter(e=>e.kind==='guardBreak').length,1);
 });
+
+test('a timed melee guard earns one return in every ruleset without changing HP damage',()=>{
+ for(const mode of ['brawl','ctf','siege'])for(const reverse of [false,true]){
+  const {s,a,b}=fixture(mode);if(reverse)s.players.reverse();
+  seconds(s,.10,{[a.id]:{attack:true,aimX:1}});
+  seconds(s,.09,{[b.id]:{guard:true,aimX:-1}});
+  assert.ok(b.riposte>1.3);
+  const hp=a.hp;Object.assign(a,{x:b.x-48,vx:0,vy:0});b.role='vanguard';
+  for(let i=0;i<16&&hp===a.hp;i++)battle.step(s,1/60,{[b.id]:{attack:!i,aimX:-1}});
+  assert.equal(hp-a.hp,20);assert.equal(b.riposte,0);
+  assert.ok(Math.abs(a.vx+630)<.001);
+  assert.equal(s.effects.filter(e=>e.kind==='riposte').length,1);
+ }
+});
+test('the first clean contact gets the push regardless of player array order',()=>{
+ for(const reverse of [false,true]){
+  const {s,a,b}=fixture();if(reverse)s.players.reverse();
+  const c=s.players.find(q=>q!==b&&q.team===b.team);
+  for(const p of [b,c])Object.assign(p,{alive:true,x:a.x+46,y:a.y,protection:0,vx:0,vy:0});
+  a.riposte=1.5;
+  for(let i=0;i<12;i++)battle.step(s,1/60,{[a.id]:{attack:!i,aimX:1}});
+  const [first,second]=b.id<c.id?[b,c]:[c,b];
+  assert.ok(first.vx>0);assert.equal(second.vx,0);
+  assert.ok(first.hp<first.maxHp&&second.hp<second.maxHp);
+ }
+});
+test('a held shield denies the counter and a late answer has normal force',()=>{
+ const {s,a,b}=fixture();a.riposte=1.5;b.x=a.x+49;
+ const guard={[b.id]:{guard:true,aimX:-1}};
+ seconds(s,.35,guard);
+ seconds(s,.17,{...guard,[a.id]:{attack:true,aimX:1}});
+ assert.ok(a.riposte>.9);assert.equal(b.hp,b.maxHp);
+ seconds(s,1);assert.equal(battle.combat.takeCounter(a),false);
+});

@@ -41,7 +41,7 @@
     }
     return kits;
   }
-  const PLAYER = ['id', 'humanId', 'name', 'bot', 'team', 'role', 'x', 'y', 'vx', 'vy', 'angle', 'hp', 'maxHp', 'alive', 'respawn', 'stamina', 'stun', 'protection', 'guarding', 'dashing', 'abilityCooldown', 'dashCooldown', 'kills', 'deaths', 'score', 'attack', 'visor', 'charge', 'guardLock'];
+  const PLAYER = ['id', 'humanId', 'name', 'bot', 'team', 'role', 'x', 'y', 'vx', 'vy', 'angle', 'hp', 'maxHp', 'alive', 'respawn', 'stamina', 'stun', 'protection', 'guarding', 'dashing', 'abilityCooldown', 'dashCooldown', 'kills', 'deaths', 'score', 'attack', 'visor', 'charge', 'guardLock', 'riposte'];
   const TOP = ['version', 'mode', 'teamSize', 'duration', 'time', 'elapsed', 'status', 'winner', 'finishReason', 'scores', 'scoreLimit', 'world', 'control', 'flags', 'castles', 'projectiles', 'effects', 'difficulty', 'bell', 'delivery'];
   const BASE_ATTACK = ['kind', 'phase', 'phaseProgress', 'progress', 'angle', 'elapsed', 'windup', 'active', 'recovery'];
   const CHARGE = [...BASE_ATTACK, 'releaseCharge'];
@@ -119,6 +119,7 @@
     for (const p of state.players) {
       if (!plain(p) || !fields(p, PLAYER) || !string(p.id, 80) || !p.id || ids.has(p.id) || !(p.humanId === null || string(p.humanId, 80)) || !string(p.name, 24) || !team(p.team) || !['vanguard', 'ranger', 'engineer', 'support'].includes(p.role)) return false;
       ids.add(p.id);
+      if (p.riposte !== undefined && (!number(p.riposte) || p.riposte<0 || p.riposte>1.5)) return false;
       if (p.guardLock !== undefined && (!number(p.guardLock) || p.guardLock<0 || p.guardLock>.8)) return false;
       if (p.charge !== undefined && (!number(p.charge) || p.charge<0 || p.charge>1)) return false;
       if (p.visor !== undefined && p.visor !== 'closed' && p.visor !== 'open') return false;

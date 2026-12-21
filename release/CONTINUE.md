@@ -1,10 +1,12 @@
 # Pick up Custard Knights on another PC
 
-**21 December 2026 · Windows 0.3.0-beta.132 · Private playtest · Steam on hold**
+**21 December 2026 · Windows 0.3.0-beta.133 · Private playtest · Steam on hold**
 
-[Play the preserved Windows copy on the review PC](../build/night/Beta132/Custard%20Knights.exe) · [Current work and launch checks](OVERNIGHT.md) · [Gameplay tour](PLAYTEST.md)
+[Play the preserved Windows copy on the review PC](../build/night/Beta133/Custard%20Knights.exe) · [Current work and launch checks](OVERNIGHT.md) · [Gameplay tour](PLAYTEST.md)
 
-**Beta 132** distinguishes [blocks, parries and broken guards](../docs/shield-response.webp). A broken shield drops until it recovers. Shield bashes in Siege now signal the break even when they cost no health. Use the matching host and client build for Faction Front.
+**Beta 133** lets you [answer a timed block](../docs/riposte.webp) in Brawl, Faction Front and Oven Watch. Release Block and use Swing within 1.5 seconds. The knight points the blade at the opponent. One clean melee hit earns extra push without extra damage. An arrow can no longer waste that chance.
+
+Beta 132 distinguishes [blocks, parries and broken guards](../docs/shield-response.webp). A broken shield drops until it recovers. Shield bashes in Siege now signal the break even when they cost no health. Use the matching host and client build for Faction Front.
 
 Beta 131 adds a [second chance on Steve’s ride](../docs/biscuit-run.webp). Clear The Biscuit Test before A Very Bad Horse. If your ride expires after a gate, Steve follows the crumbs there once. Dash between the bells to recover faster for the next turn, even if you skipped training. Watch the final three seconds of your ride in the objective.
 

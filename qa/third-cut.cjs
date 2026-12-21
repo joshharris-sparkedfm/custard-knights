@@ -34,6 +34,8 @@ function trial(){
  CK.applySnap({...packet,seq:20});CK.applySnap({...packet,seq:19});
  const replay=g.parts.length-particles;
  const fourth=land();
+ prime();setup('light',3);a.riposte=1.5;
+ const counter=hit().sort((a,b)=>a-b);
  prime();setup();g.banners=[];g.countdown=0;g.floaters=[];
  Object.assign(a,{face:0,x:525,y:410,vx:0,vy:0,say:null});
  Object.assign(targets[0],{x:604,y:410,name:"Rook",say:null,blocking:false});
@@ -44,7 +46,7 @@ function trial(){
    blocking:false,stun:0,inv:0,protect:0,flash:0,fx:{},name:'',say:null}));
   CK.draw();return 1;
  };
- return {sweep,wide,afterWide,late,miss,shield,afterShield,parry,afterParry,bubble,afterBubble,heavy,third,sounds,guest,replay,fourth};
+ return {sweep,wide,afterWide,late,miss,shield,afterShield,parry,afterParry,bubble,afterBubble,heavy,third,sounds,guest,replay,fourth,counter};
 }
 module.exports=async({run,errors,send,snap,sleep})=>{
  await send('Emulation.setDeviceMetricsOverride',{width:1280,height:720,deviceScaleFactor:1,mobile:false});
@@ -59,5 +61,5 @@ module.exports=async({run,errors,send,snap,sleep})=>{
  assert.deepEqual(errors,[]);
  if(process.argv.includes('--record-only'))return;
  assert.deepEqual(row,{sweep:420,wide:[420,420,420],afterWide:420,late:420,miss:420,shield:100,afterShield:420,
-  parry:.5,afterParry:420,bubble:420,afterBubble:420,heavy:420,third:[700,700,700],sounds:1,guest:3,replay:0,fourth:420});
+  parry:.5,afterParry:420,bubble:420,afterBubble:420,heavy:420,third:[700,700,700],sounds:1,guest:3,replay:0,fourth:420,counter:[700,700,1050]});
 };

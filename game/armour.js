@@ -123,6 +123,7 @@ uniform float pitch;
 uniform float houseFinish;
 uniform float field;
 uniform float keyLight;
+uniform float counterLight;
 uniform vec3 skylight;
 uniform vec2 pool;
 uniform vec4 motion;
@@ -269,6 +270,11 @@ void main(){
   vec3 hot=max(color-.87,vec3(0.));
   color=min(color,vec3(.87))+.13*hot/(hot+.13);
  }
+ // The steel holds a cold edge until the parry window closes.
+ if(counterLight>0.&&shiny&&(link==5||link==6)){
+  float strength=counterLight*(link==5?.58:.84);
+  color=mix(color,vec3(.08,.70,.98)+color*.28,strength);
+ }
  // The parchment has a warm backlight so the embossed letters stay
  // readable while the messenger rocks the seal toward the window.
  if(link==14&&mounted==0.&&bird==0.&&m==6)color=mix(color,vec3(.99,.81,.55),.64);
@@ -321,7 +327,7 @@ function initialise(){
  gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
  gl.useProgram(program);
  gl.disable(gl.SCISSOR_TEST);
- for(const key of ['joint[0]','bowPull','mounted','thrust','bird','motion','pitch','team','plumage','alloy','sunset','houseFinish','skylight','pool','field','keyLight','waterDepth'])locations[key]=gl.getUniformLocation(program,key);
+ for(const key of ['joint[0]','bowPull','mounted','thrust','bird','motion','pitch','team','plumage','alloy','sunset','houseFinish','skylight','pool','field','keyLight','counterLight','waterDepth'])locations[key]=gl.getUniformLocation(program,key);
  const buffers=[];let offset=0;
  for(const key of Object.keys(kit.parts)){
   const {v,idx}=readMesh(key);
@@ -813,13 +819,16 @@ function animate(e,t,mount,win,beat){
  // When moving away, open the elbow line laterally so the blade
  // clears the far pauldron and taller helmet ornaments.
  const present=steel?1-ease(-sin(e.face||0)*1.32):0;
- const restPitch=(ride?.26:.39)+present*(ride?.36:.35)+.068*idle+.105*phase-(.68+.27*present)*salute+(.30-.11*present)*guard-.56*draw-.91*lift-.61*press;
+ // From a parry, lower the waiting point towards the opponent. A cut
+ // takes over the same wrist before contact, irrespective of the bonus.
+ const respond=!weapon&&!e.storyPose&&!victory?ease((e.riposte||0)/.20)*(1-guard)*(1-draw):0;
+ const restPitch=.46*respond+(ride?.26:.39)+present*(ride?.36:.35)+.068*idle+.105*phase-(.68+.27*present)*salute+(.30-.11*present)*guard-.56*draw-.91*lift-.61*press;
  const readyPitch=ride?.91:1.03;
  const targetPitch=stab?1.51:heavy?.94+.18*strike:readyPitch+.17*strike;
  const cutPitch=restPitch+(targetPitch-restPitch)*swingWeight+(readyPitch-restPitch)*draw*.5-1.29*draw-.46*high*swing-.47*saddleCut;
  // +Z in the blade mesh is the tip. World angles increase clockwise,
  // while Blender yaw increases counter-clockwise. Use the actual sweep.
- const atRest=-.70+.43*present+.10*phase-(steel?.51*nearQuarter-.35*farQuarter:0);
+ const atRest=-.70+.14*respond+.43*present+.10*phase-(steel?.51*nearQuarter-.35*farQuarter:0);
  const aim=stab?.025:-(beat?.edge??0);
  const turn=yaw+atRest*(1-swing)+aim*swingWeight+.56*draw;
  // Raise the point as it passes through the sightline. Maintain the
@@ -1259,7 +1268,7 @@ function software(actors,clock,detail,options){
    // position is always current, and action or inventory changes draw now.
    lamp.pool=incident(e,options.world);
    lamp.key=field?e.meleeLight||0:0;
-   const safe=canReuse&&!hero&&!e.human&&e.windTarget==null&&!e.peckStrike&&!e.broodBoss&&!e.droppedHelm&&!e.campaignTell&&!e.marshal&&!e.storyRaise&&!(e.swing>0||e.dashT>0||e.stun>0||e.charge>0||e.flash>0||e.hitLock>0||e.guardLock>0)
+   const safe=canReuse&&!hero&&!e.human&&e.windTarget==null&&!e.peckStrike&&!e.broodBoss&&!e.droppedHelm&&!e.campaignTell&&!e.marshal&&!e.storyRaise&&!(e.swing>0||e.dashT>0||e.stun>0||e.charge>0||e.flash>0||e.hitLock>0||e.guardLock>0||e.riposte>0)
     &&!(e.fired&&clock-e.firedAt<Math.max(.25,e.fireSpan||0))&&Math.abs(lamp.key)<.05&&e.netId==null&&!options.winner(e);
    const key=safe?[e.id,e.house,e.color,e.kit?.metal,e.regimentBot,options.scene,field,Math.round(lamp.pool*10),Math.round((e.waterDepth||0)*16),e.chickSkin,e.cape,!!e.blocking,Math.round((e.nock||0)*8),stack.join('|')].join(':'):null;
    if(safe&&old&&old.key===key&&Math.abs(old.face-e.face)<.21&&clock>=old.time&&clock-old.time<.083&&(cpuBatch+i)%phase!==0){
@@ -1333,6 +1342,7 @@ function prepare(actors,clock,detail,options){
    gl.uniform1f(locations.sunset,e.storyPose?1:0);
    gl.uniform1f(locations.waterDepth,e.waterDepth||0);
    gl.uniform1f(locations.keyLight,field?e.meleeLight||0:0);
+   gl.uniform1f(locations.counterLight,field?clamp((e.riposte||0)*5):0);
    const trim=e.visitor||e.scenery||e.chef!=null||e.marshal||e.crossingGuard||e.broodBoss?0:e.house==='angel'?3:e.house==='rice'?2:1;
    gl.uniform1f(locations.houseFinish,trim);
    gl.uniform2f(locations.pool,incident(e,options.world),['ice','bog','ctf'].includes(options.scene)?1:0);

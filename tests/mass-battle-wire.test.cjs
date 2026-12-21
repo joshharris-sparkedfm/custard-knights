@@ -201,3 +201,16 @@ test('a released sword preserves its exact draw through baseline and delta snaps
     assert.equal(next.attack.releaseCharge, undefined);
   }
 });
+
+test('a ready and then spent counter survives field deltas and rejects impossible durations',()=>{
+ const s=Battle.create({mode:'siege',teamSize:50,seed:24});
+ const encoder=Wire.createEncoder(),decoder=Wire.createDecoder();
+ for(const t of [0,1.5,.82,0]){
+  s.players[99].riposte=t;
+  const frame=Battle.snapshot(s);
+  assert.equal(decoder.apply(copy(encoder.encode(frame))).players[99].riposte,t);
+  for(const bad of [-1,1.51,null,'1',NaN]){
+   frame.players[99].riposte=bad;assert.equal(Wire.validate(frame),false);
+  }
+ }
+});

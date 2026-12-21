@@ -1,13 +1,15 @@
 # Custard Knights • Windows production and launch brief
 
-21 December 2026 | Sparked FM Ltd | 0.3.0-beta.111 | PRIVATE PLAYTEST · STEAM HOLD
+21 December 2026 | Sparked FM Ltd | 0.3.0-beta.112 | PRIVATE PLAYTEST · STEAM HOLD
 This is the working record. The October beta.5 handoff describes an earlier export.
 
 ## Continue the current build
 
 [Resume on another PC](CONTINUE.md) · [Playtest tour and before and after pictures](PLAYTEST.md) · [Fitting room preview](../docs/fitting-room.webp)
 
-On the review PC, [play the verified Windows build](../build/Steam-Gatehouse/extracted/Custard%20Knights-win32-x64/Custard%20Knights.exe), [copy the portable ZIP](../build/Steam-Gatehouse/Custard-Knights-0.3.0-beta.111-Windows.zip), [compare outfits](../build/Steam-Gatehouse/FittingRoom/index.html) or watch [Oven Watch](../build/Steam-Gatehouse/Oven-Watch-111.mp4) and [Faction Front](../build/Steam-Gatehouse/Faction-Front-111.mp4). These large local files stay outside GitHub. Extract the entire ZIP before playing.
+[Overnight priorities](OVERNIGHT.md) · [Latest local Windows build](../build/night/Beta112/Custard%20Knights.exe) · [Timed return comparison](../docs/timed-return.webp)
+
+The following archives are the previous Beta 111 baseline. On the review PC, [play the verified Windows build](../build/Steam-Gatehouse/extracted/Custard%20Knights-win32-x64/Custard%20Knights.exe), [copy the portable ZIP](../build/Steam-Gatehouse/Custard-Knights-0.3.0-beta.111-Windows.zip), [compare outfits](../build/Steam-Gatehouse/FittingRoom/index.html) or watch [Oven Watch](../build/Steam-Gatehouse/Oven-Watch-111.mp4) and [Faction Front](../build/Steam-Gatehouse/Faction-Front-111.mp4). These large local files stay outside GitHub. Extract the entire ZIP before playing.
 
 The hall leads to the Custardia campaign, all three houses in Quick Brawl, co-op Oven Watch and Faction Front. Choose Films on the main menu to find the cinematics. See [the new hall](../docs/hall-111.webp), [both mode menus](../docs/hall-tables.webp), [the marshal's table](../docs/muster.webp) and [Mabel's hearth](../docs/mabels-hearth.webp). The current test record is at the end of this file. Older Windows links are local archives on the original review PC.
 
@@ -2500,3 +2502,21 @@ Only representative images were inspected by eye. A blocked detail inside the si
 The [current handoff](CONTINUE.md) links the verified Beta 111 game revision, reproducible checks, source files, design decisions and [next playtest](CONTINUE.md#next-work). The original review PC also holds the optional visual review ZIP. All 2,040 entries passed the archive integrity check. It contains the gallery, three clips and 14 pictures. Use the [recorded checksums](beta111-sha256.txt) to verify copies of either archive. A checkout includes the gallery tools and comparison pictures. The ZIPs remain separate.
 
 Both working copies matched GitHub after PR 76. The clean checkout passed 594 tests, the package check and the gallery navigation check after the merge. The packaged portrait failure and graphics context recovery checks passed. The original intermittent crash remains open. This handoff changes documentation only. The next test is a controller reconnect followed by a Siege to Horde transition on a second Windows PC.
+
+## Loop 344 - Turn a bolt towards another knight
+
+Beta 112. [Watch the bolt change direction](../docs/timed-return.webp). Both captures stage the same crossbow shot in the courtyard. On Beta 111 it hit the shooter. On Beta 112 the defender turned it 0.65 radians and hit the third knight. The 120 ms parry also aims arrows, croissants and cannon shots. Ordinary Brawl guards still bounce them straight back. Faction Front returns arrows once, holds their remaining lifetime and gives credit to the defender. A late guard reduces damage. The shield tests use flight direction so hitting the edge of a shield no longer depends on the tick.
+
+With any of six carried weapons a player can bash without spending ammo. Holding the button after a bash cannot fire through the shield. A tap in the last 200 ms of a reload queues a shot unless the player guards. The first Windows comparison passed 16 of 42 checks. The final build passed all 42 plus ten reflection cases and the live three-knight shot. Next test the guest's timing.
+
+## Loop 345 - Keep the guest's guard and recover controller input
+
+Guard taps on a guest could disappear when a press and release arrived before a host tick. The new input count also recovers a dropped press from its release. The host consumes the tap once. A local pair passed rapid taps, missing presses, old guests, stale inputs, duplicates, menu cancellation and timeout. Faction Front passed mount, combat and reconnection on two local clients with artificial delay in 4v4, 20v20 and 50v50 bot-filled matches.
+
+One denied controller poll previously halted a staged Siege. The input path now uses normal disconnect handling for a rejected getter or poll. Both rendering paths passed recovery for all three modes, single and persistent denials, neutral-before-resume and keyboard access. This addresses one reproducible interruption. The original player crash remains open.
+
+## Loop 346 - Give both defenders credit in Oven Watch
+
+A shared cooldown discarded the second player's strike. Hits are now tracked separately. A cannon shot already paid for completes its flight when another defender defeats the target. A stoked shot still bursts once at the last aim point. The HUD names the player threatened by a charge or the wall or oven under threat from the ram. Dodging does not retarget the attack.
+
+Two scripted local players cleared all 15 waves, including bosses on 5, 10 and 15, with 10 builds, 37 repairs and 36 of 36 oven health. Test varied strategies before making it harder. The final package passed 602 tests, 236 source file checks, 23 music tracks, isolated launch and restart and all 73 copied file comparisons. [Play the preserved build on the review PC](../build/night/Beta112/Custard%20Knights.exe). The [next pass](OVERNIGHT.md) starts with a playable return lesson and weapon presentation.

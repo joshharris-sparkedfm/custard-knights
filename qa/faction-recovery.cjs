@@ -7,15 +7,29 @@ module.exports=async function({send,run,snap,OUT,errors}){
   CK.toMenu();
   const pad=index=>({index,connected:true,mapping:'standard',axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false}))});
   const pads=[pad(0),pad(1)],slots=[pads[0]];
-  Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>slots});
+  const deny=()=>{padCase.failures++;throw new DOMException('Controller access blocked','SecurityError')};
+  const poll=()=>{
+   if(padCase.fault==='once'){padCase.fault='';deny();}
+   if(padCase.fault==='denied')deny();
+   return slots;
+  };
   const wait=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(r))));
-  window.padCase={pads,slots,wait};
+  window.padCase={pads,slots,wait,fault:'',failures:0};
+  Object.defineProperty(navigator,'getGamepads',{configurable:true,get(){
+   if(padCase.fault==='getter')deny();
+   return poll;
+  }});
  })()`);
- for(const [mode,width,height,other] of [['brawl',1280,720,false],['ctf',800,600,true],['siege',1280,800,false]]){
+ for(const [mode,width,height,other,fault=''] of [
+  ['brawl',1280,720,false],['ctf',800,600,true],['siege',1280,800,false],
+  ['siege',1280,800,false,'once'],['siege',1280,800,false,'getter']
+ ]){
+  const name=mode+(fault?'-'+fault:'');
   await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false});
   await run(`(async({pads,slots,wait})=>{
+   padCase.failures=0;
    slots.length=0;slots.push(pads[0]);if(${other})slots.push(pads[1]);
-   tFactionBattle.click();CK.massBattle().qa.startPractice({mode:'${mode}',teamSize:20,role:'vanguard'});
+   tFactionBattle.click();CK.massBattle().qa.startPractice({mode:'${mode}',teamSize:${fault?50:20},role:'vanguard'});
    await wait();
   })(padCase)`);
   const observe=cmd=>run(`(async({pads,slots,wait})=>{
@@ -25,21 +39,42 @@ module.exports=async function({send,run,snap,OUT,errors}){
     resume:focus.textContent==='Resume battle'&&box.top>=0&&box.bottom<=innerHeight,pad:CK.massBattle().qa.aimState().padIndex};
   })(padCase)`);
   const start=await observe('');
-  const loss=await observe((other?'pad.buttons[0].pressed=true;pad.axes[1]=1;':'')+'slots[0]=null');
-  await snap(mode+'-lost');
-  const held=await observe('pad.buttons[0].pressed=true;pad.axes[1]=1;slots[pad.index]=pad');
+  const loss=await observe(fault?`pad.buttons[0].pressed=true;pad.axes[1]=1;padCase.fault='${fault}'`:
+   (other?'pad.buttons[0].pressed=true;pad.axes[1]=1;':'')+'slots[0]=null');
+  await snap(name+'-lost');
+  const held=await observe("padCase.fault='';pad.buttons[0].pressed=true;pad.axes[1]=1;slots[pad.index]=pad");
   const neutral=await observe('pad.buttons[0].pressed=false;pad.axes[1]=0');
-  await snap(mode+'-ready');
+  await snap(name+'-ready');
   const resumed=await observe('pad.buttons[0].pressed=true');
   const after=await observe('pad.buttons[0].pressed=false');
-  rows.push({mode,start,loss,held,neutral,resumed,after});
+  rows.push({mode,name,fault,failures:await run('padCase.failures'),start,loss,held,neutral,resumed,after});
   await run('CK.massBattle().close();0');
  }
- fs.writeFileSync(path.join(OUT,'recovery.json'),JSON.stringify({rows,errors},null,2));
- console.log(rows.map(r=>[r.mode,r.loss.paused,r.neutral.time-r.loss.time,r.neutral.resume,r.after.time>r.neutral.time]));
+ // Persistent denial must leave the keyboard usable on entry, focus reset and exit.
+ const denied=await run(`(async()=>{
+  padCase.fault='denied';padCase.failures=0;
+  const battle=CK.massBattle();
+  tFactionBattle.click();battle.qa.startPractice({mode:'brawl',teamSize:4});
+  await padCase.wait();
+  const start=battle.qa.practiceState().elapsed;
+  const key=type=>document.dispatchEvent(new KeyboardEvent(type,{code:'KeyD',bubbles:true}));
+  key('keydown');const moving=battle.qa.readInput().moveX;
+  document.dispatchEvent(new Event('visibilitychange'));
+  const stopped=battle.qa.readInput().moveX;key('keyup');
+  await padCase.wait();
+  const after=battle.qa.practiceState().elapsed;
+  battle.close();padCase.fault='';
+  return {start,after,moving,stopped,failures:padCase.failures,closed:!battle.active(),halted:!!document.getElementById('displayFailure')};
+ })()`);
+ fs.writeFileSync(path.join(OUT,'recovery.json'),JSON.stringify({rows,denied,errors},null,2));
+ console.log(rows.map(r=>[r.name,r.loss.paused,r.neutral.time-r.loss.time,r.neutral.resume,r.after.time>r.neutral.time]));
  assert.deepEqual(errors,[]);
  if(process.argv.includes('--record-only'))return;
- for(const {mode,start,loss,held,neutral,resumed,after} of rows){
+ assert.ok(denied.failures>0&&denied.closed&&!denied.halted&&denied.after>denied.start,JSON.stringify(denied));
+ assert.ok(denied.moving>0&&denied.stopped===0,JSON.stringify(denied));
+ for(const {mode,fault,failures,start,loss,held,neutral,resumed,after} of rows){
+  if(fault==='once')assert.equal(failures,1);
+  if(fault==='getter')assert.ok(failures>1);
   assert.equal(start.pad,0);assert.equal(start.paused,false);assert.ok(start.time>0);
   for(const frame of [loss,held,neutral]){
    assert.ok(frame.paused&&frame.resume,mode+' lost Resume focus');

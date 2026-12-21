@@ -106,17 +106,21 @@ function install(api){
   if(s.boss){
    s.doors[1].hold=1.25;
    const b=s.boss;
-   Object.assign(b,{broodBoss:true,broodQueen:b.id==='mother',x:1154,y:440,r:b.id==='mother'?55:45,face:Math.PI,vx:0,vy:0,walk:0,flash:0,color:'#ffdb76',chick:true,chickSkin:b.id==='mother'?'hen':'knight',fx:{},batch:0,lock:0,special:3,state:'walk'});
+   Object.assign(b,{broodBoss:true,broodQueen:b.id==='mother',x:1154,y:440,r:b.id==='mother'?55:45,face:Math.PI,vx:0,vy:0,walk:0,flash:0,color:'#ffdb76',chick:true,chickSkin:b.id==='mother'?'hen':'knight',fx:{},batch:0,special:3,state:'walk'});
   }
   api.sound('crow');api.music(w.boss?'marshal':'factory');
   message(s,w.boss||!s.sites.some(p=>p.hp)||s.wave>=3?w.warning:'Block + Swing by a defence to stoke it for 1 wood',3.6);
  }
- // The sword lock only debounces melee contacts. A sprung trap, one fired
- // shell or a consumed wall charge already has a single impact of its own.
+ // Each defender debounces independently on the wave clock. Traps,
+ // shells and wall charges already have one impact of their own.
  function hit(s,b,hp,player){
-  if(b.hp<=0||(player&&b.lock>0))return false;
+  if(b.hp<=0)return false;
+  if(player){
+   const until=b.meleeUntil??=[];
+   if(until[player.id]>s.time)return false;
+   until[player.id]=s.time+.16;
+  }
   b.hp-=b===s.boss&&b.stun>0?hp*2:hp;b.flash=.14;
-  if(player)b.lock=.16;
   if(b!==s.boss)b.stun=Math.max(b.stun||0,b.type==='runner'?.10:.19);
   api.spark(b.x,b.y-12);api.sound(b.hp<=0?'bawk':'hit');
   if(b.hp<=0){
@@ -183,7 +187,7 @@ function install(api){
   if(!data)return;
   s.doors[data.lane].hold=.68;
   const y=lanes[data.lane]+(data.id%5-2)*12;
-  s.hens.push({...data,x:x||1201,y,r:data.type==='heavy'?24:16,walk:0,face:Math.PI,flash:0,color:'#ffdb76',chick:true,chickSkin:data.type==='heavy'?'knight':data.type==='runner'?'rooster':'hen',fx:{},lock:0,stun:0,cd:.4,vx:0,vy:0});
+  s.hens.push({...data,x:x||1201,y,r:data.type==='heavy'?24:16,walk:0,face:Math.PI,flash:0,color:'#ffdb76',chick:true,chickSkin:data.type==='heavy'?'knight':data.type==='runner'?'rooster':'hen',fx:{},stun:0,cd:.4,vx:0,vy:0});
  }
  function strike(g,b,target,amount,boss){
   const s=g.horde;
@@ -210,7 +214,7 @@ function install(api){
  function walk(g,b,dt){
   const s=g.horde,boss=s.boss===b,ram=boss&&b.id==='coop',warning=ram?.4:.22;
   if(ram)b.signal=Math.max(0,(b.signal||0)-dt/.92);
-  for(const k of ['lock','stun','flash','cd','special','sticky'])b[k]=Math.max(0,(b[k]||0)-dt);
+  for(const k of ['stun','flash','cd','special','sticky'])b[k]=Math.max(0,(b[k]||0)-dt);
   b.peck=Math.max(0,(b.peck||0)-dt);
   b.peckStrike=b.peck/.24;
   b.peckWind=0;
@@ -241,6 +245,8 @@ function install(api){
     }
     if(b.id!=='coop'){
      const target=g.ents.filter(api.alive).sort((a,c)=>distance(a,b)-distance(c,b))[0]||s.oven;
+     // Aim and call the same lane once. Dodging never steers the charge.
+     b.chargeSeat=target.human||0;
      b.face=Math.atan2(target.y-b.y,target.x-b.x);b.state='tell';b.timer=1.12;b.rushed=[];b.vx=b.vy=0;
      message(s,b.id==='mother'?(called?'Dodge Motherclukka! Hens at both side gates!':'Motherclukka charges! Dodge now.'):'Sergeant Peck is lining up a charge!',1.1);return;
     }
@@ -320,7 +326,7 @@ function install(api){
      });p.cd=1.4;
      api.spark(p.x,p.y);api.sound('boom');
     }else{
-     const shot={x:p.x,y:p.y-23,enemy:nearby[0].id,life:1.7,hot};
+     const shot={x:p.x,y:p.y-23,enemy:nearby[0].id,aim:{x:nearby[0].x,y:nearby[0].y},life:1.7,hot};
      movement.set(shot,{x:p.x,y:p.y,angle:pose.angle});
      s.shots.push(shot);p.cd=1.65;api.sound('blob');
     }
@@ -328,18 +334,22 @@ function install(api){
    }
    for(const shot of s.shots){
     const target=foes.find(b=>b.id===shot.enemy&&b.hp>0);
-    if(!target){shot.life=0;continue}
-    const d=distance(target,shot);
-    if(d<target.r+12){
-     hit(s,target,target===s.boss?4:2);
+    // When a teammate lands the kill, finish the flight at the last
+    // tracked point. Only a hot bun can catch the neighbouring flock.
+    const aim=shot.aim;
+    if(target){aim.x=target.x;aim.y=target.y}
+    const d=distance(aim,shot);
+    if(d<(target?target.r+12:4)){
+     if(target)hit(s,target,target===s.boss?4:2);
+     else if(!shot.hot)api.spark(aim.x,aim.y);
      if(shot.hot){
       api.sound('boom');
-      for(const b of foes)if(b!==target&&b.hp>0&&distance(target,b)<128)hit(s,b,2);
+      for(const b of foes)if(b!==target&&b.hp>0&&distance(aim,b)<128)hit(s,b,2);
       api.spark(shot.x,shot.y);
      }
      shot.life=0;continue;
     }
-    const f=Math.min(1,dt*395/d);shot.x+=(target.x-shot.x)*f;shot.y+=(target.y-shot.y)*f;shot.life-=dt;
+    const f=Math.min(1,dt*395/d);shot.x+=(aim.x-shot.x)*f;shot.y+=(aim.y-shot.y)*f;shot.life-=dt;
    }
    s.shots=s.shots.filter(b=>b.life>0);
    for(const b of foes)walk(g,b,dt);
@@ -651,6 +661,19 @@ watch.paintEnemy=function(c,g,b,fallback,motion=true){
  if(!boss&&b.max>1&&b.hp<b.max)meter(c,-20,-60,40,b.hp/b.max,rose);
  c.restore();
 };
+watch.warning=function(g){
+ const s=g.horde,b=s.boss;
+ if(!b||b.stun>0)return '';
+ if(b.state==='tell')return b.chargeSeat?'P'+b.chargeSeat+' · Dodge the charge':'Dodge the charge';
+ if(b.id!=='coop'||b.windTarget==null)return '';
+ if(b.windTarget==='oven')return 'Ram aimed at the oven';
+ if(typeof b.windTarget==='string'){
+  const wall=s.sites.find(p=>p.kind==='wall'&&'wall:'+p.id===b.windTarget);
+  return wall?.hp>0?'Ram aimed at '+(wall.y<s.oven.y?'upper':'lower')+' wall':'';
+ }
+ const seat=g.ents.find(e=>e.id===b.windTarget)?.human;
+ return seat?'P'+seat+' · Parry or dodge':'Ram winding up';
+};
 watch.hud=function(c,g){
  const s=g.horde,w=rules.wave(s.wave),build=s.phase==='build';
  c.save();root.CKMatchRibbon.band(c);
@@ -658,10 +681,9 @@ watch.hud=function(c,g){
  const candidate=!build&&!s.boss&&g.ents.find(e=>e.human&&rules.stokeTarget(s,e));
  // Keep the counter window clear of player names in a crowded melee.
  const counter=s.boss?.stun>0;
- const ram=s.boss?.id==='coop'&&s.boss.windTarget!=null;
- const marked=ram&&g.ents.find(e=>e.id===s.boss.windTarget)?.human;
+ const warning=watch.warning(g);
  const action=counter?'Strike now · '+(Math.ceil(s.boss.stun*10)/10).toFixed(1)+'s':
-  ram?(marked?'P'+marked+' · Parry or dodge':'Ram winding up'):s.boss?.state==='tell'?'Dodge the charge':offer?'Choose a recipe':build?'Build or repair':s.boss?'Protect the oven':candidate?'Stoke a defence':'Keep the flock out';
+  warning|| (offer?'Choose a recipe':build?'Build or repair':s.boss?'Protect the oven':candidate?'Stoke a defence':'Keep the flock out');
  const centre=(x,y,t,px,w,tint=cream)=>{
   c.textAlign='center';c.textBaseline='middle';c.fillStyle=tint;
   c.font=px+'px "Lilita One",sans-serif';c.fillText(t,x,y,w);

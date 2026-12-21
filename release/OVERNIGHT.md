@@ -1,0 +1,27 @@
+# Custard Knights · 21 to 22 December 2026
+
+Target 08:00 UK on Tuesday 22 December. The aim is a tested Windows candidate and a clear account of outstanding Steam requirements. [Current handoff](CONTINUE.md) · [Evidence and decisions](ART-TO-STEAM.md) · [Playtest tour](PLAYTEST.md)
+
+## Pass order
+
+Take the highest-value unfinished item. Each pass should leave a playable build. Record results and the next step at the end of the Steam plan. Advance the version for packaged gameplay changes. Prefer evidence from play over a count of features.
+
+1. **Shield and co-op combat.** Beta 112 adds timed returns, ranged shield bashes, late reload taps, more reliable guest guard input, simultaneous co-op strikes and targeted boss warnings. [Compare the same bolt](../docs/timed-return.webp).
+2. **Weapon feedback and practice.** Look at the existing ranged practice flow and the held equipment on the actual armour rig. Make the new return learnable through a voluntary encounter. Improve any weak projectile art, draw and reload poses at game scale. Test ordinary guards, a miss, a return at another opponent, rear shots, held fire, assisted input, fallback graphics and a remote view in a local pair. Keep player silhouettes clear and the arena free of aim circles.
+3. **Oven Watch.** Review the early waves, recipe choices and breaks with one and two local seats. Good bots can still finish with an untouched oven. Compare unattended, unprepared and well-defended teams over the same seeds before tuning. Try an optional interception before each fifth-wave boss. A marked runner could deliver one wood early, deducted once from the standard payment. Preserve the reward if ignored. Verify the save boundary, wood cap and defeat paths. No extra mandatory buttons.
+4. **Faction Front.** Compare all roles with Quick Brawl using the same input sequence. Check guard, dash, charges and mounted turns in the 100-slot case. Make objective contributions clear at match end. Check bot paths, defender advantage and recovery after a missed controller poll. Recheck charge and projectile timing on a delayed local pair.
+5. **Stability, continuity and presentation.** Vary controller availability, window focus, restarts, returning from results, graphics loss and transitions between Siege, Oven Watch, story and wardrobe. Reproduce and isolate faults before changing behaviour. Review the campaign in order and compare current environments, animation and sound against the hooded scenes. Use original assets and the existing Blender sources. Preserve the choices at the bakery and return to the correct brawl house.
+
+## Verification window
+
+From 07:20 UK freeze gameplay changes. Verify the merged source in an independent checkout. Install locked dependencies, run the full tests, package Windows, check assets and restart with an isolated profile. Verify the portable ZIP against the extracted files and retain the previous verified build. Run the highest-risk packaged checks that fit the window. Record failures or incomplete checks explicitly. Confirm both the game revision and final documentation revision against GitHub.
+
+## Steam release status
+
+- The packaged Windows game, test harnesses and artwork can be reviewed privately. Use [Valve's release process](https://partner.steamgames.com/doc/store/releasing) to track store presence, pricing and build approvals. [Valve's review guidance](https://partner.steamgames.com/doc/store/review_process) recommends submitting the store page at least seven business days ahead.
+- Validate all advertised modes with physical controllers, a second lower-spec PC and authorised remote players. Confirm the intermittent crash, music rights and listening review, final store assets, content disclosures, signing and approvals. Track live tests separately from scripted clients and bots.
+- The Steam App ID and Windows depot remain deferred. No Steam upload, release or public test host is part of this pass.
+
+## Design references
+
+[Riot's counterplay discussion](https://www.leagueoflegends.com/en-us/news/dev/quick-gameplay-thoughts-may-14/) informed the trade-off between guarding and firing. [Photon's input guidance](https://doc.photonengine.com/fusion/v2/manual/input/player-input) is useful when testing short taps across simulation ticks. The [Gamepad API exception](https://developer.mozilla.org/en-US/docs/Web/API/Navigator/getGamepads#exceptions) explains one reproducible interruption. [Valve's co-op pacing talk](https://cdn.fastly.steamstatic.com/apps/valve/2009/GDC2009_ReplayableCooperativeGameDesign_Left4Dead.pdf) is a reference for the next Horde balance review.

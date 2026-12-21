@@ -15,11 +15,11 @@ function rehearsal(kind,options={}){
  Object.assign(e,{x:p.x,y:p.y,swingKind:'bash'});
  watch.swing(s,e,48,-.5,.5,0);assert.ok(p.fuel);
  const hen=(dx,dy=0)=>{
-  const b={x:p.x+dx,y:p.y+dy,r:16,speed:80,walk:0,id:s.nextId++,hp:1,max:1,cd:0,lock:0,lane:1};
+  const b={x:p.x+dx,y:p.y+dy,r:16,speed:80,walk:0,id:s.nextId++,hp:1,max:1,cd:0,lane:1};
   s.hens.push(b);return b;
  };
  const advance=n=>{for(let j=0;j<n;j++)watch.step(g,1/60)};
- return {s,p,g,e,hen,advance};
+ return {s,p,g,e,hen,advance,watch};
 }
 test('stoked wall burns attackers while still taking damage',()=>{
  const {s,p,hen,advance}=rehearsal('wall');
@@ -36,6 +36,41 @@ test('cannon burst hits a cluster, not an entire lane',()=>{
  const {s,p,hen,advance}=rehearsal('cannon');
  hen(110);hen(170);hen(313);advance(20);
  assert.equal(s.kills,2);assert.equal(p.fuel,1);assert.equal(s.shots.length,0);
+});
+test('a teammate clearing the target leaves a fired bun headed for its last aim, with splash only when hot',()=>{
+ for(const hot of [true,false]){
+  const sounds=[];
+  const {s,p,g,hen,advance,watch}=rehearsal('cannon',{sound:k=>sounds.push(k)});
+  if(!hot)p.fuel=0;
+  const target=hen(190),inside=hen(316),outside=hen(190,130);
+  for(const b of [target,inside,outside])b.speed=0;
+  inside.hp=outside.hp=3;
+  advance(1);
+  const shot=s.shots[0],x=shot.x;
+  const ally=Object.assign(g.ents[1],{human:2,x:target.x-22,y:target.y,score:0});
+  watch.swing(s,ally,48,-.5,.5,1);
+  assert.equal(ally.score,1);
+  advance(1);
+  assert.equal(s.shots.length,1);assert.ok(shot.x>x);
+  assert.equal(inside.hp,3);
+  advance(42);
+  assert.equal(s.shots.length,0);
+  assert.equal(sounds.filter(k=>k==='boom').length,hot?1:0);
+  assert.equal(inside.hp,hot?1:3);assert.equal(outside.hp,3);
+  assert.equal(p.hp,p.max-1);assert.equal(p.fuel,hot?1:0);
+ }
+});
+test('separate defenders can land simultaneous hits, with one contact per swing and a personal cooldown',()=>{
+ const {s,p,g,hen,advance,watch}=rehearsal('wall');
+ const b=hen(30);b.hp=b.max=5;
+ const [a,c]=g.ents;
+ for(const e of [a,c])Object.assign(e,{human:e.id+1,x:p.x,y:p.y,hitSet:[],swingKind:'light'});
+ const swing=e=>watch.swing(s,e,48,-.5,.5,1);
+ swing(a);swing(c);assert.equal(b.hp,3);
+ assert.deepEqual(a.hitSet,[b.id]);assert.deepEqual(c.hitSet,[b.id]);
+ a.hitSet=[];swing(a);assert.equal(b.hp,3);
+ advance(10);swing(c);assert.equal(b.hp,3);
+ swing(a);assert.equal(b.hp,2);
 });
 test('finishing blow cannot also buy a plot or ring the bell',()=>{
  const {s,p,e,advance}=rehearsal('wall');
@@ -78,7 +113,7 @@ test('an interrupted warning must start again when the hen wakes up',()=>{
 test('a paid defence still lands while a sword contact is cooling down',()=>{
  for(const [kind,dx] of [['wall',31],['trap',20],['cannon',110]]){
   const {s,p,hen,advance}=rehearsal(kind);
-  const b=hen(dx);b.lock=.5;
+  const b=hen(dx);b.meleeUntil=[s.time+.5];
   advance(kind==='cannon'?19:1);
   assert.equal(s.kills,1,kind);
   assert.equal(p.fuel,kind==='wall'?2:1);
@@ -299,4 +334,25 @@ test('oven facade tracks health, hit and recovery, including a cold oven and mis
   plate.naturalWidth=0;
   watch.paintProp(pen,g,p,0);assert.deepEqual(frame,[false,6,6]);
  }finally{for(const a of [plate,old]){delete a.naturalWidth;delete a.naturalHeight;}}
+});
+
+test('the boss warning identifies a committed player or structure even when the party moves',()=>{
+ const {b,g,s,advance}=ramTrial(2);
+ const read=()=>ctx.CKWatch.warning(g);
+ b.windTarget=0;assert.equal(read(),'P1 · Parry or dodge');
+ b.windTarget='oven';assert.equal(read(),'Ram aimed at the oven');
+ for(const [id,lane] of [[0,'upper'],[1,'lower']]){
+  b.windTarget='wall:'+id;s.sites[id].hp=3;
+  assert.equal(read(),'Ram aimed at '+lane+' wall');
+  s.sites[id].hp=0;assert.equal(read(),'');
+ }
+ for(const id of ['peck','mother']){
+  Object.assign(b,{id,special:0,windTarget:null,state:'walk',stun:0});
+  Object.assign(g.ents[0],{x:b.x+48,y:b.y});g.ents[1].x=150;
+  advance(1);assert.equal(read(),'P1 · Dodge the charge');
+  const angle=b.face;
+  g.ents[0].x=250;Object.assign(g.ents[1],{x:b.x,y:b.y+20});
+  advance(23);assert.equal(read(),'P1 · Dodge the charge');assert.equal(b.face,angle);
+  b.stun=1;assert.equal(read(),'');
+ }
 });

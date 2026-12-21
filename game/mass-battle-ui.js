@@ -357,7 +357,13 @@
   function resetPointer(){pendingTaps.delete('Mouse0');pendingTaps.delete('Mouse2');mouseAttack=false;mouseGuard=false;pointer.active=false;if(aimSource==='mouse')aimSource='move';}
   // Hold short presses only until the next local step or network send.
   const pendingTaps=new Set(),held=code=>keys.has(code)||pendingTaps.has(code);
-  function resetInput(){blade.reset();pendingTaps.clear();keys.clear();resetPointer();const p=Array.from(root.navigator?.getGamepads?.()||[]).find(p=>p&&p.index===padIndex);for(let i=0;i<16;i++)if(p?.buttons[i]?.pressed)blockedPadButtons.add(i);}
+  // If controller access is denied, follow the normal disconnect path.
+  // Keep the getter, call and enumeration inside the same guard as in Quick Brawl.
+  function gamepads(){
+   try{return Array.from(root.navigator?.getGamepads?.()||[]);}
+   catch{return [];}
+  }
+  function resetInput(){blade.reset();pendingTaps.clear();keys.clear();resetPointer();const p=gamepads().find(p=>p&&p.index===padIndex);for(let i=0;i<16;i++)if(p?.buttons[i]?.pressed)blockedPadButtons.add(i);}
   function loseFocus(){inputSuspended=true;resetInput();}function regainFocus(){inputSuspended=false;}
   function clearRanking(){lateRecords=false;ranked=false;playerProfile=null;profileNotice='';ratingResult=null;serverLeaderboard=[];leaderboardLoaded=false;ratingBox=null;leaderboardBox=null;reconnectConfig=null;canReconnect=false;rankedPause=null;pauseSummary=null;pauseBanner.hidden=true;}
   function clearConnectionTimers(){clearTimeout(connectionTimer);clearInterval(queueTimer);connectionTimer=queueTimer=0;}
@@ -377,7 +383,7 @@
   function renderRankedPause(){let message='';if(rankedPause&&ranked&&connected){if(rankedPause.paused){const seconds=Math.max(0,Math.ceil((rankedPause.until-performance.now())/1000));message=`Private ladder paused · ${rankedPause.missing} player${rankedPause.missing===1?'':'s'} reconnecting · ${seconds}s grace remaining. The match resumes when everyone returns; an expired grace period forfeits the match.`;}else if(performance.now()<rankedPause.until)message='All players returned. Private ladder battle resumed.';}if(!message&&waitingForField())message='Waiting for the battlefield to catch up…';
    if(pauseBanner.textContent!==message)pauseBanner.textContent=message;pauseBanner.hidden=!message;if(pauseSummary){pauseSummary.textContent=message;pauseSummary.hidden=!message;}}
   function cancelOnline(){disconnect();online=false;state=snap=null;clearRanking();setStatus('Online search cancelled.');onlineBtn.focus();}
-  function open(){if(opened)return;padRemoved=awaitRest=false;padNote=null;describeBindings();rideHelp.textContent=mountKeys().help+' to ride or dismount.';returnFocus=doc.activeElement;const pad=Array.from(root.navigator?.getGamepads?.()||[]).find(p=>p&&p.connected&&p.mapping==='standard');padIndex=pad?pad.index:null;padPrev=pad?pad.buttons.map(b=>!!b?.pressed):[];opened=true;shell.hidden=false;setup.hidden=false;hud.hidden=bottom.hidden=objective.hidden=true;modal.hidden=true;options.onEnter&&options.onEnter();resize();last=0;raf=requestAnimationFrame(frame);resetDrawers();showPreview();startBtn.focus({preventScroll:true});setup.scrollTop=0;}
+  function open(){if(opened)return;padRemoved=awaitRest=false;padNote=null;describeBindings();rideHelp.textContent=mountKeys().help+' to ride or dismount.';returnFocus=doc.activeElement;const pad=gamepads().find(p=>p&&p.connected&&p.mapping==='standard');padIndex=pad?pad.index:null;padPrev=pad?pad.buttons.map(b=>!!b?.pressed):[];opened=true;shell.hidden=false;setup.hidden=false;hud.hidden=bottom.hidden=objective.hidden=true;modal.hidden=true;options.onEnter&&options.onEnter();resize();last=0;raf=requestAnimationFrame(frame);resetDrawers();showPreview();startBtn.focus({preventScroll:true});setup.scrollTop=0;}
   function close(){accessInput.value='';if(!opened)return;opened=false;disconnect();clearRanking();cancelAnimationFrame(raf);releaseField();resetInput();state=snap=null;shell.hidden=true;modal.hidden=true;modalKind='';options.onExit&&options.onExit();if(returnFocus&&returnFocus.isConnected)returnFocus.focus();}
   function releaseField(){
    ceremony=null;root.CKFactionArt.leave?.();mapKey='';
@@ -639,7 +645,7 @@
    if(opened&&event.gamepad.index===padIndex)padRemoved=true;
   }
   function readPad(now){
-   const pads=Array.from(root.navigator?.getGamepads?.()||[]).filter(p=>p&&p.connected&&p.mapping==='standard');
+   const pads=gamepads().filter(p=>p&&p.connected&&p.mapping==='standard');
    let p=pads.find(p=>p.index===padIndex);
    if(!p||padRemoved){
     const lost=padIndex!==null;

@@ -12,6 +12,14 @@ Choose Quick Brawl. Select Rice Pudding and look for rice grains on the helmet. 
 
 Open Wardrobe to inspect the [shield backs and capes](../docs/kitchen-capes.webp). Try riding and turning in the [mounted preview](../docs/tack-room.webp). You can [take your progress to another PC](CONTINUE.md#bring-progress-to-a-new-pc).
 
+## Turn a shot
+
+In Quick Brawl, face an opponent and tap Block as a bolt arrives. On the left the bolt goes straight back to the crossbow. On the right the defender turns it towards the third knight. These are zoomed, staged exchanges using the Windows game. A held shield still sends a bolt straight back. In Faction Front you can turn an arrow once. A late guard there reduces damage.
+
+![Beta 111 and 112 shield returns](../docs/timed-return.webp)
+
+Pick up a crossbow. Hold Block and tap Swing to bash without losing a bolt. Release Swing, then fire. Tap a fraction before reload finishes to queue the next shot. Raising your shield cancels that shot.
+
 ## Hold the ford
 
 Open Faction Front, select Capture the Flag, pick Ranger and play with bots. Hold Swing to fire arrows. Tap Power shot during a regular shot. Your knight should finish the first arrow and fire the stronger one before returning to regular fire. Use the keys shown on your loadout if you changed them. The [four skill poses](../docs/role-skills.webp) are shown on a fixed inspection camera.

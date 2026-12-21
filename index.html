@@ -704,10 +704,10 @@ select{font:inherit;font-weight:800;border:3px solid var(--ink);border-radius:12
           <p><strong>Dash</strong> over pits or past a sword, then swing for a quick stab.</p>
           <details><summary>Combat details</summary>With a sword, <strong>press Swing</strong> for a light swing. <strong>Keep holding through that swing and its recovery</strong> to start charging, then <strong>release Swing</strong> for a heavy. A heavy normally takes one heart, flings knights further and breaks guard; fill the charge arc for extra reach. With a pickup weapon, Swing fires it. <strong>Block</strong> stops swords and bounces arrows back; block <em>just</em> as they swing to <strong>parry</strong> and stun them. Holding block drains your guard. <strong>Swing while blocking</strong> to shield-bash. <strong>Dash</strong> hops pits and dodges; attack right after a dash for a stab. Knights get flung further the more hurt they are. Three hearts and you're out for a couple of seconds.</details></div>
         <div class="how"><b>Weapons</b>
-          <p>Run over a weapon pad. <strong>Swing</strong> now fires your pickup.</p>
+          <p><strong>Swing</strong> fires your pickup. Hold Block and tap Swing to bash without spending ammo.</p>
           <p>Grab the same weapon to improve it up to level III. You keep its level until you fall.</p>
-          <p>Watch for returning croissants and piercing bolts. <strong>Block</strong> sends both back.</p>
-          <details><summary>Gear and hazards</summary>Weapon pads hand out a <strong>Bow</strong>, <strong>Bomb Bag</strong>, <strong>Custard Cannon</strong>, <strong>Crossbow</strong> or <strong>Returning Croissant</strong>. Crossbow bolts pierce a line of knights but reload slowly; croissants fly back toward their wielder and hit each enemy once per throw. Block to reflect either. Grab the same weapon again to level it up, up to level III. Levels last until defeat, even when ammo runs out or you swap weapons. Long Sword pickups also stack to III and last until defeat. Crates can hide power-ups. Watch for pits, spike traps, ice, conveyors, lava, mud, springs and portals.</details></div>
+          <p>Face your target and <strong>Block</strong> just before impact to aim a return. Hold Block to bounce shots straight back.</p>
+          <details><summary>Gear and hazards</summary>Weapon pads hand out a <strong>Bow</strong>, <strong>Bomb Bag</strong>, <strong>Custard Cannon</strong>, <strong>Crossbow</strong> or <strong>Returning Croissant</strong>. Crossbow bolts pierce a line of knights but reload slowly; croissants fly back toward their wielder and hit each enemy once per throw. A timed block also redirects arrows and cannon shots. Bullets always bounce straight back. Dash clear of bombs. Tap Swing just before a reload ends to queue a shot. Grab the same weapon again to level it up, up to level III. Levels last until defeat, even when ammo runs out or you swap weapons. Long Sword pickups also stack to III and last until defeat. Crates can hide power-ups. Watch for pits, spike traps, ice, conveyors, lava, mud, springs and portals.</details></div>
         <div class="how"><b>Surviving chaos</b>
           <p>Knockouts fill the <strong>Chaos Meter</strong>. Break crates for useful surprises.</p>
           <p>Every thirty seconds, check the arena. A chicken stampede can turn a duel around.</p>
@@ -1031,7 +1031,7 @@ try{ Object.assign(SET,CKPreferences.settings(JSON.parse(localStorage.getItem('c
 const TAUGHT=new Set(); try{ (JSON.parse(localStorage.getItem('ck-taught')||'[]')).forEach(k=>TAUGHT.add(k)); }catch(e){}
 function taught(k){ if(practice)return;TAUGHT.add(k); if(firstFight)return; try{ localStorage.setItem('ck-taught',JSON.stringify([...TAUGHT])); }catch(e){} }
 let hitsLanded=0; try{ hitsLanded=+localStorage.getItem('ck-hits')||0; }catch(e){}
-const NET={role:null,peer:null,conn:null,conns:new Map(),code:'',players:[],me:-1,inputs:{},latch:{},fxq:[],tick:0,lastIn:'',lastInT:0,an:0,dn:0,pa:false,pd:false};
+const NET={role:null,peer:null,conn:null,conns:new Map(),code:'',players:[],me:-1,inputs:{},latch:{},fxq:[],tick:0,lastIn:'',lastInT:0,an:0,dn:0,bn:0,pa:false,pd:false,pb:false};
 // the host records every sound and effect so joined players can replay them
 function netfx(name,args){ if(NET.role==='host'&&G&&!G.demo) NET.fxq.push([name,Array.from(args)]); }
 const isMine=e=>NET.role==='client'?e.id===NET.me:(!!e.human&&!e.netId);
@@ -1395,13 +1395,15 @@ function spawnPickup(at){
 }
 function giveWeapon(e,kind){
  const W0=WEAPONS[kind]; if(!W0)return;
+ // A pickup cancels a sword charge or a queued shot from a different weapon.
+ if(e.wpn?.kind!==kind){e.atkBuf=0;e.charge=0;e.holdT=0;}
  if(G.rareEvent?.kind==='nae'&&G.rareEvent.ownerId===e.id)endRareEvent();
  e.weaponLevels=e.weaponLevels||{};const prior=e.weaponLevels[kind]||(e.wpn?.kind===kind?e.wpn.lvl:0);const lvl=Math.min(3,prior+1);e.weaponLevels[kind]=lvl;
  const ammo=(e.wpn?.kind===kind?e.wpn.ammo:0)+W0.ammo;e.wpn={kind,lvl,ammo:Math.min(W0.ammo*6,ammo)};
  if(lvl>1)pickupLabel(e,W0.name+(lvl===3?'   MAX':'   II'),CUST);
  else if(isMine(e)&&(G.practice||TAUGHT.has('wpn-'+kind)))pickupLabel(e,W0.name,CREAM);
  sfx('weapon'); logEv('weapon',{id:e.id,h:hb(e),kind});
- if(isMine(e)) tip('wpn-'+kind,CKWeapons.tip(kind)||(kind==='bow'?'Bow: Swing fires arrows. Grab another bow to level it up.':kind==='bombs'?'Bomb Bag: Swing lobs a bomb ahead of you. Mind the blast.':'Custard Cannon: Swing fires a blob that sends them skidding.'));
+ if(isMine(e)) tip('wpn-'+kind,CKWeapons.tip(kind)||(kind==='bow'?'Bow: Swing fires arrows. Grab another bow to level it up.':kind==='bombs'?'Bomb Bag: Swing lobs a bomb. Dash clear of the blast. Shields won’t stop it.':'Custard Cannon: Swing fires a blob that sends them skidding.'));
 }
 
 /* ---------- combat ---------- */
@@ -1641,9 +1643,9 @@ function humanInput(n,ent){
   // The guest refreshes held controls every 250ms. On a silent channel
   // stop walking, guarding and auto-firing until a fresh input arrives.
   if(Number.isFinite(L.at)&&performance.now()-L.at>850){
-   L.a=L.d=0;delete NET.inputs[ent.netId];
+   L.a=L.d=L.b=0;delete NET.inputs[ent.netId];
   }
-  const i=NET.inputs[ent.netId]||[0,0,0,0,0]; const out={mx:i[0],my:i[1],atk:!!i[2]||!!L.a,dash:!!i[3]||!!L.d,block:!!i[4],faceTo:Number.isFinite(i[5])&&Math.abs(i[5])<=Math.PI?i[5]:null}; L.a=L.d=0; return out; }
+  const i=NET.inputs[ent.netId]||[0,0,0,0,0]; const out={mx:i[0],my:i[1],atk:!!i[2]||!!L.a,dash:!!i[3]||!!L.d,block:!!i[4]||!!L.b,faceTo:Number.isFinite(i[5])&&Math.abs(i[5])<=Math.PI?i[5]:null}; L.a=L.d=L.b=0; return out; }
  if(NET.menuOpen)return {mx:0,my:0,atk:false,dash:false,block:false,faceTo:null};
  ent=NET.role==='client'?G.ents[NET.me]:(ent||G.ents.find(e=>e.human===n&&!e.netId));
  if(!mousePlayable())return {mx:0,my:0,atk:false,dash:false,block:false,faceTo:null};
@@ -1862,12 +1864,24 @@ function update(dt){
   if(inp.dash) e.dashBuf=.15; else if(e.dashBuf>0) e.dashBuf-=dt;
   if(e.dashBuf>0&&e.dashCd<=0&&e.slip<=0&&e.charge<=0&&e.stun<=0){ e.dashBuf=0; const dl=Math.hypot(mx,my); const dx=dl>.1?mx/dl:Math.cos(e.face), dy=dl>.1?my/dl:Math.sin(e.face); e.vx=dx*COMBAT.dashSpeed;e.vy=dy*COMBAT.dashSpeed;e.dashT=COMBAT.dashTime;e.dashCd=COMBAT.dashCooldown;e.blocking=false; dust(e.x,e.y+12,8); if(e.human)sfx('dash'); G.stats.dashes++;if(G.practice&&e.human)practiceAction('dash'); }
   const canAct=!isChicken(e)&&e.slip<=0&&e.stun<=0&&!e.carry;
-  if(canAct&&e.wpn){ if(inp.atk&&e.fireCd<=0){ e.atkBuf=0; fire(e); G.stats.shots[hb(e)]++; if(e.protect>0){ e.protect=0; e.inv=Math.min(e.inv,.3); } delete e.fx.ghost; } }
-  else if(canAct){
-   // shield bash: attack while blocking
-   if(e.blocking&&atkPress&&e.bashCd<=0){ e.bashCd=COMBAT.bashCooldown; e.blocking=false; startSwing(e,'bash'); e.atkBuf=0; }
+  // Guard takes priority over every pickup. A bash consumes that trigger
+  // press, even if the player drops the shield before releasing Swing.
+  if(!inp.atk)e.waitForTrigger=false;
+  if(e.wpn&&(e.blocking||!canAct)){
+   e.atkBuf=0;
+   if(inp.atk)e.waitForTrigger=true;
+  }
+  if(canAct&&e.blocking&&atkPress&&e.bashCd<=0){
+   e.bashCd=COMBAT.bashCooldown; e.blocking=false; startSwing(e,'bash'); e.atkBuf=0;
+  }else if(canAct&&e.wpn){
+   if(!e.blocking&&!e.waitForTrigger&&e.swing<=0&&e.fireCd<=0&&(inp.atk||e.atkBuf>0)){
+    e.atkBuf=0; fire(e); G.stats.shots[hb(e)]++;
+    if(e.protect>0){ e.protect=0; e.inv=Math.min(e.inv,.3); }
+    delete e.fx.ghost;
+   }
+  }else if(canAct){
    // dash-attack: attack right after a dash lands
-   else if(e.atkBuf>0&&e.dashAtkT>0&&e.swing<=0&&e.atkCd<=0){ e.atkBuf=0; startSwing(e,'stab'); }
+   if(e.atkBuf>0&&e.dashAtkT>0&&e.swing<=0&&e.atkCd<=0){ e.atkBuf=0; startSwing(e,'stab'); }
    // held attack after the cooldown builds a charge; release it for a heavy
    else if(inp.atk&&!atkPress&&e.swing<=0&&e.atkCd<=0&&!e.blocking&&e.holdT>.35){ if(e.charge<=0){ e.charge=.001; if(e.human) sfx('charge'); } else e.charge=Math.min(1,e.charge+dt); }
    else if(atkRelease&&e.charge>0){ e.heavyReach=e.charge>=.35; startSwing(e,'heavy'); }
@@ -1892,7 +1906,7 @@ function update(dt){
   if(!alive(e)) continue;
   if(isMine(e)){ if(t2==='~') tip('ice','Ice: you slide. Every hit sends you a long way.'); else if(t2==='m') tip('mud','Mud slows you right down. Dash through it.'); else if(t2==='>'||t2==='<') tip('belt','Conveyor belts carry you along. Watch where they end.');
    if(!TAUGHT.has('pit')){ const ax=e.x+Math.cos(e.face)*90, ay=e.y+Math.sin(e.face)*90; if(tileAt(ax,ay)==='o') tip('pit','Dash hops over pits. Enemies can knock you in.'); }
-   if(!TAUGHT.has('arrow')&&G.proj.some(q=>q.owner!==e&&['arrow','bolt','croissant'].includes(q.k)&&Math.hypot(q.x-e.x,q.y-e.y)<220&&(e.x-q.x)*q.vx+(e.y-q.y)*q.vy>0)) tip('arrow','Block bounces arrows, bolts and croissants back at the shooter.'); }
+   if(!TAUGHT.has('arrow')&&G.proj.some(q=>q.owner!==e&&['arrow','bolt','croissant','blob'].includes(q.k)&&Math.hypot(q.x-e.x,q.y-e.y)<220&&(e.x-q.x)*q.vx+(e.y-q.y)*q.vy>0)) tip('arrow','Face a target and Block just before impact to aim your return.'); }
   if(e.fx.magnet) for(const p of G.pickups){ const d=Math.hypot(p.x-e.x,p.y-e.y); if(d<260&&d>4){ const n=norm(e.x-p.x,e.y-p.y); p.x+=n.x*320*dt; p.y+=n.y*320*dt; } }
   // Steve tramples anyone in the way
   if(e.fx.steve){ for(const o of G.ents){ if(o===e||!alive(o)||isAlly(e,o)||o.inv>0)continue; if(Math.hypot(o.x-e.x,o.y-e.y)<rr+o.r*sizeMul(o)*.8){ hurt(o,e,2,{kb:500,src:'steve'}); if(alive(o)) o.inv=.8; dust(o.x,o.y+10,6); } }
@@ -1932,7 +1946,21 @@ function update(dt){
   for(const b of G.ents){
    if(b===p.owner||!alive(b)||b.inv>0||b.dashT>.06||b.protect>0||isAlly(p.owner,b)||(p.hit&&p.hit.includes(b.id))) continue;
    const br=b.r*sizeMul(b); if(Math.hypot(b.x-p.x,b.y-p.y)>br+p.r) continue;
-   if(blockedFrom(b,p.x-p.vx,p.y-p.vy)){ p.vx=-p.vx; p.vy=-p.vy; p.owner=b; if(G.campaign&&ADVENTURE)ADVENTURE.event("reflect",{id:b.id}); p.life=Math.max(p.life,.8); p.x+=p.vx*.03; p.y+=p.vy*.03; clang(b,p.x,p.y); break; }
+   if(blockedFrom(b,b.x-p.vx,b.y-p.vy)){
+    const aimed=parryOk(b)&&p.k!=='bullet';
+    if(aimed){
+     const speed=Math.hypot(p.vx,p.vy);
+     p.vx=Math.cos(b.face)*speed;p.vy=Math.sin(b.face)*speed;
+    }else{p.vx=-p.vx;p.vy=-p.vy;}
+    p.owner=b;
+    if(G.campaign&&ADVENTURE)ADVENTURE.event("reflect",{id:b.id});
+    p.life=Math.max(p.life,.8); p.x+=p.vx*.03; p.y+=p.vy*.03;
+    clang(b,p.x,p.y);
+    if(aimed&&b.returnAt!==G.clock){
+     b.returnAt=G.clock; sfx('parry');floater(b.x,b.y-58,'RETURN',CUST);
+    }
+    break;
+   }
    const n=norm(p.vx,p.vy);
    if(p.k==='blob'){ hurt(b,p.owner,1,{dx:n.x,dy:n.y,kb:760+p.lvl*120,src:'cannon'}); b.goo=2.5; if(p.owner&&alive(p.owner)) G.stats.shotHits[hb(p.owner)]++; if(alive(b)){b.slip=.6+p.lvl*.15;} G.decals.push({k:'splat',x:b.x,y:b.y+6,r:p.r*1.8,t:8}); burst(p.x,p.y,16,[CUST,CREAM],260); }
    else { hurt(b,p.owner,1,{dx:n.x,dy:n.y,kb:420,src:p.k==='bullet'?'ak47':p.k==='bolt'?'crossbow':p.k==='croissant'?'croissant':'bow'}); if(p.owner&&alive(p.owner)) G.stats.shotHits[hb(p.owner)]++; }
@@ -4041,7 +4069,7 @@ function advanceFrame(now){
 /* ---------- UI ---------- */
 const $=id=>document.getElementById(id);
 /* Local observations contain only bounded enums and opaque local tokens. */
-const gameVersion='0.3.0-beta.111';
+const gameVersion='0.3.0-beta.112';
 let productEvents=null,productJoin=null;
 try{productEvents=window.CKProductEvents?.create({build:gameVersion,qa:new URLSearchParams(location.search).has('qa')});}catch(_){}
 const productRounds=new Map(),productIds=new Map();
@@ -5031,7 +5059,7 @@ function renderLobby(){
 }
 let onlineRetry=null;
 const onlineRecovery=CKOnlineRecovery.create({onTimeout:(kind)=>onlineFailure(kind==='snapshots'?'The host stopped sending the match. This round was interrupted; no result was awarded.':'Could not open or reach the room in 15 seconds. Check your connection and room code, then try again.','timeout')});
-function netReset(){clearBanner();sfxMixer?.stopWarnings();onlineRecovery.cancel();clearArenaInput();restoreCupRules();CUP=null;cupUI.hide();const peer=NET.peer; Object.assign(NET,{role:null,peer:null,conn:null,conns:new Map(),code:'',players:[],me:-1,inputs:{},latch:{},fxq:[],lastIn:'',lastInT:0,an:0,dn:0,pa:false,pd:false,waiting:false,pending:false,menuOpen:false,attempt:null}); try{ if(peer) peer.destroy(); }catch(e){} }
+function netReset(){clearBanner();sfxMixer?.stopWarnings();onlineRecovery.cancel();clearArenaInput();restoreCupRules();CUP=null;cupUI.hide();const peer=NET.peer; Object.assign(NET,{role:null,peer:null,conn:null,conns:new Map(),code:'',players:[],me:-1,inputs:{},latch:{},fxq:[],lastIn:'',lastInT:0,an:0,dn:0,bn:0,pa:false,pd:false,pb:false,waiting:false,pending:false,menuOpen:false,attempt:null}); try{ if(peer) peer.destroy(); }catch(e){} }
 function leaveOnline(msg){const pending=NET.pending,action=onlineRetry;productJoinEnd('join_failed',msg?'disconnected':'cancelled');netReset();toMenu();$('menuMsg').textContent=msg||'';$('homeStatus').textContent=msg||'';if(pending&&!msg){showScreen('online');$('menuMsg').textContent='Connection cancelled.';$('onlineRetry').hidden=true;queueMicrotask(()=>$(action?.role==='host'?'hostBtn':'joinBtn').focus());}}
 function onlineFailure(msg,reason='network'){const action=onlineRetry;productJoinEnd('join_failed',reason);leaveOnline(msg);showScreen('online');$('onlineRetry').hidden=!action;queueMicrotask(()=>$(action?'onlineRetry':'joinBtn').focus());}
 function onlineRoundStatus(){return G&&!G.demo?(G.over?(CUP&&CUP.status!=='complete'?'This Cup was interrupted before completion. Your completed result and earned rewards are kept.':'Your completed result and earned rewards are kept.'):'This round was interrupted; no result was awarded.'):'You can try a new room or return to play.';}
@@ -5075,8 +5103,21 @@ function hostRecv(conn,d){
   const L=NET.latch[conn.peer]||(NET.latch[conn.peer]={an:0,dn:0});
   // A late release must never undo a newer press or replay its edge.
   if(!acceptSequence(L,d.seq)||i[5]<L.an||i[6]<L.dn)return;
+  // Keep the seven/eight-value vector compatible with older guests. A
+  // numbered release carries the press even when its down packet was lost.
+  const guard=d.guardPress;
+  if(guard!==undefined&&(!Number.isSafeInteger(guard)||guard<(L.bn||0)))return;
   if(d.seq!==undefined)L.wireSeq=d.seq;
-  L.at=performance.now();
+  const now=performance.now();
+  if(now-L.at>850)L.a=L.d=L.b=0;
+  L.at=now;
+  if(guard!==undefined){
+   if(guard>(L.bn||0))L.b=1;
+   L.bn=guard;
+  }else if(i[4]&&!NET.inputs[conn.peer]?.[4])L.b=1;
+  if(d.menu===true){
+   L.a=L.d=L.b=0;L.an=i[5];L.dn=i[6];delete NET.inputs[conn.peer];return;
+  }
   NET.inputs[conn.peer]=[clamp(+i[0]||0,-1,1),clamp(+i[1]||0,-1,1),i[2]?1:0,i[3]?1:0,i[4]?1:0,i.length===8&&Math.abs(i[7])<=Math.PI?i[7]:null]; const an=+i[5]||0, dn=+i[6]||0; if(an>L.an){L.a=1} if(dn>L.dn){L.d=1} L.an=an; L.dn=dn; }
  else if(d.t==='shout'&&G&&!G.demo&&!G.over&&d.roundId===G.roundId){ const e=G.ents.find(x=>x.netId===conn.peer); if(e&&alive(e)){ say(e,isChicken(e)?'BAWK!':SHOUTS[Math.abs(d.i|0)%4],1.8); sfx('shout'); } }
 }
@@ -5146,7 +5187,7 @@ function clientRecv(d){
  else if(d.t==='full'){onlineFailure(String(d.why||'That room is full.'),'full');}
  else if(d.t==='wait'){ NET.waiting=true;lobbyMsg('You are in for the next round. Waiting for the host; hang tight.'); }
  else if(d.t==='start'&&validNetSetupShape(d.setup)&&d.setup.cup&&!d.setup.ents.some(e=>e.netId===NET.peer.id)){receiveCup(d.setup.cup);NET.waiting=true;lobbyMsg('This Cup has started. You can enter the next Cup.');}
- else if(d.t==='start'&&validNetSetup(d.setup)&&d.setup.roundId!==G.roundId&&!PROG.receipts.includes(d.setup.roundId)){admitOnline();NET.menuOpen=false;NET.waiting=false;NET.lastIn='';NET.lastInT=0;NET.inputNumber=NET.an=NET.dn=0;NET.pa=NET.pd=false;CUP=d.setup.cup||null;cupUI.hide();newGame(false,d.setup);initArenaChaos(d.setup.chaosSpeed);NET.me=d.setup.ents.findIndex(x=>x.netId===NET.peer.id);productJoinEnd('join_succeeded');productArenaStart();if(G.ents[NET.me])G.ents[NET.me].spot=2.6;matchMusic();showScreen(null);$('pauseBtn').textContent='Menu';$('pauseBtn').hidden=false;showTouch(true);watchHost();}
+ else if(d.t==='start'&&validNetSetup(d.setup)&&d.setup.roundId!==G.roundId&&!PROG.receipts.includes(d.setup.roundId)){admitOnline();NET.menuOpen=false;NET.waiting=false;NET.lastIn='';NET.lastInT=0;NET.inputNumber=NET.an=NET.dn=NET.bn=0;NET.pa=NET.pd=NET.pb=false;CUP=d.setup.cup||null;cupUI.hide();newGame(false,d.setup);initArenaChaos(d.setup.chaosSpeed);NET.me=d.setup.ents.findIndex(x=>x.netId===NET.peer.id);productJoinEnd('join_succeeded');productArenaStart();if(G.ents[NET.me])G.ents[NET.me].spot=2.6;matchMusic();showScreen(null);$('pauseBtn').textContent='Menu';$('pauseBtn').hidden=false;showTouch(true);watchHost();}
  else if(d.t==='s'&&G&&!G.demo&&!G.over&&d.roundId===G.roundId) applySnap(d);
  else if(d.t==='end'&&G&&!G.demo&&!G.over&&d.roundId===G.roundId&&CKProgress.validRows(d.results)&&d.results.every(r=>r.mode===G.mode&&G.ents[r.id]&&G.ents[r.id].human)&&d.results.some(r=>r.id===NET.me)) endMatch(d.results);
  else if(d.t==='tolobby'){onlineRecovery.stopWatch();NET.menuOpen=false;NET.waiting=false;newGame(true);showLobby();menuMusic(true);lobbyMsg('Connected. Waiting for the host to start. You can leave at any time.');}
@@ -5267,8 +5308,8 @@ function clientTick(dt,wallDt=dt){ if(G.punch>0) G.punch-=dt;
 }
 function clientSend(now){
  if(!NET.conn||!NET.conn.open) return;
- const i=humanInput(1); arenaTaps.clear(); if(i.atk&&!NET.pa) NET.an++; if(i.dash&&!NET.pd) NET.dn++; NET.pa=i.atk; NET.pd=i.dash; const mv=[r1(clamp(i.mx,-1,1)),r1(clamp(i.my,-1,1)),i.atk?1:0,i.dash?1:0,i.block?1:0,NET.an,NET.dn,Number.isFinite(i.faceTo)?clamp(Math.round(i.faceTo*1000)/1000,-Math.PI,Math.PI):4], key=mv.join();
- if(key!==NET.lastIn||now-NET.lastInT>250){ NET.lastIn=key; NET.lastInT=now; try{ NET.conn.send({t:'in',roundId:G.roundId,i:mv,seq:++NET.inputNumber});productControls(G.ents[NET.me],i); }catch(e){} }
+ const i=humanInput(1); arenaTaps.clear(); if(i.atk&&!NET.pa) NET.an++; if(i.dash&&!NET.pd) NET.dn++; if(i.block&&!NET.pb) NET.bn++; NET.pb=i.block; NET.pa=i.atk; NET.pd=i.dash; const mv=[r1(clamp(i.mx,-1,1)),r1(clamp(i.my,-1,1)),i.atk?1:0,i.dash?1:0,i.block?1:0,NET.an,NET.dn,Number.isFinite(i.faceTo)?clamp(Math.round(i.faceTo*1000)/1000,-Math.PI,Math.PI):4], key=mv.join()+'|'+Number(NET.menuOpen);
+ if(key!==NET.lastIn||now-NET.lastInT>250){ NET.lastIn=key; NET.lastInT=now; try{ NET.conn.send({t:'in',roundId:G.roundId,i:mv,seq:++NET.inputNumber,guardPress:NET.bn,menu:NET.menuOpen});productControls(G.ents[NET.me],i); }catch(e){} }
 }
 $('hostBtn').onclick=hostOnline;
 $('joinBtn').onclick=()=>joinOnline($('codeIn').value);

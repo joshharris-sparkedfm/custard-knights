@@ -1,8 +1,10 @@
 # Pick up Custard Knights on another PC
 
-**21 December 2026 · Windows 0.3.0-beta.111 · Private playtest · Steam on hold**
+**21 December 2026 · Windows 0.3.0-beta.112 · Private playtest · Steam on hold**
 
-Start on `main`. [PR 75](https://github.com/joshharris-sparkedfm/custard-knights/pull/75) contains the [game revision used for the Windows ZIP](https://github.com/joshharris-sparkedfm/custard-knights/commit/9edbb4a9d8d8dbd12ccaca2160ecbe5d98972124). [PR 76](https://github.com/joshharris-sparkedfm/custard-knights/pull/76) adds the fitting room tools and verification record at `8940744`. Both are merged. The timed work session ended at 12:50 UK. No automatic work is pending from that session.
+[Current gameplay work and launch checks](OVERNIGHT.md) · [Compare shield returns](../docs/timed-return.webp). Beta 112 passed 602 tests, packaged Windows restart, an isolated two-seat Horde clear and the local paired checks. The ZIPs listed below remain the previous verified Beta 111 baseline.
+
+Start on `main`. [PR 75](https://github.com/joshharris-sparkedfm/custard-knights/pull/75) contains the [game revision used for the Windows ZIP](https://github.com/joshharris-sparkedfm/custard-knights/commit/9edbb4a9d8d8dbd12ccaca2160ecbe5d98972124). [PR 76](https://github.com/joshharris-sparkedfm/custard-knights/pull/76) adds the fitting room tools and verification record at `8940744`. Both are merged. The daytime pass ended at 12:50 UK. The [next pass](OVERNIGHT.md) targets 08:00 UK on 22 December.
 
 [Install and run](#windows) · [Move a save](#bring-progress-to-a-new-pc) · [Before and after pictures](PLAYTEST.md) · [Test results](#verified-baseline) · [Next work](#next-work) · [Steam plan](ART-TO-STEAM.md)
 
@@ -78,6 +80,8 @@ On the first PC open Wardrobe, scroll down to the collection and choose **Export
 
 ## What to check first
 
+- In Quick Brawl, face a different knight as a bolt arrives. Tap Block just before impact to send the bolt that way. Try holding Block early, then compare. With a pickup equipped, tap Swing while guarding to bash. Release Swing before firing again.
+
 - Try Quick Brawl with Rice Pudding or Angel Delight. Story follows Custardia and restores your brawl choice afterwards.
 - Try Play with Friends, then Horde. Join using F and J. Spend shared wood between waves and fight bosses on waves 5, 10 and 15.
 - With Chrome installed, run the simulated online recovery check. The script uses a temporary profile and fake peers by default. Do not use the live option for an offline test.
@@ -89,6 +93,7 @@ node qa/keyboard-route.cjs build/keys --packaged --moments --invite --bran --tru
 node qa/keyboard-route.cjs build/films-full --packaged --cinema --invite --bran --truce
 node qa/venue-review.cjs build/ring --packaged --flour-keys
 node qa/venue-review.cjs build/watch --packaged --two-bakers
+node qa/venue-review.cjs build/shield --packaged --shield-play
 node qa/venue-review.cjs build/workshop --packaged --workshop
 node qa/venue-review.cjs build/coop --packaged --siege-coop
 node qa/venue-review.cjs build/coop-cpu --packaged --siege-coop --software

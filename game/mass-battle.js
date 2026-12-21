@@ -211,11 +211,18 @@
     if(s.mode!=='ctf'||!hasFlag(s,p))return false;
     return s.players.some(q=>q!==p&&q.team===p.team&&q.alive&&dist2(p,q)<=160*160);
   }
+  function blocks(target, attacker, directional) {
+    if (!target.guarding || target.stamina <= 0) return false;
+    // The tip can already be beside the shield by the time a tick samples it.
+    // For arrows, face the incoming path. Explosions still use their centre.
+    if (attacker.kind === 'arrow') return -Math.cos(target.angle - attacker.angle) >= Math.cos(combat.shield);
+    return !directional || facing(target, attacker, combat.shield);
+  }
   function damage(s, target, amount, attacker, directional, extraStun, sword) {
     if (!target.alive || target.protection > 0 || target.team === attacker.team) return false;
     if (s._pendingHits) { s._pendingHits.push({ target, amount, attacker, directional, extraStun, sword }); return true; }
     if (sword && target.dashTime > .06) return false;
-    const blocked = target.guarding && target.stamina > 0 && (!directional || facing(target, attacker, combat.shield));
+    const blocked = blocks(target, attacker, directional);
     if (blocked && sword?.guardBreak) {
       target.guardLock = combat.guardLock; target.stamina = 0; target.guarding = false;
     } else if (blocked) {
@@ -584,8 +591,32 @@
     else if (ready && p.buffer && !p.charge) startAttack(p,p.thrust ? 'stab' : p.role==='ranger' ? 'arrow' : 'light');
     p.x = clamp(p.x+p.vx*dt,30,s.world.width-30); p.y = clamp(p.y+p.vy*dt,30,s.world.height-30);
   }
+  function arrowContacts(s, shot) {
+    let contacts;
+    for (const q of s.players) if (q.alive && q.team !== shot.team && !shot.hit.includes(q.id) && dist2(q, shot) < 24 ** 2) {
+      (contacts ||= []).push(q);
+    }
+    if (!contacts) return shot;
+    // Resolve the closest contact along the flight path first, independent of roster order.
+    if (contacts.length > 1) {
+      const dx = Math.cos(shot.angle), dy = Math.sin(shot.angle);
+      contacts.sort((a, b) => (a.x - b.x) * dx + (a.y - b.y) * dy || a.slot - b.slot);
+    }
+    for (const q of contacts) {
+      if (!shot.returned && q.protection <= 0 && q.guardTime < combat.parry && blocks(q, shot, true)) {
+        effect(s, 'parry', q.x, q.y, 40, q.team);
+        // A piercing hit already queued this tick still belongs to the shooter.
+        // Replace the flight in its slot, keeping its ID, remaining life and hits.
+        return { ...shot, returned: true, owner: q.id, team: q.team, angle: q.angle };
+      }
+      shot.hit.push(q.id); damage(s, q, shot.damage, shot, true);
+      if (!shot.powered || shot.hit.length >= 2) { shot.life = 0; break; }
+    }
+    return shot;
+  }
   function advanceProjectiles(s, dt) {
-    for (const shot of s.projectiles) {
+    for (let i = 0; i < s.projectiles.length; i++) {
+      const shot = s.projectiles[i];
       shot.x += Math.cos(shot.angle) * shot.speed * dt; shot.y += Math.sin(shot.angle) * shot.speed * dt; shot.life -= dt;
       if (shot.kind === 'bomb') {
         if (shot.life <= 0) {
@@ -595,11 +626,8 @@
           effect(s, 'blast', shot.x, shot.y, 120, shot.team, .5);
         }
       } else {
-        for (const q of s.players) if (q.alive && q.team !== shot.team && !shot.hit.includes(q.id) && dist2(q, shot) < 24 ** 2) {
-          shot.hit.push(q.id); damage(s, q, shot.damage, shot, true);
-          if (!shot.powered || shot.hit.length >= 2) { shot.life = 0; break; }
-        }
-        if (shot.life > 0) for (const c of s.castles) if (c.team !== shot.team && dist2(c, shot) < c.radius ** 2) {
+        s.projectiles[i] = arrowContacts(s, shot);
+        if (s.projectiles[i] === shot && shot.life > 0) for (const c of s.castles) if (c.team !== shot.team && dist2(c, shot) < c.radius ** 2) {
           const owner = s.players.find(p => p.id === shot.owner); if (owner) castleDamage(s, c, 6, owner); shot.life = 0; break;
         }
       }

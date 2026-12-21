@@ -192,6 +192,30 @@ app.whenReady().then(async()=>{
  console.log('jitter',JSON.stringify(jitter));
  for(const r of [inOrder,inputOrder])assert.ok(r.last===48&&r.rejected>6&&r.stopped);
  assert.ok(inputOrder.resumed);
+ // Send real guest taps faster than a single host simulation tick.
+ const guards=await guest(`(()=>{
+  const out=[];CK.freeze(false);CK.NET.conn={open:true,send:m=>out.push(m)};
+  CK.keys.Space=CK.keys.KeyA=CK.keys.KeyD=false;
+  for(let i=0;i<8;i++){CK.keys.KeyE=i%2===0;CK.clientSend(5000+20*i)}
+  CK.freeze(true);CK.NET.conn=null;return out;
+ })()`);
+ assert.deepEqual(guards.map(m=>m.guardPress),[1,1,2,2,3,3,4,4]);
+ jitter.guard=await host(`(()=>{
+  const c=CK.NET.conns.get('pip'),e=CK.G().ents[1],read=()=>CK.humanInput(2,e).block;
+  const packets=${JSON.stringify(guards)};
+  let seq=50;
+  const push=(n,extra={})=>CK.hostRecv(c,{...packets[n],seq:seq++,...extra});
+  push(0);push(1);const fast=[read(),read()];
+  push(3);const dropped=[read(),read()];
+  push(2,{seq:51});push(3);const duplicate=read();
+  push(4);CK.NET.latch.pip.at=performance.now()-900;const timedOut=read();
+  push(5);const stale=read();
+  push(6);push(7,{menu:true});const menu=read();
+  push(6,{guardPress:-1});const invalid=read();
+  push(6,{guardPress:undefined});push(7,{guardPress:undefined});const legacy=[read(),read()];
+  return {fast,dropped,duplicate,timedOut,stale,menu,invalid,legacy};
+ })()`);
+ assert.deepEqual(jitter.guard,{fast:[true,false],dropped:[true,false],duplicate:false,timedOut:false,stale:false,menu:false,invalid:false,legacy:[true,false]});
  const flight=await guest(`(()=>{
   const frame=${JSON.stringify(frames.at(-1))},g=CK.G();
   frame.seq++;frame.bo=[[100,200,0,0,.55,.6,1,0,320,200]];frame.pr=[[10,20,200,0,'bow',4]];

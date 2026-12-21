@@ -281,6 +281,92 @@ test('ranger uses bounded projectiles and kills award only once', () => {
   seconds(s, 1, { [a.id]: { attack: true, aimX: 1 } }); assert.equal(a.kills, 1);
 });
 
+function incomingArrow({ s, a, b }, options = {}) {
+  const arrow = { id: ++s._nextId, owner: a.id, team: a.team, kind: 'arrow',
+    x: b.x - 30, y: b.y, angle: 0, speed: 680, radius: 5, life: .6,
+    damage: 16, powered: false, hit: [], ...options };
+  s.projectiles.push(arrow);
+  return arrow;
+}
+
+test('held guard checks the flight direction even on glancing arrows between ticks', () => {
+  for (const distance of [36, 40, 44]) for (const aimX of [-1, 1]) {
+    const f = fixture(), { s, b } = f;
+    const input = { [b.id]: { guard: true, aimX } };
+    seconds(s, .2, input);
+    incomingArrow(f, { x: b.x - distance, y: b.y + 18 });
+    seconds(s, .1, input);
+    assert.equal(b.hp, b.maxHp - (aimX < 0 ? 16 * .3 : 16));
+    assert.equal(s.projectiles.length, 0);
+  }
+});
+
+test('a timed shield aims the arrow with its remaining flight budget and a compatible delta', () => {
+  const wire = require('../game/mass-battle-wire.js');
+  const encoder = wire.createEncoder(), decoder = wire.createDecoder();
+  const f = fixture(), { s, b } = f;
+  const before = incomingArrow(f, { life: .03 });
+  assert.ok(decoder.apply(encoder.encode(battle.snapshot(s))));
+  battle.step(s, 1 / 60, { [b.id]: { guard: true, aimX: -1, aimY: 1 } });
+  const [arrow] = s.projectiles;
+  assert.equal(b.hp, b.maxHp);
+  assert.equal(arrow.angle, 3 * Math.PI / 4);
+  assert.equal(arrow.owner, b.id);
+  assert.equal(arrow.team, b.team);
+  assert.equal(arrow.life, .03 - 1 / 60);
+  assert.deepEqual([arrow.id, arrow.speed, arrow.damage, arrow.powered], [before.id, 680, 16, false]);
+  assert.equal(s.effects.filter(e => e.kind === 'parry').length, 1);
+  const snap = battle.snapshot(s), packet = encoder.encode(snap);
+  assert.equal(packet.type, 'delta');
+  assert.deepEqual(decoder.apply(packet).projectiles, snap.projectiles);
+  battle.step(s, 1 / 60);
+  assert.equal(s.projectiles.length, 0);
+});
+
+test('fresh guard cannot return rear shots, spawn-protected shots or blasts', () => {
+  for (const kind of ['rear', 'protected', 'bomb']) {
+    const f = fixture(), { s, b } = f;
+    if (kind === 'protected') b.protection = 1;
+    if (kind === 'bomb') incomingArrow(f, { kind: 'bomb', life: .01, damage: 33 });
+    else incomingArrow(f);
+    battle.step(s, 1 / 60, { [b.id]: { guard: true, aimX: kind === 'rear' ? 1 : -1 } });
+    assert.equal(s.projectiles.length, 0);
+    assert.equal(s.effects.some(e => e.kind === 'parry'), false);
+    assert.equal(b.hp, b.maxHp - (kind === 'protected' ? 0 : kind === 'rear' ? 16 : 33 * .3));
+  }
+});
+
+test('a returned arrow can be blocked again but cannot bounce twice', () => {
+  const f = fixture(), { s, a, b } = f;
+  incomingArrow(f);
+  seconds(s, .1, { [a.id]: { guard: true, aimX: 1 }, [b.id]: { guard: true, aimX: -1 } });
+  assert.equal(b.hp, b.maxHp);
+  assert.equal(a.hp, a.maxHp - 16 * .3);
+  assert.equal(s.projectiles.length, 0);
+  assert.equal(s.effects.filter(e => e.kind === 'parry').length, 1);
+});
+
+test('a power shot hitting and turning in one tick credits both owners and keeps its pierce cap', () => {
+  for (const reverse of [false, true]) {
+    const f = fixture(), { s, a, b } = f;
+    const first = s.players[5];
+    Object.assign(first, { alive: true, x: b.x - 6, y: b.y + 30, hp: 10 });
+    a.hp = 10;
+    incomingArrow(f, { x: b.x - 20, y: b.y + 15, damage: 35, powered: true });
+    if (reverse) s.players.reverse();
+    battle.step(s, 1 / 60, { [b.id]: { guard: true, aimX: -1 } });
+    assert.equal(first.alive, false);
+    assert.equal(a.kills, 1);
+    assert.equal(b.hp, b.maxHp);
+    assert.deepEqual(s.projectiles[0].hit, [first.id]);
+    seconds(s, .1);
+    assert.equal(a.alive, false);
+    assert.equal(b.kills, 1);
+    assert.equal(s.projectiles.length, 0);
+    assert.deepEqual(s.scores, { custardia: 1, rice: 1 });
+  }
+});
+
 test('death respawns with protection and role may change only during respawn', () => {
   const { s, a, b } = fixture(); b.hp = 1;
   seconds(s, .4, { [a.id]: { attack: true, aimX: 1 }, [b.id]: { role: 'ranger' } });

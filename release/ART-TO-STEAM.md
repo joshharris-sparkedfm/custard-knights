@@ -1,13 +1,13 @@
 # Custard Knights • Windows production and launch brief
 
-21 December 2026 | Sparked FM Ltd | 0.3.0-beta.113 | PRIVATE PLAYTEST · STEAM HOLD
+21 December 2026 | Sparked FM Ltd | 0.3.0-beta.114 | PRIVATE PLAYTEST · STEAM HOLD
 This is the working record. The October beta.5 handoff describes an earlier export.
 
 ## Continue the current build
 
 [Resume on another PC](CONTINUE.md) · [Playtest tour and before and after pictures](PLAYTEST.md) · [Fitting room preview](../docs/fitting-room.webp)
 
-[Overnight priorities](OVERNIGHT.md) · [Latest local Windows build](../build/night/Beta113/Custard%20Knights.exe) · [Timed return comparison](../docs/timed-return.webp)
+[Overnight priorities](OVERNIGHT.md) · [Latest local Windows build](../build/night/Beta114/Custard%20Knights.exe) · [Timed return comparison](../docs/timed-return.webp)
 
 The following archives are the previous Beta 111 baseline. On the review PC, [play the verified Windows build](../build/Steam-Gatehouse/extracted/Custard%20Knights-win32-x64/Custard%20Knights.exe), [copy the portable ZIP](../build/Steam-Gatehouse/Custard-Knights-0.3.0-beta.111-Windows.zip), [compare outfits](../build/Steam-Gatehouse/FittingRoom/index.html) or watch [Oven Watch](../build/Steam-Gatehouse/Oven-Watch-111.mp4) and [Faction Front](../build/Steam-Gatehouse/Faction-Front-111.mp4). These large local files stay outside GitHub. Extract the entire ZIP before playing.
 
@@ -2528,3 +2528,13 @@ Beta 113. Open **How to play → Shield returns**. [The new lesson](../docs/retu
 An early version could exhaust a beginner's guard before the first shot if they followed the prompt straight away. Reproduced in the packaged game after 0.8 seconds of reading. Moss now responds to the first raised shield while the ordinary guard still has time left. The second exercise keeps the regular wind-up. Holding from the prompt, after reading and through a retry all worked in the final build.
 
 The [preserved Windows build](../build/night/Beta113/Custard%20Knights.exe) passed 605 tests, 237 source file checks, isolated restart and all 73 copied file comparisons. Both rendering paths passed miss, early block, aimed return, completion, pause, restart and leave via keyboard and a simulated standard pad. Focus, saves, seats and arena rules were restored. The original controls tour passed all 38 browser checks. The real three-way bolt and six pickup checks still pass. Next inspect the loaded crossbow during reload and the projectile silhouettes across both battle renderers.
+
+## Loop 348 - Read the reload from the weapon
+
+Beta 114. [Compare the five poses](../docs/crossbow.webp) in the preserved Windows packages. Beta 113 is on top. The Blender tiller, stirrup, sliding string and separate bolt replace a permanently loaded crossbow. On release the empty rail rises, the string draws back and the bolt seats before the stock levels. The guard tucks it beside the shield. Recovery stays at 950, 870 and 790 ms across the three levels.
+
+The Opus review highlighted upgrading during recovery and picking up a crossbow straight after firing something else. Both now honour the original cooldown. The guest also keeps the furthest pose reached on a delayed update for the same shot. Two local Windows runtimes checked an upgrade 540 ms into a 950 ms reload, a late update at 810 ms, a cannon swap and all six last shots. The paired test also exercised dropped and duplicate inputs and charged swings.
+
+[Windows copy for local review](../build/night/Beta114/Custard%20Knights.exe). All 606 tests, 237 packaged sources, 23 tracks, the isolated restart and all 73 file comparisons passed. Captured 45 poses per renderer across three houses, on foot, on the pony and on Steve. All stayed inside the frame. Rechecked shield practice, returns and graphics loss with recovery. The reported intermittent crash remains open.
+
+Next focus on the Siege Coop. In a six-seed Beta 113 rehearsal all twelve unprepared crews lost on wave 10. All eighteen crews using scripted defences won and fifteen finished with full oven health. Investigate the sudden swing at the second boss before raising difficulty. The accelerated tour uses ordinary simulation with scripted purchases, shortened breaks and bots. Human balance needs separate testing.

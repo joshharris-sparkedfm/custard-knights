@@ -30,6 +30,15 @@ test('the arrow tail meets the linen nock and string ends reach both horn tips',
   const bytes=Buffer.from(context.window.CKArmourKit.parts[key][0],'base64');
   return Array.from({length:bytes.length/12},(_,i)=>[0,2,4].map(j=>bytes.readInt16LE(12*i+j)/4096));
  };
+ const rail=points('held_crossbow'),wire=points('bow_bridle'),bolt=points('bow_quarrel');
+ const nearRail=(list,x,z)=>Math.min(...list.map(([a,b,c])=>Math.hypot(a-x,b-.12,c-z)));
+ for(const side of [-1,1]){
+  assert.ok(nearRail(wire,side*.823,.238)<.025);
+  assert.ok(nearRail(rail,side*.823,.238)<.04);
+ }
+ assert.ok(nearRail(wire,0,.175)<.02);
+ assert.ok(Math.abs(Math.min(...bolt.map(p=>p[2]))-.175)<.01);
+ assert.ok(Math.abs(Math.max(...bolt.map(p=>p[2]))-1.438)<.012);
  const cord=points('bow_string'),shaft=points('bow_shaft'),limbs=points('held_bow');
  const nearest=(list,x,z)=>Math.min(...list.map(([a,b,c])=>Math.hypot(a-x,b,c-z)));
  assert.ok(nearest(cord,0,-.215)<.02);
@@ -43,7 +52,7 @@ test('rig export contains weighted mesh geometry, valid indices and attached hel
  const context={window:{}};
  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../game/armour-kit.js'),'utf8'),context);
  const kit=context.window.CKArmourKit;
- for(const part of ['body','edging','legL','legR','left','right','shield','pantryFrame','pantryDoor','seventhChair','forged','hilt','held_bow','bow_string','bow_shaft','blade_spoon','blade_goldenWhisk','pony','bird_base','angel','grains','beads','bran','look','tray','roll0','roll1','roll2','winch','millwheel','crank','counter','plate','coronet']){
+ for(const part of ['body','edging','legL','legR','left','right','shield','pantryFrame','pantryDoor','seventhChair','forged','hilt','held_bow','held_crossbow','bow_bridle','bow_quarrel','bow_string','bow_shaft','blade_spoon','blade_goldenWhisk','pony','bird_base','angel','grains','beads','bran','look','tray','roll0','roll1','roll2','winch','millwheel','crank','counter','plate','coronet']){
   assert.ok(kit.parts[part],part);
  }
  for(const helm of ['great','horned','sallet','barbute','crest','kettle'])for(const style of ['helm','open'])assert.ok(kit.parts[style+'_'+helm]);

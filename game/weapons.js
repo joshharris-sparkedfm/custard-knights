@@ -24,6 +24,7 @@
   const finite = value => typeof value === 'number' && Number.isFinite(value);
   const level = value => Math.max(1, Math.min(3, Math.floor(finite(value) ? value : 1)));
 
+  const crossbowCycle = lvl => 0.95 - (level(lvl) - 1) * 0.08;
   // Descriptors only: the existing arena owns ammo consumption, damage,
   // collisions, reflection and snapshots. No saves or actor fields are changed.
   function createShot(actor) {
@@ -52,7 +53,7 @@
     });
     return {
       projectiles: [projectile],
-      cooldown: kind === 'crossbow' ? 0.95 - (lvl - 1) * 0.08 : 0.9 - (lvl - 1) * 0.04,
+      cooldown: kind === 'crossbow' ? crossbowCycle(lvl) : 0.9 - (lvl - 1) * 0.04,
       recoil: kind === 'crossbow' ? 65 : 0,
       sound: kind === 'crossbow' ? 'shoot' : 'swing'
     };
@@ -174,7 +175,7 @@
   }
 
   return Object.freeze({
-    definitions, eventDefinitions, createShot, updateProjectile, drawWeapon, drawProjectile,
+    definitions, eventDefinitions, crossbowCycle, createShot, updateProjectile, drawWeapon, drawProjectile,
     isRanged: known, ai: kind => known(kind) ? ranges[kind] : null,
     tip: kind => known(kind) ? (definitions[kind] || eventDefinitions[kind]).tip : null,
     maxReturnLife: MAX_RETURN_LIFE

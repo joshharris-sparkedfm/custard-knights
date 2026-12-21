@@ -28,3 +28,35 @@ def shaft():
 group('held_bow',yew)
 group('bow_string',linen)
 group('bow_shaft',shaft)
+
+# The crossbow follows the same wrist axis and string joints. The spanning
+# string sits above the stock, clear of the steel rail and the player's hand.
+def tiller():
+    for z,w,h,length,m in [(-.19,.163,.179,.43,'wood'),(.18,.155,.156,.46,'wood'),(.51,.12,.134,.32,'wood')]:
+        cube('walnut',(0,0,z),(w/2,h/2,length/2),M[m],bevel=.014,parent=sw)
+    stave((0,0,-.39),(0,0,-.344),.125,.119,'gold')
+    for z in [-.12,.106,.387,.542,.64]:
+        stave((0,0,z-.024),(0,0,z+.024),.106,.106,'gold')
+    for s in (-1,1):
+        stave((s*.052,.09,-.27),(s*.052,.09,.712),.023,.018,'steel')
+        # Dark laminated yew with brass horn bindings and house pennants.
+        p=(0,.047,.55)
+        for x,z,r,t,m in [(.15,.562,.09,.079,'gold'),(.245,.574,.073,.058,'wood'),(.29,.566,.067,.068,'team'),(.47,.52,.063,.046,'wood'),(.56,.469,.048,.043,'gold'),(.735,.312,.046,.029,'wood'),(.823,.238,.035,.023,'gold'),(.87,.26,.026,.014,'gold')]:
+            end=(s*x,.05+.081*x,z)
+            stave(p,end,r,t,m)
+            p=end
+        sphere('horn',(s*.823,.12,.238),(.042,.044,.04),M['gold'],parent=sw)
+        stave((s*.105,-.018,.42),(s*.323,.032,.55),.036,.024,'steel')
+        stave((s*.065,0,.632),(s*.114,0,.785),.022,.018,'gold')
+    stave((-.114,0,.785),(.114,0,.785),.018,.018,'gold')
+def bridle():
+    for s in (-1,1):
+        stave((s*.823,.12,.238),(0,.12,.175),.012,.015,'cream')
+def quarrel():
+    for lo,hi,r,t,m in [(.175,.26,.031,.031,'gold'),(.26,1.146,.029,.023,'wood'),(1.146,1.21,.043,.042,'gold'),(1.21,1.438,.091,.003,'steel')]:
+        stave((0,.12,lo),(0,.12,hi),r,t,m)
+    for s in (-1,1):
+        stave((s*.077,.12,.23),(s*.023,.12,.423),.038,.014,'team')
+group('held_crossbow',tiller)
+group('bow_bridle',bridle)
+group('bow_quarrel',quarrel)

@@ -1533,7 +1533,7 @@ function fire(e){
  else if(w.kind==='cannon'){ G.proj.push({k:'blob',x:e.x+ca*24,y:e.y+sa*24,vx:ca*560,vy:sa*560,owner:e,life:1.4,r:12+w.lvl*4,lvl:w.lvl}); e.fireCd=.7; e.vx-=ca*200; e.vy-=sa*200; sfx('blob'); }
  else if(w.kind==='bombs'){ let tx,ty; if(e.human){tx=e.x+ca*250;ty=e.y+sa*250}else{tx=e.ai.aimX;ty=e.ai.aimY} tx=cx(tx);ty=cy(ty); G.bombs.push({sx:e.x,sy:e.y,tx,ty,x:e.x,y:e.y,z:0,t:0,fl:.55,fuse:.6,owner:e,lvl:w.lvl}); e.fireCd=.6; sfx('swing'); }
  else { const shot=CKWeapons.createShot(e); if(!shot)return; G.proj.push(...shot.projectiles); e.fireCd=shot.cooldown; e.vx-=ca*shot.recoil; e.vy-=sa*shot.recoil; sfx(shot.sound); }
- e.fired=w.kind;e.firedAt=G.clock;
+ e.fired=w.kind;e.firedAt=G.clock;e.fireSpan=e.fireCd;
  w.ammo--; if(w.ammo<=0){e.wpn=null;if(w.kind==='ak47')endRareEvent();}
  if(G.practice&&e.human)practiceAction('fire');
 }
@@ -4095,7 +4095,7 @@ function advanceFrame(now){
 /* ---------- UI ---------- */
 const $=id=>document.getElementById(id);
 /* Local observations contain only bounded enums and opaque local tokens. */
-const gameVersion='0.3.0-beta.113';
+const gameVersion='0.3.0-beta.114';
 let productEvents=null,productJoin=null;
 try{productEvents=window.CKProductEvents?.create({build:gameVersion,qa:new URLSearchParams(location.search).has('qa')});}catch(_){}
 const productRounds=new Map(),productIds=new Map();
@@ -5184,10 +5184,18 @@ function netFrame(){
  G.frameNumber=(G.frameNumber||0)+1;
  return {...snapshot(),seq:G.frameNumber};
 }
+function wireShot(e){
+ if(!e.fired)return 0;
+ const age=G.clock-e.firedAt;
+ // Keep the firing interval through an upgrade or a change of weapon.
+ if(e.wpn?.kind==='crossbow'&&age<e.fireSpan)
+  return [e.fired,Math.round(age*1000),Math.round(e.fireSpan*1000),Math.round(e.firedAt*1000)];
+ return age<.22?[e.fired,Math.round(age*1000)]:0;
+}
 function snapshot(){
  return {t:'s',roundId:G.roundId,
   e:G.ents.map(e=>{
-   const row=[r1(e.x),r1(e.y),r1(e.vx),r1(e.vy),Math.round(e.face*100)/100,e.hp,e.dead?1:0,r1(e.falling),Math.round(e.swing*1000)/1000,e.blocking?1:0,Math.round(e.dashT*100)/100,r1(e.inv),Math.round(e.flash*100)/100,r1(e.slip),e.score,e.deaths,Object.keys(e.fx).join(','),e.wpn?[e.wpn.kind,e.wpn.lvl,e.wpn.ammo]:0,r1(e.walk),e.name,e.human,e.netId||0,e.swingKind,Math.round(e.charge*1000)/1000,r1(e.protect),r1(e.stun),r1(e.guard),e.lives,e.chick?1:0,e.laps,e.cp,e.carry||0,e.finished?1:0,e.dead&&e.lastKO?[e.lastKO.how,e.lastKO.src,e.lastKO.by||0]:0,(e.lvl&&e.lvl.big)||0,e.heavyReach?1:0,r1(e.guardLock),r1(e.whiffT),e.fired&&G.clock-e.firedAt<.22?[e.fired,Math.round((G.clock-e.firedAt)*1000)]:0];
+   const row=[r1(e.x),r1(e.y),r1(e.vx),r1(e.vy),Math.round(e.face*100)/100,e.hp,e.dead?1:0,r1(e.falling),Math.round(e.swing*1000)/1000,e.blocking?1:0,Math.round(e.dashT*100)/100,r1(e.inv),Math.round(e.flash*100)/100,r1(e.slip),e.score,e.deaths,Object.keys(e.fx).join(','),e.wpn?[e.wpn.kind,e.wpn.lvl,e.wpn.ammo]:0,r1(e.walk),e.name,e.human,e.netId||0,e.swingKind,Math.round(e.charge*1000)/1000,r1(e.protect),r1(e.stun),r1(e.guard),e.lives,e.chick?1:0,e.laps,e.cp,e.carry||0,e.finished?1:0,e.dead&&e.lastKO?[e.lastKO.how,e.lastKO.src,e.lastKO.by||0]:0,(e.lvl&&e.lvl.big)||0,e.heavyReach?1:0,r1(e.guardLock),r1(e.whiffT),wireShot(e)];
    if(e.swing>0)row.push(Math.round((e.releaseCharge||0)*1000)/1000,e.strikeId||0);
    return row;
   }),
@@ -5252,6 +5260,7 @@ function applySnap(s){
  if(s.pa!=null&&!Array.isArray(s.pa))return;
  if(s.seq!==undefined)G.wireSeq=s.seq;
  watchHost();
+ const beforeSync=G.clock;
  // Resolve host drift before dating release animations. Correcting the
  // clock afterwards could put the last shot in the guest's future.
  if(Number.isFinite(s.cl)){
@@ -5275,8 +5284,12 @@ function applySnap(s){
   e.releaseCharge=e.swingKind==='heavy'&&Number.isFinite(a[39])?clamp(a[39],0,1):0;
   const shot=a[38];
   if(Array.isArray(shot)&&typeof shot[0]==='string'&&(Object.hasOwn(WEAPONS,shot[0])||Object.hasOwn(CKWeapons.eventDefinitions,shot[0]))&&Number.isFinite(shot[1])){
-   e.fired=shot[0];e.firedAt=G.clock-clamp(shot[1],0,220)/1000;
-  }else e.fired=null;
+   const span=e.wpn?.kind==='crossbow'&&Number.isFinite(shot[2])?clamp(shot[2],0,950)/1000:0;
+   const stamp=span&&Number.isSafeInteger(shot[3])?shot[3]:null;
+   const prior=stamp!=null&&stamp===e.shotStamp&&shot[0]===e.fired?beforeSync-e.firedAt:0;
+   const age=Math.max(prior,clamp(shot[1]/1000,0,span||.22));
+   e.shotStamp=stamp;e.fireSpan=span;e.fired=shot[0];e.firedAt=G.clock-age;
+  }else{e.fired=null;e.shotStamp=null;e.fireSpan=0;}
  });
  if(s.md&&s.md.flags&&G.flags) s.md.flags.forEach((q,i)=>{ const f=G.flags[i]; if(!f) return; f.cap=q[0]; f.own=q[1]===1?'red':q[1]===2?'blue':null; f.contested=!!q[2]; });
  if(s.md&&s.md.hot&&G.hot){ const h=s.md.hot; G.ents.forEach(e=>e.hot=false); G.hot.holder=h[0]>=0?G.ents[h[0]]:null; if(G.hot.holder) G.hot.holder.hot=true; G.hot.t=h[1]; G.hot.max=h[2]; }

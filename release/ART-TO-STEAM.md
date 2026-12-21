@@ -1,13 +1,13 @@
 # Custard Knights • Windows production and launch brief
 
-21 December 2026 | Sparked FM Ltd | 0.3.0-beta.117 | PRIVATE PLAYTEST · STEAM HOLD
+21 December 2026 | Sparked FM Ltd | 0.3.0-beta.118 | PRIVATE PLAYTEST · STEAM HOLD
 This is the working record. The October beta.5 handoff describes an earlier export.
 
 ## Continue the current build
 
 [Resume on another PC](CONTINUE.md) · [Playtest tour and before and after pictures](PLAYTEST.md) · [Fitting room preview](../docs/fitting-room.webp)
 
-[Overnight priorities](OVERNIGHT.md) · [Latest local Windows build](../build/night/Beta117/Custard%20Knights.exe) · [Timed return comparison](../docs/timed-return.webp)
+[Overnight priorities](OVERNIGHT.md) · [Latest local Windows build](../build/night/Beta118/Custard%20Knights.exe) · [Timed return comparison](../docs/timed-return.webp)
 
 The following archives are the previous Beta 111 baseline. On the review PC, [play the verified Windows build](../build/Steam-Gatehouse/extracted/Custard%20Knights-win32-x64/Custard%20Knights.exe), [copy the portable ZIP](../build/Steam-Gatehouse/Custard-Knights-0.3.0-beta.111-Windows.zip), [compare outfits](../build/Steam-Gatehouse/FittingRoom/index.html) or watch [Oven Watch](../build/Steam-Gatehouse/Oven-Watch-111.mp4) and [Faction Front](../build/Steam-Gatehouse/Faction-Front-111.mp4). These large local files stay outside GitHub. Extract the entire ZIP before playing.
 
@@ -2571,3 +2571,11 @@ Beta 117. [Compare the sword hand](../docs/full-reach.webp) on the common armour
 Opus highlighted both input mismatches and the missing reach bonus. The Beta 116 Windows game reproduced them. The original trigger sequences disagreed with Quick Brawl in all 36 role, field and size combinations. The same isolated command checks passed in Beta 117 on both renderers. A separate keyboard check with all 100 seats active in Siege held the charge through the dash tap. Two local clients with variable delay also confirmed full heavy release, subsequent dash, thrust, shield bash, mount changes, resync and rejoin in 4v4 brawl, 20v20 flag and 50v50 Siege.
 
 [Windows copy](../build/night/Beta117/Custard%20Knights.exe). All 618 tests passed with 237 packaged sources, 23 music tracks, isolated restart and 73 copied file comparisons. Both 6,048-sample weapon sweeps recorded zero hidden, faint or clipped blades. Checked 72 idle and charged poses per renderer, local paired brawls and the seven objective prompts. Next investigate a reported difference when the leading edge of a light swing meets a shield before a second opponent. Preserve simultaneous opposing attacks. External network and human controller tests remain open.
+
+## Loop 352 - Hold the line
+
+Beta 118. [Compare the same shield contact](../docs/guard-line.webp) in the [Windows game](../build/night/Beta118/Custard%20Knights.exe). A facing guard can now protect a teammate or a gate from the rest of a light swing. Quick Brawl and Faction Front both resolve contacts in the order the sword reaches them. Earlier hits still count. A heavy breaks through. Faction shields give a short recoil, clang and gold sparks, with blue sparks on a timed parry. Moved a teammate's meter below their feet when it would hide your helmet.
+
+The preserved Beta 117 dropped the second fighter from three hearts to two in one Quick Brawl seat order. On the field a second fighter lost 20 HP on a block, a later contact and a parry. Both seat orders and all three defences now preserve full health in the packaged checks on both renderers. Open and heavy cuts still deal 20 and 36 respectively to both fighters. Opus reviewed the simultaneous contact cases. Regression tests cover both sides of a shield, an earlier victim, a defended keep, two attackers exhausting or breaking one guard, and overlapping health meters.
+
+All 622 tests passed. Verified 237 packaged files, 23 tracks, isolated restart and 73 Windows copy hashes. Rechecked field inputs, shield lesson, projectile returns, graphics recovery and delayed local pairs through 50v50 Siege. The player-reported crash and external network checks remain open. Next make objective contributions clear on the Faction Front results screen without changing progression.

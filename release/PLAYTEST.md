@@ -4,6 +4,12 @@ Start in the hall. The red book opens Story. The projector opens Films, where yo
 
 ![The current Windows hall](../docs/hall-111.webp)
 
+## Protect a teammate
+
+Face an incoming light cut and hold Guard. If the blade meets your shield first, it stops there. In Faction Front, look for gold sparks and the attacker rocking back. Raise the shield just before contact for a blue spark and a chance to strike back. In Siege you can do this at your gate. An enemy can still break through with a heavy cut or walk around your shield.
+
+![Same cut in Beta 117 and 118. The knight behind the shield keeps full health on the right, with the meter clear of the visor.](../docs/guard-line.webp)
+
 ## Read the crossbow
 
 Take a crossbow, fire once and watch the stock. It rises as the string draws back. The next bolt seats just before the weapon levels. With the shield up, the bow turns upright. Try holding Swing through a reload, then try a single tap just before it finishes. An upgrade affects the next shot's recovery. The reload in progress keeps its original timing.

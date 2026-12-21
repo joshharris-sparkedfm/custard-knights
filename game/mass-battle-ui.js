@@ -930,6 +930,25 @@
    ctx.save();ctx.globalAlpha=.32;
    ctx.drawImage(shadows,camera.x-w/(2*k),camera.y-h/(2*k),w/k,h/k);ctx.restore();
   }
+  // Project short arcs of hot metal from the face of the shield.
+  // The snapshot clock also dates these sparks on a delayed client.
+  function shieldSparks(e,still){
+   const age=clamp(.30-e.life,0,.30),parry=e.kind==='parry';
+   const t=still ? .055 : age+.018;
+   ctx.save();ctx.translate(e.x,e.y-20);
+   ctx.globalAlpha=(still ? .6 : 1)*(1-age/.30);
+   ctx.lineCap='round';
+   for(let i=0;i<(parry?13:9);i++){
+    const yaw=e.id*1.28+i*2.4,speed=155+(i*79)%227;
+    const vx=Math.cos(yaw)*speed,vy=Math.sin(yaw)*speed*.53-94-(i%3)*46;
+    const px=vx*t,py=vy*t+540*t*t;
+    const back=Math.max(0,t-.037);
+    ctx.strokeStyle=i%3===1?'#fff7ce':parry?'#91e8ff':'#ffac38';
+    ctx.lineWidth=i%3===1?1.4:2.2;ctx.beginPath();
+    ctx.moveTo(vx*back,vy*back+540*back*back);ctx.lineTo(px,py);ctx.stroke();
+   }
+   ctx.restore();
+  }
   function draw(dt){
    if(!fieldReady())return;
    bakeMap();const me=localPlayer()||lastPlayer,w=snap.world||{width:3200,height:1800},z=zoom();if(me){const t=1-Math.exp(-dt*12);camera.x+=(me.x-camera.x)*t;camera.y+=(me.y-camera.y)*t;}camera.x=clamp(camera.x,Math.min(w.width/2,viewW/2/z),Math.max(w.width/2,w.width-viewW/2/z));camera.y=clamp(camera.y,Math.min(w.height/2,viewH/2/z),Math.max(w.height/2,w.height-viewH/2/z));ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#24362d';ctx.fillRect(0,0,viewW,viewH);ctx.save();ctx.translate(viewW/2,viewH/2);ctx.scale(z,z);ctx.translate(-camera.x,-camera.y);ctx.drawImage(mapCanvas,0,0);
@@ -950,7 +969,9 @@
      ctx.save();ctx.globalAlpha=.72;CKTournamentArt.inlay(ctx,TEAM[f.team].id==='rice'?3:TEAM[f.team].id==='angel'?2:1,f.homeX,f.homeY,62,46);ctx.restore();
     }
     if(!f.carrier&&!CKTournamentArt.standard(ctx,TEAM[f.team].id,f.x,f.y,f.dropped?76:98,time)){ctx.strokeStyle='#f8e4b4';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(f.x,f.y+8);ctx.lineTo(f.x,f.y-54);ctx.stroke();ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(f.x,f.y-55);ctx.lineTo(f.x+35,f.y-42);ctx.lineTo(f.x,f.y-28);ctx.fill();}}
-   for(const e of snap.effects||[]){const a=clamp((e.life||0)*2,0,1);ctx.globalAlpha=a;const tint=e.kind==='heal'?'#a7eea6':e.team?TEAM[e.team].color:'#ffc784';
+   for(const e of snap.effects||[]){
+    if(e.kind==='block'||e.kind==='parry')continue;
+    const a=clamp((e.life||0)*2,0,1);ctx.globalAlpha=a;const tint=e.kind==='heal'?'#a7eea6':e.team?TEAM[e.team].color:'#ffc784';
     for(let i=0;i<6;i++){
      ctx.save();ctx.translate(e.x,e.y);ctx.rotate(i*1.0472+.31);ctx.fillStyle=tint;
      ctx.fillRect(-1,-(8+11*(1-a)),2,5*a);ctx.restore();
@@ -1021,12 +1042,13 @@
      carrier:mode==='ctf'&&snap.flags.some(f=>f.carrier===p.id)});
     ctx.restore();
    }
-   for(const {actor,bar,badge,name,flag,flagBelow} of root.CKFactionArt.labels(actors,snap.players.length<=16)){
+   for(const e of snap.effects||[])if(e.kind==='block'||e.kind==='parry')shieldSparks(e,still);
+   for(const {actor,bar,barY,badge,name,flag,flagBelow} of root.CKFactionArt.labels(actors,snap.players.length<=16)){
     const {p,x,top}=actor,color=TEAM[p.team].color;
     if(bar){
      const width=actor.local?58:42;
-     CKTournamentArt.health(ctx,x,top-7,width,p.hp/p.maxHp,actor.local&&p.hp<=p.maxHp*.25?'#ff7256':color,actor.local?4:0);
-     root.CKChapterArt?.status(ctx,x,top-7,width,p.protection,false,p.charge);
+     CKTournamentArt.health(ctx,x,barY,width,p.hp/p.maxHp,actor.local&&p.hp<=p.maxHp*.25?'#ff7256':color,actor.local?4:0);
+     root.CKChapterArt?.status(ctx,x,barY,width,p.protection,false,p.charge);
     }
     if(badge)root.CKChapterArt?.status(ctx,x+10,top-10,0,p.protection,false,0);
     if(name){

@@ -92,3 +92,11 @@ test('do not cover a nearer helmet with another bot health meter',()=>{
  const a=actor(0,15,{local:true}),b=actor(2,200),c=actor(3,200,{top:127,y:190});
  assert.deepEqual(art.labels([a,b,c],false).filter(m=>m.bar).map(m=>m.actor.index),[0,2]);
 });
+
+test('another player’s meter moves below their boots when it would cover the local helmet',()=>{
+ const me=actor(0,100,{local:true}),other=actor(1,102,{top:145,y:205,p:{bot:false,hp:70,maxHp:100}});
+ for(const small of [true,false]){
+  const mark=art.labels([other,me],small).find(m=>m.actor===other);
+  assert.ok(mark.bar&&mark.barY>other.y&&!mark.name);
+ }
+});

@@ -1487,17 +1487,20 @@ const watchGame=CKWatch.install({
 function doHit(a,el){
  const S=SWINGS[a.swingKind]||SWINGS.light, R=reach(a)*S.reachM*(a.swingKind==='heavy'&&a.heavyReach?COMBAT.reachBonus:1), ar=a.r*sizeMul(a), [a0,a1]=swingArc(a,el);
  if(G.horde)watchGame.swing(G.horde,a,R,a0,a1,S.dmg,S.kb);
+ const contacts=[];
+ const wide=a.swingKind!=='stab'&&a.swingKind!=='bash';
  for(const b of G.ents){
-  if(b===a||!alive(b)||isAlly(a,b)||a.hitSet.includes(b.id)) continue;
-  const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy),br=b.r*sizeMul(b);
-  if(d>R+br) continue;
-  const ang=angDiff(Math.atan2(dy,dx),a0), pad=Math.asin(Math.min(1,br/Math.max(d,1)));
-  // Thrusts and shield shoves stay directional even at touching distance.
-  if(!(ang>=-pad&&ang<=a1-a0+pad) && (a.swingKind==='stab'||a.swingKind==='bash'||d>br+ar+6)) continue;
-  if(b.hitLock>0||b.protect>0||b.dashT>.06) continue;
-  if(b.inv>0&&!(b.lastHit&&b.lastHit.by!==a&&G.clock-b.lastHit.t<.4)) continue;
+  if(b===a||!alive(b)||isAlly(a,b)||a.hitSet.includes(b.id))continue;
+  if(b.hitLock>0||b.protect>0||b.dashT>.06)continue;
+  if(b.inv>0&&!(b.lastHit&&b.lastHit.by!==a&&G.clock-b.lastHit.t<.4))continue;
+  const br=b.r*sizeMul(b);
+  const hit=COMBAT.contact(b.x-a.x,b.y-a.y,br,R,a0,a1-a0,wide?br+ar+6:0);
+  if(hit)contacts.push({...hit,target:b,guarded:blockedFrom(b,a.x,a.y)});
+ }
+ for(const {target:b,guarded} of contacts.sort(COMBAT.contactOrder)){
+  const dx=b.x-a.x,dy=b.y-a.y;
   a.hitSet.push(b.id);
-  if(blockedFrom(b,a.x,a.y)){
+  if(guarded){
    const n=norm(dx,dy);
    if(S.guardBreak){ b.guardLock=.8; b.guard=0; b.blocking=false; G.stats.guardBreaks++; floater(b.x,b.y-50,'GUARD BROKEN',TOM); sfx('guard'); }
    else if(parryOk(b)){ a.stun=.5; a.swing=0; a.charge=0; a.atkCd=.6; a.vx-=n.x*260; a.vy-=n.y*260; b.riposte=1.5; b.guard=Math.min(1.5,b.guard+.5); G.stats.parries++;productAction(b,'parry'); if(G.campaign&&ADVENTURE)ADVENTURE.event("parry",{id:b.id}); b.parries=(b.parries||0)+1; if(isMine(b)) G.stats.myParries=(G.stats.myParries||0)+1; sfx('parry'); burst((a.x+b.x)/2,(a.y+b.y)/2-12,16,[CUST,CREAM,'#FFFFFF'],320); sparks((a.x+b.x)/2,(a.y+b.y)/2-12,20,[CUST,'#FFFFFF'],520); fxStar((a.x+b.x)/2,(a.y+b.y)/2-12,30); floater(b.x,b.y-50,'PARRY!',CUST); if(b.human||a.human) G.hitstop=Math.max(G.hitstop||0,.11); return; }
@@ -4095,7 +4098,7 @@ function advanceFrame(now){
 /* ---------- UI ---------- */
 const $=id=>document.getElementById(id);
 /* Local observations contain only bounded enums and opaque local tokens. */
-const gameVersion='0.3.0-beta.117';
+const gameVersion='0.3.0-beta.118';
 let productEvents=null,productJoin=null;
 try{productEvents=window.CKProductEvents?.create({build:gameVersion,qa:new URLSearchParams(location.search).has('qa')});}catch(_){}
 const productRounds=new Map(),productIds=new Map();
@@ -5508,7 +5511,7 @@ if(window.CKMassBattle&&window.CKMassBattleUI){
   onEnter:()=>{firstFightFinish('abandoned');endRareEvent(false);clearBanner();massBattleWalk.clear();clearFactionSprites();if(NET.role)leaveOnline();paused=true;for(const k of Object.keys(keys))delete keys[k];['menu','end','pause'].forEach(id=>$(id).hidden=true);audio();cueMusic('custardia');sprLoadSet(SPR);},
   onMusic:cueMusic,
   onEffect:(effect,meta)=>{
-   const sound={hit:'hit',parry:'parry',defeat:'ko',bash:'bash',blast:'boom',heal:'potion',repair:'clang',siege:'bash',capture:'pickup'}[effect.kind];
+   const sound={hit:'hit',block:'clang',parry:'parry',defeat:'ko',bash:'bash',blast:'boom',heal:'potion',repair:'clang',siege:'bash',capture:'pickup'}[effect.kind];
    if(!sound)return;const demo=G.demo;
    try{G.demo=false;sfx(sound,undefined,meta.volume);}finally{G.demo=demo;}
   },

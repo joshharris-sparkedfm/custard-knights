@@ -204,6 +204,28 @@ function create(fetchMesh){
    points[k+3]=lit?colour>>16:fill*((colour>>16)*visor*(.379+.80*f)+shine+down*46+warm*111+top*149+edge*(actor.house==='rice'?.29:1)+lightR*light+sun);
    points[k+4]=lit?(colour>>8)&255:fill*(((colour>>8)&255)*visor*(.372+.69*f)+shine*.9+down*23+warm*51+top*94+edge*(actor.house==='angel'?.39:.72)+lightG*light+sun*.78);
    points[k+5]=lit?colour&255:fill*((colour&255)*visor*(.54+.42*f)+shine*.83+down*13+warm*19+top*59+edge*(actor.house==='custardia'?.19:actor.house==='angel'?.59:.94)+lightB*light+sun*.41);
+   // Match the house enamel and dyed cloth on the live arena models.
+   // Sample folds at the undeformed vertex, so the weave moves with it.
+   if(lamp.field&&enamel){
+    if(link===7&&metal&&material!==7&&z>1.47&&z<1.60){
+     const brow=ease((z-1.47)/.04)*(1-ease((z-1.56)/.04))*.58;
+     const tint=255*(.61+.53*f)*fill;
+     for(let c=0;c<3;c++)points[k+3+c]+=brow*(tint*enamel[c]-points[k+3+c]);
+    }
+    if((link===8||link===0||link===5)&&material===0){
+     const dye=.58+.45*f+.045*cos(36*x+4*z),weight=link===8?.62:.42;
+     points[k+3]+=weight*((colour>>16)*dye-points[k+3]);
+     points[k+4]+=weight*((colour>>8&255)*dye-points[k+4]);
+     points[k+5]+=weight*((colour&255)*dye-points[k+5]);
+    }
+   }
+   // Compress hot specular reflections before interpolating across a
+   // face, matching the highlight curve of the arena fragment shader.
+   if(metal){
+    points[k+3]=shoulder(points[k+3]);
+    points[k+4]=shoulder(points[k+4]);
+    points[k+5]=shoulder(points[k+5]);
+   }
    if(skin.ride&&!skin.bird&&link>=10&&material!==24){
     const grey=.2126*points[k+3]+.7152*points[k+4]+.0722*points[k+5];
     for(let channel=3;channel<=5;channel++)points[k+channel]=(.65*points[k+channel]+.35*grey)*.86;
@@ -277,7 +299,7 @@ function create(fetchMesh){
    buffer[off+3]=(inside?115:0)+35*n;
   }
  }
- function paint(e,parts,pose,mat,detail,x,y,size,skinTone,lod,lighting){
+ function paint(e,parts,pose,mat,detail,x,y,size,skinTone,lod,lighting,player=false){
   lamp=lighting;water=e.waterDepth||0;
   enamel=e.visitor||e.scenery||e.chef!=null||e.marshal||e.crossingGuard||e.broodBoss?null:finishes[e.house]||finishes.custardia;
   const sky=parse(lamp.sky);
@@ -293,11 +315,14 @@ function create(fetchMesh){
   palette[0]=parse(e.color);palette[8]=parse(skinTone);
   const metal=e.regimentBot&&e.house==='custardia'?0xb78653:e.kit?.metal==='dark'?0x514765:e.kit?.metal==='gold'?0xeca943:0x96a7bc;
   for(const key of parts){
-   const m=mesh(key,lod);if(!m)continue;
+   // Clustering the two sides of a thin blade or cape can weld their
+   // opposite normals together. Keep those surfaces intact up close.
+   const exact=player&&/^(forged|blade_|cape)/.test(key);
+   const m=mesh(key,exact?0:lod);if(!m)continue;
    palette[1]=palette[2]=key.startsWith('blade_')||key==='forged'||key.startsWith('held_')?0xadb9d4:metal;
    project(m);raster(m.idx);
   }
-  if(detail&&size>336)feather();
+  if(player||detail&&size>336)feather();
   ctx.putImageData(tile.image,x,y);casts++;actor=null;
  }
  return {sheet,paint,stats:()=>({casts,triangles,meshes:meshes.size})};

@@ -4,6 +4,10 @@ Start in the hall. The red book opens Story. The projector opens Films, where yo
 
 ![The current Windows hall](../docs/hall-111.webp)
 
+## Check the edge of the blade
+
+[Compare the same pose in two Windows builds](../docs/armour-detail.webp). Try a two-player brawl with a Custardia knight and a Rice Pudding rival. Look at the visor, dessert, edge of the cape and sword tip as you turn, guard and dash. Check the feet as the blade reaches out. A long attack should leave the knight standing at the same height.
+
 ## Save the last bolt
 
 With a crossbow, dash towards another knight and tap Swing as you close the gap. You draw your own blade for one thrust on landing. Check the gold ammo marks. You should have exactly as many bolts as before the attack. Try it once during a reload. Release Swing, then press again to fire when ready.

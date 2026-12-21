@@ -176,9 +176,9 @@ function install(api){
   if(target.kind){
    target.hp=Math.max(0,target.hp-amount);api.sound('clang');api.spark(target.x,target.y-14);
    if(target.kind==='wall'&&target.fuel>0){
-    target.fuel--;hit(s,b,2);api.spark(b.x,b.y);
+    target.fuel=target.hp?target.fuel-1:0;hit(s,b,2);api.spark(b.x,b.y);
    }
-   if(target===s.oven){s.heat=.28;message(s,'Hens at the oven!',1.1)}
+   if(target===s.oven){s.heat=.28;if(s.boss?.state!=='tell')message(s,'Hens at the oven!',1.1)}
    return;
   }
   if(target.dashT>.06||target.inv>0||target.protect>0)return;
@@ -210,7 +210,7 @@ function install(api){
     b.timer-=dt;
     b.x+=Math.cos(b.face)*dt*504;b.y+=Math.sin(b.face)*dt*504;b.walk+=dt*17;
     const wall=s.sites.find(p=>p.kind==='wall'&&p.hp>0&&distance(p,b)<b.r+35);
-    if(wall){strike(g,b,wall,3,true);b.stun=1.9;b.state='walk';message(s,'Beak stuck! Strike now.');return}
+    if(wall){strike(g,b,wall,3,true);if(b.hp<=0)return;b.stun=1.9;b.state='walk';message(s,'Beak stuck! Strike now.',b.stun);return}
     for(const e of g.ents)if(api.alive(e)&&distance(e,b)<b.r+25&&!b.rushed.includes(e.id)){
      b.rushed.push(e.id);strike(g,b,e,2,true);if(b.stun)return;
     }
@@ -556,7 +556,6 @@ watch.paintEnemy=function(c,g,b,fallback,motion=true){
  if(b.id==='coop')prop(c,5,0,Math.sin(g.clock*7)*3,168);
  else if(root.CKArmour.has(b))root.CKArmour.draw(c,b,b.r*1.17,true);
  else{c.save();c.scale(b.r/10,b.r/10);fallback({x:0,y:-6,p:b.walk||0,vx:b.vx});c.restore()}
- if(boss&&b.stun>0)label(c,0,-b.r*2.7,'Stunned',gold,21);
  if(!boss&&b.max>1&&b.hp<b.max)meter(c,-20,-60,40,b.hp/b.max,rose);
  c.restore();
 };
@@ -565,13 +564,15 @@ watch.hud=function(c,g){
  c.save();root.CKMatchRibbon.band(c);
  const offer=build&&rules.recipes(s).length;
  const candidate=!build&&!s.boss&&g.ents.find(e=>e.human&&rules.stokeTarget(s,e));
- const action=offer?'Choose a recipe':build?'Build or repair':s.boss?'Protect the oven':candidate?'Stoke a defence':'Keep the flock out';
+ // Keep the counter window clear of player names in a crowded melee.
+ const counter=s.boss?.stun>0;
+ const action=counter?'Strike now · '+(Math.ceil(s.boss.stun*10)/10).toFixed(1)+'s':s.boss?.state==='tell'?'Dodge the charge':offer?'Choose a recipe':build?'Build or repair':s.boss?'Protect the oven':candidate?'Stoke a defence':'Keep the flock out';
  const centre=(x,y,t,px,w,tint=cream)=>{
   c.textAlign='center';c.textBaseline='middle';c.fillStyle=tint;
   c.font=px+'px "Lilita One",sans-serif';c.fillText(t,x,y,w);
  };
  centre(186,25,'Oven Watch   /   Wave '+s.wave+' of '+rules.LAST,23,322,gold);
- centre(186,51,action,19,322);
+ centre(186,51,action,19,322,counter?gold:cream);
  centre(485,25,'Oven   '+s.oven.hp+' / '+s.oven.max,21,196);
  meter(c,394,47,182,s.oven.hp/s.oven.max,s.oven.hp<12?rose:gold);
  if(s.boss&&!build){

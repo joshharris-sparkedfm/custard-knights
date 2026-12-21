@@ -4,6 +4,12 @@ Start in the hall. The red book opens Story. The projector opens Films, where yo
 
 ![The current Windows hall](../docs/hall-111.webp)
 
+## Switch between battles with a controller
+
+On the Siege results screen, reconnect a controller, release the buttons and centre both sticks. Choose Back to main menu. Faction Front should have a gold outline in the hall. Open Quick Brawl and choose Oven Watch. If a local seat was already reserved, reclaim it with a separate press. Try the same route after switching windows.
+
+![The same Back to main menu press reopened battle setup in Beta 119. Beta 120 keeps you in the hall.](../docs/hall-return.webp)
+
 ## See what won the match
 
 In Castle siege, pick Engineer and use your skill near your damaged keep while it still has supplies. Look for HP repaired at the salute. Open Full scoreboard to see each player's contribution. A Support knight can finish with zero knockouts and still have healed allies, returned the flag and escorted its carrier.

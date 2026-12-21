@@ -1593,7 +1593,10 @@ cv.addEventListener('mousedown',ev=>{if(!mousePlayable())return;mouseAimEvent(ev
 addEventListener('mouseup',ev=>{if(ev.button===0)mouse.attack=false;if(ev.button===2)mouse.guard=false;});
 cv.addEventListener('pointerleave',resetMouse);cv.addEventListener('pointercancel',resetMouse);
 cv.addEventListener('contextmenu',ev=>{if(mousePlayable())ev.preventDefault();});
-addEventListener('blur',()=>{arenaInputSuspended=true;clearArenaInput();});addEventListener('focus',()=>{arenaInputSuspended=false;});document.addEventListener('visibilitychange',()=>{if(document.hidden)clearArenaInput();});
+let primeAfterFocus=false;
+addEventListener('blur',()=>{arenaInputSuspended=true;primeAfterFocus=true;clearArenaInput();});
+addEventListener('focus',()=>{arenaInputSuspended=false;});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){primeAfterFocus=true;clearArenaInput();}});
 
 // which device the player is using right now: 'touch', 'pad' or 'kbm'. It follows the last thing they pressed, so a
 // phone with a pad plugged in, or a touchscreen laptop, shows the right controls and hints at every moment.
@@ -4083,7 +4086,7 @@ function advanceFrame(now){
  try{sampleDesktop(now)}catch{nextHealthSample=now+10000}
  const wallDt=Math.max(0,(now-last)/1000),dt=Math.min(.1,wallDt); last=now;
  if(massBattleUI&&massBattleUI.active()){acc=0;requestAnimationFrame(frame);return;}
- syncWarningAudio();pollPads(); padEdges();
+ syncWarningAudio();sampleHallInput();
  if(NET.role==='client'&&G&&!G.demo){ if(!G.over){ clientTick(dt,wallDt); clientSend(now); } }
  else if(G.demo&&['menu','ovenReturn','quickRoute','friendsRoute','setup'].some(id=>!$(id).hidden)){
   // Podium time is cosmetic. Never run hidden AI matches and rebake
@@ -4098,7 +4101,7 @@ function advanceFrame(now){
 /* ---------- UI ---------- */
 const $=id=>document.getElementById(id);
 /* Local observations contain only bounded enums and opaque local tokens. */
-const gameVersion='0.3.0-beta.119';
+const gameVersion='0.3.0-beta.120';
 let productEvents=null,productJoin=null;
 try{productEvents=window.CKProductEvents?.create({build:gameVersion,qa:new URLSearchParams(location.search).has('qa')});}catch(_){}
 const productRounds=new Map(),productIds=new Map();
@@ -4988,6 +4991,23 @@ addEventListener('keydown',ev=>{
  const d=['Digit1','Digit2','Digit3','Digit4'].indexOf(ev.code); if(d>=0) shout(1,d);
  const d2=['Digit7','Digit8','Digit9','Digit0'].indexOf(ev.code); if(d2>=0) shout(2,d2);
 });
+// The hall does not poll while Faction Front owns the controller. Start
+// its edge detection from the buttons that actually closed the field,
+// including a replacement pad at the same slot. The next press counts.
+function primeHallPads(){
+ PADS.forEach((gp,i)=>{
+  const pd=padState(i);
+  padPrev[gp.index]=pd;
+  if(!padAtRest(pd))blockedArenaPads.set(gp.index,new Set(['release']));
+ });
+ primeAfterFocus=false;
+}
+function sampleHallInput(){
+ pollPads();
+ if(arenaInputSuspended||document.hidden)return;
+ if(primeAfterFocus)primeHallPads();
+ else padEdges();
+}
 // pad buttons that are presses rather than holds: pause, shout, and menu navigation
 function padEdges(){
  const playing=G&&!G.demo&&!G.over;
@@ -5515,7 +5535,7 @@ if(window.CKMassBattle&&window.CKMassBattleUI){
    if(!sound)return;const demo=G.demo;
    try{G.demo=false;sfx(sound,undefined,meta.volume);}finally{G.demo=demo;}
   },
-  onExit:()=>{massBattleWalk.clear();clearFactionSprites();for(const k of Object.keys(keys))delete keys[k];toMenu();},
+  onExit:()=>{massBattleWalk.clear();clearFactionSprites();for(const k of Object.keys(keys))delete keys[k];pollPads();primeHallPads();toMenu();},
   makeActor:p=>{
    const kind=p.attack&&SWINGS[p.attack.kind]?p.attack.kind:'light',duration=SWINGS[kind].dur;
    const attack=p.attack,phase=attack&&attack.phase,phaseProgress=attack?clamp(attack.phaseProgress!==undefined?attack.phaseProgress:phase==='windup'?attack.elapsed/attack.windup:phase==='active'?(attack.elapsed-attack.windup)/attack.active:(attack.elapsed-attack.windup-attack.active)/attack.recovery,0,1):0;

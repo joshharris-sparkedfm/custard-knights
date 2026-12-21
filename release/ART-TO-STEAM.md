@@ -1,6 +1,6 @@
 # Custard Knights • Windows production and launch brief
 
-21 December 2026 | Sparked FM Ltd | 0.3.0-beta.107 | PRIVATE PLAYTEST · STEAM HOLD
+21 December 2026 | Sparked FM Ltd | 0.3.0-beta.108 | PRIVATE PLAYTEST · STEAM HOLD
 This is the working record. The October beta.5 handoff describes an earlier export.
 
 ## Continue the current build
@@ -2428,3 +2428,11 @@ The first Windows candidate held all four figures in memory but the final screen
 Both Windows paths passed all 48 card samples across six layouts from 390×844 to 1920×1080, with the launch button inside each viewport, idle turns stopped and fallback recovery checked. Beta 107 passed 591 tests, Windows package checks and [relocated restart](../build/Steam-reunion/Marshals/Custard%20Knights.exe). Use Marshals for this build. The earlier local Muster prototype has incomplete cards.
 
 Next fix a real combat discrepancy from the same review. A one-tick ability input during an attack was lost on all 86 tested attack ticks across the four roles. Preserve the current recovery and avoid delayed casts after a cancelled attack.
+
+## Loop 335 - Let the Ranger follow through
+
+Reproduced the lost input when a player tapped their ability partway through a normal attack. All 47 tested Ranger frames and all 13 frames per sword role lost the input. A ready ability now follows the exact attack that was in progress. It waits for full recovery, takes priority over the next held shot and clears on guard, dash, stun, death or a new seat. Bot policy and skill cooldowns are unchanged. The same 86 local timings and 86 through the server's packet queue passed. The second path uses a press and release before the same simulation tick. No remote connection was involved.
+
+[Inspect the four gestures](../docs/role-skills.webp). The top row is Beta 107. Below are 80 and 160 ms into the skills in Beta 108. These are battle actors on a fixed QA camera with cooldowns set for comparison. The shield drives forward, the Ranger releases, the Engineer follows through empty-handed after the bomb leaves and Support raises a blade. Both renderers use the simulation clock and passed five samples per role. This checks the poses and their end, with no new network messages.
+
+Beta 108 passed 593 tests, packaged Windows checks, the isolated [Longbow restart](../build/Steam-reunion/Longbow/Custard%20Knights.exe) and controller recovery in all three Faction Front modes. Next revisit the oven in the centre of the co-op defence. The old hearth burns just as brightly at one hit point as it does at full health.

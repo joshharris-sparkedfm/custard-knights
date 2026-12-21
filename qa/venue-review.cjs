@@ -34,6 +34,9 @@ let ws;chrome.stderr?.on('data',d=>diagnostics+=d);process.on('exit',()=>chrome.
  await send('Emulation.setDeviceMetricsOverride',{width:1920,height:1080,deviceScaleFactor:1,mobile:false});
  const errors=[];const processMessage=ws.onmessage;ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.method==='Runtime.exceptionThrown')errors.push(m.params.exceptionDetails.exception?.description||m.params.exceptionDetails.text);processMessage(e)};
  await send('Runtime.enable');
+ if(process.argv.includes('--check-outfit-book')){
+  await require('./check-outfit-book.cjs')({run,send,sleep,errors,OUT});ws.close();chrome.kill();return;
+ }
  if(['joinery','silk','voices','pulse'].some(name=>process.argv.includes('--'+name+'-review'))){
   const gallery=['joinery','silk','voices','pulse'].find(name=>process.argv.includes('--'+name+'-review'));
   await send('Page.navigate',{url:require('node:url').pathToFileURL(path.join(ROOT,'build/Steam-'+gallery+'/index.html')).href});

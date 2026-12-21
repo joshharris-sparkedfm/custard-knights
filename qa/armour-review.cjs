@@ -42,6 +42,10 @@ module.exports=async function({run,snap,errors,OUT}){
   fs.writeFileSync(path.join(OUT,'icons.json'),JSON.stringify(variants));
   console.log(variants);assert.deepEqual(errors,[]);return;
  }
+ if(process.argv.includes('--outfits')){
+  await require('./outfit-matrix.cjs')({run,OUT,errors,houses});
+  return;
+ }
  if(process.argv.includes('--grid')){
   const body=fs.readFileSync(path.join(__dirname,'wardrobe-grid.body.js'),'utf8'),data=[];
   const mount=process.argv.includes('--pony')?'pony':process.argv.includes('--steve')?'steve':null;

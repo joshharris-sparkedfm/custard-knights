@@ -89,6 +89,37 @@ node qa/venue-review.cjs build/mixed --packaged --soak-build --mixed
 Remove-Item Env:CK_SOAK_MINUTES
 ```
 
+## Repeat the local multiplayer timing tests
+
+After packaging, use two isolated Electron clients. The first test simulates a guest receiving delayed, repeated and missing data. The second runs a local server and a delay proxy on loopback. It tests two clients with bots, different kits, riding, combat and rejoining. Both commands wait for Electron and keep the output channel open in PowerShell.
+
+```powershell
+node -e "require('node:child_process').execFileSync(require('electron'),['qa/paired-brawl.cjs','build/pair-check'],{windowsHide:true})"
+node -e "require('node:child_process').execFileSync(require('electron'),['qa/paired-front.cjs','--trial=112','--saddle','--jitter','--no-stills','--drain'],{windowsHide:true})"
+```
+
+Check `build/pair-check/report.json` and `build/Steam-highhall/trials/112/jitter/report.json` for empty error lists and successful rejoining in all three Faction Front modes. For a new capture, change the output name and trial number. These tests leave actual internet connections and controller hardware unverified.
+
+## Inspect every suit across the three houses
+
+After packaging, use Chrome on a WebGL 2 PC. The following commands create a separate [fitting room](../docs/fitting-room.webp) with local files. Allow at least 7 GB for the captures and the assembled copy. Use fresh output folders. The review needs no account, server or player save.
+
+```powershell
+node qa/venue-review.cjs build/front-foot --packaged --armour --outfits
+node qa/venue-review.cjs build/front-horse --packaged --armour --outfits --pony
+node qa/venue-review.cjs build/front-steve --packaged --armour --outfits --steve
+node qa/venue-review.cjs build/back-foot --packaged --armour --outfits --reverse
+node qa/venue-review.cjs build/back-horse --packaged --armour --outfits --pony --reverse
+node qa/venue-review.cjs build/back-steve --packaged --armour --outfits --steve --reverse
+node qa/outfit-book.cjs build/FittingRoom build/front-foot build/front-horse build/front-steve build/back-foot build/back-horse build/back-steve
+node qa/venue-review.cjs build/check-room --check-outfit-book build/FittingRoom
+Start-Process build/FittingRoom/index.html
+```
+
+Select a helmet, visor, plume, metal, weapon, shield and cape. Compare the same kit on all three houses. Switch mount and turn the cast around. Bookmark the page to reopen that selection or record the outfit number, mount and side when reporting a defect. The portraits enlarge small gameplay captures. Open the linked sheet to see the original size. Keep the whole FittingRoom folder together if moving it to another PC.
+
+The checks cover visible area and stray pixels on every tile at two fixed angles with the house colours. Some crests replace the plume. Pets, arbitrary tints, movement and the quality of individual details need separate review. The fitting room is a QA tool and ships separately from the game.
+
 ## Release checks still open
 
 Try real gamepads, independent networks, a lower-spec Windows PC and the reported intermittent crash. Review store, content and signing requirements before launch. Steam upload files are deferred. See [the live plan](ART-TO-STEAM.md).

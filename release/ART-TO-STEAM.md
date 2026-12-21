@@ -5,7 +5,9 @@ This is the working record. The October beta.5 handoff describes an earlier expo
 
 ## Continue the current build
 
-[Resume on another PC](CONTINUE.md) · [Playtest tour and before and after pictures](PLAYTEST.md)
+[Resume on another PC](CONTINUE.md) · [Playtest tour and before and after pictures](PLAYTEST.md) · [Fitting room preview](../docs/fitting-room.webp)
+
+On the review PC, [play the verified Windows build](../build/Steam-Gatehouse/extracted/Custard%20Knights-win32-x64/Custard%20Knights.exe), [copy the portable ZIP](../build/Steam-Gatehouse/Custard-Knights-0.3.0-beta.111-Windows.zip), [compare outfits](../build/Steam-Gatehouse/FittingRoom/index.html) or watch [Oven Watch](../build/Steam-Gatehouse/Oven-Watch-111.mp4) and [Faction Front](../build/Steam-Gatehouse/Faction-Front-111.mp4). These large local files stay outside GitHub. Extract the entire ZIP before playing.
 
 The hall leads to the Custardia campaign, all three houses in Quick Brawl, co-op Oven Watch and Faction Front. Choose Films on the main menu to find the cinematics. See [the new hall](../docs/hall-111.webp), [both mode menus](../docs/hall-tables.webp), [the marshal's table](../docs/muster.webp) and [Mabel's hearth](../docs/mabels-hearth.webp). The current test record is at the end of this file. Older Windows links are local archives on the original review PC.
 
@@ -2466,3 +2468,29 @@ Next check consistency of the house portraits and navigation headings across Qui
 Menu, controls, wardrobe, pause, result and Cup headings now use the hall typeface. Story pages keep their book typography. Checked twelve route layouts, 35 interior views with no horizontal overflow or off-screen controls, eight pause and result samples, the Cup sequence and simulated controller navigation. All three houses retained the menu line-up with zero missing helmet samples.
 
 The [playtest tour](PLAYTEST.md) and [checkout instructions](CONTINUE.md) are now linked from the repository home. The package contains 23 tracks. All 594 tests, the Windows package check and [isolated restart](../build/Steam-reunion/GatehouseTable/Custard%20Knights.exe) passed. Next verify a fresh checkout against GitHub main, create a portable Windows copy and test the extracted application.
+
+## Loop 340 - Verify a clean checkout and the portable copy
+
+Built Windows Beta 111 from [the merged game revision](https://github.com/joshharris-sparkedfm/custard-knights/commit/9edbb4a9d8d8dbd12ccaca2160ecbe5d98972124) in an independent clone. Git connectivity, dependency install, 594 tests, the package check and 23 local tracks passed. The 873,126,565-byte ZIP has SHA-256 `1931f893a7d67407bb06c207f95ad4a5fe0e9fdc5c390769e41927c9e6d3397c`. All 73 extracted files matched the staged copy byte for byte. The extracted application passed an isolated launch, save and restart. Preserve this build for comparison.
+
+Two scripted keyboard runs used the packaged game content. Both won all eight Custardia fights. The second included the films at normal playback speed, reached the family scene and credits, then returned to Angel Delight in Quick Brawl with no runtime errors. Two scripted local seats also completed Oven Watch with bosses at 5, 10 and 15, 13 builds and 34 repairs. They finished with a full hearth and five wood. Check the last waves with new players before increasing the difficulty again.
+
+All 24 combinations of three seat rotations and eight Quick Brawl rules passed on WebGL 2 and again on the software fallback. The fresh checkout passed 26 synthetic recovery checks and 33 remap checks. The two local gameplay clips above use music mixed into the edit. They show scripted play and bots. A real cross-network match, physical controllers and listening in a live room remain open. Next compare the full outfit set against the extracted game.
+
+## Loop 341 - Check each side of a local match
+
+Replayed the packaged Quick Brawl host and guest with six weapons, a late swing, five dropped and six duplicate packets across 48 synthetic frames. Both directions caught up to frame 48. The attack held on the delayed frame, continued without restarting and accepted the next strike. Projectiles stopped at the prediction limit. Both local clients finished without runtime errors.
+
+In Faction Front two local clients joined 4v4 Brawl, 20v20 flags and 50v50 Siege with bots. They exercised movement, guard, light and heavy attacks, dash, landing thrust and shield bash. All three rounds passed the outfit, mount, reconnect and dismount checks. The proxy recorded 419 upstream and 297 downstream samples. The median artificial delay was 62 ms up and 51 ms down. These are loopback measurements. [Repeat the test](CONTINUE.md#repeat-the-local-multiplayer-timing-tests) before scheduling the independent-network check.
+
+The first two test launches lost the PowerShell output pipe and raised EPIPE inside the test runner. The successful reruns used a waiting Node parent. This incident does not explain the original player crash. Keep the crash report open. Next inspect the six armour views.
+
+## Loop 342 - Inspect all three houses from both sides
+
+[Open the local fitting room](../build/Steam-Gatehouse/FittingRoom/index.html) or [see the three house helmets](../docs/fitting-room.webp). Use Show back to inspect a cape, switch to Horse or Steve and change one piece at a time. Each selection has a bookmarkable address. The [rebuild steps](CONTINUE.md#inspect-every-suit-across-the-three-houses) travel with the checkout.
+
+The extracted Windows archive rendered 107,520 equipment combinations per house from the seven wardrobe controls. Each used the house colour. Three houses, two angles and three riding states produced 1,935,360 samples. No tile failed the minimum visible area or boundary checks. All 2,016 image sheets decoded. The local gallery passed navigation, sheet selection, reload and layout checks at widths from 390 to 1,280 pixels. Separate checks covered 20,640 pose and part samples plus 6,048 weapon views with no hidden, faint or clipped weapons.
+
+Only representative images were inspected by eye. A blocked detail inside the silhouette can pass the automated test. Some crests override the plume. Pets, free colour choices and every animation frame are outside this count. The fitting room is separate from the Windows ZIP. No game files changed after the verified package.
+
+**Next playtest.** On a second, lower-spec Windows PC, try the portable build with real pads. Disconnect and reconnect at the results screen, return to the hall, switch between Siege and Horde and note the last action if the crash recurs. Then test with an authorised player on a separate network. Preserve local diagnostics privately. Keep Steam on hold pending these checks, music and art sign-off, signing, store review and the deferred upload configuration.

@@ -200,6 +200,14 @@
   const live=homeKnight(c,r.homecoming.bran,'#cfe6ff');
   if(!live&&!globalThis.CKTournamentArt?.prop(c,3,r.homecoming.bran.x+22,r.homecoming.bran.y-22,37,47))crossingShield(c,r.homecoming.bran);
   homeKnight(c,r.homecoming.stirling,'#69b0a4');
+  const m=r.homecoming.rind;
+  if(m){
+   const still=globalThis.CKTournamentArt?.stillScenery?.();
+   globalThis.CKTournamentArt?.drawKnight?.(c,{x:m.x,y:m.y,role:'marshal',color:'#a9bcca',plume:'#c9915e',
+    scale:1.18,face:m.walk?2.79:m.invited?2.2:1.97,walk:m.walk||0,stageTime:still?0:r.elapsed,
+    storeKeys:true,glance:m.asked?-.23:.02});
+   text(m.invited?'Rind':m.asked?'Invite Rind':'Marshal Rind',m.x,m.y+34,15,m.asked?cream:'#ffda6e');
+  }
   // The same food interest is at home now: Steve eats the scraps in his pen.
   const dip=(1+Math.sin(r.elapsed*2))*.5,hx=982,hy=283+dip*19;oval(943,338,50,17,ink+'44');
   if(globalThis.CKTournamentArt?.drawSteve){

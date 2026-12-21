@@ -3,6 +3,7 @@
  // Story cards and their gallery replays share the same arrangement.
  function storyMusic(id,phase,t=0){
   if(phase==='homecoming')return t>=24.5?'credits':t<3?'bakery':t<8?'half-bun':t<9.5?null:'bakery';
+  if(phase==='keys')return 'half-bun';
   if(phase==='finale')return 'half-bun';
   if(id==='stirling')return 'mills';
   if(id==='steve')return phase==='intro'?'thief':'race';

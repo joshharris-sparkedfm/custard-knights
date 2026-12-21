@@ -9,7 +9,7 @@
   const step=pending.next();if(step.done)pending=null;
   return step.value;
  }
- function* playStage(witness,record=false,share=true,clip=false,cover="alf",truce=false){CK.freeze(false);
+ function* playStage(witness,record=false,share=true,clip=false,cover="alf",truce=false,invite=false){CK.freeze(false);
   const viewed=new Set();
   const r=C.run,p=r.player,g=CK.G(),id=r.quietKind||r.node.id;
   let dx,dy,attack,block,dash,stage=0,jamStrength;
@@ -39,7 +39,8 @@
    const enemy=foes[0],phase=r.phase;
    if(t%180===0)trace.push([t,phase,Math.round(p.x),Math.round(p.y),p.hp,enemy?.hp,stage,r.route,r.reflects]);
    if(r.prelude){
-    const q=id==='homecoming'&&witness&&!r.homecoming.vow?r.homecoming[witness]:id==='homecoming'||(id==='opening'&&!phase)?r.mabel:phase<(id==='opening'?2:1)?{x:id==='opening'?605:cover==='pip'?699:547,y:505}:{x:1130,y:500};
+    const m=id==='homecoming'&&invite?r.homecoming.rind:null;
+    const q=id==='homecoming'&&witness&&!r.homecoming.vow?r.homecoming[witness]:m&&!m.invited?m:id==='homecoming'||(id==='opening'&&!phase)?r.mabel:phase<(id==='opening'?2:1)?{x:id==='opening'?605:cover==='pip'?699:547,y:505}:{x:1130,y:500};
     if(id==='aftermath'&&!phase&&cover==='pip'&&p.x<665)go(710,578);
     else if(q.x>1000&&p.x<747)go(760,568);else walk(q);attack=dist(q)<68&&t%8===4;
    }else if(id==='banquet'){
@@ -103,7 +104,8 @@
    }
    if(record&&r.status==='playing'){
     // Draw what the pilot reached. Never teleport, spawn, or force the next phase.
-    const note=id==='opening'&&r.phase===2&&r.steve.theft>.08?'theft-'+Math.min(12,Math.round(r.steve.theft*5)):
+    const m=r.homecoming?.rind;
+    const note=m?.invited?'invited-'+Math.min(4,Math.floor((r.phaseT-m.start)*1.5)):m?.asked?'keys':id==='opening'&&r.phase===2&&r.steve.theft>.08?'theft-'+Math.min(12,Math.round(r.steve.theft*5)):
      id==='stirling'&&r.phase===2&&r.phaseT>.49&&r.phaseT<3?'paper-'+Math.floor(r.phaseT):id==='guard'&&r.blocks?'clash-'+r.blocks:id==='banquet'&&r.phase===3&&r.hold>.1?'grip-'+Math.floor(r.hold*2):
      id==='banquet'&&r.phase===2&&r.hold>4?'defended':
      id==='puddings'&&r.warnings.some(w=>w.t<w.max*.84)?'warning':

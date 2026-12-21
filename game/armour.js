@@ -303,7 +303,7 @@ function readMesh(key){
   const encoded=kit.parts[key];if(!encoded)return null;
   const v=bytes(encoded[0]),idx=new Uint16Array(bytes(encoded[1]).buffer);
   if(key==='pony'||key==='bird_base')soles(key,v);
-  const joint=key==='dispatch'||key==='decree'?14:key==='bow_string'?15:key==='bow_shaft'?16:key==='coronet'?7:key==='crank'?10:key.startsWith('roll')?11+Number(key[4]):key==='bran'?7:key==='look'?10:key==='legR'?1:key==='legL'?2:key==='right'?3:key==='left'?4:key==='shield'?5:
+  const joint=key==='flourKeys'?6:key==='dispatch'||key==='decree'?14:key==='bow_string'?15:key==='bow_shaft'?16:key==='coronet'?7:key==='crank'?10:key.startsWith('roll')?11+Number(key[4]):key==='bran'?7:key==='look'?10:key==='legR'?1:key==='legL'?2:key==='right'?3:key==='left'?4:key==='shield'?5:
    /^(held_|forged|blade_|hilt)/.test(key)?6:key.startsWith('cape')?8:key.startsWith('plume')?9:
    /^(helm_|open_|dessert_|angel|grains|beads|rice|comb|toque)/.test(key)?7:0;
   for(let i=7;i<v.length;i+=12)v[i]=v[i]||joint;
@@ -369,7 +369,9 @@ function outfit(e,mount){
   return packed([...head,kit.parts[detail]?detail:'plume_feather']);
  }
  const bran=!!e.crossingGuard;
- const arr=bran?['body','left','right','legL','legR','cape','bran','look']:['body','edging','legL','legR','left','right','shield','cape',...head,'emb_'+(e.emblem||'star')];
+ const arr=bran?['body','left','right','legL','legR','cape','bran','look']:
+  e.keyGrip&&!e.marshal?['body','legL','legR','left','right','cape',...head]:
+  ['body','edging','legL','legR','left','right','shield','cape',...head,'emb_'+(e.emblem||'star')];
  if(e.cape&&e.cape!=='plain')arr.push('capepat_'+(e.cape==='teaTowel'?'checker':e.cape==='burntToast'?'trim':e.cape));
  if(bran){
   if(e.tray!==false)arr.push('tray');
@@ -387,7 +389,8 @@ function outfit(e,mount){
   arr.push('mantle_'+clan);
   if(kit.parts['pack_'+e.regimentRole])arr.push('pack_'+e.regimentRole);
  }
- const equipped=!(e.marshal&&released(e)||e.training||bran&&e.storyPose||e.assist!=null||e.ceremony);
+ if(e.storeKeys)arr.push('flourKeys');
+ const equipped=!(e.keyGrip||e.storeKeys||e.marshal&&released(e)||e.training||bran&&e.storyPose||e.assist!=null||e.ceremony);
  if(equipped&&e.wpn&&kit.parts['held_'+e.wpn.kind]){
   arr.push('held_'+e.wpn.kind);
   if(e.wpn.kind==='bow'){
@@ -453,7 +456,7 @@ function hold(torso,sign,x,y,z){
 // Ease from the resting cuff to the grip solver. A hard switch at the
 // first nonzero weight rotates the sleeve even when the hand is stationary.
 // Interpolate the shortest relative rotation and keep the grip fixed.
-function reachGrip(arm,goal,w,x,y,z){
+function reachGrip(arm,goal,w,x,y,z,sign=-1){
  if(w>=1)return goal;
  const dot=(i,j)=>arm[i]*goal[j]+arm[i+1]*goal[j+1]+arm[i+2]*goal[j+2];
  const r00=dot(0,0),r11=dot(4,4),r22=dot(8,8);
@@ -471,7 +474,7 @@ function reachGrip(arm,goal,w,x,y,z){
  const a=times(arm,[1-d*(j*j+k*k),d*(i*j+s*k),d*(i*k-s*j),0,
   d*(i*j-s*k),1-d*(i*i+k*k),d*(j*k+s*i),0,
   d*(i*k+s*j),d*(j*k-s*i),1-d*(i*i+j*j),0,0,0,0,1]);
- for(let n=0;n<3;n++)a[12+n]=(n===0?x:n===1?y:z)+.62*a[n]+.15*a[4+n]-.56*a[8+n];
+ for(let n=0;n<3;n++)a[12+n]=(n===0?x:n===1?y:z)-sign*.62*a[n]+.15*a[4+n]-.56*a[8+n];
  return a;
 }
 const joints=new Float32Array(19*16);
@@ -608,7 +611,7 @@ function animate(e,t,mount,win,beat){
  const aimDraw=!instructor?0:release<1?1-ease(release*4):clamp(e.nock??.62);
  const pull=.48*aimDraw;
  // The active sleeve constraint joins each extended gauntlet to the pauldron.
- skin.pull=instructor?pull:e.contact||e.training||bash||guard||e.rescue||win||swingWeight?0:-1;
+ skin.pull=instructor?pull:e.keyGrip||e.contact||e.training||bash||guard||e.rescue||win||swingWeight?0:-1;
  const kick=sin(PI*Math.sqrt(release))*(weapon==='cannon'?1:weapon==='ak47'?.25:.55);
  const thrower=weapon==='bombs'||weapon==='croissant';
  const brace=weapon&&!beat&&!guard?1:0;
@@ -709,6 +712,17 @@ function animate(e,t,mount,win,beat){
   const hand=pivot(torso,-.50,0,1,-1.69+.2*kneel+.32*respect,.29,.79);
   arm.set(hand);
  }
+ const receiveKeys=e.keyGrip&&!e.marshal;
+ if(e.keyGrip){
+  // Both gloves meet at the same projected point in the close-up.
+  const p=e.keyGrip,up=Math.sqrt(1-.225**2);
+  const hand=receiveKeys?left:arm,sign=receiveKeys?1:-1;
+  const palm=i=>hand[i+12]+sign*.62*hand[i]-.15*hand[i+4]+.56*hand[i+8];
+  const y=palm(1)+(-.86-palm(1))*p.weight;
+  const x=palm(0)+(p.x-palm(0))*p.weight;
+  const z=palm(2)+((p.y-.225*y)/up-palm(2))*p.weight;
+  hand.set(reachGrip(hand,hold(torso,sign,x,y,z),p.weight,x,y,z,sign));
+ }
  joints.set(arm,48);joints.set(left,64);
  const serve=e.serve||0,offer=e.offer||0;
  const shield=e.crossingGuard&&e.storyPose?times(torso,pose(.50-.28*guard,-.67-.24*guard-.39*serve-.11*offer,.78+.27*guard+.09*serve+.18*offer,.1+.12*guard-1.67*serve,.06*phase,-.51+.26*guard+.63*serve,1.37)):times(torso,pose(.74-.57*guard,-.38-.48*guard-.56*pulse+.126*coil,.79+.20*guard+.068*phase+.156*pulse-.092*coil,.05+.11*guard-.27*press,.075*phase,-.47+.42*guard+.21*press,1.29));
@@ -808,6 +822,11 @@ function animate(e,t,mount,win,beat){
   joints.set(hold(torso,-1,grip(x,0),grip(y,1),grip(z,2)),48);
   const offered=pivot(torso,.5,0,1,-.43-.78*reach-.3*lay,0,-.14);
   joints.set(times(offered,pose(0,0,-.25*reach)),64);
+ }
+ if(e.storeKeys){
+  const pendulum=e.keyGrip?.swing??(.19*phase+.045*idle);
+  const glove=i=>left[12+i]+.62*left[i]-.15*left[4+i]+.56*left[8+i];
+  item=receiveKeys?pose(glove(0),glove(1),glove(2),0,pendulum,.18,1.24):pose(gx,gy,gz,0,pendulum,.18,1.24);
  }
  joints.set(item,96);
  const head=pivot(torso,0,0,1.18,.14*kneel+.27*respect+.025*idle+.05*step-.17*hit+.09*draw,-.027*idle,-.39*spin-.76*shoulder-.063*phase-(e.crossingGuard&&!e.storyPose?.44*cos(e.face):0)+(instructor?.44+.33*aimDraw:0)+(e.glance||0));

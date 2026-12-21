@@ -64,11 +64,13 @@
   }
   function completeHomecoming(){
    if(homecomingSerial===null||campaign.run?.quietKind!=='homecoming')return;
-   const token=homecomingSerial,captured=pendingResult,vow=campaign.run.homecoming?.vow;homecomingSerial=null;campaign.stop();engine.sceneStarted?.();
+   const token=homecomingSerial,captured=pendingResult,vow=campaign.run.homecoming?.vow;
+   const invited=!!campaign.run.homecoming?.rind?.invited;
+   homecomingSerial=null;campaign.stop();engine.sceneStarted?.();
    ui.homecomingHook(()=>{
     if(token!==presentationSerial)return;pendingResult=null;presentationSerial++;
     if(captured)ui.ended(captured.result,captured.unlocks);else ui.open('rind');
-   },!!captured,vow);
+   },!!captured,vow,invited);
   }
   function skipQuiet(){
    if(!campaign.run?.prelude)return;

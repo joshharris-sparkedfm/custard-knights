@@ -1,11 +1,11 @@
 # Custard Knights • Windows production and launch brief
 
-21 December 2026 | Sparked FM Ltd | 0.3.0-beta.84 | PRIVATE PLAYTEST · STEAM HOLD
+21 December 2026 | Sparked FM Ltd | 0.3.0-beta.85 | PRIVATE PLAYTEST · STEAM HOLD
 This is the working record. The October beta.5 handoff describes an earlier export.
 
 ## Continue the current build
 
-See [the checkout guide](CONTINUE.md). Beta 84 integrates the community branch, preserves the 3D cast and fixes the controller and lobby conflict. Build and test locally from the lockfile. Earlier gallery and download links point into the original review machine.
+See [the checkout guide](CONTINUE.md). Beta 85 rebuilds the bakery set and the theft in the opening chapter. [See Beta 84 on the left and 85 on the right](../docs/orchard85.webp). Build and test locally from the lockfile. Earlier gallery and download links point into the original review machine.
 
 ## Review Embers (Beta 83 reference)
 
@@ -2150,3 +2150,13 @@ The isolated browser test with --drop-pad passed at 800 by 600 and 800 by 500. I
 ## Loop 292 - Merge the community history
 
 Kept the authored chapter and live character system, integrated the community bake tools, added the community fallback module and restored visible garden collision bounds. Movement speed follows actual escort travel. Retained the detailed knight atlas set. Combined both lobby and kitchen regression tests. All 545 tests passed. The 230-file Windows runtime matched the source. The packaged truce route reached homecoming and returned to Angel Delight. The plain file capture hit Chrome canvas restrictions, so the route ran against packaged assets. Next verify the pushed tree with a fresh checkout.
+
+## Loop 293 - 21 December - Plant the bakery orchard
+
+A fresh checkout of the merged community work at ddfb0d6 passed all 545 tests and packaged 230 files including 23 tracks. The review with Opus exposed two pale tree stamps and high garden rails across open paths. Rebuilt both solid planters in Blender with soil, copper rims, flowers and apples. Moved the corner tree after the first bake covered one planter. The southern path now runs through low herbs. Flour tracks lead from the warm oven to the coop. The community scene remains available while the set loads. Checked the opening and rival fight in the packaged game. Next bring the theft into contact.
+
+## Loop 294 - A bun in the beak
+
+Steve runs in, pecks, lifts the roll and backs away. The bun follows the projected beak joint through the head turn and his shadow travels with him. Reviewed twelve frames each side of the change. [Opening and six consecutive poses on each build](../docs/orchard85.webp). The old bun stayed in midair.
+
+Beta 85 passed 547 tests, the Windows package check and restart from a relocated copy with an isolated profile. Two packaged keyboard runs reached homecoming with no recorded runtime error. The truce route restored Angel Delight in Brawl. The software run kept the bun and restored Rice Pudding. Local captures are in build/chapel/crumbs84, play85 and orchard85soft. This does not close the intermittent crash, real network or hardware checks. Next isolate the faint pixels at the edges of the wardrobe contact sheets.

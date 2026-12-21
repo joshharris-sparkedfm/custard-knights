@@ -1,6 +1,6 @@
 # Custard Knights • Windows production and launch brief
 
-21 December 2026 | Sparked FM Ltd | 0.3.0-beta.96 | PRIVATE PLAYTEST · STEAM HOLD
+21 December 2026 | Sparked FM Ltd | 0.3.0-beta.97 | PRIVATE PLAYTEST · STEAM HOLD
 This is the working record. The October beta.5 handoff describes an earlier export.
 
 ## Continue the current build
@@ -2286,3 +2286,15 @@ Opus caught two gaps in the first pass. A failed draw can leave more than one er
 Beta 96 passed 570 tests, Windows package verification and [relocated restart](../build/Steam-reunion/Reprise/Custard%20Knights.exe). The packaged retry trial uses a stepped clock and synthetic error codes without exhausting host memory. The first successful probe restored the original 64,793 covered samples without a shader rebuild. Persistent errors stopped after three probes. A real WebGL extension reset followed by one injected upload failure recovered on a fresh program. Repeated the six alternating losses and the 100-player Siege recovery trial. The player-seat test had hardcoded WebGL even in software mode. It now also checks that characters were drawn. All three house rotations passed across eight brawl modes on each path.
 
 Next reduce the visible quality gap in software close-ups. Compare the hood, food crests, eyes, gloves and weapons under the same light. Check performance and retain the large battle budget. The Beta 93 stability run remains independent. An injected driver error does not identify the reported intermittent crash. WAN, physical controllers and Steam checks remain open.
+
+## Loop 315 - Hall light on the software cast
+
+[Software portraits, Beta 96 on the left and Beta 97 on the right](../docs/window-light.webp). Window reflections, candlelight and coloured enamel now travel over the steel in CPU close-ups. Mabel, Pip and the guest share the warm edge light and softer fabric highlights. Larger portrait tiles and a short edge filter soften the silhouette. Arena crowds retain their 100-pixel tiles and the same 1536 by 1440 sheet. Small props and distant cooks keep their original budget.
+
+The new --portrait-light trial compares six fixed poses. At pixels with alpha of at least 245 in both images, mean absolute RGB channel difference from the WebGL reference fell from 20.63 to 8.77 on a 0–255 scale. Each of the six improved. The WebGL capture was identical. These software close-ups cost more. Median draw time on this machine for three knights grew from 14.4 to 26.5 ms and the guest with two bakers from 13.7 to 22.9 ms. These are isolated CPU drawing measurements. Test on a lower-end machine before finalising the setting.
+
+## Loop 316 - A stalled first showing
+
+One isolated desktop trial stalled at Preparing the scene on the Spoon. The player awaited image decode promises, which can remain unsettled for loaded images in an offscreen window. Now it checks intrinsic dimensions, listens for outstanding load or error events and still permits the backup film. Added a deliberately unresolved decoder in the tab switch test and a broken image case. Two fresh runs per renderer passed. Rehearsed 22 sequences on both paths and passed all 35 browser transitions. The GPU retry trial and the local 100-player Siege reset still passed. Beta 97 passed 572 tests, package verification and [isolated Windows restart](../build/Steam-reunion/Daybreak/Custard%20Knights.exe).
+
+Next revisit the Oven Watch defences. In the wave 15 capture the cannon points straight up while firing across the room and the traps and walls show little mechanical response. Review aim, recoil and damage in Blender against the actual arena. Preserve the current damage, costs, shared controls and bosses at waves 5, 10 and 15. Beta 93 stability testing is still underway. The intermittent process crash, physical pads, WAN and Steam checks remain open.

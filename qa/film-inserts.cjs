@@ -73,9 +73,9 @@ module.exports=async({OUT,run,errors,software})=>{
   const before=flatCuts;
   let decoded=0;
   try{
-   for(const img of films.flat())img.decode=()=>{decoded++;return Promise.reject(Error('old film missing'))};
+   for(const img of films.flat())Object.defineProperty(img,'naturalWidth',{configurable:true,get(){decoded++;return 0;}});
    await Promise.all(films.map(art.prepareFilm));
-  }finally{for(const img of films.flat())delete img.decode;}
+  }finally{for(const img of films.flat())delete img.naturalWidth;}
   try{
    rig.liveRig=()=>false;
    for(const film of films){
@@ -83,8 +83,10 @@ module.exports=async({OUT,run,errors,software})=>{
     if(!art.closeup(c,.47,film))throw Error('emergency film unavailable');
    }
   }finally{rig.liveRig=live;}
+  art.doorstep.decode=()=>new Promise(()=>{});
   for(const btn of [cinemaTheft,cinemaSupper,cinemaBridge,cinemaReturn])btn.click();
   for(let i=0;i<100&&cinemaSeek.disabled;i++)await new Promise(r=>setTimeout(r,50));
+  delete art.doorstep.decode;
   return {decoded,drawn:flatCuts-before,latest:!cinemaSeek.disabled&&cinemaLine.textContent.includes('Pip')&&cinemaReturn.getAttribute('aria-pressed')==='true'};
  })()`);
  fs.writeFileSync(path.join(OUT,'inserts.json'),JSON.stringify({shots,emergency,errors},null,2));

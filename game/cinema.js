@@ -78,7 +78,7 @@
      const pages=[art.company,art.inlays,art.lantern,art.props,art.cast,art.valley,art.court];
      const film=clip.id==='banquet'&&clip.phase!=='outro'?art.theft:
       clip.id==='guard'&&clip.phase!=='intro'?art.halfway:clip.phase==='homecoming'?art.supper:null;
-     await Promise.all([...pages.map(page=>page.decode()),film&&art.prepareFilm(film)]);
+     await Promise.all([...pages.map(art.filmImage),film&&art.prepareFilm(film)]);
     }
     if(serial!==generation)return;
     ready=true;seek.disabled=toggle.disabled=false;currentMusic=undefined;run(!still);

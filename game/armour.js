@@ -878,7 +878,7 @@ function cookPose(e,t){
 function cook(c,name,x,y,h,stride=0,t=0,task={}){
  const i=staff.findIndex(s=>s.name===name);
  if(i<0||!kit?.parts?.cook)return false;
- const k=staff[i],e={chef:i,color:k.coat,parcel:task.dish&&kit.parts[task.dish]?task.dish:task.carry?k.parcel:'',stride:stride||0,
+ const k=staff[i],e={chef:i,stageHeight:h,color:k.coat,parcel:task.dish&&kit.parts[task.dish]?task.dish:task.carry?k.parcel:'',stride:stride||0,
    show:clamp(task.show||0),cling:clamp(task.cling||0),turn:task.turn??(stride?.55:[.26,-.21,-.27][i]),storyPose:h>89};
  if(task.loaf){
   const p=task.loaf,u=h/2.65;
@@ -960,7 +960,7 @@ function visitorPose(e,t){
 }
 function visitor(c,x,y,h,opts={}){
  if(!kit?.parts?.visitor)return false;
- const e={visitor:true,storyPose:true,color:'#504065',turn:-.34,reach:0,crouch:0,walk:0,load:'',look:0,...opts};
+ const e={visitor:true,stageHeight:h,storyPose:true,color:'#504065',turn:-.34,reach:0,crouch:0,walk:0,load:'',look:0,...opts};
  for(const key of ['takeFrom','spoonFrom'])if(opts[key]){
   const {x:tx,y:ty,weight}=opts[key],u=h/2.585;
   e[key]={x:(tx-x)/u,y:(y-ty)/u,weight:clamp(weight)};
@@ -1076,7 +1076,10 @@ function software(actors,clock,detail,options){
    // Ground contact is needed before the first animated mount pose.
    for(const key of ['pony','bird_base'])if(!contact[key])readMesh(key);
   }
-  const side=Math.min(detail?336:100,Math.floor(1440/Math.ceil(Math.sqrt(actors.length))));
+  // Reserve the larger software tiles for close-ups. Small props and
+  // arena crowds keep their original budgets on the same 1536×1440 sheet.
+  const portrait=detail&&actors.some(e=>e.scenery?e.scale>72:!e.stageHeight||e.stageHeight>165);
+  const side=Math.min(portrait?512:detail?336:100,Math.floor(1440/Math.ceil(Math.sqrt(actors.length))));
   if(!side)return false;
   const columns=Math.floor(1536/side);
   const canReuse=!detail&&actors.length>=18&&actors.length<=100&&side===100;

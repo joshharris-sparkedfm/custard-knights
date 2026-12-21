@@ -30,9 +30,10 @@ test('the short and full openings show the theft and the ending gives the guest 
 
 test('theatre prefers one live close-up and falls back to its own film when unavailable',async()=>{
  const decoded=[],calls=[];
- class Image{
-  naturalWidth=3200;naturalHeight=2250;
-  async decode(){decoded.push(this.src);}
+ class Image extends EventTarget{
+  complete=true;naturalHeight=2250;
+  get naturalWidth(){decoded.push(this.src);return this.broken?0:3200;}
+  decode(){throw Error('decode can hang in offscreen Electron');}
  }
  const env={Image,CKArmour:{liveRig:()=>true},CKStoryScenes:{insert:(c,id,t)=>{calls.push([id,t]);return true;}}};
  env.window=env;
@@ -53,10 +54,10 @@ test('theatre prefers one live close-up and falls back to its own film when unav
   assert.deepEqual(calls.at(-1),first);
  }
  assert.equal(flat,0);
- a.winter.decode=async()=>{throw Error('missing plate');};
+ a.winter.broken=true;
  decoded.length=0;
  await a.prepareFilm(a.halfway);
- assert.deepEqual(decoded,['game/halfway0.webp','game/halfway1.webp','game/halfway2.webp']);
+ assert.deepEqual(decoded.slice(1),['game/halfway0.webp','game/halfway1.webp','game/halfway2.webp']);
  env.CKStoryScenes.insert=()=>false;
  assert.ok(a.closeup(ctx,.5,a.halfway));
  assert.equal(flat,1);
@@ -91,4 +92,20 @@ test('all four inserted shots can render and seek without drawing their old film
  assert.equal(at('return',3).filter(p=>p.scenery==='halfBun').length,1);
  env.CKArmour.liveRig=()=>false;
  assert.equal(env.CKStoryScenes.insert(ctx,'theft',0),false);
+});
+
+test('the player can open a completed film with a stalled decoder and observe late load failures',async()=>{
+ class Image extends EventTarget{
+  complete=false;naturalWidth=0;naturalHeight=0;
+  decode(){return new Promise(()=>{});}
+ }
+ const env={Image};env.window=env;vm.runInNewContext(load(),env);
+ const {filmImage}=env.CKTournamentArt,img=new Image();
+ const after=filmImage(img);
+ Object.assign(img,{complete:true,naturalWidth:1600,naturalHeight:896});
+ img.dispatchEvent(new Event('load'));await after;
+ await filmImage(img);
+ const broken=new Image(),wait=filmImage(broken);
+ broken.complete=true;broken.dispatchEvent(new Event('error'));
+ await assert.rejects(wait,/unavailable/);await assert.rejects(filmImage(broken),/unavailable/);
 });

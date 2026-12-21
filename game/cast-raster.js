@@ -60,6 +60,80 @@ function create(fetchMesh){
   }
   return meshes.get(id);
  }
+ const finishes={custardia:[1,.67,.19],rice:[.29,.78,.94],angel:[1,.39,.59]};
+ let enamel=null;
+ // The high-detail path samples the same window, candle, enamel and
+ // velvet response as the hall shader, once per vertex. No per-pixel
+ // lighting or extra passes are needed on the software depth buffer.
+ function shoulder(v){
+  if(v<=222)return v;
+  return 222+33*(v-222)/(v-189);
+ }
+ function portrait(k,m,link,colour,nx,ny,nz,z,height,occ,shiny){
+  if(m===14||m===15||m===16){
+   const visor=m===14&&link===7?(.31+.69*max(0,-.51*nx+.727*ny-.46*nz)):0;
+   points[k+3]=m===15?255:(colour>>16)+24*visor;
+   points[k+4]=m===15?245:(colour>>8&255)+13*visor;
+   points[k+5]=m===15?212:(colour&255)+29*visor;
+   return;
+  }
+  const dot=-.51*nx+.727*ny-.46*nz,f=max(0,dot),key=ease((dot+.26)/1.06);
+  const grazing=clamp(1+nz),square=grazing*grazing,rim=square*grazing,down=max(-ny,0);
+  const rx=-2*nx*nz,ry=-2*ny*nz;
+  const br=(colour>>16)*(m===2&&link!==6?.65:1);
+  const bg=(colour>>8&255)*(m===2&&link!==6?.69:1);
+  const bb=(colour&255)*(m===2&&link!==6?.81:1);
+  let red=br*(.38+.78*key)+30*down;
+  let green=bg*(.365+.695*key)+12*down;
+  let blue=bb*(.55+.38*key)+7*down;
+  if(shiny){
+   const horizon=.81+.24*ease((ry+.055)/.11);
+   const line=.21*max(0,1-abs(ry-.08)*5);
+   const s=max(0,-.3*nx+.426*ny-.853*nz),s2=s*s,s4=s2*s2,s8=s4*s4,s16=s8*s8;
+   const spec=m===3?s16*s4:s16*s16*s16*s8*s4;
+   const g=max(0,.797*nx+.457*ny-.389*nz),g2=g*g,g4=g2*g2,g8=g4*g4;
+   const sky=g8*g8*g2,side=ease((abs(rx)-.83)/.09)*(.35+.65*f);
+   const blade=link===6&&m!==7?.42+.58*abs(nx):0;
+   red=red*horizon+br*line+189*spec+72*sky+107*side+71*blade;
+   green=green*horizon+bg*line+166*spec+84*sky+79*side+87*blade;
+   blue=blue*horizon+bb*line+117*spec+123*sky+61*side+107*blade;
+   if(enamel&&m!==7&&link<8&&link!==6){
+    const edge=square*65,band=link===7&&m!==3?.57*ease((cos(z*38)-.975)/.023):0;
+    const weight=m===3?.58:band,shine=edge*(1-weight)+255*weight*(m===3?.51+.69*f:.62+.46*f);
+    red=red*(1-weight)+enamel[0]*shine;
+    green=green*(1-weight)+enamel[1]*shine;
+    blue=blue*(1-weight)+enamel[2]*shine;
+   }
+  }
+  const top=rim*max(0,ny-.29*nx);
+  red+=204*top;green+=120*top;blue+=51*top;
+  const contact=link===0?1-.23*ease((z-.7)/.49):link===1||link===2?.88:1;
+  red*=contact;green*=contact;blue*=contact;
+  if(actor.storyPose){
+   const back=square*ease((ny-.42*nx+.66)/1.49),left=max(0,-nx);
+   red=1.028*red+120*back+12*left;
+   green=.962*green+55*back+4*left;
+   blue=.898*blue+14*back+13*left;
+  }
+  if(m===22||m===23||m===26){
+   red+=12+47*rim;green+=11+34*rim;blue+=18+38*rim;
+  }else if(m===24){red=255+31*f;green=168+74*f;blue=24+110*f;}
+  else if(m===25){const face=.83+.49*max(0,ny);red=br*face;green=bg*face;blue=bb*face;}
+  const panes=shiny?(1-ease((abs(abs(rx+.04)-.43)-.09)/.07))*ease((ry-.05)/.26)*(1-ease((ry-.64)/.29)):0;
+  const cool=(rim*.46+.063)*ease((nx+.34*ny+.13)/1.01)+panes*.23;
+  const bounce=ease((-ny-.21)/.77),dusk=.19*(1-f),fill=occ*(1-.47*rim);
+  red=(red*(1-dusk*(1-lightR/255))+lightR*cool+36*bounce)*fill*(.91+.17*f);
+  green=(green*(1-dusk*(1-lightG/255))+lightG*cool+15*bounce)*fill*(.875+.105*f);
+  blue=(blue*(1-dusk*(1-lightB/255))+lightB*cool+6*bounce)*fill*(.93-.1*f);
+  const halo=ease((height-.1)/.52)*grazing*sqrt(grazing),warm=ease((-nx+.46*ny-.05)/.82);
+  red+=halo*(43+199*warm);green+=halo*(77+53*warm);blue+=halo*(122-81*warm);
+  if(shiny){
+   const d=abs(abs(rx)-.56),window=(1-ease((d-.115)/.055))*ease((ry-.08)/.14)*(1-ease((ry+d-.72)/.19))*(.64+.36*ease((d-.004)/.035));
+   const v=max(0,-.582*rx-.251*ry-.773*(1-2*nz*nz)),v2=v*v,v4=v2*v2,v8=v4*v4,v16=v8*v8,candle=v16*v16*v16*v4;
+   red+=38*window+201*candle;green+=61*window+102*candle;blue+=87*window+23*candle;
+  }
+  points[k+3]=shoulder(red);points[k+4]=shoulder(green);points[k+5]=shoulder(blue);
+ }
  function project(m){
   const {v,b}=m,mat=joints,angle=skin.t,move=skin.speed;
   for(let i=0,k=0;i<b.length;i+=12,k+=6){
@@ -99,12 +173,16 @@ function create(fetchMesh){
    const norm=(nz>0?-1:1)/(sqrt(nx*nx+ny*ny+nz*nz)||1);
    nx*=norm;ny*=norm;nz*=norm;
    const metal=material===1||material===2||material===3||material===7;
-   const f=ease((-.51*nx+.727*ny-.46*nz+.26)/1.06),rim=(1+nz)**2;
    const occ=1-.49*(b[i+11]&255)/255;
-   const fill=occ*(1-.32*rim)*(link===1||link===2?.88:1)*(1+lamp.key*(lamp.key>0?.12:.30))*(1+lamp.pool*(.09+.17*f));
    let colour=palette[material]??0x694236,shine=0;
    if(material===6&&skin.bird&&link>=10)colour=skin.bird===3?0xfd9423:skin.bird===2?0xffd933:0xfbe8cb;
    if(link===8&&skin.cloth)colour=skin.cloth===1?(material===6?0x1c4f82:0xf2d4a3):(material===6?0x3d1c17:0xad5426);
+   if(slope===.225&&!(skin.ride&&!skin.bird&&link>=10)&&link!==14){
+    portrait(k,material,link,colour,nx,ny,nz,z,Z,occ,metal);
+    continue;
+   }
+   const f=ease((-.51*nx+.727*ny-.46*nz+.26)/1.06),rim=(1+nz)**2;
+   const fill=occ*(1-.32*rim)*(link===1||link===2?.88:1)*(1+lamp.key*(lamp.key>0?.12:.30))*(1+lamp.pool*(.09+.17*f));
    if(metal){
     const spec=max(0,-.302*nx+.428*ny-.852*nz);
     const glint=max(0,.8*nx+.458*ny-.39*nz);
@@ -183,8 +261,25 @@ function create(fetchMesh){
    }
   }
  }
+ // Only soften silhouette transitions. The depth buffer is immutable
+ // here, so coverage cannot spread to neighbouring pixels in this pass.
+ function feather(){
+  for(let y=1;y<w-1;y++)for(let p=y*w+1,last=p+w-2;p<last;p++){
+   const inside=depth[p]!==Infinity;
+   if(inside===(depth[p-1]!==Infinity)&&inside===(depth[p+1]!==Infinity)&&
+    inside===(depth[p-w]!==Infinity)&&inside===(depth[p+w]!==Infinity))continue;
+   const a=depth[p-1]!==Infinity,b=depth[p+1]!==Infinity,d=depth[p-w]!==Infinity,h=depth[p+w]!==Infinity;
+   const n=a+b+d+h,off=p*4;
+   if(!inside){
+    const near=(a?p-1:b?p+1:d?p-w:p+w)*4;
+    buffer[off]=buffer[near];buffer[off+1]=buffer[near+1];buffer[off+2]=buffer[near+2];
+   }
+   buffer[off+3]=(inside?115:0)+35*n;
+  }
+ }
  function paint(e,parts,pose,mat,detail,x,y,size,skinTone,lod,lighting){
   lamp=lighting;water=e.waterDepth||0;
+  enamel=e.visitor||e.scenery||e.chef!=null||e.marshal||e.crossingGuard?null:finishes[e.house]||finishes.custardia;
   const sky=parse(lamp.sky);
   lightR=sky>>16;lightG=sky>>8&255;lightB=sky&255;
   if(!tiles.has(size)){
@@ -202,6 +297,7 @@ function create(fetchMesh){
    palette[1]=palette[2]=key.startsWith('blade_')||key==='forged'||key.startsWith('held_')?0xadb9d4:metal;
    project(m);raster(m.idx);
   }
+  if(detail&&size>336)feather();
   ctx.putImageData(tile.image,x,y);casts++;actor=null;
  }
  return {sheet,paint,stats:()=>({casts,triangles,meshes:meshes.size})};

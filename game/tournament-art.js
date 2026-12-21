@@ -176,15 +176,31 @@
  winter.src='game/memory-winter.webp';doorstep.src='game/memory-step.webp';
  const shots=new Map([[theft,['theft',.62,dais]],[halfway,['halfway',.61,winter]],
   [returning,['return',.54,doorstep]],[supper,['supper',.74,nightShift,supperTable]]]);
- // Decoding every page of the four old films at once costs hundreds of
- // megabytes. Prepare the live shot first, falling back per film.
+ // Chromium can leave decode() pending in a hidden desktop window,
+ // even for a loaded image. A successful load with intrinsic dimensions
+ // is sufficient for canvas.drawImage and avoids decoding unused reels.
+ function filmImage(img){
+  return new Promise((resolve,reject)=>{
+   function ready(){
+    img.removeEventListener('load',ready);
+    img.removeEventListener('error',ready);
+    if(img.naturalWidth&&img.naturalHeight)resolve();
+    else reject(Error('Film image unavailable'));
+   }
+   if(img.complete)ready();
+   else{
+    img.addEventListener('load',ready);
+    img.addEventListener('error',ready);
+   }
+  });
+ }
  async function prepareFilm(film){
   const shot=shots.get(film);
   if(shot&&root.CKStoryScenes?.insert&&root.CKArmour?.liveRig?.()){
-   try{await Promise.all(shot.slice(2).map(img=>img.decode()));return;}
+   try{await Promise.all(shot.slice(2).map(filmImage));return;}
    catch{/* A damaged backdrop can still use the original film. */}
   }
-  await Promise.all(film.map(page=>page.decode()));
+  await Promise.all(film.map(filmImage));
  }
  function closeup(c,progress,film=theft,still=false){
   const shot=shots.get(film);
@@ -321,5 +337,5 @@
   c.globalCompositeOperation='destination-in';c.drawImage(img,0,0);
   return layer;
  }
- root.CKTournamentArt={prepareFilm,winter,doorstep,roostReserve,shed,yard,causeway,place,nightShift,supperTable,visitor,visitorReserve,dais,pantry,kitchenReserve,stageReserve,bakehouse,locks,crossingCast,understudy,crossing,standards,standard,vale,district,inlays,inlay,palfrey,mount,health,knockout,marker,return:returning,company,actor,feast,lantern,tile,harvest,piece,weather,court,model,theft,supper,halfway,closeup,props,prop,valley,cook,cast,enamel,themes,seal,stamp,skyline,floor,battlement};
+ root.CKTournamentArt={filmImage,prepareFilm,winter,doorstep,roostReserve,shed,yard,causeway,place,nightShift,supperTable,visitor,visitorReserve,dais,pantry,kitchenReserve,stageReserve,bakehouse,locks,crossingCast,understudy,crossing,standards,standard,vale,district,inlays,inlay,palfrey,mount,health,knockout,marker,return:returning,company,actor,feast,lantern,tile,harvest,piece,weather,court,model,theft,supper,halfway,closeup,props,prop,valley,cook,cast,enamel,themes,seal,stamp,skyline,floor,battlement};
 })(window);

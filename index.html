@@ -70,6 +70,19 @@ kbd{font-family:Nunito,sans-serif;font-weight:900;font-size:11px;background:var(
 #board .ko{font-family:"Lilita One",Impact,sans-serif;font-size:20px}
 #board .dd{font-size:12px;opacity:.75}
 #touch{position:absolute;inset:0;pointer-events:none;z-index:2}
+#practiceHud{position:absolute;left:50%;transform:translateX(-50%);width:min(720px,95%);bottom:2%;z-index:4;pointer-events:none;text-align:center;color:#fff1d4;background:linear-gradient(#391e28f7,#190f1cfa);border:1px solid #d6a551;box-shadow:inset 0 0 0 3px #23111b,0 4px 14px #14051260;border-radius:9px;padding:10px 16px;font-weight:800;font-size:clamp(14px,1.15vw,20px);line-height:1.3}
+#practiceStep{font:400 1.2em "Lilita One",sans-serif;color:#ffce77}
+#practiceCombatHint{color:#ffd9a0}
+#practiceHud>small:last-child{font-size:.75em;color:#d2b8af}
+#practiceHud.touchLesson{width:55%}
+@media(max-height:620px){
+ #practiceHud{font-size:14px;padding:5px 9px;bottom:6px}
+ #practiceHud>small:last-child{display:none}
+}
+@media(max-height:430px){
+ #practiceHud{font-size:12px}
+ #practiceHud.touchLesson #practiceCombatHint{display:none!important}
+}
 #rotate{position:absolute;inset:0;z-index:40;display:grid;place-items:center;background:rgba(20,10,35,.86);padding:16px}
 #rotate[hidden]{display:none}
 .rot-card{display:grid;justify-items:center;gap:10px;text-align:center;color:var(--cream);max-width:300px}
@@ -679,15 +692,15 @@ select{font:inherit;font-weight:800;border:3px solid var(--ink);border-radius:12
       <div class="row podiumActions"><span class="note">Enter or A to select · Esc or B to skip setup</span><button class="btn big" id="onboardingJump" type="button" data-back>Enter the hall</button><button class="btn" id="onboardingLearn" type="button">Learn by playing</button></div>
     </div>
   </div>
-  <div id="practiceHud" hidden style="position:absolute;left:12px;right:12px;bottom:12px;z-index:4;pointer-events:none;background:#221733ee;border:3px solid #FFD23F;border-radius:16px;padding:10px 16px;color:#FFF7E0;font-weight:800;font-size:17px">
+  <div id="practiceHud" hidden>
     <b id="practiceStep"></b><span id="practicePrompt" role="status" aria-live="polite" style="display:block"></span>
     <small id="practiceCombatHint" style="display:block"></small>
     <small>Safe solo practice · no coins or goals · Escape / P / Start to pause, retry or leave</small>
   </div>
   <div id="practiceResult" class="overlay" hidden>
     <div class="panel">
-      <h2 class="logo sm">Ready to brawl</h2>
-      <p>You moved, swung, guarded, dashed and aimed a bow shot with the real controls.</p>
+      <h2 id="practiceTitle" class="logo sm">Ready to brawl</h2>
+      <p id="practiceSummary">You moved, swung, guarded, dashed and aimed a bow shot with the real controls.</p>
       <p class="note">Practice earns no coins or goals. Your arena rules and couch seats are preserved.</p>
       <div class="row"><button class="btn big" id="practiceLeave" type="button" data-back>Done</button><button class="btn" id="practiceRetry" type="button">Practice again</button></div>
     </div>
@@ -695,8 +708,8 @@ select{font:inherit;font-weight:800;border:3px solid var(--ink);border-radius:12
   <div id="howto" class="overlay" hidden>
     <div class="panel wide">
       <div class="head"><h2 class="logo sm">How to play</h2><button class="btn" type="button" data-back>Back</button></div>
-      <div class="row"><button class="btn big" id="practiceStart" type="button">Learn by playing</button></div>
-      <p class="note" id="practiceStatus" role="status">Practise solo with a sword, shield and bow. Your seats and arena rules are restored when you leave. Practice gives no rewards.</p>
+      <div class="row"><button class="btn big" id="practiceStart" type="button">Learn by playing</button><button class="btn big" id="returnStart" type="button">Shield returns</button></div>
+      <p class="note" id="practiceStatus" role="status">Learn the controls or try a two-part shield drill. Practice preserves your seats and arena rules and gives no rewards.</p>
       <div class="howcards">
         <div class="how"><b>Sword and shield</b>
           <p>Tap <strong>Swing</strong> to cut. Keep holding through recovery, then release to break a guard. A full charge adds reach.</p>
@@ -842,6 +855,7 @@ select{font:inherit;font-weight:800;border:3px solid var(--ink);border-radius:12
 <script src="game/product-events.js"></script>
 <script src="game/first-fight.js"></script>
 <script src="game/onboarding.js"></script>
+<script src="game/return-school.js"></script>
 <script src="game/online-recovery.js"></script>
 <script src="game/collection.js"></script>
 <script src="game/collection-art.js"></script>
@@ -1408,7 +1422,7 @@ function giveWeapon(e,kind){
 
 /* ---------- combat ---------- */
 function hurt(b,a,dmg,o={}){
- if(!alive(b)) return;
+ if(!alive(b)||practice?.returns)return;
  if(b.protect>0&&!o.force){ G.stats.protectedHits++; if(a&&a!==b&&Math.random()<.5) floater(b.x,b.y-50,'PROTECTED',TEAL); return; }
  if(b.hitLock>0&&!o.thorn&&!o.force) return;
  let dx=o.dx,dy=o.dy; if(dx===undefined){ dx=a?b.x-a.x:0; dy=a?b.y-a.y:1; }
@@ -1948,6 +1962,7 @@ function update(dt){
    const br=b.r*sizeMul(b); if(Math.hypot(b.x-p.x,b.y-p.y)>br+p.r) continue;
    if(blockedFrom(b,b.x-p.vx,b.y-p.vy)){
     const aimed=parryOk(b)&&p.k!=='bullet';
+    if(practice?.returns)practice.lesson.shield(p,b,aimed);
     if(aimed){
      const speed=Math.hypot(p.vx,p.vy);
      p.vx=Math.cos(b.face)*speed;p.vy=Math.sin(b.face)*speed;
@@ -1961,6 +1976,7 @@ function update(dt){
     }
     break;
    }
+   if(practice?.returns){practice.lesson.contact(p,b);p.life=0;break;}
    const n=norm(p.vx,p.vy);
    if(p.k==='blob'){ hurt(b,p.owner,1,{dx:n.x,dy:n.y,kb:760+p.lvl*120,src:'cannon'}); b.goo=2.5; if(p.owner&&alive(p.owner)) G.stats.shotHits[hb(p.owner)]++; if(alive(b)){b.slip=.6+p.lvl*.15;} G.decals.push({k:'splat',x:b.x,y:b.y+6,r:p.r*1.8,t:8}); burst(p.x,p.y,16,[CUST,CREAM],260); }
    else { hurt(b,p.owner,1,{dx:n.x,dy:n.y,kb:420,src:p.k==='bullet'?'ak47':p.k==='bolt'?'crossbow':p.k==='croissant'?'croissant':'bow'}); if(p.owner&&alive(p.owner)) G.stats.shotHits[hb(p.owner)]++; }
@@ -1980,6 +1996,7 @@ function update(dt){
  for(const f of G.feed) f.t-=dt; G.feed=G.feed.filter(f=>f.t>0);
  G.shake*=Math.pow(.02,dt);
  arenaTaps.clear();
+ if(practice?.returns){practice.lesson.tick(dt);practiceRender();}
  if(G.horde)watchGame.step(G,dt);else if(G.campaign&&ADVENTURE)ADVENTURE.tick(dt);else updateMode(dt);
  if(!G.campaign&&!G.demo&&G.time<=0&&!G.over) endMatch();
 }
@@ -3137,7 +3154,7 @@ function drawOverhead(e){
  if(G.mayhem&&G.mayhem.kind==='bounty'&&G.mayhem.who===e){ const y=top-(isMine(e)?58:34)+Math.sin(G.clock*5)*3; otext('BOUNTY',e.x,y,15,CUST); drawEmblem('skull',e.x-40,y,6.5,CUST,1.5); drawEmblem('skull',e.x+40,y,6.5,CUST,1.5); }
 
 }
-function showName(e){ if((e.human&&NET.role)||SET.names==='all'||G.demo||e.carry||e.hot) return true; if(G.ents.some(m=>isMine(m)&&Math.hypot(m.x-e.x,m.y-e.y)<250)) return true; const lead=G.ents.reduce((a,b)=>b.score>a.score?b:a,G.ents[0]); return e===lead||(G.mayhem&&G.mayhem.who===e)||!!e.fx.norr||!!e.fx.steve; }
+function showName(e){ if(practice?.returns||(e.human&&NET.role)||SET.names==='all'||G.demo||e.carry||e.hot) return true; if(G.ents.some(m=>isMine(m)&&Math.hypot(m.x-e.x,m.y-e.y)<250)) return true; const lead=G.ents.reduce((a,b)=>b.score>a.score?b:a,G.ents[0]); return e===lead||(G.mayhem&&G.mayhem.who===e)||!!e.fx.norr||!!e.fx.steve; }
 function youLabel(e){ if(NET.role==='client') return 'YOU'; const locals=G.ents.filter(x=>x.human&&!x.netId); return locals.length>1?'P'+e.human:'YOU'; }
 function drawYou(e){
  // The score ribbon has a different scale from the world in roomier arenas.
@@ -3547,7 +3564,7 @@ function edgeGuide(target){
 }
 function drawHUD(){
  if(G.quietStory){plaque(430,2,420,40,12,true);otext(ADVENTURE?.campaign.run?.quietKind==='aftermath'?'HOME · THE COOKS ARE BACK':'MABEL’S BAKERY',640,23,24,CREAM);return;}
- if(G.practice){plaque(500,2,280,40,12,true);otext('CONTROLS PRACTICE',640,23,24,CREAM);return;}
+ if(G.practice){plaque(500,2,280,40,12,true);otext(practice?.returns?'SHIELD RETURNS':'CONTROLS PRACTICE',640,23,24,CREAM);return;}
  const W=HUD_W,H=HUD_H;
  if(G.campaign){
   const x=stW>=760&&stH>=456||crossingOpponent()?99:640;
@@ -3962,7 +3979,16 @@ function resize(){ const r=document.getElementById('stage').getBoundingClientRec
 // Follow camera: when the whole arena would make knights too small to read (phones), zoom to CAM_S and follow the one
 // local knight, clamped to the arena. Couch play with 2+ local knights, demos and 'Always show the whole arena' keep the fit.
 const CAM_S=.8;
-function updateCamera(){ const mine=G&&!G.demo&&!G.over?G.ents.filter(isMine):[], me=mine.length===1?mine[0]:null;
+function updateCamera(){
+ if(practice?.returns){
+  // Keep both partners and the travel path visible during the drill.
+  const me=G.ents[0],left=Math.min(me.x,420)-136,right=Math.max(me.x,860)+136;
+  const top=Math.min(me.y,338)-164,bottom=Math.max(me.y,508)+156;
+  scale=Math.max(fitS,Math.min(stW/(right-left),stH/(bottom-top),fitS*1.78));
+  offX=stW/2-scale*(left+right)/2;offY=stH/2-scale*(top+bottom)/2;
+  return;
+ }
+ const mine=G&&!G.demo&&!G.over?G.ents.filter(isMine):[], me=mine.length===1?mine[0]:null;
  // Keep both fighters in the same shot. Use simulation time so the
  // camera does not creep forward while the player reads a pause screen.
  const duel=me&&G.campaign&&!SET.whole&&!me.dead&&ADVENTURE?.campaign.run;
@@ -4069,7 +4095,7 @@ function advanceFrame(now){
 /* ---------- UI ---------- */
 const $=id=>document.getElementById(id);
 /* Local observations contain only bounded enums and opaque local tokens. */
-const gameVersion='0.3.0-beta.112';
+const gameVersion='0.3.0-beta.113';
 let productEvents=null,productJoin=null;
 try{productEvents=window.CKProductEvents?.create({build:gameVersion,qa:new URLSearchParams(location.search).has('qa')});}catch(_){}
 const productRounds=new Map(),productIds=new Map();
@@ -4432,20 +4458,42 @@ $('onboardingFlash').onchange=e=>{SET.flash=!e.target.checked;saveOnboardingSett
 $('onboardingJump').onclick=finishOnboarding;
 $('onboardingLearn').onclick=()=>{finishOnboarding();startPractice('menu');};
 /* Boot the same arena, then restore remembered rules immediately. Practice owns only its arena. */
-function startPractice(origin='howto'){
+function startPractice(origin='howto',returns=false){
  if(practice||firstFight||NET.role||CUP||(G&&!G.demo&&!G.over)||massBattleUI?.active()){if(origin==='howto')$('practiceStatus').textContent='Return home and leave any room, Cup or test round before practising.';return false;}
  rememberMenuFocus();
  const previous={cfg:{...cfg},seats:SEATS,partyGo,taught:[...TAUGHT],hits:hitsLanded,origin};
  clearArenaInput();SEATS=null;partyGo=false;audio();menuMusic(false);
  try{Object.assign(cfg,{players:1,mode:'ffa',map:'courtyard',diff:'easy',length:300,chaosSpeed:'simple',chaosPlus:false,arenaSize:'classic'});newGame(false);}catch(error){SEATS=previous.seats;partyGo=previous.partyGo;throw error;}finally{Object.assign(cfg,previous.cfg);}
- G.practice=true;G.ents.length=2;G.ents[1].name='Practice partner';G.spawnT=G.mayhemAt=G.norrAt=G.steveAt=Infinity;G.steveDone=true;G.time=Infinity;G.pads=[];G.pickups=[];clearBanner();
+ G.practice=true;G.ents.length=returns?3:2;G.ents[1].name='Practice partner';G.spawnT=G.mayhemAt=G.norrAt=G.steveAt=Infinity;G.steveDone=true;G.time=Infinity;G.pads=[];G.pickups=[];clearBanner();
  G.chaosPolicy=CKChaos.settings('simple','ffa');
  const me=G.ents[0],target=G.ents[1],p=openSpot(W/2,OY+(H-OY)/2,400,100),q=nearestFloor(p.x+150,p.y);
  Object.assign(me,{x:p.x,y:p.y,vx:0,vy:0,face:0,inv:0,protect:0,spot:2.6});Object.assign(target,{x:q.x,y:q.y,vx:0,vy:0,inv:0,protect:0});
- practice={previous,lesson:CKOnboarding.create(me.x,me.y),shown:null};
+ practice={previous,returns,lesson:returns?CKReturnSchool.create(G,{fire,sound:sfx}):CKOnboarding.create(me.x,me.y),shown:null};
+ if(returns)terrainDirty=true;
+ $('practiceTitle').textContent=returns?'Perfect return':'Ready to brawl';
+ $('practiceSummary').textContent=returns?'You blocked Moss’s bolt and turned the next shot towards Rose.':'You moved, swung, guarded, dashed and aimed a bow shot with the real controls.';
  showScreen(null);paused=false;$('pauseBtn').hidden=false;$('practicePauseRetry').hidden=false;$('quitBtn').textContent='Leave practice';showTouch(true);matchMusic();practiceRender();return true;
 }
+function renderReturns(state){
+ const key=state.stage+'-'+state.phase;
+ if(practice.shown===key&&practice.input===INPUT&&practice.controls===CONTROLS)return;
+ practice.shown=key;practice.input=INPUT;practice.controls=CONTROLS;
+ const pad=INPUT==='pad',touching=INPUT==='touch',first=state.stage==='catch';
+ const profile=pad?CONTROLS.pads[0]:CONTROLS.keyboard.solo;
+ const button=k=>CKControls.label(profile[k][0]);
+ const block=touching?'Block':button('block')+(pad?'':' or right click');
+ const turn=pad?'Aim the right stick up and right':touching?'Nudge the stick up and right':`Aim at Rose or tap ${button('up')} + ${button('right')}`;
+ $('practiceStep').textContent=first?'1 of 2 · Catch the bolt':'2 of 2 · Turn the shot';
+ $('practicePrompt').textContent=state.feedback||(first?`Face Moss on the right. Hold ${block} to send his bolt back.`:`${turn}. Tap ${block} just before impact.`);
+ $('practiceCombatHint').textContent=state.feedback?'':first?'Moss wears blue. Practise here without losing health.':'Rose wears pink. A held shield sends the bolt back to Moss.';
+ $('practiceHud').hidden=state.completed||paused;
+ if(state.completed&&!G.over){
+  G.over=true;paused=false;clearArenaInput();$('pauseBtn').hidden=true;showTouch(false);showScreen('practiceResult');
+ }
+}
 function practiceRender(){if(!practice)return;const state=practice.lesson.state(),stage=state.stage;
+ if(practice.input!==INPUT)$('practiceHud').classList.toggle('touchLesson',INPUT==='touch');
+ if(practice.returns){renderReturns(state);return;}
  if(practice.shown===stage&&practice.input===INPUT&&practice.controls===CONTROLS)return;
  const changed=practice.shown!==stage;if(changed&&stage==='ranged'){const me=G.ents.find(isMine),aim=localAim.get(me);giveWeapon(me,'bow');practice.lesson.aim(me.face,'move');practice.aimMouseX=mouse.x;practice.aimMouseY=mouse.y;practice.aimPadX=aim?.padX||0;practice.aimPadY=aim?.padY||0;}
  practice.shown=stage;practice.input=INPUT;practice.controls=CONTROLS;const pad=INPUT==='pad',touching=INPUT==='touch';
@@ -4456,11 +4504,12 @@ function practiceRender(){if(!practice)return;const state=practice.lesson.state(
  $('practiceHud').hidden=state.completed||paused;
  if(state.completed&&!G.over){G.over=true;paused=false;clearArenaInput();$('pauseBtn').hidden=true;showTouch(false);showScreen('practiceResult');}
 }
-function practiceAction(kind){if(!practice||!G.practice)return;practice.lesson.action(kind);practiceRender();}
-function practiceObserve(e,input){if(!practice||!G.practice)return;practice.lesson.move(e.x,e.y,input);const aim=localAim.get(e),mouseTurn=aim?.source==='mouse'&&Math.hypot(mouse.x-practice.aimMouseX,mouse.y-practice.aimMouseY)>4,padTurn=aim?.source==='pad'&&Math.hypot(aim.padX-practice.aimPadX,aim.padY-practice.aimPadY)>.015;if(Number.isFinite(input.faceTo)&&(mouseTurn||padTurn))practice.lesson.aim(input.faceTo,aim.source);else if(!Number.isFinite(input.faceTo)&&Math.hypot(input.mx,input.my)>.18)practice.lesson.aim(e.face,'move');if(e.wpn)e.wpn.ammo=6;practiceRender();}
+function practiceAction(kind){if(!practice||!G.practice||practice.returns)return;practice.lesson.action(kind);practiceRender();}
+function practiceObserve(e,input){if(!practice||!G.practice||practice.returns)return;practice.lesson.move(e.x,e.y,input);const aim=localAim.get(e),mouseTurn=aim?.source==='mouse'&&Math.hypot(mouse.x-practice.aimMouseX,mouse.y-practice.aimMouseY)>4,padTurn=aim?.source==='pad'&&Math.hypot(aim.padX-practice.aimPadX,aim.padY-practice.aimPadY)>.015;if(Number.isFinite(input.faceTo)&&(mouseTurn||padTurn))practice.lesson.aim(input.faceTo,aim.source);else if(!Number.isFinite(input.faceTo)&&Math.hypot(input.mx,input.my)>.18)practice.lesson.aim(e.face,'move');if(e.wpn)e.wpn.ammo=6;practiceRender();}
 function restorePractice(){if(!practice)return null;const old=practice.previous;practice=null;Object.assign(cfg,old.cfg);SEATS=old.seats;partyGo=old.partyGo;TAUGHT.clear();old.taught.forEach(k=>TAUGHT.add(k));hitsLanded=old.hits;$('practiceHud').hidden=true;$('practicePauseRetry').hidden=true;$('quitBtn').textContent='Quit to menu';return old.origin;}
 function leavePractice(){const origin=restorePractice();if(!origin)return;clearArenaInput();newGame(true);paused=false;$('pauseBtn').hidden=true;showTouch(false);menuMusic(true);showScreen(origin);}
-function retryPractice(){const origin=practice?.previous.origin;if(!origin)return;leavePractice();startPractice(origin);}
+function retryPractice(){const origin=practice?.previous.origin,returns=practice?.returns;if(!origin)return;leavePractice();startPractice(origin,returns);}
+$('returnStart').onclick=()=>startPractice('howto',true);
 $('practiceStart').onclick=()=>startPractice();$('practiceRetry').onclick=retryPractice;$('practicePauseRetry').onclick=retryPractice;$('practiceLeave').onclick=leavePractice;
 addEventListener('blur',()=>{if(practice&&!G.over)setPause(true);});
 function syncSettings(){ $('scorePreview').value='menu';productReportStatus();$('sMusic').value=Math.round(SET.music*100); $('sSfx').value=Math.round(SET.sfx*100); $('sShake').value=Math.round(SET.shake*100); $('cFlash').checked=!SET.flash; $('cNames').checked=SET.names==='all'; $('cRide').checked=ridingHorse;$('rideHelp').textContent=rideBindings.help;$('cSprites').checked=!!SET.classic; $('cWhole').checked=!!SET.whole; ['Music','Sfx','Shake'].forEach(k=>$('o'+k).value=$('s'+k).value+'%'); }

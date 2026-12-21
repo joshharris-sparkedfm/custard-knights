@@ -14,6 +14,10 @@ Open Wardrobe to inspect the [shield backs and capes](../docs/kitchen-capes.webp
 
 ## Turn a shot
 
+Open **How to play → Shield returns**. Hold Block against Moss in blue. On the next volley, turn towards Rose in pink and raise your shield just before the bolt reaches you. If it bounces straight back, try a later tap. Retry from pause or leave without changing your collection.
+
+![The shield drill](../docs/return-school.webp)
+
 In Quick Brawl, face an opponent and tap Block as a bolt arrives. On the left the bolt goes straight back to the crossbow. On the right the defender turns it towards the third knight. These are zoomed, staged exchanges using the Windows game. A held shield still sends a bolt straight back. In Faction Front you can turn an arrow once. A late guard there reduces damage.
 
 ![Beta 111 and 112 shield returns](../docs/timed-return.webp)

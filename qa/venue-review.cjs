@@ -1396,6 +1396,9 @@ let ws;chrome.stderr?.on('data',d=>diagnostics+=d);process.on('exit',()=>chrome.
  if(process.argv.includes('--muster-preview')){
   await require('./muster-preview.cjs')({OUT,run,errors,send,sleep,snap,software});ws.close();chrome.kill();return;
  }
+ if(process.argv.includes('--return-school')){
+  await require('./return-school.cjs')({OUT,run,errors,send,sleep,snap});ws.close();chrome.kill();return;
+ }
  if(process.argv.includes('--shield-play')){
   await require('./shield-play.cjs')({OUT,run,errors,send,sleep,snap});ws.close();chrome.kill();return;
  }

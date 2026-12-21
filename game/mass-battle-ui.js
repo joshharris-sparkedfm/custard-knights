@@ -706,9 +706,9 @@
   }
   // One shared mask for the whole rank. Overlapping shadows have the
   // same opacity as a single one and always sit underneath other actors.
-  function sundown(models,z){
+  function sundown(models,z,crew){
    const rig=root.CKArmour;
-   if(!models.size||!rig?.has||!rig.draw)return;
+   if((!models.size&&!crew.length)||!rig?.has||!rig.draw)return;
    const scale=Math.min(.58,900/viewW,600/viewH);
    const w=Math.ceil(viewW*scale),h=Math.ceil(viewH*scale);
    if(shadows.width!==w)shadows.width=w;
@@ -727,7 +727,12 @@
     rig.draw(c,body,body.r*1.12,false);
     used=true;
    }
-   c.setTransform(1,0,0,1,0,0);c.globalAlpha=1;
+   c.globalAlpha=1;
+   for(const cook of crew)if(rig.has(cook)){
+    c.setTransform(k,0,-.79*k,-.42*k,w*.5+k*(cook.x-camera.x),h*.5+k*(cook.y-camera.y));
+    rig.draw(c,cook,cook.size);used=true;
+   }
+   c.setTransform(1,0,0,1,0,0);
    if(!used)return;
    c.globalCompositeOperation='source-in';c.fillStyle='#210e30';c.fillRect(0,0,w,h);
    c.globalCompositeOperation='source-over';
@@ -798,8 +803,18 @@
      const {x,y}=drawCache.get(p.id);
      body.waterDepth=root.CKFactionArt.waterDepth(Core.fields[mode],x,y);
     }
-    options.stageActors?.([...models.values()],snap.elapsed||0,mode,w);
-    sundown(models,z);
+    const cast=[...models.values()];
+    const capacity=cast.length<=56?56:100;
+    const crew=root.CKFactionArt.attendants(mode,time,camera,viewW/2/z,viewH/2/z)
+     .slice(0,Math.max(0,capacity-cast.length));
+    options.stageActors?.(cast.concat(crew),snap.elapsed||0,mode,w);
+    sundown(models,z,crew);
+    for(const cook of crew){
+     const rig=root.CKArmour;
+     if(!rig?.has(cook))continue;
+     ctx.save();ctx.translate(cook.x,cook.y);
+     rig.draw(ctx,cook,cook.size);ctx.restore();
+    }
    }
    for(const p of visible){const color=TEAM[p.team].color;const drawn=drawCache.get(p.id);ctx.save();ctx.translate(drawn.x,drawn.y);
     const depth=models.get(p)?.waterDepth;
@@ -809,6 +824,7 @@
      if(carried)CKTournamentArt.standard(ctx,TEAM[carried.team].id,carried.team==='rice'?-13:13,-6,82,time);
     }
     let head=-55;if(options.renderKnight)head=options.renderKnight(ctx,{...p,actor:models.get(p),x:0,y:0,teamColor:color,local:p===me,elapsed:snap.elapsed})??-55;else{circle(ctx,0,-8,17,'#bfc2b6','#252434',3);ctx.fillStyle='#252434';ctx.fillRect(-12,-11,24,5);ctx.strokeStyle='#fff2c8';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(Math.cos(p.angle)*15,Math.sin(p.angle)*15);ctx.lineTo(Math.cos(p.angle)*43,Math.sin(p.angle)*43);ctx.stroke();}
+    if(depth)root.CKFactionArt.foam(ctx,depth,time,!!p.riding);
     if(p===me)myTop=head;
     actors.push({p,x:drawn.x,y:drawn.y,top:drawn.y+head,local:p===me,index:snap.players.indexOf(p),
      carrier:mode==='ctf'&&snap.flags.some(f=>f.carrier===p.id)});

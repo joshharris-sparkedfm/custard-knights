@@ -1,10 +1,12 @@
 # Pick up Custard Knights on another PC
 
-**21 December 2026 · Windows 0.3.0-beta.124 · Private playtest · Steam on hold**
+**21 December 2026 · Windows 0.3.0-beta.125 · Private playtest · Steam on hold**
 
-[Play the preserved Windows copy on the review PC](../build/night/Beta124/Custard%20Knights.exe) · [Current work and launch checks](OVERNIGHT.md) · [Gameplay tour](PLAYTEST.md)
+[Play the preserved Windows copy on the review PC](../build/night/Beta125/Custard%20Knights.exe) · [Current work and launch checks](OVERNIGHT.md) · [Gameplay tour](PLAYTEST.md)
 
-**Beta 124** offers a choice if Windows reports a prolonged freeze. **Keep waiting** is the default and the prompt disappears if play resumes. **Restart game** ends the match and opens the hall with your last save. This covers a stuck game window while the desktop process is still working. The cause of the reported crash remains unknown. See [the test results](ART-TO-STEAM.md#loop-358---a-way-back-from-a-frozen-window).
+**Beta 125** lets a knight [parry for a teammate](../docs/cover.webp) on every fifth wave of Oven Watch. Step into the path and tap Block just before impact. You can also save the barricade or the oven from the Siege Coop.
+
+Beta 124 offers a choice if Windows reports a prolonged freeze. **Keep waiting** is the default and the prompt disappears if play resumes. **Restart game** ends the match and opens the hall with your last save. This covers a stuck game window while the desktop process is still working. The cause of the reported crash remains unknown. See [the test results](ART-TO-STEAM.md#loop-358---a-way-back-from-a-frozen-window).
 
 Beta 123 keeps one early tap after a clean sword hit. [Compare the same chase](../docs/tempo.webp). Clicking between frames now works in Quick Brawl. Leaving the window while charging cancels the heavy.
 

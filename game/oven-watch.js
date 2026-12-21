@@ -238,6 +238,57 @@ function install(api){
   const y=lanes[data.lane]+(data.id%5-2)*12;
   s.hens.push({...data,x:x||1201,y,r:data.type==='heavy'?24:16,walk:0,face:Math.PI,flash:0,color:'#ffdb76',chick:true,chickSkin:data.type==='heavy'?'knight':data.type==='runner'?'rooster':'hen',fx:{},stun:0,cd:.4,vx:0,vy:0});
  }
+ function exposed(e){
+  return !(e.dashT>.06||e.inv>0||e.protect>0);
+ }
+ // Only a timed shield actually crossing the line to a still-valid mark
+ // can intercept. A dodged ram never seeks another victim.
+ function cover(g,b,mark){
+  if(!mark.kind&&(!exposed(mark)||api.blocks(mark,b.x,b.y)))return false;
+  const reach=distance(mark,b);
+  if(reach<1)return false;
+  const x=(mark.x-b.x)/reach,y=(mark.y-b.y)/reach;
+  let guard,first=reach;
+  for(const e of g.ents){
+   if(e===mark||!e.human||!e.blocking||e.stun>0||!api.alive(e)||!exposed(e))continue;
+   const dx=e.x-b.x,dy=e.y-b.y,along=dx*x+dy*y;
+   if(along<=0||along>=reach||Math.abs(dx*y-dy*x)>(e.r||22))continue;
+   if(dx*Math.cos(b.face)+dy*Math.sin(b.face)<=0||distance(e,b)>b.r+27)continue;
+   if(!api.blocks(e,b.x,b.y)||!api.parry(e))continue;
+   if(along<first||along===first&&e.id<guard.id){guard=e;first=along;}
+  }
+  if(!guard)return false;
+  strike(g,b,guard,2,true);
+  const who=mark.kind==='oven'?'the oven':mark.kind?'the barricade':mark.human?'P'+mark.human:'a knight';
+  message(g.horde,'P'+guard.human+' covered '+who,1.55);
+  return true;
+ }
+ function rush(g,b){
+  const x=Math.cos(b.face),y=Math.sin(b.face),radius=b.r+25;
+  const contacts=[];
+  // Order the leading edge of the moving body, even for two defenders
+  // reached during one tick. At equal depth let the shield take the hit.
+  for(const e of g.ents){
+   if(!api.alive(e)||b.rushed.includes(e.id))continue;
+   const dx=e.x-b.x,dy=e.y-b.y,side=dx*y-dy*x;
+   if(Math.abs(side)>=radius)continue;
+   const entry=dx*x+dy*y-Math.sqrt(radius*radius-side*side);
+   const touching=dx*dx+dy*dy<radius*radius;
+   if(!touching&&(entry<0||entry>504*Math.max(0,b.timer)))continue;
+   contacts.push({e,entry,touching,guarded:!!e.blocking&&api.blocks(e,b.x,b.y)});
+  }
+  contacts.sort((a,c)=>Math.abs(a.entry-c.entry)>1e-6?a.entry-c.entry:
+    Number(c.guarded)-Number(a.guarded)||a.e.id-c.e.id);
+  for(const {e,touching} of contacts){
+   if(!touching)continue;
+   b.rushed.push(e.id);strike(g,b,e,2,true);
+   if(!b.stun)continue;
+   const saved=contacts.find(q=>q.e.human&&q.e.human===b.chargeSeat&&
+    !b.rushed.includes(q.e.id)&&exposed(q.e)&&!q.guarded);
+   if(saved&&e.human)message(g.horde,'P'+e.human+' covered P'+saved.e.human,1.55);
+   return;
+  }
+ }
  function strike(g,b,target,amount,boss){
   const s=g.horde;
   if(target.kind){
@@ -249,12 +300,14 @@ function install(api){
    if(target===s.oven){s.heat=.28;if(s.boss?.state!=='tell')message(s,'Hens at the oven!',1.1)}
    return;
   }
-  if(target.dashT>.06||target.inv>0||target.protect>0)return;
+  if(!exposed(target))return;
   if(api.blocks(target,b.x,b.y)){
-   api.block(target,b.x,b.y);
+   const t=boss?.36:1;
+   api.block(target,target.x+(b.x-target.x)*t,target.y+(b.y-target.y)*t);
    if(api.parry(target)){
     b.stun=boss?2:1.2;b.state='walk';target.riposte=1.5;g.stats.parries++;
-    if(!boss)hit(s,b,1,target);else message(s,b.name+' is stunned!');
+    if(!boss)hit(s,b,1,target);
+    else{api.sound('parry');message(s,b.name+' is stunned!');}
    }else target.guard=Math.max(0,target.guard-.28);
    return;
   }
@@ -280,9 +333,7 @@ function install(api){
     b.x+=Math.cos(b.face)*dt*504;b.y+=Math.sin(b.face)*dt*504;b.walk+=dt*17;
     const wall=s.sites.find(p=>p.kind==='wall'&&p.hp>0&&distance(p,b)<b.r+35);
     if(wall){strike(g,b,wall,3,true);if(b.hp<=0)return;b.stun=1.9;b.state='walk';message(s,'Beak stuck! Strike now.',b.stun);return}
-    for(const e of g.ents)if(api.alive(e)&&distance(e,b)<b.r+25&&!b.rushed.includes(e.id)){
-     b.rushed.push(e.id);strike(g,b,e,2,true);if(b.stun)return;
-    }
+    rush(g,b);if(b.stun)return;
     if(b.timer<=0||b.x<180||b.x>1170||b.y<175||b.y>704){b.state='walk';b.stun=1.45}
     return;
    }
@@ -313,10 +364,10 @@ function install(api){
     g.ents.find(e=>e.id===b.windTarget&&api.alive(e));
    b.windTarget=null;b.peckWind=0;b.peck=.24;b.peckStrike=1;b.cd=boss?1.24:1.18;
    if(fixture){
-    if(mark?.hp>0&&distance(b,mark)<=b.r+(mark===s.oven?45:31))strike(g,b,mark,4,true);
+    if(mark?.hp>0&&distance(b,mark)<=b.r+(mark===s.oven?45:31)&&!cover(g,b,mark))strike(g,b,mark,4,true);
    }else if(mark&&distance(b,mark)<=b.r+27){
     const dx=mark.x-b.x,dy=mark.y-b.y;
-    if(dx*Math.cos(b.face)+dy*Math.sin(b.face)>=0)strike(g,b,mark,boss?2:1,boss);
+    if(dx*Math.cos(b.face)+dy*Math.sin(b.face)>=0&&!(boss&&cover(g,b,mark)))strike(g,b,mark,boss?2:1,boss);
    }
    return;
   }
@@ -711,6 +762,30 @@ watch.paintEnemy=function(c,g,b,fallback,motion=true){
  if(!boss&&b.max>1&&b.hp<b.max)meter(c,-20,-60,40,b.hp/b.max,rose);
  c.restore();
 };
+// When defenders stand shoulder to shoulder the front player's number
+// can hide the rear player's health. Keep each colour, seat and guard
+// together in a short row above the group, or below it near the ribbon.
+watch.coverPlates=function(live,headTop,left,right,ceiling){
+ const players=live.filter(e=>e.human&&e.falling<=0);
+ if(players.length<2)return null;
+ const slots=new Map();
+ while(players.length){
+  const group=[players.pop()];
+  for(const p of group)for(let i=players.length-1;i>=0;i--){
+   const other=players[i];
+   if(Math.abs(other.x-p.x)<56&&Math.abs(other.y-p.y)<114)group.push(...players.splice(i,1));
+  }
+  if(group.length===1)continue;
+  group.sort((a,b)=>a.x-b.x||a.human-b.human);
+  const centre=group.reduce((sum,e)=>sum+e.x,0)/group.length;
+  const width=(group.length-1)*57;
+  const x=Math.max(left+26,Math.min(right-26-width,centre-width/2));
+  const high=Math.min(...group.map(headTop))-14,below=high-47<ceiling;
+  const y=below?Math.max(...group.map(e=>e.y))+61:high;
+  group.forEach((e,i)=>slots.set(e,{x:x+57*i,y,below}));
+ }
+ return slots;
+};
 watch.warning=function(g){
  const s=g.horde,b=s.boss;
  if(!b||b.stun>0)return '';
@@ -761,7 +836,8 @@ watch.hud=function(c,g){
  }
  const hens=s.pending+s.hens.length+(s.brood?.left||0);
  centre(1008,25,build?Math.ceil(s.time)+'s to prepare':hens===1?'1 hen':!hens&&s.boss?'Boss only':hens+' hens',22,227);
- centre(1008,51,s.wood+' wood',20,227,gold);
+ const canCover=warning&&(typeof s.boss.windTarget==='string'||g.ents.filter(e=>e.human&&!e.dead).length>1);
+ centre(1008,51,canCover?'Time Block to cover':s.wood+' wood',canCover?18:20,227,gold);
  if(s.show>0){
   c.font='19px "Lilita One",sans-serif';
   const width=c.measureText(s.message).width+34;

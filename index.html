@@ -3944,7 +3944,8 @@ function draw(){
    if(e.swing>0){ const el=e.swingDur-e.swing, [a0,a1]=swingArc(e,el), R=reach(e)*(SWINGS[e.swingKind]||SWINGS.light).reachM+br*.5, live2=el>.06&&el<e.swingDur-.06; ctx.fillStyle=live2?'rgba(255,90,78,.3)':'rgba(255,255,255,.12)'; ctx.beginPath(); ctx.moveTo(e.x,e.y); ctx.arc(e.x,e.y,R,a0,a1); ctx.closePath(); ctx.fill(); } }
   for(const p of G.proj) circle(p.x,p.y,p.r,null,'rgba(255,90,78,.9)',2);
   otext('HITBOXES ON (press ` to hide)',640,H-14,14,CREAM); ctx.restore(); }
- for(const e of live) if(e.falling<=0){if(e.spot>0&&isMine(e))arrivalLight(e);drawOverhead(e);}
+ const covers=G.horde?CKWatch.coverPlates(live,headTop,Math.max(0,-offX/scale),Math.min(W,(stW-offX)/scale),(hudY+hudS*(G.horde.show>0?118:82)-offY)/scale):null;
+ for(const e of live) if(e.falling<=0){if(e.spot>0&&isMine(e))arrivalLight(e);if(!covers?.has(e))drawOverhead(e);}
  for(const f of G.floaters){ if(!(f.t>0))continue;ctx.globalAlpha=Math.min(1,f.t*2); if(f.small){ ctx.font=`900 13px ${NUN}`; ctx.textAlign='center'; ctx.textBaseline='middle'; const w=ctx.measureText(f.text).width+18; ctx.fillStyle=INK; rr(ctx,f.x-w/2,f.y-11,w,22,11); ctx.fill(); ctx.fillStyle=f.col; ctx.fillText(f.text,f.x,f.y+1); } else {
    ctx.save();ctx.font=(f.big?'900 18px ':'800 14px ')+NUN;ctx.textAlign='center';ctx.textBaseline='middle';
    let x=clamp(f.x,60,W-60),y=Math.max(OY+18,f.y);
@@ -4000,7 +4001,15 @@ function draw(){
  if(ev==='blackout'){ const holes=[]; for(const e of G.ents) if(alive(e)) holes.push({x:e.x,y:e.y-10,r:e===G.ev.owner?320:isMine(e)?150:95}); for(const p of G.pickups) holes.push({x:p.x,y:p.y,r:55}); for(const p of G.pads) if(p.item) holes.push({x:p.x,y:p.y,r:45}); for(const col of [5,12,19,26]) holes.push({x:col*T+T/2,y:OY+2,r:80}); for(const b of G.bombs) holes.push({x:b.x,y:b.y-b.z,r:60});
   darkness(holes,.93*Math.min(1,(G.ev.max-G.ev.t)*2,G.ev.t*1.5)); }
 
- for(const e of live)if(e.falling<=0&&isMine(e)&&!e.rescue&&!crossingOpponent())drawYou(e);
+ for(const e of live)if(e.falling<=0&&isMine(e)&&!e.rescue&&!crossingOpponent()){
+  const slot=covers?.get(e);
+  if(!slot){drawYou(e);continue;}
+  const {x,y,below}=slot;
+  CKTournamentArt.marker(ctx,x,below?y-8:y-19,youLabel(e),e.color,below);
+  CKTournamentArt.health(ctx,x,y,42,e.hp/maxHp(e),e.color,maxHp(e));
+  CKChapterArt.status(ctx,x,y,42,e.protect,e.fx.shield,e.charge);
+  if(e.blocking||e.guard<1.5)CKTournamentArt.health(ctx,x,y+11,36,e.guard/1.5,e.guardLock>0?TOM:TEAL);
+ }
  ctx.restore();
  ctx.setTransform(dpr*hudS,0,0,dpr*hudS,dpr*hudX,dpr*hudY); // HUD uses its own fixed 1280 x 800 layout.
  drawHUD();
@@ -4128,7 +4137,7 @@ function advanceFrame(now){
 /* ---------- UI ---------- */
 const $=id=>document.getElementById(id);
 /* Local observations contain only bounded enums and opaque local tokens. */
-const gameVersion='0.3.0-beta.124';
+const gameVersion='0.3.0-beta.125';
 let productEvents=null,productJoin=null;
 try{productEvents=window.CKProductEvents?.create({build:gameVersion,qa:new URLSearchParams(location.search).has('qa')});}catch(_){}
 const productRounds=new Map(),productIds=new Map();

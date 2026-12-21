@@ -463,3 +463,119 @@ test('three light swings scatter a flock once and never launch the boss',()=>{
  assert.equal(heard.filter(k=>k==='finish').length,1);
  assert.equal(flock[0].shove.bash,false);
 });
+
+function intercept(wave,i,reverse=false){
+ const g={ents:[0,1,2,3].map(id=>({id,human:id<2?id+1:0,hitSet:[]})),grid:[],stats:{parries:0}};
+ ctx.CKWatch.reset(g,136);
+ const s=g.horde,hits=[],blocks=[];
+ s.wave=wave;s.time=.001;
+ const noop=()=>{};
+ const watch=ctx.CKWatch.install({
+  alive:e=>!e.dead,sound:noop,spark:noop,music:noop,float:noop,
+  blocks:(e,x,y)=>e.blocking&&Math.cos(e.face-Math.atan2(y-e.y,x-e.x))>Math.cos(1),
+  parry:e=>e.blockAge<.12,block:e=>blocks.push(e.id),damage:(e,n,d)=>hits.push([e.id,d])
+ });
+ const advance=n=>{for(let j=0;j<n;j++)watch.step(g,1/60)};
+ advance(1);s.spawnIn=10;
+ const b=s.boss,t=i*Math.PI/4,x=Math.cos(t),y=Math.sin(t);
+ Object.assign(b,{x:720,y:430,special:9,cd:0,face:t});
+ const [mark,guard,spare,other]=g.ents;
+ spare.dead=other.dead=true;
+ if(reverse)g.ents.reverse();
+ function place(e,along,side){
+  Object.assign(e,{x:720+along*x-side*y,y:430+along*y+side*x,face:t+Math.PI,r:22,guard:1.5});
+ }
+ if(wave===10){
+  place(mark,67,0);place(guard,160,0);advance(1);
+  assert.equal(b.windTarget,0);advance(23);place(guard,30,18);
+ }else{
+  place(guard,b.r+19,18);place(mark,b.r+21,-20);
+  Object.assign(b,{x:720-x*8.4,y:430-y*8.4,state:'rush',timer:.5,rushed:[],chargeSeat:1});
+ }
+ Object.assign(guard,{blocking:true,blockAge:.08});
+ return {g,s,b,mark,guard,spare,advance,hits,blocks,place};
+}
+test('a teammate can catch the boss on all eight bearings regardless of seat order',()=>{
+ for(const wave of [5,10,15])for(const reverse of [false,true])for(let i=0;i<8;i++){
+  const {g,s,b,guard,advance,hits,blocks}=intercept(wave,i,reverse);
+  advance(1);
+  assert.deepEqual(hits,[]);assert.deepEqual(blocks,[guard.id]);
+  assert.equal(s.message,'P2 covered P1');assert.equal(g.stats.parries,1);
+  assert.equal(guard.riposte,1.5);assert.equal(b.stun,2);assert.equal(b.state,'walk');
+  advance(30);assert.equal(g.stats.parries,1);assert.deepEqual(hits,[]);
+ }
+});
+test('interception requires a live, facing, timed shield between the ram and its original target',()=>{
+ for(const problem of ['behind','wide','stun','late','dead','wrongWay','immune','dash','bot','unarmed']){
+  const {g,b,guard,advance,hits,place}=intercept(10,3);
+  if(problem==='behind')place(guard,69,1);
+  if(problem==='wide')place(guard,35,23);
+  if(problem==='stun')guard.stun=.1;
+  if(problem==='late')guard.blockAge=.12;
+  if(problem==='dead')guard.dead=true;
+  if(problem==='wrongWay')guard.face=b.face;
+  if(problem==='immune')guard.inv=.2;
+  if(problem==='dash')guard.dashT=.08;
+  if(problem==='bot')guard.human=0;
+  if(problem==='unarmed')guard.blocking=false;
+  advance(1);
+  assert.deepEqual(hits,[[0,2]],problem);assert.equal(g.stats.parries,0);
+ }
+});
+test('a missed ram cannot give a free counter or hit the covering knight',()=>{
+ for(const reason of ['dash','dead','range','immune','turned']){
+  const {g,mark,hits,advance,place,blocks}=intercept(10,0);
+  if(reason==='dash')mark.dashT=.15;
+  if(reason==='dead')mark.dead=true;
+  if(reason==='range')place(mark,78,0);
+  if(reason==='immune')mark.protect=1;
+  if(reason==='turned')place(mark,-62,0);
+  advance(1);
+  assert.deepEqual(hits,[]);assert.deepEqual(blocks,[]);assert.equal(g.stats.parries,0);
+ }
+});
+test('a second shield never duplicates a riposte or redirects a broken barricade',()=>{
+ for(const broken of [false,true]){
+  const {g,b,s,guard,spare,advance,hits,blocks}=intercept(10,0,true);
+  const wall=s.sites[0];wall.hp=broken?0:10;
+  Object.assign(b,{windTarget:'wall:'+wall.id,x:wall.x-72,y:wall.y});
+  Object.assign(guard,{x:b.x+51,y:b.y+18});
+  Object.assign(spare,{x:b.x+34,y:b.y-18,human:3,dead:false,face:Math.PI,blocking:true,blockAge:0});
+  advance(1);
+  assert.deepEqual(hits,[]);assert.deepEqual(blocks,broken?[]:[2]);
+  assert.equal(wall.hp,broken?0:10);assert.equal(g.stats.parries,broken?0:1);
+ }
+});
+
+test('a shield behind a rushed knight cannot undo damage or take credit for a rescue',()=>{
+ for(const wave of [5,15])for(const reverse of [false,true]){
+  const {g,b,s,mark,guard,advance,hits,place}=intercept(wave,0,reverse);
+  place(mark,b.r+19,18);place(guard,b.r+21,-20);
+  advance(1);assert.deepEqual(hits,[[mark.id,2]]);assert.equal(g.stats.parries,1);
+  assert.doesNotMatch(s.message,/covered/);
+ }
+});
+test('ordinary guarding still costs stamina and one charge contacts each defender once',()=>{
+ for(const wave of [5,15]){
+  const {b,guard,advance,hits,blocks}=intercept(wave,4);
+  guard.blockAge=.18;
+  const before=guard.guard;advance(3);
+  assert.equal(b.stun,0);assert.equal(guard.guard,before-.28);
+  assert.deepEqual(hits,[[0,2]]);assert.deepEqual(blocks,[guard.id]);
+ }
+});
+test('clustered seat labels clear the score ribbon and stay inside both edges of the kitchen',()=>{
+ const slots=ctx.CKWatch.coverPlates;
+ for(const x of [28,640,1250])for(const y of [160,440,730])for(const n of [2,3,4]){
+  const people=Array.from({length:n},(_,i)=>({human:i+1,x,y:y-i*38,falling:0}));
+  const layout=slots(people,e=>e.y-84,0,1280,120);
+  assert.equal(layout.size,n);
+  const positions=people.map(e=>layout.get(e));
+  for(const [i,p] of positions.entries()){
+   assert.ok(p.x>=25&&p.x<=1255);
+   assert.ok(p.y>120&&p.y<780);
+   assert.equal(p.below,y===160);
+   if(i)assert.ok(p.x-positions[i-1].x>=54);
+  }
+ }
+});

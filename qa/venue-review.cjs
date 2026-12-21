@@ -1384,6 +1384,9 @@ let ws;chrome.stderr?.on('data',d=>diagnostics+=d);process.on('exit',()=>chrome.
   await require('./after-whistle.cjs')({send,run,snap,sleep,OUT,errors});
   ws.close();chrome.kill();return;
  }
+ if(process.argv.includes('--stall-cards')){
+  await require('./stall-cards.cjs')({OUT,run,errors,send,sleep,snap});ws.close();chrome.kill();return;
+ }
  if(process.argv.includes('--cast-skills')){
   await require('./cast-skills.cjs')({OUT,run,errors,send,sleep,snap,software});ws.close();chrome.kill();return;
  }

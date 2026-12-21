@@ -15,7 +15,7 @@ module.exports=async({send,run,snap,sleep,OUT,errors,software})=>{
   CKArmour.prepare=function(actors,t,detail,opt){
    if(detail&&modal.querySelector('.ck-triumph')&&!modal.hidden){
     if(skipCast)return false;
-    poses.push(actors.map(e=>({house:e.house,local:e.human===1,win:opt.winner(e),bow:e.bowRespect||0})));
+    poses.push(actors.map(e=>({house:e.house,local:e.human===1,win:opt.winner(e),bow:e.bowRespect||0,casting:!!(e.storyRaise||e.fired||e.swing)})));
    }
    return prepare.apply(this,arguments);
   };
@@ -39,6 +39,8 @@ module.exports=async({send,run,snap,sleep,OUT,errors,software})=>{
    s.scores[team]=s.mode==='siege'?12:${a};s.scores[rival]=s.mode==='siege'?17:${b};
    if(s.mode==='siege')for(const k of s.castles)k.hp=k.team===team?${a}:${b};
    if('${reason}'==='time')s.time=0;
+   // A skill right before the whistle should not reach the podium.
+   if('${name}'==='loss')for(const p of s.players){p.role='vanguard';p.abilityCooldown=CKMassBattle.roles.vanguard.cooldown-.08;}
    s.status='finished';s.finishReason='${reason}';s.winner='${outcome}'==='draw'?'draw':'${outcome}'==='won'?team:rival;
   })()`);
   await sleep(1160);
@@ -59,6 +61,7 @@ module.exports=async({send,run,snap,sleep,OUT,errors,software})=>{
    if(row.live){
     assert.equal(row.renderer,software?'fallback':'webgl2');
     assert.equal(row.pose.find(p=>p.local).house,house);
+    assert(!row.pose.some(e=>e.casting));
     assert.deepEqual(row.pose.filter(p=>p.win).map(p=>p.house),outcome==='draw'?[]:[row.house]);
     if(outcome!=='won'){assert.equal(row.pose.length,2);assert.ok(row.bow>.6)}
     if(name==='still')assert.equal(row.frames,1);

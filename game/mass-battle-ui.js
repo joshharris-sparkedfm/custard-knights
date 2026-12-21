@@ -203,7 +203,11 @@
    // A single draw on a newly mounted canvas produced blank cards in
    // the Windows compositor despite reading back intact pixels. Publish
    // each miniature as an image and reuse one staging surface.
-   const studio=el('canvas');studio.width=studio.height=240;
+   let studio;
+   function plate(){
+    studio=el('canvas');studio.width=studio.height=240;
+    studio.addEventListener('contextrestored',()=>{fitting='';});
+   }
    const portraits=rolePieces.map(piece=>{
     const role=piece.dataset.piece,hero=el('img'),life=el('small',Core.roles[role].hp+' HP');
     hero.alt='';hero.hidden=true;hero.draggable=false;
@@ -211,8 +215,13 @@
     piece.title=ROLES[role][1];
     return {role,hero,piece};
    });
-   studio.addEventListener('contextrestored',()=>{fitting='';});
-   inspectKit=now=>{
+   function tokens(){
+    fitting='';began=null;party=[];
+    for(const {hero,piece} of portraits){
+     hero.hidden=true;piece.classList.toggle('ck-fitted',false);
+    }
+   }
+   function paintKit(now){
     const rig=root.CKArmour,house=houseInput.value,role=roleSelect.value,key=house+'/'+role;
     if(!rig?.prepare||!options.makeActor||doc.hidden)return;
     if(key!==fitting){
@@ -233,7 +242,11 @@
      const c=studio.getContext('2d',{willReadFrequently:true});
      c.setTransform(1,0,0,1,120,180);c.clearRect(-120,-180,240,240);
      hero.hidden=!staged||!rig.draw(c,party[i],59,false);
-     if(!hero.hidden)hero.src=studio.toDataURL();
+     if(!hero.hidden){
+      const frame=studio.toDataURL();
+      if(frame==='data:,')throw new Error('Portrait unavailable');
+      hero.src=frame;
+     }
      piece.classList.toggle('ck-fitted',!hero.hidden);
     }
     refreshAll=false;
@@ -275,6 +288,14 @@
    updateBrief();
    function showSize(){armies.textContent=sizeSelect.value+' vs '+sizeSelect.value;}
    sizeSelect.addEventListener('change',showSize);showSize();
+   let paintMap;
+   function chart(){
+    if(!paintMap||!opened||setup.hidden||!root.CKTournamentArt)return;
+    paintMap(()=>{
+     if(!preview.getContext('2d')?.drawImage)return;
+     root.CKFactionArt.overview(preview,modeSelect.value,[houseInput.value,rivalInput.value]);
+    });
+   }
    function refreshPreview(){
     const m=modeSelect.value,f=Core.fields[m];showSize();updateBrief();
     for(const [tag,key] of [[home,houseInput.value],[away,rivalInput.value]]){
@@ -284,11 +305,20 @@
     view.dataset.mode=m;
     title.textContent=f.name;tip.textContent=f.tip+' Hold the supper bell alone or with allies for 4s. Heal the team by 18, recharge dashes faster and send a squad along the lit lane for 12s.'+(m==='ctf'?' Nearby escorts cut flag carrier damage by 25%.':'');
     preview.setAttribute('aria-label',f.name+' map');
-    if(!opened||setup.hidden||!root.CKTournamentArt||!preview.getContext('2d')?.drawImage)return;
-    root.CKFactionArt.overview(preview,m,[houseInput.value,rivalInput.value]);
+    chart();
    }
    showPreview=()=>{
-    fitting='';refreshPreview();
+    // A failed miniature must never stop the input and network loop.
+    // Limit retries to the cards and keep the token fallback for this visit.
+    view.replaceChildren(preview);
+    paintMap=root.CKRenderer.frameGuard('front-map',()=>{
+     preview.width=800;
+     requestAnimationFrame(()=>{if(opened&&!setup.hidden)chart();});
+    },()=>view.replaceChildren()); // Keep the baked CSS field beneath the canvas.
+    const cards=root.CKRenderer.frameGuard('front-kit',()=>{tokens();plate();},tokens);
+    fitting='';studio=null;
+    inspectKit=now=>cards(()=>{if(!studio)plate();paintKit(now);});
+    refreshPreview();
     requestAnimationFrame(()=>{if(opened&&!setup.hidden)refreshPreview();});
    };
    chooseHouse=dx=>{
@@ -296,7 +326,7 @@
     houseInput.selectedIndex=(houseInput.selectedIndex+n+dx)%n;
     houseInput.dispatchEvent(new Event('change',{bubbles:true}));
    };
-   preview.addEventListener('contextrestored',refreshPreview);
+   preview.addEventListener('contextrestored',chart);
    for(const selector of [modeSelect,houseInput,rivalInput])selector.addEventListener('change',refreshPreview);
    for(const sheet of [root.CKFactionArt.eaves,root.CKFactionArt.mantle,root.CKFactionArt.district,...Object.values(root.CKFactionArt.previews||{})])
     if(sheet&&!sheet.complete)sheet.addEventListener('load',refreshPreview,{once:true});
@@ -499,7 +529,7 @@
     const models=members.map((p,i)=>{
      const side=TEAM[p.team],honour=p.team===snap.winner&&(!won||i===0);
      const actor=options.makeActor({...p,local:p===me,teamColor:side.color,house:side.id,elapsed:0,
-      vx:0,vy:0,angle:1.4,riding:false,dashing:false,guarding:false,charge:0,attack:null,stun:0});
+      vx:0,vy:0,angle:1.4,riding:false,dashing:false,guarding:false,charge:0,attack:null,stun:0,abilityCooldown:0});
      return {...actor,walk:0,fx:{},wpn:null,fired:null,hero:1,regimentBot:false,honour,ceremony:pair&&!honour};
     });
     const label=won?own.name+(guard?' with the honour guard':' victory salute'):
@@ -509,7 +539,12 @@
      if(ceremony?.canvas===canvas)ceremony.last=-Infinity;
     });
     cast.appendChild(canvas);
-    ceremony={canvas,cast:models,guard,pair,start:null,last:-Infinity};
+    const portrait=root.CKRenderer.frameGuard('front-salute',()=>{
+     canvas.width=720;ceremony.last=-Infinity;
+    },()=>{
+     canvas.hidden=true;cast.classList.remove('present');ceremony=null;
+    });
+    ceremony={canvas,cast:models,guard,pair,start:null,last:-Infinity,portrait};
    }
    const notes=el('div'),line=el('div',(MODES[snap.mode]?.[0]||'Battle')+'   ·   '+(snap.players.length/2)+' v '+(snap.players.length/2),'ck-triumph-mode');
    notes.appendChild(line);
@@ -720,7 +755,7 @@
      // Keep the final battlefield on the existing surface. Only the
      // podium actors need a new pose while the results card is open.
      if(snap.status!=='finished'||!endedShown||modal.hidden||!mapKey)draw(dt);
-     salute(now);
+     ceremony?.portrait(()=>salute(now));
     }))return;if(now-hudAt>160){refreshHUD();hudAt=now;}if(snap.status==='finished'&&!endedShown){endedShown=true;options.onMusic?.(houseCue(snap.winner,true));finishProductRound();showModal('result');}}raf=requestAnimationFrame(frame);}
   function dispatchEffects(){if(!options.onEffect||!snap||!modal.hidden)return;const me=localPlayer();if(!me)return;const effects=(snap.effects||[]).filter(e=>!heardEffects.has(e.id)).map(e=>({e,distance:Math.hypot(e.x-me.x,e.y-me.y)})).sort((a,b)=>a.distance-b.distance);for(const {e,distance} of effects){heardEffects.add(e.id);if((distance<650||e.kind==='capture')&&snap.elapsed-effectSoundAt>.075){effectSoundAt=snap.elapsed;options.onEffect(e,{distance,localPlayer:me,volume:clamp(1-distance/800,.12,.8)});}}if(heardEffects.size>512){const current=new Set((snap.effects||[]).map(e=>e.id));heardEffects.clear();for(const id of current)heardEffects.add(id);}}
   // Keep these nodes alive across frames. Updating the clock must not

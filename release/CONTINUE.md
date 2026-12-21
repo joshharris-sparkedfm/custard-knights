@@ -1,10 +1,12 @@
 # Pick up Custard Knights on another PC
 
-**21 December 2026 · Windows 0.3.0-beta.126 · Private playtest · Steam on hold**
+**21 December 2026 · Windows 0.3.0-beta.127 · Private playtest · Steam on hold**
 
-[Play the preserved Windows copy on the review PC](../build/night/Beta126/Custard%20Knights.exe) · [Current work and launch checks](OVERNIGHT.md) · [Gameplay tour](PLAYTEST.md)
+[Play the preserved Windows copy on the review PC](../build/night/Beta127/Custard%20Knights.exe) · [Current work and launch checks](OVERNIGHT.md) · [Gameplay tour](PLAYTEST.md)
 
-**Beta 126** keeps [your knight visible in a crowd](../docs/scrum.webp). You can follow your guard and weapon through the body of a bigger rival. Two local players can see both knights behind Motherclukka.
+**Beta 127** separates [health, guard and ammunition in a crowd](../docs/plates.webp). Four couch seats keep their own numbers. The group moves under the knights if the scoreboard would cover them.
+
+Beta 126 keeps [your knight visible in a crowd](../docs/scrum.webp). You can follow your guard and weapon through the body of a bigger rival. Two local players can see both knights behind Motherclukka.
 
 Beta 125 lets a knight [parry for a teammate](../docs/cover.webp) on every fifth wave of Oven Watch. Step into the path and tap Block just before impact. You can also save the barricade or the oven from the Siege Coop.
 

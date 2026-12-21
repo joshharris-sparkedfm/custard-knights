@@ -15,3 +15,33 @@ test('clearing inputs blocks physically held keyboard keys even if Options clear
 test('client uses local Player 1 controls while remote inputs retain host authority',()=>{const c=inputFixture();c.NET={role:'client',me:1,inputs:{},latch:{}};c.G={ents:[{human:1,netId:'host'},{human:3,netId:'guest'}]};c.mousePlayable=()=>true;c.rememberAim=(ent,out)=>out;c.classicPad=()=>c.states[6];c.touch={};c.joy={id:null};c.CONTROLS.pads[0].atk=[10];c.CONTROLS.pads[2].atk=[11];c.states[6].buttons[10]=true;vm.runInContext(source.slice(source.indexOf('function humanInput('),source.indexOf('/* ---------- bots')),c);assert.equal(c.humanInput(1).atk,true);c.NET.role='host';c.NET.inputs.remote=[1,0,1,0,1];assert.equal(c.humanInput(2,{netId:'remote'}).atk,true);assert.equal(c.humanInput(2,{netId:'remote'}).mx,1);});
 test('dynamic prompt names include all current aliases and changes',()=>{const s=Controls.fresh();s.pads[1].atk=[11];s.keyboard.solo.atk=['KeyQ'];assert.match(Controls.describe(s.pads[1],true),/Swing: R3/);assert.match(Controls.describe(s.keyboard.solo),/Swing: Q/);assert.doesNotMatch(Controls.describe(s.keyboard.solo),/Swing: Space/);});
 test('returning a selector to its original alias option restores the complete mapping and validation',()=>{const box={children:[],replaceChildren(){this.children=[];},appendChild(el){this.children.push(el);}},profile=Controls.fresh().keyboard.solo,c={CKControls:Controls,controlsDraft:{},controlProfile:()=>({pad:false,value:profile}),$:()=>box,document:{createElement(){return {children:[],setAttribute(){},dataset:{},appendChild(el){this.children.push(el);}};}},refreshControlValidation(){c.validations=(c.validations||0)+1;}};vm.createContext(c);vm.runInContext(fn('renderControlEditor'),c);c.renderControlEditor();const select=box.children.find(el=>el.children[0].dataset.action==='atk').children[0];select.value='KeyQ';select.onchange();assert.deepEqual(Array.from(profile.atk),['KeyQ']);select.value='aliases';select.onchange();assert.deepEqual(Array.from(profile.atk),['Space','KeyJ','KeyF']);assert.equal(c.validations,3);});
+
+test('an attack, dash or block edge survives a display poll until its own seat advances',()=>{
+ const c=inputFixture(),previous={};
+ const first=c.states[6],second=c.states[2];
+ for(const [key,n] of [['atk',10],['dash',11],['block',2]]){
+  c.CONTROLS.pads[0][key]=[n];
+  first.buttons[n]=true;
+  const poll=()=>Controls.samplePad(c.gameplayPad(first,1,true),1,c.arenaTaps,previous);
+  poll();
+  assert.equal(c.seatInput(c.SEATS[0],1)[key],true);
+  c.arenaTaps.clear();
+  poll();
+  assert.equal(c.arenaTaps.size,0,'a held control gets no extra press');
+  first.buttons[n]=false;poll();
+  first.buttons[n]=true;poll();first.buttons[n]=false;poll();
+  assert.equal(c.gameplayPad(first,1)[key],true);
+  assert.equal(c.gameplayPad(first,2)[key],false);
+  assert.equal(c.gameplayPad(second,1)[key],false);
+  c.clearArenaInput();
+  assert.equal(c.gameplayPad(first,1)[key],false);
+ }
+});
+test('lost pads discard their actions without cancelling another pad or the keyboard',()=>{
+ const taps=new Set(['ShiftLeft']);
+ for(const index of [1,10])Controls.samplePad({index,dash:true},2,taps,{});
+ Controls.dropPad(1,taps);
+ assert.equal(!!Controls.withPadTaps({index:1},2,taps).dash,false);
+ assert.equal(Controls.withPadTaps({index:10},2,taps).dash,true);
+ assert.ok(taps.has('ShiftLeft'));
+});

@@ -22,6 +22,10 @@ async ({house,view,mount=null})=>{
   });
   await new Promise(r=>setTimeout(r,10));
  }
+ // Inspect the bottom row of a full 80-actor batch before compositing.
+ // Faint traces of the preceding menu portraits can cross into the next row.
+ const detail=document.createElement('canvas');detail.width=300;detail.height=120;
+ detail.getContext('2d').drawImage(canvas,700,200,300,120,0,0,300,120);
  const {data}=c.getImageData(0,0,canvas.width,canvas.height);
  for(let i=0;i<count;i++){
   const x=i%cols*size,y=Math.floor(i/cols)*size;let area=0,edge=false;
@@ -37,5 +41,5 @@ async ({house,view,mount=null})=>{
   if(area<400||edge)issues.push({i,area,edge});min=Math.min(min,area);max=Math.max(max,area);
   c.globalCompositeOperation='destination-over';c.fillStyle=(i+Math.floor(i/cols))%2?'#493148':'#35223a';c.fillRect(x,y,size,size);
  }
- return {house,view,mount,count,min,max,issues,fringe,edgeMax,head:n*grid.metal.length,variants,pixels:canvas.toDataURL('image/jpeg',.94).split(',')[1]};
+ return {house,view,mount,count,min,max,issues,fringe,edgeMax,head:n*grid.metal.length,variants,crop:detail.toDataURL().split(',')[1],pixels:canvas.toDataURL('image/jpeg',.94).split(',')[1]};
 }

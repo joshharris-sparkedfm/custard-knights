@@ -43,12 +43,18 @@ module.exports=async function({run,snap,errors,OUT}){
   const body=fs.readFileSync(path.join(__dirname,'wardrobe-grid.body.js'),'utf8'),data=[];
   const mount=process.argv.includes('--pony')?'pony':process.argv.includes('--steve')?'steve':null;
   for(const house of houses)for(const view of (mount?[0,1,2,3]:[0,1])){
-   const {pixels,...r}=await run('('+body+')('+JSON.stringify({house,view,mount})+')');
+   const {pixels,crop,...r}=await run('('+body+')('+JSON.stringify({house,view,mount})+')');
+   fs.writeFileSync(path.join(OUT,house+'-'+view+'-edge.png'),Buffer.from(crop,'base64'));
    fs.writeFileSync(path.join(OUT,house+'-'+view+'.jpg'),Buffer.from(pixels,'base64'));data.push(r);
    console.log(house,view,r.count,r.min,r.max,r.issues.length);
   }
   fs.writeFileSync(path.join(OUT,'grid.json'),JSON.stringify(data,null,2));
-  assert.deepEqual(errors,[]);assert.ok(data.every(r=>!r.issues.length));return;
+  assert.deepEqual(errors,[]);
+  for(const row of data){
+   assert.deepEqual(row.issues,[]);
+   assert.equal(row.edgeMax,0,`${row.house} ${row.mount||'foot'} view ${row.view} has ${row.fringe} faint boundary pixels`);
+  }
+  return;
  }
  const draw=(rowCount,cols,size,make)=>`(()=>{
   const sheet=document.createElement('canvas'),s=sheet.getContext('2d');sheet.width=${cols}*${size};sheet.height=${rowCount}*${size};

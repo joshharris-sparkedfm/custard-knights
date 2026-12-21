@@ -1,11 +1,11 @@
 # Custard Knights • Windows production and launch brief
 
-21 December 2026 | Sparked FM Ltd | 0.3.0-beta.85 | PRIVATE PLAYTEST · STEAM HOLD
+21 December 2026 | Sparked FM Ltd | 0.3.0-beta.86 | PRIVATE PLAYTEST · STEAM HOLD
 This is the working record. The October beta.5 handoff describes an earlier export.
 
 ## Continue the current build
 
-See [the checkout guide](CONTINUE.md). Beta 85 rebuilds the bakery set and the theft in the opening chapter. [See Beta 84 on the left and 85 on the right](../docs/orchard85.webp). Build and test locally from the lockfile. Earlier gallery and download links point into the original review machine.
+See [the checkout guide](CONTINUE.md). Beta 86 clears stray portrait pixels when the game draws smaller groups. [Compare the costume test](../docs/portrait-bleed.png). Beta 85 rebuilt the bakery set and the theft in the opening chapter. [See Beta 84 on the left and 85 on the right](../docs/orchard85.webp). Build and test locally from the lockfile. Earlier gallery and download links point into the original review machine.
 
 ## Review Embers (Beta 83 reference)
 
@@ -2160,3 +2160,15 @@ A fresh checkout of the merged community work at ddfb0d6 passed all 545 tests an
 Steve runs in, pecks, lifts the roll and backs away. The bun follows the projected beak joint through the head turn and his shadow travels with him. Reviewed twelve frames each side of the change. [Opening and six consecutive poses on each build](../docs/orchard85.webp). The old bun stayed in midair.
 
 Beta 85 passed 547 tests, the Windows package check and restart from a relocated copy with an isolated profile. Two packaged keyboard runs reached homecoming with no recorded runtime error. The truce route restored Angel Delight in Brawl. The software run kept the bun and restored Rice Pudding. Local captures are in build/chapel/crumbs84, play85 and orchard85soft. This does not close the intermittent crash, real network or hardware checks. Next isolate the faint pixels at the edges of the wardrobe contact sheets.
+
+## Loop 295 - 21 December - Trace the faint lines under the knights
+
+The old contact sheets had 960 faint pixels at cell boundaries. Capturing after each draw traced a 138-pixel line under three knights to the last row of a batch of 80. Filtering sampled beyond the cleared area of the previous portrait sheet. The shared WebGL renderer now clears two extra pixels below and to the right. No weapon, mount or plume was shortened. [Enlarged transparent crops, before on the left](../docs/portrait-bleed.png). Comparing six foot crops found only the offending line changed. The software baseline did not reproduce the mark.
+
+The packaged grid test now saves the transparent crop and rejects even a single nonzero boundary pixel. The first packaging run caught an older diagnostics label in the test suite. Corrected the label, rebuilt and passed 547 tests and the Windows file check. Next run the complete cosmetic and company scans on this revision.
+
+## Loop 296 - Check both outfit sets
+
+The two GPU scans covered 63,866,880 standard and 56,770,560 company combinations across the tested views. All 13,056 comparisons with direct draws matched exactly. No missing head, hidden weapon, invalid result or cropped silhouette was flagged. The 100-person company test stayed on WebGL. Results are in build/chapel/ward86 and uniform86. These automated visibility checks complement the selected visual comparisons. They cannot judge the artistic quality of every combination in motion.
+
+The final package repeated 20,640 samples on foot, on horseback and riding Steve across 30 sheets with zero boundary pixels. All 6,048 weapon checks cleared visibility and clipping limits. The [relocated Windows build](../build/Steam-reunion/Velvet/Custard%20Knights.exe) passed the isolated launch and restart sequence. The intermittent crash and tests with physical pads and two networks remain open. Next reproduce the controller loss in offline Factions flagged by Opus and test reconnection without held actions leaking into the match.

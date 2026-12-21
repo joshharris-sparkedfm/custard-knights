@@ -1,6 +1,6 @@
 # Custard Knights
 
-**Windows playtest 0.3.0-beta.85** · [Resume on another PC](release/CONTINUE.md) · [Steam plan](release/ART-TO-STEAM.md)
+**Windows playtest 0.3.0-beta.86** · [Resume on another PC](release/CONTINUE.md) · [Steam plan](release/ART-TO-STEAM.md)
 
 Play the Custard Knights campaign, choose any of the three houses in Quick Brawl or defend the bakery in Oven Watch. Faction Front includes larger battles. The release is still in testing.
 

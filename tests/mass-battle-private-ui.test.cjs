@@ -61,7 +61,8 @@ test('short pointer and controller taps survive until sampled and reset on depar
  assert.equal(read().attack,false);assert.equal(read().guard,false);
  pad.buttons[1].pressed=true;read();pad.buttons[1].pressed=false;
  assert.equal(read().dash,true);
- h.pads.pop();assert.equal(read().dash,false);
+ h.pads.pop();read();assert.equal(h.modal.hidden,false);
+ h.button('Resume battle').onclick();assert.equal(read().dash,false);
  click(0);h.api.close();h.events.resize({});
  assert.equal(field.width,1);assert.equal(field.height,1);
  q.startPractice({mode:'ctf',teamSize:4,role:'vanguard'});
@@ -197,4 +198,46 @@ test('input deadlines resist timer drift and never replay a backlog',()=>{
   for(let n=0;n<hz*10;n++)sent+=Number(frames.due(1000*n/hz));
   assert.equal(sent,300);
  }
+});
+
+function standardPad(index){
+ return {index,connected:true,mapping:'standard',axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false}))};
+}
+
+test('a hot swap at the same index pauses offline Factions and waits for neutral even after keyboard resume',()=>{
+ const h=harness(undefined,true),q=h.api.qa;
+ q.startPractice({mode:'siege',teamSize:4,role:'vanguard'});
+ const first=standardPad(1);h.pads.push(first);q.readInput();
+ h.events.gamepaddisconnected({gamepad:standardPad(3)});q.readInput();assert.ok(h.modal.hidden);
+ const second=standardPad(1);second.buttons[0].pressed=true;second.axes[0]=1;
+ h.events.gamepaddisconnected({gamepad:first});h.pads[0]=second;q.readInput();
+ assert.match(h.modal.textContent,/Battle paused/);assert.match(h.modal.textContent,/centre both sticks/);
+ h.button('Resume battle').onclick();
+ assert.equal(q.readInput().attack,false);
+ second.buttons[0].pressed=false;assert.equal(q.readInput().moveX,0);
+ second.axes[0]=0;q.readInput();second.buttons[0].pressed=true;
+ assert.equal(q.readInput().attack,true);
+});
+
+test('offline controller loss keeps the scoreboard open and preserves a keyboard way back',()=>{
+ const h=harness(undefined,true),q=h.api.qa;
+ q.startPractice({mode:'ctf',teamSize:4,role:'vanguard'});
+ h.pads.push(standardPad(0));q.readInput();h.button('Scoreboard').onclick();h.pads.pop();q.readInput();
+ assert.match(h.modal.textContent,/Battle scoreboard/);
+ h.button('Resume battle').onclick();assert.equal(q.readInput().attack,false);
+ assert.equal(h.modal.hidden,true);
+});
+
+test('a second controller cannot send held commands after the first leaves an online battle',()=>{
+ const h=harness(undefined,true),q=h.api.qa;
+ h.chooseRanked();h.key.value='test';const ws=h.join();ws.open();
+ ws.message({type:'welcome',protocol:1,ranked:true,sessionId:'player'});
+ ws.message({type:'snapshot',state:h.snapshot()});
+ const next=standardPad(4);next.buttons[0].pressed=true;next.buttons[9].pressed=true;
+ h.pads.push(standardPad(2),next);q.readInput();h.pads.shift();
+ assert.equal(q.readInput().attack,false);assert.equal(h.modal.hidden,true);
+ assert.equal(q.aimState().padIndex,4);
+ next.buttons[0].pressed=next.buttons[9].pressed=false;q.readInput();
+ next.buttons[0].pressed=true;assert.equal(q.readInput().attack,true);
+ h.api.close();
 });

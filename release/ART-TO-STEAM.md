@@ -1,6 +1,6 @@
 # Custard Knights • Windows production and launch brief
 
-21 December 2026 | Sparked FM Ltd | 0.3.0-beta.99 | PRIVATE PLAYTEST · STEAM HOLD
+21 December 2026 | Sparked FM Ltd | 0.3.0-beta.100 | PRIVATE PLAYTEST · STEAM HOLD
 This is the working record. The October beta.5 handoff describes an earlier export.
 
 ## Continue the current build
@@ -2326,3 +2326,17 @@ Reserved a 256-pixel software tile for the boss when it fits. An early version p
 The [relocated Windows build](../build/Steam-reunion/IronRoost/Custard%20Knights.exe) passed package checks, isolated restart and 580 tests. Replayed all 15 waves on the final package with split keyboard inputs on WebGL and again on software. Both won in 545.77 simulated seconds with 327 defeats, 13 builds, 34 repairs and 23 / 24 contributions. Fortified bots also finished. The independent Beta 93 soak reached 78 matches and is still running. The intermittent crash remains open. No physical controllers, remote peers or Steam uploads in this pass.
 
 Next investigate the fresh-player Factions journey from house selection through the first win. Check that progression, next steps and rematches are obvious at small window sizes and with a controller. Recheck all three houses in Brawl, keeping the campaign with Custardia.
+
+## Loop 321 - Hold the first win and show the next goal
+
+Opus spotted that the final swing could start an unwanted rematch. Reproduced it in packaged Beta 99 with native Space input at the results screen. The result vanished before the player could read it. Beta 100 keeps the first 700 ms of the salute clear of accidental activation, ignores keyboard repeats and requires a new controller press. A deliberate Space press still starts the same battle. Added directional keyboard and pad navigation to the four-button layout.
+
+[Two Rice Pudding wins in Capture the flag, Beta 99 left and Beta 100 right](../docs/front-rematch.webp). The reward now sits beside a specific next challenge. A second local play button starts that missing mode with the same house, rival, role, size and bot difficulty. Rematch remains the default. No additional match is started online. [The hall after a loss and two wins](../docs/front-honours.webp) marks the unclaimed house pennant even though all three account seals are complete. Added rank progress, per-mode first completion bonuses and house-specific win labels. XP, saves and combat stay compatible.
+
+## Loop 322 - Three houses across three battlefields
+
+The new --pennant-tour ran nine complete 4 vs 4 games on Easy through the packaged local simulation, with scripted movement and combat at 60 steps per simulated second. No edits to scores, outcomes, timers or inventory. All three houses won Capture the flag and Siege. Rice Pudding lost Brawl 36 to 40. The two other houses won Brawl. Confirmed earned pennants, including the missing Brawl pennant for Rice Pudding. These outcomes test the record and do not establish human balance.
+
+The separate --pennant-path stages results to repeat key and pad tests. A fresh profile survived the immediate tap, repeat, held Space and controller attempts, then replayed the same field before advancing to both other fields and earning all three pennants. Verified at 1280 by 720 on WebGL and 800 by 600 in software. Checked the 390-pixel layout, honour guard, 18 switches, controller recovery, all 24 house and win combinations and XP boundaries. Passed 582 tests, package verification and [relocated Windows restart](../build/Steam-reunion/Standards/Custard%20Knights.exe).
+
+Next review the loss and draw ceremonies. A real loss still swaps from the live knights to a cropped static portrait. Preserve the clear distinction between the winning side and the local player's contribution. The separate Beta 93 crash soak is ongoing. Physical controllers, WAN timing, intermittent crash sign-off and Steam upload remain open.

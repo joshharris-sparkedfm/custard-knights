@@ -46,3 +46,22 @@ test('house decorations require three different modes and persist across a reloa
   assert.equal(career.banner(data,house).next,'');
  }
 });
+
+test('each banner points at a missing mode even when all account seals are complete',()=>{
+ const modes=['brawl','ctf','siege'];
+ for(const house of ['rice','angel','custardia']){
+  for(let mask=0;mask<8;mask++){
+   const won=modes.filter((m,i)=>mask&(1<<i));
+   const data=career.read({seals:modes,honours:{[house]:won}});
+   const banner=career.banner(data,house);
+   assert.equal(banner.nextMode,modes.find(m=>!won.includes(m))||null);
+   assert.equal(!!banner.next,won.length!==3);
+   assert.deepEqual(data.honours[house],won);
+  }
+ }
+});
+test('rank fill measures progress within the current rank and caps at the highest honour',()=>{
+ for(const [xp,progress] of [[0,0],[74,74/75],[75,0],[100,.2],[200,0],[310,.5],[420,0],[610,.5],[799,379/380],[800,1],[3000,1]]){
+  assert.equal(career.badge(career.read({xp})).progress,progress);
+ }
+});

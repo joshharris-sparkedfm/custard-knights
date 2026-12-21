@@ -15,7 +15,7 @@
  function badge(data){
   const i=ranks.findLastIndex(r=>data.xp>=r[1]);
   const [name,,trim]=ranks[i],next=ranks[i+1],target=Object.keys(modes).find(k=>!data.seals.includes(k));
-  return {name,trim,goal:next?(next[1]-data.xp)+' XP to '+next[0]:'Highest honour',
+  return {name,trim,progress:next?(data.xp-ranks[i][1])/(next[1]-ranks[i][1]):1,goal:next?(next[1]-data.xp)+' XP to '+next[0]:'Highest honour',
     task:target?'Complete '+modes[target]+' for a seal and 25 XP':'All three campaign seals earned'};
  }
  // Awards belong to the selected house. Team slots can swap in an online match.
@@ -23,7 +23,7 @@
   if(!Object.hasOwn(houses,house))return null;
   const won=read(data).honours[house],next=Object.keys(modes).find(m=>!won.includes(m));
   const rewards=['Gate lanterns','Tower standards','Honour guard'];
-  return {won,title:titles[house],reward:rewards[won.length-1]||'',next:rewards[won.length]||'',goal:next?'Win '+modes[next]+' for '+houses[house]:titles[house]};
+  return {won,nextMode:next||null,title:titles[house],reward:rewards[won.length-1]||'',next:rewards[won.length]||'',goal:next?'Win '+modes[next]+' for '+houses[house]:titles[house]};
  }
  function finish(data,round,snap,me,house){
   const d=read(data);

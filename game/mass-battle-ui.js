@@ -50,10 +50,11 @@
   function displayHonours(house=houseInput?.value){
    if(!honours)return;
    const badge=career.badge(honours),banner=career.banner(honours,house);
-   const task=banner?.next?'Next win in a new mode · '+banner.next:banner?.goal||badge.task;
-   record.style.borderLeft='4px solid '+badge.trim;record.style.padding='7px 12px';
-   record.replaceChildren(el('strong',badge.name+' · '+honours.xp+' XP · '+honours.wins+'/'+honours.games+' wins'),
-    el('div',badge.goal+' · '+honours.seals.length+'/3 seals'),el('div',task+(stored?'':' · Session only')));
+   const task=banner?(banner.next?banner.won.length+'/3 pennants · Next reward · '+banner.next:banner.title):badge.task;
+   record.style.setProperty('--rank',badge.trim);
+   record.style.setProperty('--progress',(badge.progress*100)+'%');
+   record.replaceChildren(el('strong',badge.name+' · '+honours.xp+' XP · '+honours.wins+' wins'+(stored?'':' · Session only')),
+    el('div',badge.goal+' · '+honours.seals.length+'/3 seals'),el('div',task));
   }
   function houseStandards(slot,house){
    if(!career)return;
@@ -145,6 +146,11 @@
       selectInput.value=id;selectInput.dispatchEvent(new Event('change',{bubbles:true}));
      });
      piece.dataset.piece=id;piece.setAttribute('role','radio');
+     if(key==='mode'&&career){
+      const caption=el('span',text,'ck-mode-name'),note=el('small');
+      caption.appendChild(note);piece.replaceChildren(caption);
+      modeNotes.set(id,{piece,note,text});
+     }
      if(description){piece.title=description;piece.setAttribute('aria-label',description)}
      group.appendChild(piece);return piece;
     });
@@ -182,6 +188,7 @@
    }
    const muster=el('div',null,'ck-muster-kit');
    const banners=Object.values(Core.houses).map(h=>[h.id,h.short,h.name]);
+   const modeNotes=new Map();
    const campaigns=rack('mode','Battle mode',modeSelect,Object.entries(MODES).map(([id,a])=>[id,a[0]]));
    const supplies=el('div',null,'ck-muster-orders');
    const tactic=el('span',null,'ck-muster-tactic');
@@ -203,6 +210,15 @@
     for(const sync of racks)sync();
     displayHonours();
     houseStandards(standards,houseInput.value);
+    const banner=career?.banner(honours,houseInput.value);
+    if(banner)for(const [id,{piece,note,text}] of modeNotes){
+     const won=banner.won.includes(id),first=!honours.seals.includes(id);
+     piece.dataset.pennant=won?'won':'open';
+     note.textContent=won?'Pennant won':first?'New seal +25 XP':'Win for pennant';
+     const goal=won?'Pennant won':('Win for '+banner.next);
+     piece.title=goal+(first?' · Complete for a seal and 25 bonus XP':'');
+     piece.setAttribute('aria-label',text+' · '+piece.title);
+    }
     const m=modeSelect.value;
     roleText.textContent=roleSelect.value==='engineer'&&m!=='siege'?'Throw bombs to scatter tightly packed enemies.':kit[roleSelect.value];
     modeText.textContent=matchOrders[m];
@@ -428,13 +444,25 @@
     notes.append(feats,banners);
     if(career){
      const banner=career.banner(honours,own.id);
-     notes.appendChild(el('div',award?.honour?'Earned '+award.honour:banner.goal,'ck-triumph-goal'));
-     if(award?.honour||banner.next)notes.appendChild(el('div',award?.honour?banner.reward+' unlocked':'Next reward · '+banner.next,'ck-triumph-prize'));
+     const title=award?.honour?'Earned '+award.honour:banner.next?banner.won.length+'/3 house pennants':banner.title;
+     notes.appendChild(el('div',title,'ck-triumph-goal'));
+     if(award?.honour)notes.appendChild(el('div',banner.reward+' unlocked','ck-triumph-prize'));
+     if(banner.next){
+      const goal=banner.won.includes(snap.mode)?banner.nextMode:snap.mode;
+      notes.appendChild(el('div','Win '+MODES[goal][0]+' for '+banner.next,'ck-triumph-next'));
+     }
     }
    }
    lead.append(cast,notes);card.appendChild(lead);
   }
-  function showModal(kind){if(!snap)return;resetInput();leaderboardBox=ratingBox=pauseSummary=null;modalKind=kind;modal.hidden=false;modal.replaceChildren();const card=el('div',null,'ck-battle-card');modal.appendChild(card);const finished=snap.status==='finished';const title=kind==='controller'?'Battle paused':kind==='score'?'Battle scoreboard':kind==='connection'?'Connection interrupted':finished?(snap.winner==='draw'?'An honourable draw':(TEAM[snap.winner]||{name:'The victors'}).name+' wins'):'Battle menu';card.appendChild(el('h2',title));modal.setAttribute('aria-label',title);
+  // The final attack often lands on the first frame of the results.
+  // Ignore those presses, including native Space repeats. A new input
+  // after the salute can still activate the focused rematch directly.
+  let saluteUntil=0;
+  const saluting=()=>modalKind==='result'&&performance.now()<saluteUntil;
+  function showModal(kind){if(!snap)return;
+   saluteUntil=kind==='result'?performance.now()+700:0;
+   resetInput();leaderboardBox=ratingBox=pauseSummary=null;modalKind=kind;modal.hidden=false;modal.replaceChildren();const card=el('div',null,'ck-battle-card');modal.appendChild(card);const finished=snap.status==='finished';const title=kind==='controller'?'Battle paused':kind==='score'?'Battle scoreboard':kind==='connection'?'Connection interrupted':finished?(snap.winner==='draw'?'An honourable draw':(TEAM[snap.winner]||{name:'The victors'}).name+' wins'):'Battle menu';card.appendChild(el('h2',title));modal.setAttribute('aria-label',title);
    if(finished&&kind==='result')trophy(card);
    if(finished&&award)card.appendChild(el('p',award.line+(stored?'':' · Session only'),'ck-battle-help'));
    if(kind==='controller'){
@@ -455,7 +483,38 @@
    if(online&&(kind==='score'||finished)){leaderboardBox=el('section',null,'ck-battle-ladder');card.appendChild(leaderboardBox);renderLeaderboard();requestLeaderboard();}
    if(kind==='pause'||kind==='score')card.appendChild(el('p',sessionLine(),'ck-battle-help'));
    if(kind==='pause')card.append(el('p',MODES[snap.mode||modeSelect.value][1]),el('p','Hold the supper bell for 4 seconds. Your army heals, dashes recharge faster and a squad follows the lit road for 12 seconds.','ck-battle-help'),el('p',binds.keyboardHelp+' / '+binds.padHelp+'. Hold Swing and release after recovery for a heavy.','ck-battle-help'));
-   const actions=el('div',null,'ck-battle-actions');if(kind==='connection'&&!finished&&canReconnect&&reconnectConfig){const retry=button('Reconnect to battle',()=>startOnline(true),true);retry.disabled=connectionPhase==='connecting'||connectionPhase==='welcome';actions.appendChild(retry);card.appendChild(el('p','Reconnect with your private key to reclaim your reserved knight before the host’s grace period expires.','ck-battle-help'));}if(!finished&&kind!=='connection')actions.appendChild(button('Resume battle',hideModal,true));if(finished&&!online&&kind==='result')actions.appendChild(button('Play again',startLocal,true));actions.append(button('Choose another battle',backToSetup),button('Back to main menu',close));card.appendChild(actions);Array.from(actions.children).find(b=>b.tagName==='BUTTON'&&!b.disabled).focus();
+   const actions=el('div',null,'ck-battle-actions');if(kind==='connection'&&!finished&&canReconnect&&reconnectConfig){const retry=button('Reconnect to battle',()=>startOnline(true),true);retry.disabled=connectionPhase==='connecting'||connectionPhase==='welcome';actions.appendChild(retry);card.appendChild(el('p','Reconnect with your private key to reclaim your reserved knight before the host’s grace period expires.','ck-battle-help'));}if(!finished&&kind!=='connection')actions.appendChild(button('Resume battle',hideModal,true));if(finished&&!online&&kind==='result'){
+    actions.appendChild(button('Play again',startLocal,true));
+    const banner=career?.banner(honours,TEAM[localPlayer()?.team]?.id);
+    if(banner?.nextMode&&banner.won.includes(snap.mode)){
+     const next=banner.nextMode;
+     const pursue=button('Play '+MODES[next][0],()=>{
+      modeSelect.value=next;
+      modeSelect.dispatchEvent(new Event('change',{bubbles:true}));
+      startLocal();
+     });
+     pursue.dataset.nextMode=next;
+     pursue.title='Win for '+banner.next;
+     actions.appendChild(pursue);actions.className+=' ck-continue-front';
+     actions.addEventListener('keydown',event=>{
+      if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(event.key))return;
+      if(moveResultFocus(event.key==='ArrowLeft'||event.key==='ArrowRight'))event.preventDefault();
+     });
+    }
+   }
+   if(kind==='result')actions.addEventListener('click',event=>{
+    if(saluting()){event.preventDefault();event.stopImmediatePropagation();}
+   },true);
+   actions.append(button('Choose another battle',backToSetup),button('Back to main menu',close));card.appendChild(actions);Array.from(actions.children).find(b=>b.tagName==='BUTTON'&&!b.disabled).focus();
+  }
+  function moveResultFocus(horizontal){
+   if(modalKind!=='result')return false;
+   const grid=doc.activeElement?.closest?.('.ck-continue-front');
+   if(!grid)return false;
+   const i=Array.from(grid.children).indexOf(doc.activeElement);
+   if(i<0)return false;
+   grid.children[i^(horizontal?1:2)].focus();
+   return true;
   }
   function hideModal(){modal.hidden=true;modalKind='';resetInput();canvas.focus();}
   function focusedUI(){return !setup.hidden||!modal.hidden;}
@@ -496,12 +555,12 @@
      const step=Number(b[5]&&!padPrev[5])-Number(b[4]&&!padPrev[4]);
      if(step)chooseHouse(step);
     }
-    const box=!modal.hidden?modal:setup;const elems=uiControls(box);let index=elems.indexOf(doc.activeElement);const dy=(b[13]?1:0)-(b[12]?1:0)||(Math.abs(p.axes[1])>.65?Math.sign(p.axes[1]):0),dx=(b[15]?1:0)-(b[14]?1:0)||(Math.abs(p.axes[0])>.65?Math.sign(p.axes[0]):0);if(now-padNavAt>190&&(dy||dx)){padNavAt=now;const focus=doc.activeElement;if(dx&&pieceSteps.has(focus))pieceSteps.get(focus)(dx);else if(dx&&focus&&focus.tagName==='SELECT'){let next=focus.selectedIndex;
+    const box=!modal.hidden?modal:setup;const elems=uiControls(box);let index=elems.indexOf(doc.activeElement);const dy=(b[13]?1:0)-(b[12]?1:0)||(Math.abs(p.axes[1])>.65?Math.sign(p.axes[1]):0),dx=(b[15]?1:0)-(b[14]?1:0)||(Math.abs(p.axes[0])>.65?Math.sign(p.axes[0]):0);if(now-padNavAt>190&&(dy||dx)){padNavAt=now;const focus=doc.activeElement;if(moveResultFocus(!!dx)){padPrev=b;return p;}else if(dx&&pieceSteps.has(focus))pieceSteps.get(focus)(dx);else if(dx&&focus&&focus.tagName==='SELECT'){let next=focus.selectedIndex;
      for(let tries=0;tries<focus.options.length;tries++){
       next=(next+dx+focus.options.length)%focus.options.length;
       if(!focus.options[next].disabled){focus.selectedIndex=next;break;}
      }
-     focus.dispatchEvent(new Event('change'));}else if(elems.length){index=(index+(dy||dx)+elems.length)%elems.length;elems[index].focus();}}if(b[0]&&!padPrev[0]&&doc.activeElement&&doc.activeElement!==canvas){const focus=doc.activeElement;if(focus.tagName==='SUMMARY')focus.parentElement.open=!focus.parentElement.open;else if(focus.tagName==='BUTTON')focus.click();}if(b[1]&&!padPrev[1]){if(!setup.hidden)dismissSetup();else if(!modal.hidden&&modalKind!=='connection'&&snap.status!=='finished')hideModal();}}
+     focus.dispatchEvent(new Event('change'));}else if(elems.length){index=(index+(dy||dx)+elems.length)%elems.length;elems[index].focus();}}if(b[0]&&!padPrev[0]&&!saluting()&&doc.activeElement&&doc.activeElement!==canvas){const focus=doc.activeElement;if(focus.tagName==='SUMMARY')focus.parentElement.open=!focus.parentElement.open;else if(focus.tagName==='BUTTON')focus.click();}if(b[1]&&!padPrev[1]){if(!setup.hidden)dismissSetup();else if(!modal.hidden&&modalKind!=='connection'&&snap.status!=='finished')hideModal();}}
    else if(b[9]&&!padPrev[9])showModal('pause');else if(!inputSuspended&&!doc.hidden&&!disconnected&&!rankedPause?.paused){
     // Poll at display rate and retain rising edges until a simulation or
     // network tick consumes them. Holding a button still works as usual.
@@ -549,7 +608,12 @@
    if(!drawer){close();return;}
    drawer.open=false;drawer.querySelector('summary')?.focus({preventScroll:true});setup.scrollTop=0;
   }
-  function onKey(e){if(!opened)return;const typing=e.target&&['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName);if(e.type==='keyup'){keys.delete(e.code);return;}if(e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();if(!setup.hidden)dismissSetup();else if(modal.hidden)showModal('pause');else if(modalKind!=='connection'&&snap.status!=='finished')hideModal();return;}if(typing&&e.code!=='Tab')return;
+  function onKey(e){if(!opened)return;
+   if(modalKind==='result'&&['Space','Enter','NumpadEnter'].includes(e.code)&&(saluting()||e.repeat)){
+    if(e.type==='keyup')keys.delete(e.code);
+    e.preventDefault();e.stopImmediatePropagation();return;
+   }
+   const typing=e.target&&['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName);if(e.type==='keyup'){keys.delete(e.code);return;}if(e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();if(!setup.hidden)dismissSetup();else if(modal.hidden)showModal('pause');else if(modalKind!=='connection'&&snap.status!=='finished')hideModal();return;}if(typing&&e.code!=='Tab')return;
    if(!focusedUI()&&e.code===mountKeys().key&&!e.ctrlKey&&!e.metaKey&&!e.altKey){if(!e.repeat)options.toggleRide?.();e.preventDefault();return;}if(e.code==='Tab'&&setup.hidden&&modal.hidden){e.preventDefault();e.stopImmediatePropagation();showModal('score');return;}if(!focusedUI()&&!e.metaKey&&!e.altKey&&binds.codes.has(e.code)){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat&&!inputSuspended&&!doc.hidden&&!disconnected)pendingTaps.add(e.code);keys.add(e.code);return;}if(e.code==='Tab'&&focusedUI()){const box=modal.hidden?setup:modal;const list=uiControls(box);const first=list[0],end=list[list.length-1];if(e.shiftKey&&doc.activeElement===first){e.preventDefault();end.focus();}else if(!e.shiftKey&&doc.activeElement===end){e.preventDefault();first.focus();}}}
   doc.addEventListener('keydown',onKey,true);doc.addEventListener('keyup',onKey,true);root.addEventListener('gamepaddisconnected',padDeparted);root.addEventListener('blur',loseFocus);root.addEventListener('focus',regainFocus);doc.addEventListener('visibilitychange',resetInput);
   function pointerAim(e){if(focusedUI()||inputSuspended||e.pointerType==='touch')return;const r=canvas.getBoundingClientRect();pointer={x:(e.clientX-r.left)*viewW/r.width,y:(e.clientY-r.top)*viewH/r.height,active:true};pointerSerial++;}

@@ -796,7 +796,8 @@ let ws;chrome.stderr?.on('data',d=>diagnostics+=d);process.on('exit',()=>chrome.
  }
  if(process.argv.includes('--soak-build')){
   await run('CK.toMenu();CK.freeze(false);0');
-  await require('./soak.cjs')({evalJs:run,OUT,sleep,chromePid:chrome.pid,packaged});
+  const soak=process.argv.includes('--mixed')?require('./soak-tour.cjs'):require('./soak.cjs');
+  await soak({evalJs:run,OUT,sleep,chromePid:chrome.pid,packaged,errors});
   if(errors.length)throw Error(JSON.stringify(errors));
   ws.close();chrome.kill();return;
  }

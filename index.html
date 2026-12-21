@@ -647,7 +647,7 @@ select{font:inherit;font-weight:800;border:3px solid var(--ink);border-radius:12
       <div class="row"><input id="wardName" class="txt" type="text" maxlength="14" placeholder="Knight's name" autocomplete="off" aria-label="Knight's name"><button class="btn" id="wardRand" type="button">Randomise</button></div>
           <div class="field"><span class="lab">Helm</span><div class="seg" data-w="helm"></div></div>
           <div class="field"><span class="lab">Visor</span><div class="seg" data-w="visor"></div></div>
-          <div class="field"><span class="lab">Plume</span><div class="seg" data-w="plume"></div></div>
+          <div class="field"><span class="lab">Plume <span id="fixedCrest" role="status"></span></span><div class="seg" data-w="plume"></div></div>
           <div class="field"><span class="lab">Metal</span><div class="seg" data-w="metal"></div></div>
           <div class="field"><span class="lab">Emblem</span><div class="seg" data-w="emblem"></div></div>
           <div class="field"><span class="lab">Colour</span><div class="seg" data-w="color"></div></div>
@@ -4041,7 +4041,7 @@ function advanceFrame(now){
 /* ---------- UI ---------- */
 const $=id=>document.getElementById(id);
 /* Local observations contain only bounded enums and opaque local tokens. */
-const gameVersion='0.3.0-beta.103';
+const gameVersion='0.3.0-beta.104';
 let productEvents=null,productJoin=null;
 try{productEvents=window.CKProductEvents?.create({build:gameVersion,qa:new URLSearchParams(location.search).has('qa')});}catch(_){}
 const productRounds=new Map(),productIds=new Map();
@@ -4447,7 +4447,7 @@ $('cWhole').onchange=e=>{ SET.whole=e.target.checked; saveSet(); };
 $('tipsReset').onclick=()=>{ TAUGHT.clear(); try{ localStorage.removeItem('ck-taught'); localStorage.setItem('ck-hits','0'); }catch(e){} hitsLanded=0; $('tipsReset').textContent='Tips are back on'; };
 /* ---------- shared household collection and costume previews ---------- */
 let collectionUI=null,collectionUnlocks=[];
-function reloadWardrobeSaves(){Object.assign(PROG,CKProgress.normalize(JSON.parse(localStorage.getItem('ck-progress')||'null')));COLLECTION=CKCollection.normalize(JSON.parse(localStorage.getItem('ck-collection')||'null'));PROFILES.fill(null);if(ADVENTURE){const campaignSave=localStorage.getItem(CKCampaign.KEY);if(campaignSave)ADVENTURE.campaign.restore(JSON.parse(campaignSave));}syncWardrobe();}
+function reloadWardrobeSaves(){inspectKit();Object.assign(PROG,CKProgress.normalize(JSON.parse(localStorage.getItem('ck-progress')||'null')));COLLECTION=CKCollection.normalize(JSON.parse(localStorage.getItem('ck-collection')||'null'));PROFILES.fill(null);if(ADVENTURE){const campaignSave=localStorage.getItem(CKCampaign.KEY);if(campaignSave)ADVENTURE.campaign.restore(JSON.parse(campaignSave));}syncWardrobe();}
 function productRewardType(kind){return ['cape','blade','chick','visor'].includes(kind)?kind:'unknown';}
 function productEquip(n,p){const before=loadProfile(n),saved=saveProfile(n,p);for(const item of CKCollection.items)if(saved[item.kind]===item.value&&before[item.kind]!==item.value)productEvent('reward_equipped',{rewardType:productRewardType(item.kind)});return saved;}
 function collectionAdapters(){return {getState:()=>COLLECTION,setState:s=>{const pinned=COLLECTION.pinned;saveCollection(s);if(COLLECTION.pinned&&COLLECTION.pinned!==pinned){const item=CKCollection.items.find(i=>i.id===COLLECTION.pinned);productEvent('challenge_selected',{format:'challenge',rewardType:productRewardType(item?.kind)});}},getProfile:()=>loadProfile(wardWho),saveProfile:p=>productEquip(wardWho,p),onChange:()=>{inspectKit();syncWardrobe()},onImport:reloadWardrobeSaves,drawPreview:drawCollectionPreview};}
@@ -4632,6 +4632,9 @@ function syncWardrobe(){refreshHouses(); if(collectionUI)collectionUI.refresh();
  const row=pr.house==='angel'?8:pr.house==='rice'?6:0;
  document.querySelector('#wardrobe [data-w=helm]').style.setProperty('--piece-y',row*100/9+'%');
  document.querySelector('#wardrobe [data-w=plume]').style.setProperty('--piece-y',(row+1)*100/9+'%');
+ const helm=wardrobeProfile().helm,fixed=CKCollectionArt.isHelm(helm);
+ $('fixedCrest').textContent=fixed?'· '+NICE[helm]+' has its own crest. '+NICE[pr.plume]+' stays saved.':'';
+ for(const b of document.querySelectorAll('#wardrobe [data-w=plume] button'))b.disabled=fixed;
  const accent=pr.house==='angel'?'Angel Delight':pr.house==='rice'?'rice pudding':'custard';
  $('wardFinish').textContent=fitting?'Preview · '+(NICE[fitting.value]||COLOR_NAMES[fitting.value]||fitting.value):wardPreview==='chick'?NICE[pr.chick]:NICE[pr.helm]+' with '+accent;
  $('wardHelp').textContent=fitting?'Unlock with '+lockText(fitting.key,fitting.value)+'.':'Try any locked item. Owned pieces save automatically.';

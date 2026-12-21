@@ -21,3 +21,27 @@ test('progress backup merges campaign spoons and checkpoint without losing eithe
  source.setItem('ck-campaign-v1',JSON.stringify(Campaign.normalize({results,checkpoint:{id:'rind',phase:1}})));target.setItem('ck-campaign-v1',JSON.stringify(Campaign.normalize({results:{banquet:{spoons:[true,true,false]}}})));
  C.importBackup(target,C.exportBackup(source));const combined=JSON.parse(target.getItem('ck-campaign-v1'));assert.deepEqual(combined.results.banquet.spoons,[true,true,false]);assert.equal(combined.checkpoint.id,'rind');assert.equal(combined.checkpoint.phase,1);
 });
+
+test('house choices survive wardrobe saves, presets and transfers for four local players',()=>{
+ const source=store(),target=store(),kit={helm:'great',metal:'steel',emblem:'star',plume:'mohawk'};
+ const houses=['rice','angel','custardia','rice'],keys=['ck-profile','ck-profile2','ck-profile3','ck-profile4'];
+ let s=C.normalize({});
+ keys.forEach((key,i)=>{
+  const p={...kit,house:houses[i]};
+  source.setItem(key,JSON.stringify(p));
+  if(i<3)s=C.savePreset(s,i,p);
+ });
+ source.setItem('ck-collection',JSON.stringify(s));
+ C.importBackup(target,C.exportBackup(source));
+ assert.deepEqual(keys.map(k=>JSON.parse(target.getItem(k)).house),houses);
+ assert.deepEqual(JSON.parse(target.getItem('ck-collection')).presets.map(p=>p.house),houses.slice(0,3));
+ const old=store();
+ old.setItem(keys[0],JSON.stringify({...kit,metal:'gold'}));
+ C.importBackup(target,C.exportBackup(old));
+ assert.deepEqual(JSON.parse(target.getItem(keys[0])),{...kit,metal:'gold',house:'rice'});
+ const before=C.exportBackup(target);
+ source.setItem(keys[3],JSON.stringify({...kit,house:'unknown'}));
+ assert.throws(()=>C.importBackup(target,C.exportBackup(source)),/Invalid outfit/);
+ assert.equal(C.exportBackup(target),before);
+ assert.deepEqual(C.cleanOutfit({...kit,house:'unknown'}),kit);
+});

@@ -58,6 +58,7 @@ node qa/venue-review.cjs build/on-foot --packaged --armour --grid
 node qa/venue-review.cjs build/horse --packaged --armour --grid --pony
 node qa/venue-review.cjs build/steve --packaged --armour --grid --steve
 node qa/venue-review.cjs build/edges --packaged --blade-visibility
+node qa/venue-review.cjs build/house-presets --packaged --house-presets
 ```
 
 The community scenery and actor hooks are retained as fallback assets. The main chapter uses the lit Blender set and live cast. The planter collision bounds are shared. The existing detailed actor atlases take priority over the older community walk sheets. Blender source experiments can need local intermediates for rebaking. Shipped art is already present.

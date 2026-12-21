@@ -236,7 +236,7 @@
    };
    preview.addEventListener('contextrestored',refreshPreview);
    for(const selector of [modeSelect,houseInput,rivalInput])selector.addEventListener('change',refreshPreview);
-   for(const sheet of [root.CKFactionArt.mantle,root.CKFactionArt.district,...Object.values(root.CKFactionArt.previews||{})])
+   for(const sheet of [root.CKFactionArt.eaves,root.CKFactionArt.mantle,root.CKFactionArt.district,...Object.values(root.CKFactionArt.previews||{})])
     if(sheet&&!sheet.complete)sheet.addEventListener('load',refreshPreview,{once:true});
    if(root.CKTournamentArt?.court){
     if(root.CKTournamentArt.court.naturalWidth)refreshPreview();
@@ -692,7 +692,7 @@
   function bakeMap(){
    const w=snap.world||{width:3200,height:1800},mode=snap.mode||modeSelect.value;
    const houses=[TEAM.custardia.id,TEAM.rice.id];
-   const key=[mode,...houses,root.CKFactionArt.landscape?.(mode)?.naturalWidth||root.CKFactionArt.available?.(mode)?.naturalWidth,root.CKFactionArt.bastions?.naturalWidth,root.CKFactionArt.mantle?.naturalWidth,root.CKFactionArt.district?.naturalWidth,root.CKRenderer.paving.naturalWidth,CKTournamentArt.seal.naturalWidth,CKTournamentArt.court.naturalWidth,CKTournamentArt.harvest?.naturalWidth,CKTournamentArt.lantern?.naturalWidth,CKTournamentArt.vale?.naturalWidth,CKTournamentArt.inlays?.naturalWidth,w.width,w.height].join('/');
+   const key=[mode,...houses,root.CKFactionArt.landscape?.(mode)?.naturalWidth||root.CKFactionArt.available?.(mode)?.naturalWidth,root.CKFactionArt.bastions?.naturalWidth,root.CKFactionArt.galleryReady?.(),root.CKFactionArt.mantle?.naturalWidth,root.CKFactionArt.district?.naturalWidth,root.CKRenderer.paving.naturalWidth,CKTournamentArt.seal.naturalWidth,CKTournamentArt.court.naturalWidth,CKTournamentArt.harvest?.naturalWidth,CKTournamentArt.lantern?.naturalWidth,CKTournamentArt.vale?.naturalWidth,CKTournamentArt.inlays?.naturalWidth,w.width,w.height].join('/');
    if(key===mapKey)return;
    root.CKRenderer.fitSurface(mapCanvas,w.width,w.height);
    const terrain=mapCanvas.getContext('2d');
@@ -863,7 +863,7 @@
    }
    ctx.restore();drawObjectiveMarkers(me);drawMinimap(w,me);
    if(me&&!me.alive&&snap.status==='playing'&&me.respawn>0){
-    const compact=viewW<600,margin=compact?10:18,mapWidth=viewW<800?154:214;
+    const compact=viewW<600,margin=compact?10:18,mapWidth=minimapWidth();
     const width=Math.min(448,viewW-mapWidth-32-margin);
     const tip=fieldOrder(snap.mode||modeSelect.value,me).title;
     const title='Back in '+Math.ceil(me.respawn)+'s';
@@ -901,7 +901,7 @@
    const px=viewW/2+dx*k;
    let py=viewH/2+dy*k;
    // Keep the bearing badge above the bell timer and the minimap.
-   const mapWidth=viewW<800?154:214;
+   const mapWidth=minimapWidth();
    if(px>viewW-mapWidth-106)py=Math.min(py,viewH-mapWidth*9/16-150);
    const color=TEAM[target.team||me.team].color;
    ctx.save();ctx.translate(px,py);ctx.rotate(a);ctx.fillStyle=color;
@@ -913,8 +913,11 @@
    ctx.fillStyle='#2c181cf5';ctx.beginPath();ctx.roundRect(centre-width/2,py+14,width,24,6);ctx.fill();
    ctx.fillStyle=color;ctx.fillText(label,centre,py+31,width-14);ctx.restore();
   }
+  // Keep the bell header and map below the knight at the south rail.
+  // Camera scale changes twice, independently of the HTML layout.
+  function minimapWidth(){return viewW<800?140:viewW<1120?172:208;}
   function drawMinimap(w,me){
-   const width=viewW<800?154:214,height=width*w.height/w.width,x=viewW-width-16,y=viewH-height-25;
+   const width=minimapWidth(),height=width*w.height/w.width,x=viewW-width-16,y=viewH-height-25;
    const sx=width/w.width,sy=height/w.height,mode=snap.mode||modeSelect.value,bell=snap.bell;
    const head=bell?57:26;
    ctx.save();ctx.fillStyle='#24161bf7';ctx.beginPath();ctx.roundRect(x-6,y-head,width+12,height+head+6,10);
@@ -973,7 +976,7 @@
   }
   const api={open,close,active:()=>opened,snapshot:()=>snap,destroy(){close();shell.remove();doc.removeEventListener('keydown',onKey,true);doc.removeEventListener('keyup',onKey,true);root.removeEventListener('gamepaddisconnected',padDeparted);root.removeEventListener('blur',loseFocus);root.removeEventListener('focus',regainFocus);doc.removeEventListener('visibilitychange',resetInput);root.removeEventListener('pointerup',releaseMouse);root.removeEventListener('resize',resize);}};
   if(root.location&&/[?&]qa(?:=1)?(?:&|$)/.test(root.location.search))api.qa={captureMode(value){if(online||!state)return false;captureMode=!!value;return true;},captureStep(delta,inputs){if(online||!state||!captureMode)return false;let remaining=clamp(Number(delta)||0,0,1);while(remaining>1e-7){const dt=Math.min(remaining,1/60);Core.step(state,dt,inputs||{});remaining-=dt;}snap=Core.snapshot(state);draw(clamp(Number(delta)||0,0,1));refreshHUD();return true;},networkStats:()=>({...networkStats}),practiceState:()=>online?null:state,startPractice(config){if(!opened)open();config=config||{};if(config.mode)modeSelect.value=config.mode;if(config.teamSize)sizeSelect.value=String(config.teamSize);if(config.role)roleSelect.value=config.role;if(config.difficulty&&Object.hasOwn(DIFFICULTIES,config.difficulty))difficultySelect.value=config.difficulty;difficultySelect.onchange();modeSelect.onchange();roleSelect.onchange();startLocal();}};
-  if(api.qa)Object.assign(api.qa,{readInput:()=>input(readPad(performance.now())),aimState:()=>({source:aimSource,x:aim.x,y:aim.y,padIndex,camera:{...camera},zoom:zoom(),width:viewW,height:viewH}),aimCue});
+  if(api.qa)Object.assign(api.qa,{readInput:()=>input(readPad(performance.now())),aimState:()=>({source:aimSource,x:aim.x,y:aim.y,padIndex,camera:{...camera},zoom:zoom(),mapWidth:minimapWidth(),width:viewW,height:viewH}),aimCue});
   return api;
  }
  root.CKMassBattleUI={connect};

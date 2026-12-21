@@ -1147,6 +1147,24 @@ let ws;chrome.stderr?.on('data',d=>diagnostics+=d);process.on('exit',()=>chrome.
   if(errors.length||result.runs.some(n=>n!==100)||!process.argv.includes('--baseline')&&(result.tally.view||result.tally.field))throw Error('Unexpected surface reset');
   ws.close();chrome.kill();return;
  }
+ // Check the actual composite. A DOM-only test passes even when the centre
+ // of the window shows the empty shell behind a cleared canvas.
+ const fieldImage=async name=>{
+  await snap(name);
+  const source=fs.readFileSync(path.join(OUT,name+'.png')).toString('base64');
+  return run(`(async()=>{
+   const shot=await createImageBitmap(new Blob([Uint8Array.from(atob('${source}'),c=>c.charCodeAt(0))],{type:'image/png'}));
+   const c=document.createElement('canvas');c.width=64;c.height=32;
+   const ctx=c.getContext('2d');
+   ctx.drawImage(shot,0,shot.height*.34,shot.width,shot.height*.25,0,0,64,32);shot.close();
+   const pixels=ctx.getImageData(0,0,64,32).data;
+   return new Set(new Uint32Array(pixels.buffer)).size;
+  })()`);
+ };
+ if(process.argv.includes('--faction-edge')){
+  await require('./faction-edge.cjs')({send,run,fieldImage,OUT,errors});
+  ws.close();chrome.kill();return;
+ }
  if(process.argv.includes('--faction-recovery')){
   await require('./faction-recovery.cjs')({send,run,snap,OUT,errors});
   ws.close();chrome.kill();return;
@@ -1423,20 +1441,6 @@ let ws;chrome.stderr?.on('data',d=>diagnostics+=d);process.on('exit',()=>chrome.
  if(process.argv.includes('--front-hud')||process.argv.includes('--orders')){
   await run("CK.toMenu();document.getElementById('tFactionBattle').click();0");
   const rows=[];
-  // Check the actual composite. A DOM-only test passes even when the centre
-  // of the window shows the empty shell behind a cleared canvas.
-  const fieldImage=async name=>{
-   await snap(name);
-   const source=fs.readFileSync(path.join(OUT,name+'.png')).toString('base64');
-   return run(`(async()=>{
-    const shot=await createImageBitmap(new Blob([Uint8Array.from(atob('${source}'),c=>c.charCodeAt(0))],{type:'image/png'}));
-    const c=document.createElement('canvas');c.width=64;c.height=32;
-    const ctx=c.getContext('2d');
-    ctx.drawImage(shot,0,shot.height*.34,shot.width,shot.height*.25,0,0,64,32);shot.close();
-    const pixels=ctx.getImageData(0,0,64,32).data;
-    return new Set(new Uint32Array(pixels.buffer)).size;
-   })()`);
-  };
   if(process.argv.includes('--orders')){
    const cases=['intercept','recover','escort','hold','retake','repair','restock'];
    const expected=['Stop their carrier','Touch your flag','Escort your carrier','Hold at your stand','Retake the centre','Bomb to repair','Ring the supper bell'];
@@ -1487,7 +1491,7 @@ let ws;chrome.stderr?.on('data',d=>diagnostics+=d);process.on('exit',()=>chrome.
      return {id,x:r.x,y:r.y,right:r.right,bottom:r.bottom,overflow:n.scrollWidth>n.clientWidth+1||n.scrollHeight>n.clientHeight+1};
     });
     const overlaps=bounds.filter((r,i)=>bounds.slice(0,i).some(o=>r.right>o.x&&r.x<o.right&&r.bottom>o.y&&r.y<o.bottom)).map(r=>r.id);
-    if(bounds.at(-1).right>innerWidth-(innerWidth<800?154:214)-22)overlaps.push('minimap');
+    if(bounds.at(-1).right>innerWidth-qa.aimState().mapWidth-22)overlaps.push('minimap');
     return {width:innerWidth,changes,bounds,overlaps,off:bounds.filter(r=>r.x<0||r.y<0||r.right>innerWidth||r.bottom>innerHeight||r.overflow).map(r=>r.id)};
    })()`);
    row.colours=await fieldImage('hud-'+width);

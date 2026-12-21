@@ -731,6 +731,7 @@ def render(key):
   elif key=='tour-cutbanks':runpy.run_path(str(base/'cutbanks.py'),init_globals=globals())['banks']()
   elif key=='tour-frieze':runpy.run_path(str(base/'frieze.py'),init_globals=globals())['city']()
   elif key.startswith('tour-vespers-'):runpy.run_path(str(base/'vesper_fields.py'),init_globals=globals())['floor'](key[13:])
+  elif key=='tour-eaves':runpy.run_path(str(base/'eaves.py'),init_globals=globals())['city']()
   elif key=='tour-mantle':runpy.run_path(str(base/'mantle.py'),init_globals=globals())['city']()
   else:runpy.run_path(str(base/'tourney.py'),init_globals=globals())['floor'](key[5:])
  elif key.startswith('story-'):
@@ -811,6 +812,13 @@ def render(key):
     ob.data.energy*=.55 if key not in ('story-rind','story-bridge') else .42
     if ob.location.x>1:ob.data.color=(.32,.55,1)
     elif ob.location.x<-1:ob.data.color=(1,.61,.32)
+ if key=='tour-eaves':
+  dest=root/'build/chapel/sets';dest.mkdir(parents=True,exist_ok=True)
+  sc.render.resolution_y=1152;sc.cycles.samples=14;sc.cycles.max_bounces=4
+  sc.world.color=(.108,.122,.208)
+  sc.render.film_transparent=True;sc.render.image_settings.color_mode='RGBA'
+  for ob in sc.objects:
+   if ob.type=='LIGHT' and ob.data.type=='AREA':ob.data.energy*=.62
  if key=='tour-mantle':dest=root/'build/mantle';dest.mkdir(parents=True,exist_ok=True)
  sc.render.image_settings.file_format='PNG';sc.render.filepath=str(dest/(key+'.png'))
  bpy.ops.wm.save_as_mainfile(filepath=str(dest/(key+'.blend')))

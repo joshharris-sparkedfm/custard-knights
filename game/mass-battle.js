@@ -75,6 +75,9 @@
     for(const cx of f.rivers)if(Math.abs(cx-x)<=f.half)return lane?1.14:.71;
     return 1;
   }
+  // The front edge of each Blender terrace sits 222 units from the edge.
+  // Leave a fighter's 14-unit radius between their feet and the masonry.
+  const sideline=236;
   function spawn(s, p) {
     const spec = ROLES[p.role];
     // Reserve the keep silhouette, its nameplate and the space over the gate.
@@ -98,7 +101,7 @@
     }
     const offset=depth+random(s)*8-4;
     p.x=p.team==='custardia'?offset:3200-offset;
-    p.y=fields[s.mode].lanes[lane]+side+random(s)*8-4;
+    p.y=clamp(fields[s.mode].lanes[lane]+side+random(s)*8-4,sideline,s.world.height-sideline);
     p.angle = p.team === 'custardia' ? 0 : Math.PI; p.vx = 0; p.vy = 0;
     p.maxHp = spec.hp; p.hp = spec.hp; p.alive = true; p.respawn = 0;
     p.heavyBuffer = p.attackCd = p.bashCd = p.thrust = p.buffer = p.guardLock = p.charge = p.dashBuffer = 0;
@@ -728,6 +731,8 @@
     const props=fields[s.mode].props;
     for(let i=0;i<s.players.length;i++){
       const p=s.players[i];if(!p.alive)continue;
+      // Resolve after all movement, including knockback and crowd separation.
+      p.y=clamp(p.y,sideline,s.world.height-sideline);
       for(let j=0;j<props.length;j++){
         const b=props[j],x=p.x-b.x,r=b.r+14;
         if(Math.abs(x)>=r)continue;

@@ -1086,6 +1086,9 @@ let ws;chrome.stderr?.on('data',d=>diagnostics+=d);process.on('exit',()=>chrome.
   await require('./return-watch.cjs')({OUT,run,send,errors,snap,sleep});
   ws.close();chrome.kill();return;
  }
+ if(process.argv.includes('--siege-coop')){
+  await require('./siege-coop.cjs')({OUT,errors,run,snap,software});ws.close();chrome.kill();return;
+ }
  if(process.argv.includes('--workshop')){
   await require('./workshop.cjs')({OUT,errors,run});ws.close();chrome.kill();return;
  }

@@ -279,7 +279,7 @@ function create(fetchMesh){
  }
  function paint(e,parts,pose,mat,detail,x,y,size,skinTone,lod,lighting){
   lamp=lighting;water=e.waterDepth||0;
-  enamel=e.visitor||e.scenery||e.chef!=null||e.marshal||e.crossingGuard?null:finishes[e.house]||finishes.custardia;
+  enamel=e.visitor||e.scenery||e.chef!=null||e.marshal||e.crossingGuard||e.broodBoss?null:finishes[e.house]||finishes.custardia;
   const sky=parse(lamp.sky);
   lightR=sky>>16;lightG=sky>>8&255;lightB=sky&255;
   if(!tiles.has(size)){

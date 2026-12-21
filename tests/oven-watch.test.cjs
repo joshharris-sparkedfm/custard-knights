@@ -206,3 +206,68 @@ test('all 24 headings match the fired barrel and reduced motion holds the carria
   }
  }finally{delete plate.naturalWidth;delete plate.naturalHeight;}
 });
+
+function ramTrial(count,defence='none'){
+ const hits=[];
+ const g={ents:Array.from({length:4},(_,id)=>({id,human:id<count?id+1:0,hitSet:[]})),grid:[],stats:{parries:0}};
+ ctx.CKWatch.reset(g,136);
+ const s=g.horde;s.wave=10;s.time=.001;
+ const noop=()=>{},watch=ctx.CKWatch.install({
+  alive:e=>!!e.human,sound:noop,spark:noop,music:noop,float:noop,block:noop,
+  blocks:()=>['block','parry'].includes(defence),parry:()=>defence==='parry',
+  damage:(e,n,amount)=>hits.push([e.id,amount])
+ });
+ const advance=n=>{for(let i=0;i<n;i++)watch.step(g,1/60);};
+ advance(1);
+ const b=s.boss;
+ Object.assign(b,{x:765,y:432,special:10,cd:0});
+ s.spawnIn=10;
+ for(const e of g.ents)Object.assign(e,{x:250,y:608,guard:1});
+ return {b,g,s,hits,advance};
+}
+test('the Coop shows 400 ms of warning on eight bearings and never transfers a dodged strike',()=>{
+ for(let i=0;i<8;i++)for(const count of [1,4])for(const defence of ['none','block','dodge','parry','range']){
+  const {b,g,hits,advance}=ramTrial(count,defence),id=count-1;
+  const target=g.ents[id],angle=i*Math.PI/4;
+  const place=(e,r)=>Object.assign(e,{x:b.x+r*Math.cos(angle),y:b.y+r*Math.sin(angle)});
+  place(target,63);advance(1);
+  assert.equal(b.windTarget,id);assert.equal(b.windLeft,.4);
+  if(count===4)place(g.ents[1],48);
+  advance(23);
+  assert.ok(b.peckWind>.95);assert.deepEqual(hits,[]);assert.equal(g.stats.parries,0);
+  if(defence==='dodge')target.dashT=.25;
+  if(defence==='range')place(target,73);
+  advance(1);
+  assert.equal(b.windTarget,null);assert.equal(b.peckStrike,1);
+  assert.deepEqual(hits,defence==='none'?[[id,2]]:[]);
+  assert.equal(target.guard,defence==='block'?.72:1);
+  assert.equal(g.stats.parries,defence==='parry'?1:0);
+  if(defence==='parry'){
+   assert.equal(b.stun,2);assert.equal(target.riposte,1.5);
+  }
+ }
+});
+test('a committed ram warns before hitting timber or the oven and cannot smash a replacement target',()=>{
+ for(const kind of ['oven','wall','broken']){
+  const {b,s,advance}=ramTrial(0);
+  const fixture=kind==='oven'?s.oven:s.sites[0];
+  fixture.hp=fixture.max;
+  b.x=fixture.x+58;b.y=fixture.y;
+  advance(1);assert.equal(b.windTarget,kind==='oven'?'oven':'wall:0');
+  advance(23);assert.equal(fixture.hp,fixture.max);
+  if(kind==='broken')fixture.hp=0;
+  advance(1);assert.equal(b.windTarget,null);
+  assert.equal(fixture.hp,kind==='broken'?0:fixture.max-4);
+  if(kind==='broken')assert.equal(s.oven.hp,36);
+ }
+});
+test('a parry drops the wing signal but both announced side gates still hatch',()=>{
+ const {b,s,g,advance}=ramTrial(1,'parry');
+ b.special=0;advance(1);
+ assert.equal(s.brood.left,4);assert.ok(b.signal);
+ g.ents[0].x=b.x-55;g.ents[0].y=b.y;
+ advance(25);assert.equal(b.signal,0);assert.equal(b.stun,2);
+ advance(64);
+ assert.deepEqual(Array.from(s.hens,e=>e.lane),[0,2]);
+ assert.equal(s.brood.left,2);
+});

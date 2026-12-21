@@ -1041,8 +1041,45 @@ function incident(e,world){
  const p=((x-.12)*world.width*ax+y*world.height*ay)/(ax*ax+ay*ay);
  return .88*Math.max(0,1-((p-.16)/.13)**2,1-((p-.7)/.15)**2)**2-.18;
 }
+// Each pair of tyres rolls the distance travelled by the cart. The
+// isolated pull-back and follow-through share the simulation's hit tick.
+function coopPose(e,t,motion){
+ // The floor projects local +Y up the screen, opposite to simulation Y.
+ const face=e.face||0,heading=Math.atan2(-Math.sin(face)/.42,Math.cos(face))+PI/2;
+ const root=pose(0,0,0,0,0,heading);
+ const stalled=e.stun>0,wind=stalled?0:ease(e.peckWind||0),strike=stalled?0:ease(e.peckStrike||0);
+ const alarm=stalled||e.windTarget!=null||strike?0:clamp(e.signal||0);
+ const dist=(e.walk||0)/.072;
+ const roll=motion?dist/(.39*1.28*e.r*.62):0;
+ const wobble=motion?.023*sin(roll*3):0;
+ const sag=stalled?ease(e.stun/.24):0;
+ const body=pivot(root,0,0,.59,.114*sag-.075*wind+.073*strike+wobble,.084*sag,0);
+ joints.set(body);
+ for(let axle=0;axle<2;axle++){
+  const tyre=pivot(root,0,axle?.546:-.546,.39,roll,0,0);
+  joints.set(tyre,(1+axle*2)*16);joints.set(tyre,(2+axle*2)*16);
+ }
+ const ram=times(body,pose(0,.235*wind-.149*strike,.055*wind-.21*sag));
+ const head=pivot(ram,0,-.98,1.22,.59*sag-.23*wind+.17*strike,0,0);
+ joints.set(head,80);
+ joints.set(pivot(head,0,-1.48,1.179,.79*wind+.18*sag,0,0),112);
+ const call=alarm?motion?sin(PI*alarm):1:0;
+ for(const sign of [-1,1]){
+  const lift=call*1.18+.09*wind+.18*strike;
+  joints.set(pivot(body,0,0,2.06,0,-sign*lift,0),sign<0?160:176);
+ }
+ const swing=motion?sin(t*20):0;
+ joints.set(pivot(body,0,.819,2.594,-.92*sag+.23*call,0,.42*swing*call,0),192);
+ joints.set(pivot(body,0,.166,2.48,.16*wind,.95*call*swing,0),208);
+ skin.wide=true;skin.pull=-1;skin.bird=0;skin.ride=0;
+ sendRig(0,0,0,0);
+}
 function poseActor(e,t,mount,options){
    skin.wide=false;
+   if(e.id==='coop'&&e.broodBoss){
+    coopPose(e,t,options.motion!==false);
+    return packed(['siegeCoop']);
+   }
    // On the last shot combat immediately clears inventory. Finish the
    // release on a render-only copy until the next attack starts.
    // The instructor's bow is scripted. Keep it out of pickup inventory.
@@ -1082,6 +1119,12 @@ function software(actors,clock,detail,options){
   const side=Math.min(portrait?512:detail?336:100,Math.floor(1440/Math.ceil(Math.sqrt(actors.length))));
   if(!side)return false;
   const columns=Math.floor(1536/side);
+  // A boss can be more than twice a knight's height. Pack an extra
+  // slot at the bottom right, clear of any reused crowd tiles. Leave
+  // a transparent border so filtering never pulls in an old portrait.
+  const below=Math.ceil(actors.length/columns)*side;
+  const large=!detail&&below+258<=cpu.sheet.height?actors.find(e=>e.broodBoss):null;
+  if(large)cpu.sheet.getContext('2d').clearRect(cpu.sheet.width-258,cpu.sheet.height-258,258,258);
   const canReuse=!detail&&actors.length>=18&&actors.length<=100&&side===100;
   if(!canReuse)retained.length=0;
   else retained.length=actors.length;
@@ -1090,7 +1133,9 @@ function software(actors,clock,detail,options){
   const lamp={field,cool,sky:sky[options.scene]||'#b8c0ff',pool:0,key:0};
   cpuBatch++;
   for(let i=0;i<actors.length;i++){
-   const e=actors[i],mount=options.mounted(e),x=i%columns*side,y=Math.floor(i/columns)*side;
+   const e=actors[i],mount=options.mounted(e),size=e===large?256:side;
+   const x=e===large?cpu.sheet.width-size:i%columns*side;
+   const y=e===large?cpu.sheet.height-size:Math.floor(i/columns)*side;
    const stack=poseActor(e,Number.isFinite(clock)?clock:0,mount,options);
    const phase=actors.length>58?4:actors.length>28?3:2;
    const old=retained[i];
@@ -1105,8 +1150,8 @@ function software(actors,clock,detail,options){
     frames.set(e,old.frame);reuses++;continue;
    }
    const shade=e.chef!=null?staff[e.chef].skin:e.house==='angel'?'#ff76a9':e.house==='rice'?'#85d3ff':e.factionSpriteCache?'#c53326':e.color;
-   cpu.paint(e,stack,skin,joints,detail,x,y,side,shade,detail?0:actors.length>28?715:365,lamp);
-   const frame={sheet:cpu.sheet,x,y,side,ride:!!skin.ride,wide:skin.wide};
+   cpu.paint(e,stack,skin,joints,detail,x,y,size,shade,detail||e.broodBoss?0:actors.length>28?715:365,lamp);
+   const frame={sheet:cpu.sheet,x,y,side:size,ride:!!skin.ride,wide:skin.wide};
    frames.set(e,frame);
    if(canReuse)retained[i]=safe?{frame,key,time:clock,face:e.face}:null;
   }
@@ -1166,7 +1211,7 @@ function prepare(actors,clock,detail,options){
    gl.uniform1f(locations.sunset,e.storyPose?1:0);
    gl.uniform1f(locations.waterDepth,e.waterDepth||0);
    gl.uniform1f(locations.keyLight,field?e.meleeLight||0:0);
-   const trim=e.visitor||e.scenery||e.chef!=null||e.marshal||e.crossingGuard?0:e.house==='angel'?3:e.house==='rice'?2:1;
+   const trim=e.visitor||e.scenery||e.chef!=null||e.marshal||e.crossingGuard||e.broodBoss?0:e.house==='angel'?3:e.house==='rice'?2:1;
    gl.uniform1f(locations.houseFinish,trim);
    gl.uniform2f(locations.pool,incident(e,options.world),['ice','bog','ctf'].includes(options.scene)?1:0);
    rgb(locations.team,e.color);rgb(locations.plumage,e.chef!=null?staff[e.chef].skin:e.house==='angel'?'#ff76a9':e.house==='rice'?'#85d3ff':e.factionSpriteCache?'#c53326':e.color);

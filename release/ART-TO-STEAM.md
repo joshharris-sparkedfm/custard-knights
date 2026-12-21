@@ -1,11 +1,11 @@
 # Custard Knights • Windows production and launch brief
 
-21 December 2026 | Sparked FM Ltd | 0.3.0-beta.98 | PRIVATE PLAYTEST · STEAM HOLD
+21 December 2026 | Sparked FM Ltd | 0.3.0-beta.99 | PRIVATE PLAYTEST · STEAM HOLD
 This is the working record. The October beta.5 handoff describes an earlier export.
 
 ## Continue the current build
 
-See [the checkout guide](CONTINUE.md). Beta 88 adds coordinated [side gate attacks](../docs/side-gates.webp) in Horde. Beta 87 protects [offline Factions](../docs/faction-recovery.webp) when a controller disconnects. Beta 86 clears stray portrait pixels when the game draws smaller groups. [Compare the costume test](../docs/portrait-bleed.png). Beta 85 rebuilt the bakery set and the theft in the opening chapter. [See Beta 84 on the left and 85 on the right](../docs/orchard85.webp). Build and test locally from the lockfile. Earlier gallery and download links point into the original review machine.
+See [the checkout guide](CONTINUE.md). Start with the [animated Siege Coop](../docs/siege-coop.webp) and [defence workshop](../docs/oven-workshop.webp) in Oven Watch. Beta 88 adds coordinated [side gate attacks](../docs/side-gates.webp) in Horde. Beta 87 protects [offline Factions](../docs/faction-recovery.webp) when a controller disconnects. Beta 86 clears stray portrait pixels when the game draws smaller groups. [Compare the costume test](../docs/portrait-bleed.png). Beta 85 rebuilt the bakery set and the theft in the opening chapter. [See Beta 84 on the left and 85 on the right](../docs/orchard85.webp). Build and test locally from the lockfile. Earlier gallery and download links point into the original review machine.
 
 ## Review Embers (Beta 83 reference)
 
@@ -2312,3 +2312,17 @@ Beta 98 passed 576 tests, Windows package verification and [relocated restart](.
 Two isolated keyboard halves finished all 15 waves on WebGL and again on software, meeting bosses on 5, 10 and 15. Both runs took 545.5 simulated seconds and matched the earlier totals of 327 defeats, 12 builds and 35 repairs. Each seat contributed. A fortified bot tour also finished. The Beta 93 soak is still running independently. These are scripted local checks. Human balance, WAN, physical pads, the intermittent crash and Steam release are still open.
 
 Next revisit the Siege Coop. The wave 10 capture shows a static red roof sliding into a melee. Give it a real carriage, turning wheels, a visible attack wind-up, a warning when the side doors open and a distinct stunned state. Keep existing boss cadence and Quick Brawl controls.
+
+## Loop 319 - A rolling siege engine for wave ten
+
+[Beta 98 above and Beta 99 below](../docs/siege-coop.webp). Replaced the sliding roof with an original 7,068-triangle Blender carriage. The rooster's beak withdraws, opens and strikes. Four spoked wheels roll with the cart. The roof wings lift as a swinging bell calls hens from both side gates. A successful parry slumps the head and closes the wings. Gate lamps stay lit for a pending flock. Only the new part changed in the shipped mesh library.
+
+Opus reviewed how that signal overlaps the counter. Gave the ram 400 ms to show its target before hitting a player, oven or barricade. Kept the cooldown, damage, number of hens, shared controls and bosses on 5, 10 and 15. The first review exposed a backwards ram on vertical approaches and a head that hid under the roof during the pull-back. Corrected both and added a check comparing the front and rear in both action poses. Covered five defensive responses across eight directions for one and four defenders, and a parry while both doors are opening.
+
+## Loop 320 - Software boss detail and the two-baker tour
+
+Reserved a 256-pixel software tile for the boss when it fits. An early version picked up a vertical streak with alpha 95 from an earlier pose. Moved that tile to a protected corner of the sheet. The final WebGL and software builds each showed all 12 staged poses with zero edge alpha. Inspected both and the fight in the bakery. [Local 33-second silent capture](../build/Steam-reunion/IronRoost-99.mp4) joins six excerpts from a scripted two-seat WebGL game. Recorded before the software tile change.
+
+The [relocated Windows build](../build/Steam-reunion/IronRoost/Custard%20Knights.exe) passed package checks, isolated restart and 580 tests. Replayed all 15 waves on the final package with split keyboard inputs on WebGL and again on software. Both won in 545.77 simulated seconds with 327 defeats, 13 builds, 34 repairs and 23 / 24 contributions. Fortified bots also finished. The independent Beta 93 soak reached 78 matches and is still running. The intermittent crash remains open. No physical controllers, remote peers or Steam uploads in this pass.
+
+Next investigate the fresh-player Factions journey from house selection through the first win. Check that progression, next steps and rematches are obvious at small window sizes and with a controller. Recheck all three houses in Brawl, keeping the campaign with Custardia.

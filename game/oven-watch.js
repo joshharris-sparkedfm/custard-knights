@@ -208,7 +208,8 @@ function install(api){
   api.damage(target,null,amount,{dx:target.x-b.x,dy:target.y-b.y,kb:boss?455:245,src:'peck',how:boss?'was flattened by '+b.name:'was chased out by hens'});
  }
  function walk(g,b,dt){
-  const s=g.horde,boss=s.boss===b;
+  const s=g.horde,boss=s.boss===b,ram=boss&&b.id==='coop',warning=ram?.4:.22;
+  if(ram)b.signal=Math.max(0,(b.signal||0)-dt/.92);
   for(const k of ['lock','stun','flash','cd','special','sticky'])b[k]=Math.max(0,(b[k]||0)-dt);
   b.peck=Math.max(0,(b.peck||0)-dt);
   b.peckStrike=b.peck/.24;
@@ -235,7 +236,9 @@ function install(api){
    if(!b.special&&b.windTarget==null){
     b.special=b.id==='mother'?7.4:5.6;
     const called=rules.rally(s);
-    if(called&&b.id==='coop')message(s,'The coop calls reinforcements. Watch both side gates!');
+    if(called&&ram){
+     b.signal=1;api.sound('clang');message(s,'The bell! Hens at both side gates!',1.9);
+    }
     if(b.id!=='coop'){
      const target=g.ents.filter(api.alive).sort((a,c)=>distance(a,b)-distance(c,b))[0]||s.oven;
      b.face=Math.atan2(target.y-b.y,target.x-b.x);b.state='tell';b.timer=1.12;b.rushed=[];b.vx=b.vy=0;
@@ -246,11 +249,17 @@ function install(api){
   // Commit to one defender. A dodge should not pass the hit to a neighbour.
   if(b.windTarget!=null){
    b.windLeft-=dt;
-   b.peckWind=cap(1-b.windLeft/.22,0,1);
+   b.peckWind=cap(1-b.windLeft/warning,0,1);
    if(b.windLeft>1e-6)return;
-   const mark=g.ents.find(e=>e.id===b.windTarget&&api.alive(e));
+   // The ram commits to a structure exactly as it does to a defender.
+   // Losing that target during the warning never transfers the hit.
+   const fixture=ram&&typeof b.windTarget==='string';
+   const mark=fixture?(b.windTarget==='oven'?s.oven:s.sites.find(p=>'wall:'+p.id===b.windTarget)):
+    g.ents.find(e=>e.id===b.windTarget&&api.alive(e));
    b.windTarget=null;b.peckWind=0;b.peck=.24;b.peckStrike=1;b.cd=boss?1.24:1.18;
-   if(mark&&distance(b,mark)<=b.r+27){
+   if(fixture){
+    if(mark?.hp>0&&distance(b,mark)<=b.r+(mark===s.oven?45:31))strike(g,b,mark,4,true);
+   }else if(mark&&distance(b,mark)<=b.r+27){
     const dx=mark.x-b.x,dy=mark.y-b.y;
     if(dx*Math.cos(b.face)+dy*Math.sin(b.face)>=0)strike(g,b,mark,boss?2:1,boss);
    }
@@ -264,8 +273,10 @@ function install(api){
   const range=b.r+(goal===s.oven?45:goal.kind?31:23);
   if(d<range&&(goal.kind||player)){
    b.vx=b.vy=0;
-   if(player&&b.cd<=.22){
-    b.windTarget=player.id;b.windLeft=.22;
+   if((player||ram)&&b.cd<=warning){
+    b.windTarget=player?player.id:goal===s.oven?'oven':'wall:'+goal.id;
+    b.windLeft=warning;
+    if(ram){b.signal=0;api.sound('clang');}
    }else if(!player&&b.cd<=0){
     b.cd=boss?1.24:1.18;b.peck=.24;b.peckStrike=1;
     strike(g,b,goal,boss?4:b.type==='heavy'?3:2,boss);
@@ -442,6 +453,11 @@ function hutch(c,s,t){
    pool.addColorStop(0,s.brood&&i!==1?'#ff9540':'#78bfff');pool.addColorStop(1,'rgba(66,129,224,0)');
    c.fillStyle=pool;c.fillRect(-161,-125,291,250);c.restore();
   }
+  if(s.brood&&i!==1){
+   // These lamps belong to the doors, so a successful parry cannot
+   // extinguish the warning for reinforcements already called.
+   for(const dir of [-1,1])model(c,58+Math.floor(t*11)%4,x-24+dir*42,y-55,74);
+  }
   if(build){
    const r=rows[i],hot=r.total===peak||r.boss;
    const special=[r.runner&&r.runner+' fast',r.heavy&&r.heavy+' heavy'].filter(Boolean).join(' · ');
@@ -599,8 +615,14 @@ watch.paintEnemy=function(c,g,b,fallback,motion=true){
   }
   if(!root.CKArmour.has(b))c.scale(1.04+wind*.13,.93-.26*wind);
  }
- if(b.id==='coop'||!root.CKArmour.has(b))c.rotate(Math.cos(b.face)*(.22*Math.sin((b.peck||0)*13)-.13*(b.peckWind||0)));
- if(b.id==='coop')prop(c,5,0,Math.sin(g.clock*7)*3,168);
+ if(!root.CKArmour.has(b))c.rotate(Math.cos(b.face)*(.22*Math.sin((b.peck||0)*13)-.13*(b.peckWind||0)));
+ if(b.id==='coop'){
+  const radius=b.r*.62;
+  if(root.CKArmour.has(b)){
+   c.translate(0,-.72*radius);
+   root.CKArmour.draw(c,b,radius,motion);
+  }else prop(c,5,0,motion?Math.sin(g.clock*7)*3:0,168);
+ }
  else if(root.CKArmour.has(b))root.CKArmour.draw(c,b,b.r*1.17,true);
  else{c.save();c.scale(b.r/10,b.r/10);fallback({x:0,y:-6,p:b.walk||0,vx:b.vx});c.restore()}
  if(!boss&&b.max>1&&b.hp<b.max)meter(c,-20,-60,40,b.hp/b.max,rose);
@@ -613,7 +635,10 @@ watch.hud=function(c,g){
  const candidate=!build&&!s.boss&&g.ents.find(e=>e.human&&rules.stokeTarget(s,e));
  // Keep the counter window clear of player names in a crowded melee.
  const counter=s.boss?.stun>0;
- const action=counter?'Strike now · '+(Math.ceil(s.boss.stun*10)/10).toFixed(1)+'s':s.boss?.state==='tell'?'Dodge the charge':offer?'Choose a recipe':build?'Build or repair':s.boss?'Protect the oven':candidate?'Stoke a defence':'Keep the flock out';
+ const ram=s.boss?.id==='coop'&&s.boss.windTarget!=null;
+ const marked=ram&&g.ents.find(e=>e.id===s.boss.windTarget)?.human;
+ const action=counter?'Strike now · '+(Math.ceil(s.boss.stun*10)/10).toFixed(1)+'s':
+  ram?(marked?'P'+marked+' · Parry or dodge':'Ram winding up'):s.boss?.state==='tell'?'Dodge the charge':offer?'Choose a recipe':build?'Build or repair':s.boss?'Protect the oven':candidate?'Stoke a defence':'Keep the flock out';
  const centre=(x,y,t,px,w,tint=cream)=>{
   c.textAlign='center';c.textBaseline='middle';c.fillStyle=tint;
   c.font=px+'px "Lilita One",sans-serif';c.fillText(t,x,y,w);

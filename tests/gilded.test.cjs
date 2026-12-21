@@ -37,3 +37,27 @@ test('loss of WebGL still produces depth-shaded artwork and cached storage stays
  assert.equal(engine.stats().renderer,'software');assert.equal(engine.stats().atlases,3);
  assert.equal(engine.stats().bakes,4);assert.equal(outputs.length,40);assert.ok(outputs.every(Boolean));
 });
+
+test('restored software scenery is rebaked once and stale notifications cannot evict the replacement',()=>{
+ let lost=false,changes=0;
+ const pen={createImageData(w,h){return {data:new Uint8ClampedArray(w*h*4)}},putImageData(){},drawImage(){},fillRect(){}};
+ const context={window:{},atob,document:{createElement(){
+  const ctx={...pen,isContextLost:()=>lost};
+  return {getContext(k){return k==='webgl2'?null:ctx}};
+ }}};
+ run('gilded-models.js',context);run('gilded.js',context);
+ const art=context.window.CKGilded;
+ art.onTerrainChange(()=>changes++);
+ let src;
+ const draw=()=>{art.model({drawImage(image){src=image}},'ice','guild',0,0,50);return src;};
+ const old=draw();
+ old.oncontextlost();assert.equal(changes,1);
+ const next=draw();assert.notEqual(next,old);
+ old.oncontextrestored();assert.equal(changes,1);
+ assert.equal(draw(),next);
+ next.oncontextrestored();assert.equal(changes,2);
+ const fresh=draw();assert.notEqual(fresh,next);
+ lost=true;
+ assert.notEqual(draw(),fresh);
+ assert.equal(art.stats().bakes,4);
+});

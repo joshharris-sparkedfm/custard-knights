@@ -3707,6 +3707,7 @@ function drawParts(){
  ctx.globalAlpha=1;
 }
 let terrainDirty=false;
+window.CKGilded?.onTerrainChange(()=>{terrainDirty=true;});
 const terrainReady=CKRenderer.watch([cv,bg,wl,dk,custCv,wallShade],()=>{
  terrainDirty=true;custBuilt=-9;custKey='';clearFactionSprites();
 });
@@ -4032,7 +4033,7 @@ function advanceFrame(now){
 /* ---------- UI ---------- */
 const $=id=>document.getElementById(id);
 /* Local observations contain only bounded enums and opaque local tokens. */
-const gameVersion='0.3.0-beta.94';
+const gameVersion='0.3.0-beta.95';
 let productEvents=null,productJoin=null;
 try{productEvents=window.CKProductEvents?.create({build:gameVersion,qa:new URLSearchParams(location.search).has('qa')});}catch(_){}
 const productRounds=new Map(),productIds=new Map();
@@ -4659,10 +4660,13 @@ function hallFrame(canvas,actors,t){
   layer=document.createElement('canvas');layer.width=canvas.width;layer.height=canvas.height;
   hallFrames.set(canvas,layer);
  }
- return layer.getContext('2d');
+ const back=layer.getContext('2d');
+ return back?.isContextLost?.()?null:back;
 }
 function presentHall(canvas,layer){
- const out=canvas.getContext('2d');out.save();out.globalCompositeOperation='copy';out.drawImage(layer.canvas,0,0);out.restore();
+ const out=canvas.getContext('2d');
+ if(!out||out.isContextLost?.()||layer.isContextLost?.())return;
+ out.save();out.globalCompositeOperation='copy';out.drawImage(layer.canvas,0,0);out.restore();
 }
 let heroFrame=0,portraitWaitStart=0;
 // Reuse the live cast and wardrobe, without touching the active match actors.

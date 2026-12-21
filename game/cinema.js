@@ -57,7 +57,14 @@
    last=stamp;playing=t<clip.duration;paint();
    if(playing)frame=requestAnimationFrame(tick);
   }
-  function run(on){stop();playing=on;paint();if(on)frame=requestAnimationFrame(tick);}
+  let missing=false;
+  function run(on){stop();playing=on;paint();if(on&&!missing)frame=requestAnimationFrame(tick);}
+  // Paused and reduced-motion frames have no animation tick to repaint them.
+  canvas.addEventListener('contextlost',()=>{missing=true;stop();});
+  canvas.addEventListener('contextrestored',()=>{
+   missing=false;
+   if(ready&&!screen.hidden)run(playing);
+  });
   async function choose(index){
    const serial=++generation;stop();playing=false;ready=false;t=0;
    still=host.reduced();clip=clips[index];select.selectedIndex=Math.max(0,index-buttons.length+1);

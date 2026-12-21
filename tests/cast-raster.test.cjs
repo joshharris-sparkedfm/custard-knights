@@ -1,13 +1,22 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path'),crypto=require('node:crypto');
 function boot(){
- const window={},tiles=[],events={},clock={now:()=>100},fault={fail:false};
+ const window={},tiles=[],edges=[],events={},clock={now:()=>100},fault={fail:false};
  const context=vm.createContext({window,atob,Date:clock,document:{createElement:()=>({
    addEventListener:(name,fn)=>events[name]=fn,
    getContext:type=>type==='2d'?{
     createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),
     putImageData:({data})=>{
      if(fault.fail)throw Error('simulated surface fault');
+     const w=Math.sqrt(data.length/4);
+     let partial=0,border=0,visible=0;
+     for(let i=3;i<data.length;i+=4)if(data[i]){
+      const pixel=i>>2;
+      if(data[i]<255)partial++;
+      if(pixel<w||pixel>=w*(w-1)||pixel%w===0||pixel%w===w-1)border++;
+      visible++;
+     }
+     edges.push({w,partial,border,visible});
      tiles.push({ink:data.filter((v,i)=>i%4===3&&v===255).length,hash:crypto.createHash('sha256').update(data).digest('hex')});
     }
    }:null
@@ -15,7 +24,7 @@ function boot(){
  for(const src of ['armour-kit','cast-raster','armour']){
   vm.runInContext(fs.readFileSync(path.resolve(__dirname,'../game/'+src+'.js'),'utf8'),context);
  }
- return {rig:window.CKArmour,tiles,events,fault,clock};
+ return {rig:window.CKArmour,tiles,edges,events,fault,clock};
 }
 test('missing WebGL uses live kit geometry and does not carry the previous rider into a prop',()=>{
  const {rig,tiles}=boot();
@@ -72,4 +81,18 @@ test('the stage accepts the thrown spoon and pins the same mesh after impact',()
  }
  assert.notEqual(tiles[0].hash,tiles[1].hash);
  assert.equal(tiles[1].hash,tiles[2].hash);
+});
+
+test('software close-ups shade the rim without spreading coverage or enlarging the crowd atlas',()=>{
+ const {rig,tiles,edges}=boot();
+ const draw=(h,t)=>rig.visitor({drawImage(){}},240,420,h,{load:'spoon',turn:-.32,t,reach:.35});
+ assert.ok(draw(381,2.4));assert.ok(draw(120,1.9));assert.ok(draw(381,2.4));
+ assert.deepEqual(edges.map(e=>e.w),[512,336,512]);
+ assert.equal(tiles[0].hash,tiles[2].hash);
+ assert.ok(edges[0].partial>200&&edges[0].partial<edges[0].visible*.15);
+ assert.equal(edges[0].border,0);
+ const opts={mounted:()=>'',winner:()=>false};
+ const actors=Array.from({length:18},(_,i)=>({id:i,house:'rice',face:1,color:'#57a4db',x:i*41,y:153}));
+ assert.ok(rig.prepare(actors,1,false,opts));
+ assert.ok(edges.slice(3).every(e=>e.w===100&&e.partial===0));
 });

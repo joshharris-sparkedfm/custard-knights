@@ -669,6 +669,9 @@ let ws;chrome.stderr?.on('data',d=>diagnostics+=d);process.on('exit',()=>chrome.
   if(errors.length||sets.length!==6048||sampleCount!==9||counts.hidden||counts.clipped)throw Error('Weapon audit incomplete or missing weapon');
   ws.close();chrome.kill();return;
  }
+ if(process.argv.includes('--portrait-light')){
+  await require('./portrait-light.cjs')({OUT,run,errors,software});ws.close();chrome.kill();return;
+ }
  if(process.argv.includes('--cast-retry')){
   if(!packaged||!process.argv.includes('--context-loss'))throw Error('Use --packaged --context-loss');
   await require('./cast-retry.cjs')({OUT,run,errors});ws.close();chrome.kill();return;

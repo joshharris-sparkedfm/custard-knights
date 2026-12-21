@@ -126,3 +126,17 @@ test('the rivals keep their own servings on every open and closed helm',()=>{
   assert.ok(colours.has(house==='angel'?'plume':'candyred'));
  }
 });
+
+test('the Siege Coop ships four independent rolling wheels, a ram and jaw, both wings, flag and bell',()=>{
+ const context={window:{}};
+ vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../game/armour-kit.js'),'utf8'),context);
+ const [v,i]=context.window.CKArmourKit.parts.siegeCoop.map(s=>Buffer.from(s,'base64'));
+ assert.equal(v.length%12,0);assert.equal(i.length%6,0);
+ const joints=new Set();
+ for(let k=0;k<i.length;k+=2){
+  const index=i.readUInt16LE(k);
+  assert.ok(index<v.length/12);
+  joints.add(v[index*12+7]);
+ }
+ assert.deepEqual([...joints].sort((a,b)=>a-b),[0,1,2,3,4,5,7,10,11,12,13]);
+});

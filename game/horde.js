@@ -4,7 +4,7 @@
 const LAST=15;
 const BOSSES=Object.freeze({
  5:{id:'peck',name:'Sergeant Peck',hp:15,warning:'Dodge his rush. Make him hit a barricade.'},
- 10:{id:'coop',name:'The Siege Coop',hp:23,warning:'Break the coop before it hatches another flock.'},
+ 10:{id:'coop',name:'The Siege Coop',hp:23,warning:'Parry the ram. Its bell calls hens through both side gates.'},
  15:{id:'mother',name:'Motherclukka',hp:30,warning:'Guard the oven. Parry her peck to stun her.'}
 });
 const TYPES=Object.freeze({

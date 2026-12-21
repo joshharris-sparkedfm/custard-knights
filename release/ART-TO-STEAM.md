@@ -1,13 +1,13 @@
 # Custard Knights • Windows production and launch brief
 
-21 December 2026 | Sparked FM Ltd | 0.3.0-beta.134 | PRIVATE PLAYTEST · STEAM HOLD
+21 December 2026 | Sparked FM Ltd | 0.3.0-beta.135 | PRIVATE PLAYTEST · STEAM HOLD
 This is the working record. The October beta.5 handoff describes an earlier export.
 
 ## Continue the current build
 
 [Resume on another PC](CONTINUE.md) · [Playtest tour and before and after pictures](PLAYTEST.md) · [Fitting room preview](../docs/fitting-room.webp)
 
-[Overnight priorities](OVERNIGHT.md) · [Latest local Windows build](../build/night/Beta134/Custard%20Knights.exe) · [Timed return comparison](../docs/timed-return.webp)
+[Overnight priorities](OVERNIGHT.md) · [Latest local Windows build](../build/night/Beta135/Custard%20Knights.exe) · [Timed return comparison](../docs/timed-return.webp)
 
 The following archives are the previous Beta 111 baseline. On the review PC, [play the verified Windows build](../build/Steam-Gatehouse/extracted/Custard%20Knights-win32-x64/Custard%20Knights.exe), [copy the portable ZIP](../build/Steam-Gatehouse/Custard-Knights-0.3.0-beta.111-Windows.zip), [compare outfits](../build/Steam-Gatehouse/FittingRoom/index.html) or watch [Oven Watch](../build/Steam-Gatehouse/Oven-Watch-111.mp4) and [Faction Front](../build/Steam-Gatehouse/Faction-Front-111.mp4). These large local files stay outside GitHub. Extract the entire ZIP before playing.
 
@@ -2749,3 +2749,13 @@ The first three probes include model preparation and drawing. The last isolates 
 - **Extended checks.** The 16-minute tour on the frozen Beta 133 package finished across 41 mode visits, all six arenas and all eight arena rulesets. No recorded exceptions, lost contexts or stopped clocks in 233 samples. The longest frame interval reached 300 ms under concurrent testing. A visit covers a transition and part of a match. This was not a frame rate benchmark.
 - **Co-op baseline on Beta 134.** Six seeds per strategy, 24 completed runs. Both builders following the split plan held 36/36 throughout. The alternative recipe crew won six times and dropped as low as 34. One builder won six times but fell to 8 at worst. Without building, five teams lost on wave 15 and one lost on wave 14. Next measure whether helpers can cover unattended gates without taking the win away from the players.
 - **Story with films.** On an isolated copy of the same archive, `node qa/keyboard-route.cjs build/films --packaged --cinema --invite --bran --truce` completed all eight encounters, including the optional biscuit run. The keyboard pilot let all 18 recorded scenes play through to the end. Verified the final five scenes in order through the keys and homecoming, expected music cues, restored Angel Delight for Brawl and zero runtime errors. Playback was muted. This tests continuity and timing. Listening and human art review remain separate.
+
+## Loop 369 - Knights take the open gates
+
+21 December 2026 · [Windows Beta 135](../build/night/Beta135/Custard%20Knights.exe) · [Compare the same two and three player starts](../docs/gate-guard.webp)
+
+- **Direct your allies.** In Oven Watch, occupy a lane before the bell. Helpers read where the crew stands at wave start and head to open gates, prioritising the forecast and the known boss. Standing by the oven or ringing the bell does not claim a lane. A short sword salute acknowledges a quiet post. It never delays an attack. The closest available helper can still chase a breach. Assignments last one wave. The save contains no orders. Solo and four-human play retain their usual rules.
+- **Design.** [Valve’s companion AI talk, slides 48–49](https://cdn.fastly.steamstatic.com/apps/valve/2009/ai_systems_of_l4d_mike_booth.pdf) informed the choice to keep helpers predictable. Claude Opus reviewed when the bell and timer start the wave. Both paths sample positions after movement and before the first hatch. No extra buttons, hit areas, damage or speed boosts.
+- **Coverage.** With seed 136, the old opening directions left avoidable gaps in 4 of 9 two-player and 13 of 27 three-player layouts. The new plan left zero avoidable gaps across those layouts and their reversed rosters. If three humans stack at one gate, the single spare can only cover one of the other two. Checked all three solo positions. In seven staged starts per renderer, the actual knights reached the expected posts at normal speed. The manual bell, changing crews, breach defence, fifth waves and respawn cases passed.
+- **Balance.** Compared 24 scripted runs per build over the same six seeds. The split crew kept 36/36 throughout. The alternative recipe crew now finished all six with a full oven. With one builder the worst finish improved from 8 to 24 and the mean from 27 to 29.8. Recorded human-seat deaths changed from 35 to 31 for split crews, 49 to 47 for alternative recipes and 59 to 62 for one builder. Without building, all six reached wave 15 and lost. That challenge recorded 90 deaths against 73 before. Human difficulty and late-wave pressure still need review.
+- **Windows.** 686 tests passed. Verified 237 packaged files, 23 tracks, isolated restart, simulated hang recovery and 73 preserved file hashes. Both local peer suites passed. Rechecked co-op saves, cover, hen collisions, ripostes and a keyboard Story route with film skips through the return to Angel Delight. Archive SHA-256 `f328c45d01b11834066a54f82cf93e4494e1b67485bba99bc6c67565ae376ed2`. Next try a deliberate shield response to live bombs. The original crash, physical controllers, external network, lower-end machines and Steam gates remain open.

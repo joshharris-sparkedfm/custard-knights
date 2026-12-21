@@ -688,7 +688,8 @@ function animate(e,t,mount,win,beat){
  }
  // Let the player see the weapon clear of the plumes when the
  // sword arm is on the far side. Position the glove before the hilt.
- const display=Math.max(lead,lift);
+ const onPost=!win&&!beat&&!weapon&&!(e.stun>0)?e.watchRaise||0:0;
+ const display=Math.max(lead,lift,onPost);
  const side=cos(e.face||0)>.1?1:cos(e.face||0)<-.1?-1:sin(e.face||0)>0?-1:1;
  const victory=win&&!e.wpn&&!beat&&!e.ceremony&&!e.rescue&&e.assist==null;
  const flagSide=sin(yaw)*.55-cos(yaw);
@@ -731,10 +732,11 @@ function animate(e,t,mount,win,beat){
  if(display>0){
   const palm=i=>arm[i+12]-.62*arm[i]-.15*arm[i+4]+.56*arm[i+8];
   const x=palm(0),y=palm(1),z=palm(2);
-  const px=x+display*(side*(e.marshal?.88:.78)-x);
+  const px=x+display*(side*(onPost?.80:e.marshal?.88:.78)-x);
   const py=y+display*(-.27-y)*.54;
-  const pz=z+display*((e.marshal?1.35:1.07)-z);
-  arm.set(hold(torso,-1,px,py,pz));
+  const pz=z+display*((onPost?1.12:e.marshal?1.35:1.07)-z);
+  const grip=hold(torso,-1,px,py,pz);
+  arm.set(onPost?reachGrip(arm,grip,onPost,px,py,pz):grip);
  }
  if(e.hallGuard){
   // The point rests outside the visor. Each knight breathes independently
@@ -851,9 +853,10 @@ function animate(e,t,mount,win,beat){
  }
  if(display>0){
   const bend=(a,b)=>a+Math.atan2(sin(b-a),cos(b-a))*display;
-  const raise=bend(pitch,e.marshal?.64:.86);
+  const raise=bend(pitch,onPost?.52:e.marshal?.64:.86);
   const bearing=bend(turn,side*PI*.5);
   item=pose(gx,gy,gz,raise,(-.38+.36*swing)*(1-display),bearing,spoon?1.13:1.04);
+  if(onPost&&steel)item=times(item,pose(0,0,0,0,0,1.15*side*onPost));
   // Roll the bowl toward the lens instead of presenting its thin edge.
   if(spoon)item=times(item,pose(0,0,0,0,0,1.42*side*display));
  }
@@ -1268,7 +1271,7 @@ function software(actors,clock,detail,options){
    // position is always current, and action or inventory changes draw now.
    lamp.pool=incident(e,options.world);
    lamp.key=field?e.meleeLight||0:0;
-   const safe=canReuse&&!hero&&!e.human&&e.windTarget==null&&!e.peckStrike&&!e.broodBoss&&!e.droppedHelm&&!e.campaignTell&&!e.marshal&&!e.storyRaise&&!(e.swing>0||e.dashT>0||e.stun>0||e.charge>0||e.flash>0||e.hitLock>0||e.guardLock>0||e.riposte>0)
+   const safe=canReuse&&!hero&&!e.human&&e.windTarget==null&&!e.peckStrike&&!e.broodBoss&&!e.droppedHelm&&!e.campaignTell&&!e.marshal&&!e.storyRaise&&!e.watchRaise&&!(e.swing>0||e.dashT>0||e.stun>0||e.charge>0||e.flash>0||e.hitLock>0||e.guardLock>0||e.riposte>0)
     &&!(e.fired&&clock-e.firedAt<Math.max(.25,e.fireSpan||0))&&Math.abs(lamp.key)<.05&&e.netId==null&&!options.winner(e);
    const key=safe?[e.id,e.house,e.color,e.kit?.metal,e.regimentBot,options.scene,field,Math.round(lamp.pool*10),Math.round((e.waterDepth||0)*16),e.chickSkin,e.cape,!!e.blocking,Math.round((e.nock||0)*8),stack.join('|')].join(':'):null;
    if(safe&&old&&old.key===key&&Math.abs(old.face-e.face)<.21&&clock>=old.time&&clock-old.time<.083&&(cpuBatch+i)%phase!==0){

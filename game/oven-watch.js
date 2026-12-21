@@ -48,6 +48,9 @@ function pack(g){
   sites:s.sites.map(b=>b.hp),books:[s.picks[6]||null,s.picks[11]||null],
   crew:g.ents.map(e=>[e.human||0,e.score||0,e.work||0,e.deaths||0])});
 }
+// Gate boards count runners twice and armoured hens three times for
+// planning. Helpers see only what the crew saw at the break.
+const gateWeight=r=>r.total+r.runner+2*r.heavy;
 // Read the same unopened gates as the painted boards. A saved break
 // and a live one must give the crew the same advice without a new draw.
 function briefing(s){
@@ -60,8 +63,7 @@ function briefing(s){
  if(bundle>=0&&s.wood<rules.WOOD_LIMIT)return 'Catch the wood runner at the '+names[bundle]+' gate.';
  const repair=rules.quote(s,s.oven);
  if(s.oven.hp<=12&&repair&&repair.cost<=s.wood)return 'Spend '+repair.cost+' wood to repair the oven before the bell.';
- const weight=r=>r.total+r.runner+2*r.heavy;
- const i=rows.reduce((best,r,j)=>weight(r)>weight(rows[best])?j:best,0);
+ const i=rows.reduce((best,r,j)=>gateWeight(r)>gateWeight(rows[best])?j:best,0);
  const r=rows[i],gate=names[i]+' gate';
  const trap=s.sites.find(p=>p.kind==='trap'&&p.y===lanes[i]);
  const offer=rules.quote(s,trap);
@@ -235,14 +237,40 @@ function install(api){
    }
   }
  }
+ // Take one team snapshot after movement, before the first hatch.
+ // The bell and the repair spot are behind the line. Neither commits
+ // its user to a gate. Leave the original three solo helpers in place.
+ const assignments=new WeakMap();
+ function deploy(g){
+  const s=g.horde,posts=new Map();
+  assignments.set(s,posts);
+  const helpers=g.ents.filter(e=>!e.human);
+  if(helpers.length<1||helpers.length>2)return;
+  const rows=rules.forecast(s).map((r,i)=>({
+   lane:i,weight:gateWeight(r)+(s.boss&&i===1?6:0),
+   guarded:g.ents.some(p=>p.human&&api.alive(p)&&p.x>=380&&Math.abs(p.y-lanes[i])<100)
+  }));
+  const open=rows.filter(r=>r.weight).sort((a,b)=>
+   Number(a.guarded)-Number(b.guarded)||b.weight-a.weight||a.lane-b.lane);
+  // A surviving helper gets first choice. When both can move, send
+  // the upper knight to the upper post so they never need to cross.
+  const team=helpers.sort((a,b)=>Number(api.alive(b))-Number(api.alive(a))||a.id-b.id);
+  const selected=open.slice(0,team.length).map(r=>r.lane);
+  if(selected.length===2&&api.alive(team[0])===api.alive(team[1])){
+   team.sort((a,b)=>a.y-b.y||a.id-b.id);
+   selected.sort((a,b)=>a-b);
+  }
+  team.forEach((e,i)=>posts.set(e.id,selected[i]??1));
+ }
  function bot(g,e){
-  const s=g.horde,home={x:470+e.id*32,y:lanes[(e.id+2)%3]};
+  const s=g.horde,post=assignments.get(s)?.get(e.id);
+  const lane=post??(e.id+2)%3,home={x:470+e.id*32,y:lanes[lane]};
   if(s.phase==='build'){
    home.x=622;
    if(e.id===2)home.x=550;
   }
   // Spread out across lanes rather than piling onto the first hatch.
-  const pressure=b=>distance(b,home)+(b.lane===undefined||b.lane===(e.id+2)%3?0:145);
+  const pressure=b=>distance(b,home)+(b.lane===undefined||b.lane===lane?0:145);
   // When a lane breaks, send just one helper back. Otherwise the entire
   // crew can march past a runner as they respawn between it and the front.
   let threat;
@@ -253,10 +281,19 @@ function install(api){
     .sort((a,b)=>distance(a,breach)-distance(b,breach)||a.id-b.id)[0];
    if(e===guard)threat=breach;
   }
-  threat??=waveTargets(s).filter(b=>b.hp>0&&b.x<762).sort((a,b)=>pressure(a)-pressure(b))[0];
+  // Keep distant birds in the next lane from pulling every helper
+  // off post. Close threats, a charge and stragglers past the wall
+  // still need immediate attention.
+  threat??=waveTargets(s).filter(b=>b.hp>0&&b.x<762&&(
+   post===undefined||b.lane===lane||b===s.boss||b.x<510||distance(e,b)<94
+  )).sort((a,b)=>pressure(a)-pressure(b))[0];
   const goal=threat||home,dx=goal.x-e.x,dy=goal.y-e.y,d=Math.hypot(dx,dy)||1;
   const stop=threat?(threat.type==='runner'?18:46)+threat.r:18;
-  return {mx:d>stop?dx/d:0,my:d>stop?dy/d:0,faceTo:Math.atan2(dy,dx),atk:!!threat&&d<stop+14&&e.atkCd<=0&&e.swing<=0&&!e.atkWas,block:false,dash:false};
+  // A short sword acknowledgement at the bell. Never delay a step
+  // or a swing for the gesture, and leave a boss's opening tell clear.
+  e.watchRaise=post!==undefined&&!s.boss&&!threat&&d<=stop&&s.time>1.7&&s.time<2.6
+   ?Math.sin((s.time-1.7)*Math.PI/.9)**2:0;
+  return {mx:d>stop?dx/d:0,my:d>stop?dy/d:0,faceTo:!threat&&post!==undefined&&d<=stop?0:Math.atan2(dy,dx),atk:!!threat&&d<stop+14&&e.atkCd<=0&&e.swing<=0&&!e.atkWas,block:false,dash:false};
  }
  function hen(s,data,x){
   if(!data)return;
@@ -427,6 +464,7 @@ function install(api){
   for(const p of s.sites)mechanics(p).age+=dt;
   s.show=Math.max(0,s.show-dt);s.heat=Math.max(0,(s.heat||0)-dt);
   if(s.phase==='attack'){
+   if(!assignments.has(s))deploy(g);
    hen(s,rules.sideHatch(s),1158);
    hen(s,rules.hatch(s));
    const foes=waveTargets(s);
@@ -503,8 +541,9 @@ function install(api){
    d.lift=cap(d.lift+dt*(open?5.6:-3.6),0,1);
   }
   const event=rules.tick(s,dt);
-  if(event==='start')spawn(s);
+  if(event==='start'){spawn(s);deploy(g);}
   if(event==='build'){
+   assignments.delete(s);
    for(const e of g.ents){
     if(api.alive(e))e.hp=3;
     if(e.swing>0)e.hitSet.push('bench');

@@ -1,10 +1,12 @@
 # Pick up Custard Knights on another PC
 
-**21 December 2026 · Windows 0.3.0-beta.134 · Private playtest · Steam on hold**
+**21 December 2026 · Windows 0.3.0-beta.135 · Private playtest · Steam on hold**
 
-[Play the preserved Windows copy on the review PC](../build/night/Beta134/Custard%20Knights.exe) · [Current work and launch checks](OVERNIGHT.md) · [Gameplay tour](PLAYTEST.md)
+[Play the preserved Windows copy on the review PC](../build/night/Beta135/Custard%20Knights.exe) · [Current work and launch checks](OVERNIGHT.md) · [Gameplay tour](PLAYTEST.md)
 
-**Beta 134 protects your [Oven Watch save](../docs/keep-watch.webp).** Two controllers pressing Confirm together could erase a checkpoint before the warning appeared. New watch now keeps the safe option selected. Move to Replace save and confirm separately to restart. The return screen also suggests a defence based on the actual flock, working traps and available wood. On Siege results, choosing another battle stays in setup if Back is pressed at the same time.
+**Beta 135 gives you a way to [direct spare knights](../docs/gate-guard.webp).** With two or three local players in Oven Watch, take a lane before the bell. Helpers head to uncovered gates and briefly raise their swords when ready. They can still break formation to defend the oven. Solo retains its three original guards.
+
+Beta 134 protects your [Oven Watch save](../docs/keep-watch.webp). Two controllers pressing Confirm together could erase a checkpoint before the warning appeared. New watch now keeps the safe option selected. Move to Replace save and confirm separately to restart. The return screen also suggests a defence based on the actual flock, working traps and available wood. On Siege results, choosing another battle stays in setup if Back is pressed at the same time.
 
 Beta 133 lets you [answer a timed block](../docs/riposte.webp) in Brawl, Faction Front and Oven Watch. Release Block and use Swing within 1.5 seconds. The knight points the blade at the opponent. One clean melee hit earns extra push without extra damage. An arrow can no longer waste that chance.
 
@@ -128,7 +130,10 @@ node qa/venue-review.cjs build/handoff --packaged --handoff
 node qa/venue-review.cjs build/switch --packaged --transitions
 node qa/venue-review.cjs build/switch-cpu --packaged --transitions --software --measure-retained
 node qa/venue-review.cjs build/reply --packaged --riposte
+node qa/venue-review.cjs build/posts --packaged --guard-gates
+node qa/venue-review.cjs build/posts-cpu --packaged --guard-gates --software
 node qa/venue-review.cjs build/watch --packaged --two-bakers
+node qa/venue-review.cjs build/balance --packaged --two-bakers --baker-study
 node qa/venue-review.cjs build/shield --packaged --shield-play
 node qa/venue-review.cjs build/returns --packaged --return-school
 node qa/venue-review.cjs build/returns-cpu --packaged --return-school --software --small

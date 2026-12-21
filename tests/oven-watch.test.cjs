@@ -635,3 +635,80 @@ test('an oven in danger gets an affordable repair call and a full bin needs no w
  s.wave=9;assert.match(watch.briefing(s),/wood runner/);
  s.wood=rules.WOOD_LIMIT;assert.doesNotMatch(watch.briefing(s),/wood runner/);
 });
+
+function gateCrew(humanLanes,{wave=1,ring=false,reverse=false,dead=[],seed=136}={}){
+ const noop=()=>{},alive=e=>!e.dead;
+ const watch=ctx.CKWatch.install({alive,sound:noop,music:noop,spark:noop,float:noop});
+ const g={grid:[],ents:Array.from({length:4},(_,id)=>({id,human:id<humanLanes.length?id+1:0,
+  hitSet:[],dead:dead.includes(id),atkCd:0,swing:0}))};
+ ctx.CKWatch.reset(g,seed);const s=g.horde;
+ const humans=g.ents.filter(p=>p.human),bots=g.ents.filter(p=>!p.human);
+ for(const p of g.ents){
+  const lane=humanLanes[p.id];
+  Object.assign(p,{x:p.human?596:470+p.id*32,y:p.human?240+200*lane:440});
+  if(lane===-1)Object.assign(p,{x:s.bell.x,y:s.bell.y});
+ }
+ if(reverse)g.ents.reverse();
+ s.wave=wave;s.time=.001;
+ if(ring)watch.swing(s,humans[0],46,-1,1,1,420);
+ watch.step(g,1/60);
+ assert.equal(s.phase,'attack');
+ const posts=()=>bots.map(p=>1+Math.sign(watch.bot(g,p).my));
+ return {g,s,humans,bots,watch,posts};
+}
+test('helpers leave no avoidable opening across all 39 lineups and either roster order',()=>{
+ for(let n=1;n<=3;n++)for(let k=0;k<3**n;k++){
+  const lanes=Array.from({length:n},(_,i)=>Math.floor(k/3**i)%3);
+  const {posts}=gateCrew(lanes);
+  assert.deepEqual(posts(),gateCrew(lanes,{reverse:true}).posts());
+  assert.equal(new Set([...lanes,...posts()]).size,Math.min(3,new Set(lanes).size+4-n));
+  if(n===1)assert.deepEqual(posts(),[0,1,2]);
+ }
+ assert.deepEqual(gateCrew([0,0,1,2]).posts(),[]);
+});
+test('the bell ringer and fallen defenders do not claim gates, and the bell agrees with the clock',()=>{
+ for(const wave of [1,4,5,10,15]){
+  const early=gateCrew([-1,0],{wave,ring:true}),timer=gateCrew([-1,0],{wave});
+  assert.deepEqual(early.posts(),[1,2]);assert.deepEqual(timer.posts(),early.posts());
+  assert.equal(early.s.hatched,1);assert.equal(timer.s.hatched,0);
+  assert.equal(early.s.wood,timer.s.wood);
+  if(wave%5===0)assert.equal(timer.s.boss.id,rules.BOSSES[wave].id);
+ }
+ assert.deepEqual(gateCrew([1,0],{dead:[0]}).posts(),[1,2]);
+ const spare=gateCrew([2,2],{dead:[2]});
+ assert.deepEqual(spare.posts(),[0,1]);
+ spare.bots[0].dead=false;
+ assert.deepEqual(spare.posts(),[0,1]);
+});
+
+test('one reserve picks forecast pressure, stays put after players move and answers a breach',()=>{
+ const {g,s,bots,humans,watch,posts}=gateCrew([2,2,2]);
+ assert.deepEqual(posts(),[1]);
+ humans[1].y=440;assert.deepEqual(posts(),[1]);
+ const p=bots[0];s.time=2.15;
+ const byDoor={x:729,y:240,r:16,hp:1,lane:0};
+ s.hens.push(byDoor);
+ const calm=watch.bot(g,p);
+ assert.equal(calm.atk,false);assert.equal(calm.mx,0);assert.equal(calm.faceTo,0);
+ assert.ok(p.watchRaise>.99);
+ byDoor.x=510;byDoor.y=440;assert.ok(watch.bot(g,p).atk);assert.equal(p.watchRaise,0);
+ byDoor.x=220;byDoor.y=454;assert.ok(watch.bot(g,p).mx<0);
+ const mostlyTop=gateCrew([2,2,2],{wave:4});
+ assert.deepEqual(mostlyTop.posts(),[0]);
+});
+test('the next break clears assignments and a returning crew picks its own gates',()=>{
+ const {g,s,watch,posts,humans}=gateCrew([2,2]);
+ assert.deepEqual(posts(),[0,1]);
+ s.hens=[];s.pending=0;s.wood=7;g.roundId='12345678-1234-4567-8901-123456789012';
+ for(const e of g.ents)Object.assign(e,{score:0,work:0,deaths:0});
+ watch.step(g,1/60);assert.equal(s.phase,'build');
+ const raw=ctx.CKWatch.pack(g),checkpoint=ctx.CKWatch.unpack(raw);
+ assert.ok(checkpoint);assert.doesNotMatch(raw,/post|guard|watchRaise/);
+ for(const p of humans)p.y=240;
+ s.time=.001;watch.step(g,1/60);assert.deepEqual(posts(),[1,2]);
+ const away=gateCrew([0,1,1]);
+ ctx.CKWatch.resume(away.g,checkpoint);checkpoint.state.time=.001;
+ away.watch.step(away.g,1/60);
+ assert.ok(checkpoint.state.changedCrew);
+ assert.deepEqual(away.posts(),[2]);
+});

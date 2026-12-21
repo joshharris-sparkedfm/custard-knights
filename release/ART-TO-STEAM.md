@@ -1,6 +1,6 @@
 # Custard Knights • Windows production and launch brief
 
-21 December 2026 | Sparked FM Ltd | 0.3.0-beta.97 | PRIVATE PLAYTEST · STEAM HOLD
+21 December 2026 | Sparked FM Ltd | 0.3.0-beta.98 | PRIVATE PLAYTEST · STEAM HOLD
 This is the working record. The October beta.5 handoff describes an earlier export.
 
 ## Continue the current build
@@ -2298,3 +2298,17 @@ The new --portrait-light trial compares six fixed poses. At pixels with alpha of
 One isolated desktop trial stalled at Preparing the scene on the Spoon. The player awaited image decode promises, which can remain unsettled for loaded images in an offscreen window. Now it checks intrinsic dimensions, listens for outstanding load or error events and still permits the backup film. Added a deliberately unresolved decoder in the tab switch test and a broken image case. Two fresh runs per renderer passed. Rehearsed 22 sequences on both paths and passed all 35 browser transitions. The GPU retry trial and the local 100-player Siege reset still passed. Beta 97 passed 572 tests, package verification and [isolated Windows restart](../build/Steam-reunion/Daybreak/Custard%20Knights.exe).
 
 Next revisit the Oven Watch defences. In the wave 15 capture the cannon points straight up while firing across the room and the traps and walls show little mechanical response. Review aim, recoil and damage in Blender against the actual arena. Preserve the current damage, costs, shared controls and bosses at waves 5, 10 and 15. Beta 93 stability testing is still underway. The intermittent process crash, physical pads, WAN and Steam checks remain open.
+
+## Loop 317 - Oven Watch workshop
+
+[Defence poses in packaged Beta 97 on the left and Beta 98 on the right](../docs/oven-workshop.webp). The same last shots previously left three empty squares. Built a Blender Cycles sheet of 64 views, including 24 cannon headings with corresponding recoil, a spring-loaded pie press, damaged and broken barricades, a relit oven and glowing brioche rounds. All cells have at least 33 transparent pixels of margin. The old props remain available while art loads.
+
+The turret tracks approaching hens and points at the nearest valid enemy on the firing step. The round leaves the visible muzzle and joins the original trajectory in 160 ms. The cannon uses the Brawl custard launch sound. Opus identified two problems with tying this to remaining durability or cooldown. The last shot could vanish and a stoke could cancel recoil. A separate visual timer now keeps spent defences on screen briefly without letting them fire or block. Raised the press from the floor, with the hens and defenders painted in front of it. Kept control bindings, inventory, collision, hit timing, damage, purchases, recipes and checkpoint format.
+
+## Loop 318 - Both bakers and the final shot
+
+Beta 98 passed 576 tests, Windows package verification and [relocated restart](../build/Steam-reunion/Workshop/Custard%20Knights.exe). Verified all 24 aim and recoil pairs, reduced motion, off-axis tracking, a disappearing target, normal cooldowns, wall collapse, last charges and a workshop break. The --workshop trial staged twelve poses, with the live draw calls matching the intended Blender cells.
+
+Two isolated keyboard halves finished all 15 waves on WebGL and again on software, meeting bosses on 5, 10 and 15. Both runs took 545.5 simulated seconds and matched the earlier totals of 327 defeats, 12 builds and 35 repairs. Each seat contributed. A fortified bot tour also finished. The Beta 93 soak is still running independently. These are scripted local checks. Human balance, WAN, physical pads, the intermittent crash and Steam release are still open.
+
+Next revisit the Siege Coop. The wave 10 capture shows a static red roof sliding into a melee. Give it a real carriage, turning wheels, a visible attack wind-up, a warning when the side doors open and a distinct stunned state. Keep existing boss cadence and Quick Brawl controls.

@@ -38,6 +38,7 @@ let encoder,ws;process.on('exit',()=>{chrome.kill();if(encoder)encoder.kill();})
  for(const scene of scenes){
   await run(scene.setup+';0');await sleep(100);
   for(let f=0;f<scene.seconds*30;f++){
+   if(scene.name==='main-menu')await run('CK.G().clock='+f+'/30;CK.portraitFrame(CK.G().clock);0');
    if(!scene.static)await run('CK.adv(2);CK.draw();0');
    const shot=await send('Page.captureScreenshot',{format:'jpeg',quality:92,captureBeyondViewport:false});
    const bytes=Buffer.from(shot.data,'base64');

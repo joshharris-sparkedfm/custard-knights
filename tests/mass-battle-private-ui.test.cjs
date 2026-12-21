@@ -5,7 +5,8 @@ const vm=require('node:vm');
 const Core=require('../game/mass-battle.js');
 const source=fs.readFileSync(require.resolve('../game/mass-battle-ui.js'),'utf8');
 
-function harness(){
+function harness(wire,qa=false){
+ const events={},pads=[];
  const nodes=[],sockets=[],timers=new Map();let nextTimer=0,now=0;
  const document={activeElement:null,addEventListener(){},removeEventListener(){}};
  class Element{
@@ -19,6 +20,7 @@ function harness(){
   addEventListener(name,fn){this.listeners[name]=fn;}
   focus(){document.activeElement=this;}
   getContext(){return {};}
+  getBoundingClientRect(){return {left:0,top:0,width:1280,height:800};}
   querySelector(tag){return this.children.find(c=>c.tagName===tag.toUpperCase())||this.children.map(c=>c.querySelector(tag)).find(Boolean);}
  }
  document.createElement=tag=>new Element(tag);document.body=new Element('body');
@@ -29,7 +31,7 @@ function harness(){
   open(){this.readyState=1;this.onopen?.();}
   message(data){this.onmessage?.({data:JSON.stringify(data)});}
  }
- const context={document,CKMassBattle:Core,WebSocket:Socket,URL,console,innerWidth:1280,innerHeight:800,performance:{now:()=>now},location:{protocol:'file:',search:''},addEventListener(){},removeEventListener(){},requestAnimationFrame:()=>1,cancelAnimationFrame(){},setTimeout:(fn,delay)=>{const id=++nextTimer;timers.set(id,{fn,delay});return id;},clearTimeout:id=>timers.delete(id),setInterval:(fn,delay)=>{const id=++nextTimer;timers.set(id,{fn,delay,interval:true});return id;},clearInterval:id=>timers.delete(id)};
+ const context={document,CKControls:require('../game/controls.js'),CKMassBattleWire:wire,CKFactionArt:require('../game/faction-art.js'),CKRenderer:require('../game/renderer.js'),CKMassBattle:Core,WebSocket:Socket,URL,console,innerWidth:1280,innerHeight:800,performance:{now:()=>now},location:{protocol:'file:',search:qa?'?qa':''},navigator:{getGamepads:()=>pads},CKInputAim:{stick:()=>null},addEventListener(name,fn){events[name]=fn},removeEventListener(){},requestAnimationFrame:()=>1,cancelAnimationFrame(){},setTimeout:(fn,delay)=>{const id=++nextTimer;timers.set(id,{fn,delay});return id;},clearTimeout:id=>timers.delete(id),setInterval:(fn,delay)=>{const id=++nextTimer;timers.set(id,{fn,delay,interval:true});return id;},clearInterval:id=>timers.delete(id)};
  vm.runInNewContext(source,context);const api=context.CKMassBattleUI.connect();api.open();
  const find=predicate=>{const result=nodes.find(predicate);assert.ok(result,'UI element exists');return result;};
  const button=text=>{const result=[...nodes].reverse().find(n=>n.tagName==='BUTTON'&&n.textContent===text);assert.ok(result,'Button exists: '+text);return result;};
@@ -39,8 +41,32 @@ function harness(){
  const chooseRanked=()=>{playlist.value='ranked';playlist.onchange();};
  const join=()=>{button(playlist.value==='ranked'?'Find private ladder match':'Join online battle').onclick();return sockets.at(-1);};
  const snapshot=()=>{const state=Core.create({mode:'ctf',teamSize:20});Core.join(state,{id:'player',name:'Knight'});return Core.snapshot(state);};
- return {api,nodes,sockets,timers,button,field,status,playlist,key,url,chooseRanked,join,snapshot,setNow:value=>now=value,setup:find(n=>n.className==='ck-battle-setup'),modal:find(n=>n.className==='ck-battle-modal'),pauseBanner:find(n=>n.className==='ck-battle-ranked-pause')};
+ return {api,nodes,sockets,timers,events,pads,button,field,status,playlist,key,url,chooseRanked,join,snapshot,setNow:value=>now=value,setup:find(n=>n.className==='ck-battle-setup'),modal:find(n=>n.className==='ck-battle-modal'),pauseBanner:find(n=>n.className==='ck-battle-ranked-pause')};
 }
+
+test('short pointer and controller taps survive until sampled and reset on departure',()=>{
+ const h=harness(undefined,true),q=h.api.qa;
+ const field=h.nodes.find(n=>n.className==='ck-battle-canvas');
+ q.startPractice({mode:'ctf',teamSize:4,role:'vanguard'});
+ const pad={index:0,connected:true,mapping:'standard',axes:[0,0,0,0],buttons:Array.from({length:16},()=>({pressed:false}))};
+ h.pads.push(pad);
+ const read=()=>q.readInput();
+ const click=button=>{
+  field.listeners.pointerdown({button,clientX:100,clientY:60,preventDefault(){}});
+  h.events.pointerup({button});
+ };
+ click(0);click(2);
+ assert.equal(read().attack,true);assert.equal(read().guard,true);
+ field.listeners.pointercancel();
+ assert.equal(read().attack,false);assert.equal(read().guard,false);
+ pad.buttons[1].pressed=true;read();pad.buttons[1].pressed=false;
+ assert.equal(read().dash,true);
+ h.pads.pop();assert.equal(read().dash,false);
+ click(0);h.api.close();h.events.resize({});
+ assert.equal(field.width,1);assert.equal(field.height,1);
+ q.startPractice({mode:'ctf',teamSize:4,role:'vanguard'});
+ assert.equal(read().attack,false);h.api.close();
+});
 
 test('private key is masked, required for ladder, sent only over secure remote transport and never in URLs',()=>{
  const h=harness();assert.equal(h.key.type,'password');h.chooseRanked();h.join();assert.equal(h.sockets.length,0);assert.match(h.status(),/requires a player access key/);
@@ -130,5 +156,45 @@ test('finished results explain reconnect forfeits and retain ordinary completion
   const h=harness(),ws=enterRanked(h),state=h.snapshot();state.status='finished';state.winner='custardia';state.finishReason=reason;ws.message({type:'snapshot',state});h.button('Menu').onclick();
   if(reason==='forfeit'){assert.match(h.modal.textContent,/ended by forfeit/);assert.match(h.modal.textContent,/a player did not return before their reconnect grace expired/);assert.doesNotMatch(h.modal.textContent,/The battle is complete\./);}
   else{assert.match(h.modal.textContent,/The battle is complete\. Start another to change role, mode or army size\./);assert.doesNotMatch(h.modal.textContent,/ended by forfeit/);}
+ }
+});
+test('a lost update retries resync at most once per second until the field is usable',()=>{
+ const wire=require('../game/mass-battle-wire.js'),h=harness(wire);
+ h.chooseRanked();h.key.value='key';const ws=h.join();ws.open();
+ ws.message({type:'welcome',protocol:1,ranked:true,sessionId:'player',room:'b'});
+ const encoder=wire.createEncoder(),state=h.snapshot();
+ ws.message(encoder.encode(state));
+ assert.equal(h.setup.hidden,true);
+ const missing={type:'delta',wire:1,seq:4,base:3,patch:{}};
+ const requests=()=>ws.sent.filter(m=>m.type==='resync').length;
+ ws.message(missing);ws.message(missing);assert.equal(requests(),1);
+ h.setNow(999);ws.message(missing);assert.equal(requests(),1);
+ h.setNow(1200);ws.message(missing);assert.equal(requests(),2);
+ state.time-=2;encoder.encode(state);ws.message(encoder.full());
+ assert.equal(h.api.snapshot().time,state.time);
+ state.time-=1;ws.message(encoder.encode(state));
+ assert.equal(h.api.snapshot().time,state.time);assert.equal(requests(),2);
+});
+
+test('a failed transport write returns to a usable join screen and always closes the socket',()=>{
+ const h=harness(),ws=h.join();
+ ws.send=()=>{throw new Error('transport closed')};
+ assert.doesNotThrow(()=>ws.open());
+ assert.equal(ws.readyState,3);assert.equal(h.timers.size,0);assert.match(h.status(),/Could not send/);
+ const next=h.join();next.open();assert.equal(next.sent[0].type,'join');
+ h.api.close();assert.equal(next.readyState,3);
+});
+test('input deadlines resist timer drift and never replay a backlog',()=>{
+ const c=Core.inputClock(20);c.reset(50);
+ for(let n=1;n<=100;n++){
+  const t=n*50+4;
+  assert.equal(c.due(t),true); assert.equal(c.due(t),false); assert.equal(c.wait(t),46);
+ }
+ assert.equal(c.due(10000),true);assert.equal(c.missed,99);assert.equal(c.due(10000),false);
+ const frames=Core.inputClock(30);
+ for(const hz of [60,75,120,144]){
+  frames.reset(0);let sent=0;
+  for(let n=0;n<hz*10;n++)sent+=Number(frames.due(1000*n/hz));
+  assert.equal(sent,300);
  }
 });

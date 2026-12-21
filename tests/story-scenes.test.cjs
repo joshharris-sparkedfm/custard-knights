@@ -18,10 +18,22 @@ function canvas(width=1000,height=560){
  return {width,height,getContext:()=>ctx,calls,poses,depth:()=>depth,drawKnight(_ctx,pose){for(const k of ['x','y','scale','face','walk'])assert.ok(Number.isFinite(pose[k]),`${k} pose must be finite`);poses.push(pose);}};
 }
 
+test('the sword touches the floor before the recruit reaches for Pip',()=>{
+ const at=t=>{
+  const c=canvas();S.render(c,t,{id:'banquet',phase:'outro',drawKnight:c.drawKnight});
+  return c.poses.find(p=>p.role==='recruit').rescue;
+ };
+ assert.deepEqual(at(.5),{lay:0,reach:0});
+ assert.deepEqual(at(3),{lay:1,reach:0});
+ assert.deepEqual(at(7),{lay:1,reach:1});
+ assert.deepEqual(at(14),at(7));
+ assert.match(S.captions('banquet','outro',9).text,/sleeve/);
+});
+
 test('each campaign encounter has a complete, nonoverlapping intro and outro subtitle track',()=>{
  assert.deepEqual(Object.keys(S.scenes),C.nodes.map(n=>n.id));
  for(const id of Object.keys(S.scenes))for(const phase of Object.keys(S.scenes[id])){
-  const b=S.scenes[id][phase];assert.ok(b.duration>=6&&b.duration<=24);
+  const b=S.scenes[id][phase];assert.ok(b.duration>=6&&b.duration<=(phase==='homecoming'?35:24));
   let end=0;for(const cue of b.cues){assert.equal(cue.start,end);assert.ok(cue.end>cue.start);assert.ok(cue.speaker&&cue.text);assert.equal(S.captions(id,phase,cue.start),cue);end=cue.end;}
   assert.equal(end,S.duration(id,phase));assert.equal(S.captions(id,phase,end),null);
  }
@@ -56,5 +68,5 @@ test('Rind consequence theatre recognizes the crossing guard and shows the earne
 });
 
 test('saved bakery omits the decorative golden Spoon flag while earlier bakery scenes retain it',()=>{
- const saved=canvas(),earlier=canvas();S.render(saved,1,{id:'rind',phase:'homecoming'});S.render(earlier,1,{id:'puddings',phase:'intro'});const spoonFlag=c=>c.calls.some(call=>call[0]==='translate'&&call[1]===145&&call[2]===260);assert.equal(spoonFlag(saved),false);assert.equal(spoonFlag(earlier),true);assert.equal(saved.depth(),0);assert.equal(earlier.depth(),0);assert.match(S.scenes.rind.homecoming.cues[0].text,/Golden Spoon is still missing/);
+ const saved=canvas(),earlier=canvas();S.render(saved,1,{id:'rind',phase:'homecoming'});S.render(earlier,1,{id:'puddings',phase:'intro'});const spoonFlag=c=>c.calls.some(call=>call[0]==='translate'&&call[1]===326&&call[2]===222);assert.equal(spoonFlag(saved),false);assert.equal(spoonFlag(earlier),true);assert.equal(saved.depth(),0);assert.equal(earlier.depth(),0);assert.match(S.scenes.rind.homecoming.cues[0].text,/Open it/);
 });

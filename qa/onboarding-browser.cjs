@@ -55,7 +55,10 @@ async function main(){
  await send('Emulation.setDeviceMetricsOverride',{width:1600,height:1000,deviceScaleFactor:1,mobile:false});
  await step('Skip dismisses offer and persists through reload',async()=>{await click('#onboardingJump');const dismissed=!await visible('firstLaunch');await send('Page.reload');await fresh.waitLoaded();await sleep(250);return{pass:dismissed&&!await visible('firstLaunch'),storage:await saveSnapshot()};});
  await fresh.enableQa();
- await click('#tSettings');await click('#reportConsent');await key('Escape');
+ await click('#tSettings');
+ if(!await run(`document.getElementById('testing').open`))await click('#testing summary');
+ await run(`document.getElementById('reportConsent').scrollIntoView({block:'center'})`);
+ await click('#reportConsent');await key('Escape');
  const reportBeforePractice=await run('CK.productReport().events');
  await step('Isolated reporting is opted in before event-exclusion checks',async()=>({pass:reportBeforePractice.some(e=>e.name==='session_start'),events:reportBeforePractice}));
  await step('Optional practice reachable through How to Play',async()=>{await click('#tHowto');await click('#practiceStart');await sleep(500);return{pass:(await practice())?.stage==='move',practice:await practice()};});

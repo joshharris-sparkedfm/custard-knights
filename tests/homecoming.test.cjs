@@ -4,13 +4,14 @@ const save=(complete=true)=>C.normalize({results:Object.fromEntries(C.nodes.filt
 const api={makeKnight:o=>({r:22,dead:false,falling:0,fx:{},vx:0,vy:0,...o}),redraw(){}};
 const arena=id=>({roundId:id,ents:[api.makeKnight({id:0,human:1})],flows:new Map()});
 const storage=raw=>({data:JSON.stringify(raw),writes:0,getItem(){return this.data;},setItem(k,v){this.data=v;this.writes++;}});
-function integration(raw=save(false)){
+function integration(raw=save(false),films=false){
+ let handoff,diversion;
  let hooks,current,hook,unlocks=['original-unlock'],boots=0;const trace=[],presented=[],maps=[],s=storage(raw);
- const root={CKCampaign:C,CKCampaignUI:{mount(o){hooks=o;return {close(){},refresh(){},brief(){},disruption(){},homecomingHook(done,hasResult){hook={done,hasResult};},ended(r,rewards){presented.push({r,rewards});},open(id){hooks.onOpen();maps.push(id);}};}}};
+ const root={CKCampaign:C,CKCampaignUI:{mount(o){hooks=o;return {...(films?{handoff:done=>handoff=done,diversion:done=>diversion=done}:{}),close(){},refresh(){},brief(){},disruption(){},homecomingHook(done,hasResult,vow){hook={done,hasResult,vow};},ended(r,rewards){presented.push({r,rewards});},open(id){hooks.onOpen();maps.push(id);}};}}};
  const engine={...api,boot(){current=arena('round-'+(++boots));trace.push(['boot',current.roundId]);unlocks=[];return current;},play(){},sceneStarted(){current.over=true;},finished(r){trace.push(['finished',r.roundId,current.roundId]);unlocks=['original-unlock'];return unlocks;}};
  vm.runInNewContext(fs.readFileSync(require.resolve('../game/campaign-integration.js'),'utf8'),{globalThis:root});
  const a=root.CKCampaignIntegration.connect(engine,{storage:s,onReward:r=>trace.push(['reward',r.roundId,current.roundId]),onProductEvent:(name,fields)=>trace.push([name,fields.roundId,current.roundId])});
- return {a,trace,presented,maps,s,get hooks(){return hooks;},get hook(){return hook;},get current(){return current;},get unlocks(){return unlocks;}};
+ return {a,get handoff(){return handoff;},get diversion(){return diversion;},trace,presented,maps,s,get hooks(){return hooks;},get hook(){return hook;},get current(){return current;},get unlocks(){return unlocks;}};
 }
 function win(h){
  const g=h.a.launch('rind',true),c=h.a.campaign,f=c.run.finale;g.grid[f.jam.r][f.jam.c]='.';c.event('crate',{c:f.jam.c,r:f.jam.r,destroyed:true});g.ents.slice(1).forEach(e=>e.dead=true);h.a.tick(.01);Object.assign(c.run.player,f.winch);h.a.playerInput({atk:false});h.a.playerInput({atk:true});h.a.tick(4);assert.equal(f.diverting,true);h.a.tick(2);return g;
@@ -42,4 +43,93 @@ test('campaign reward attachment has no deferred lookup and only accepts its exa
  const source=fs.readFileSync(require.resolve('../index.html'),'utf8'),start=source.indexOf(' finished:r=>'),end=source.indexOf(' mapOpened:',start),events=[],panel={dataset:{resultReceipt:'receipt-1'}},overlay={hidden:false,querySelector:()=>panel};
  const context={collectionUnlocks:['original-unlock'],clearBanner(){},sfxMixer:{stopWarnings(){}},campaignCollectionReward:r=>events.push(['reward',r.roundId]),ADVENTURE:{campaign:{save:{}}},paused:false,$:id=>id==='campaignResult'?overlay:{hidden:false},showTouch(){},cueMusic(){},showCollectionReward:(p,u)=>events.push(['present',p,[...u]]),queueMicrotask(){throw Error('No campaign deferred reward work');}};
  const engine=vm.runInNewContext('({'+source.slice(start,end)+'})',context),r={id:'rind',won:true,receipt:'receipt-1',roundId:'original'};const unlocks=engine.finished(r);context.collectionUnlocks=[];assert.deepEqual([...unlocks],['original-unlock']);engine.resultPresented(r,panel,unlocks);assert.equal(events.filter(e=>e[0]==='present').length,1);overlay.hidden=true;engine.resultPresented(r,panel,unlocks);overlay.hidden=false;engine.resultPresented(r,{dataset:{resultReceipt:'receipt-1'}},unlocks);panel.dataset.resultReceipt='other';engine.resultPresented(r,panel,unlocks);assert.equal(events.filter(e=>e[0]==='present').length,1);
+});
+test('the last witness changes the closing dedication without awarding again',()=>{
+ const story=require('../game/story-scenes.js');
+ for(const [name,vow,line] of [['spoon','spoon',/beside you|first watch/],['bran','bridge',/burnt bits/],['stirling','tray',/Knight of the Seventh Tray/],[null,undefined,/Knight of the Seventh Tray/]]){
+  const h=integration();win(h);
+  const r=h.a.campaign.run,writes=h.s.writes;
+  if(name){
+   const {x,y}=r.homecoming[name];Object.assign(r.player,{x,y});
+   h.a.playerInput({atk:false});h.a.playerInput({atk:true});h.a.tick(.016);
+   assert.equal(r.homecoming.vow,vow);
+   assert.equal(h.hook,undefined);
+  }
+  talk(h);
+  assert.equal(h.hook.vow,vow);
+  for(const bun of [true,false]){
+   assert.match(story.captions('rind','homecoming',23,bun,h.hook.vow).text,line);
+   assert.equal(story.captions('rind','homecoming',4,bun,h.hook.vow).text.includes('half your bun'),bun);
+  }
+  h.hook.done();assert.equal(h.presented.length,1);assert.equal(h.s.writes,writes);
+ }
+});
+
+test('the diversion retains the settled win and rejects duplicate and stale completions',()=>{
+ for(const leave of [true,false]){
+  const h=integration(save(false),true),g=win(h),done=h.diversion;
+  assert.equal(h.current,g);assert.equal(h.a.pendingResult.result.roundId,g.roundId);
+  assert.equal(h.a.campaign.save.results.rind.spoons[0],true);
+  const writes=h.s.writes;
+  if(leave)h.a.open('rind');
+  done();done();
+  assert.equal(h.trace.filter(x=>x[0]==='finished').length,1);
+  assert.equal(h.trace.filter(x=>x[0]==='boot').length,leave?1:2);
+  assert.equal(h.s.writes,writes);
+  if(!leave)assert.equal(h.a.campaign.run.quietKind,'homecoming');
+ }
+});
+test('a handoff pauses the rescued party until one valid return',()=>{
+ for(const leave of [true,false]){
+  const h=integration({...save(false),checkpoint:{id:'rind',phase:2}},true);
+  const g=h.a.launch('rind',true),r=h.a.campaign.run;
+  g.grid[8][22]='.';h.a.event('crate',{c:22,r:8,destroyed:true});
+  for(let i=0;i<4;i++)h.a.tick(1);
+  assert.equal(r.phase,3);assert.equal(g.campaignInterlude,true);assert.equal(g.over,true);
+  const done=h.handoff,elapsed=r.elapsed;
+  h.a.tick(180);assert.equal(r.elapsed,elapsed);
+  if(leave)h.a.stop();
+  done();done();
+  assert.equal(g.over,leave);
+  if(!leave){assert.equal(h.a.campaign.run,r);assert.equal(g.campaignInterlude,false);}
+ }
+});
+test('the saved supper records the actual protected stand, independent of a later supply choice',()=>{
+ const scenes=require('../game/story-scenes.js');
+ for(const promise of ['alf','pip'])for(const hp of [0,1,4]){
+  const c=C.create({storage:storage({...save(),promise})});
+  c.begin('puddings',arena('stand'),api);
+  const i=promise==='pip'?2:1;
+  assert.ok(c.run.stands[i].barricade);
+  c.run.stands[i].hp=hp;
+  c.finish(true);
+  const key=promise+(hp?'-kept':'-lost');
+  assert.equal(c.save.ovenMemory,key);
+  const other=promise==='pip'?'alf':'pip';
+  c.restore({...c.save,promise:other});
+  assert.equal(C.merge(save(),c.save).ovenMemory,key);
+  c.begin('puddings',arena('failed'),api);c.finish(false);
+  assert.equal(c.save.ovenMemory,key);
+  const meal=C.supper(c.save);
+  for(const vow of [undefined,'spoon','bridge','tray'])for(const shared of [false,true]){
+   assert.equal(scenes.captions('rind','homecoming',1,shared,vow,meal).speaker.toLowerCase(),promise);
+   for(const t of [3,5.5,8,11,14,17,19.5,22,24.5,26.8])assert.deepEqual(scenes.captions('rind','homecoming',t,shared,vow,meal),scenes.captions('rind','homecoming',t,shared,vow));
+  }
+ }
+ assert.equal(C.supper(C.normalize({ovenMemory:'alf-kept'})),null);
+ assert.equal(C.supper(C.normalize({...save(),ovenMemory:'toString'})),null);
+ assert.equal(C.supper(C.normalize({...save(),promise:'alf'})),null);
+});
+test('talking to either cook does not reset the parcel or write a save',()=>{
+ const s=storage({...save(),ovenMemory:'pip-lost'}),c=C.create({storage:s});
+ c.beginHomecoming(arena('serve'),api);
+ const talkAt=(x,y)=>{Object.assign(c.run.player,{x,y});c.playerInput({atk:false});c.playerInput({atk:true});c.tick(.016);};
+ talkAt(610,510);
+ const writes=s.writes;
+ for(const [x,y,name] of [[605,410,'Alf'],[750,440,'Pip'],[610,451,'Alf']]){
+  talkAt(x,y);assert.equal(c.objective(),'Talk to '+name);
+  assert.equal(c.run.speech,name+': '+C.supper(c.save)[name]);
+  assert.equal(c.run.homecoming.vow,'spoon');
+ }
+ assert.equal(s.writes,writes);
 });

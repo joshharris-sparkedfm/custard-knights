@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1">
+<title>Custard Knights · The six towns</title>
+<style>
+@font-face{font-family:Title;src:url(lilita-one-latin-400-normal.woff2)}
+@font-face{font-family:Text;src:url(nunito-latin-800-normal.woff2)}
+*{box-sizing:border-box}
+html{background:#1c132c;color:#ffefd7;scroll-behavior:smooth}
+body{background:radial-gradient(ellipse 80% 840px at 80% 0,#80465a,transparent),linear-gradient(#332144,#1c132c 1200px);font:17px/1.5 Text,system-ui;margin:0;padding:0 4vw 6rem}
+main{max-width:1400px;margin:auto}
+nav,header,section{border-bottom:1px solid #745266}
+nav{padding:1.3rem 0;display:flex;gap:1.6em;flex-wrap:wrap}
+nav strong{margin-right:auto;color:#ffdc83;letter-spacing:.14em}
+a{color:#ffdb8a;text-decoration:none}a:hover{text-decoration:underline}
+h1,h2,summary{font-family:Title,Georgia;line-height:1.04;font-weight:400}
+h1{color:#ffdf7e;text-shadow:0 .06em #963f45,0 .11em #281230;font-size:clamp(3.8rem,7.6vw,7.5rem);margin:.16em 0 .3em}
+h2{font-size:clamp(2rem,4vw,3.2rem);margin:.28em 0;color:#fff1d9}
+header{display:grid;grid-template-columns:2fr 3fr;gap:3vw;align-items:center}
+section,header{padding:clamp(2rem,4vw,4rem) 0}
+p{color:#e0cfe2;max-width:75ch}
+small{letter-spacing:.12em;color:#ffb596}
+.btn{display:inline-block;padding:.78rem 1.25rem;background:#ffce62;color:#391d37;border-radius:12px;box-shadow:0 5px #bf6745}
+.grid,.pair{display:grid;grid-template-columns:repeat(3,1fr);gap:1.3rem;margin:1rem 0 2rem}
+.pair{grid-template-columns:1fr 1fr}
+img,video{display:block;width:100%;border:1px solid #936372;border-radius:11px;margin-bottom:.45rem;background:#1b112a}
+summary{padding:1.05rem 0;color:#ffd481;font-size:1.6rem;cursor:pointer}
+details{border-top:1px solid #60435b}
+footer{padding:1.5rem 0;display:flex;gap:1.5rem;flex-wrap:wrap}
+@media(max-width:850px){header,.pair,.grid{grid-template-columns:1fr}nav{gap:.8rem}nav strong{width:100%}}
+</style>
+<main>
+<nav><strong>WINDOWS · BETA 22</strong><a href="#towns">Art changes</a><a href="#story">Story</a><a href="#front">Factions</a><a href="#arenas">All arenas</a><a href="#review">Test results</a></nav>
+<header><div><small>PRIVATE PLAYTEST &nbsp; / &nbsp; 14 DEC 2026</small><h1>Custard<br>Knights</h1>
+<p>Mabel sent six trays to the banquet. She wants seven back. Find the guard with the striped shield.</p>
+<a class=btn href="@ZIP@">Download Windows build ↓</a></div>
+<video controls preload=metadata poster="matrix/ffa-courtyard.png" src="media/Custard-Knights-Gameplay-Trailer.mp4"></video></header>
+<section id=towns><small>01 &nbsp; / &nbsp; BEFORE AND AFTER</small><h2>Six towns, one supper bell</h2>
+<p>Select any frame for the full image. The two builds use separate matches, so characters and match events vary.</p>
+<div class=pair>
+<a href="before-map.png"><img src="before-map.png" alt="Previous chapter map">Beta 21 · Story map</a><a href="map.png"><img src="map.png" alt="New chapter map">Beta 22 · Film stills and chapter actions</a>
+<a href="before-courtyard.png"><img src="before-courtyard.png" alt="Previous courtyard">Beta 21 · Courtyard</a><a href="matrix/ffa-courtyard.png"><img src="matrix/ffa-courtyard.png" alt="New courtyard">Beta 22 · Fountain, hedge plots and bell towers</a>
+<a href="before-siege.png"><img loading=lazy src="before-siege.png" alt="Previous siege">Beta 21 · Siege</a><a href="ride-siege0.png"><img loading=lazy src="ride-siege0.png" alt="New siege">Beta 22 · Town walls and lighting</a></div>
+<details><summary>Blender and Meshy assets</summary><p><a href="Blender/vale.blend">Editable town set</a> · <a href="Blender/guild-gate.glb">Guild gate</a> · <a href="Blender/supper-bell.glb">Supper bell</a></p><img loading=lazy src="vale.png" alt="All six district palettes"></details></section>
+<section id=story><small>02 &nbsp; / &nbsp; THE SEVENTH TRAY</small><h2>From the bakery to the winch</h2>
+<p>The new map takes frames from the original Higgsfield films. Play the story to see who saved half a bun. In the game, choose Watch cinematics to revisit the films.</p>
+<div class=pair><video controls preload=metadata poster="halfway.png" src="Halfway-scored.mp4"></video><video controls preload=metadata poster="doorstep.png" src="The-Doorstep.mp4"></video></div>
+<details><summary>13 chapter checkpoints</summary><p>These stills come from the separate staged capture run. The keyboard playthrough is documented in the test results.</p><div class=grid>@CHAPTERS@</div></details>
+<details><summary>Character motion and wardrobe</summary><img loading=lazy src="animation-filmstrip.png" alt="Timing of combat poses"><img loading=lazy src="roster.png" alt="Character roster"></details></section>
+<section id=front><small>03 &nbsp; / &nbsp; FACTION FRONT</small><h2>Ride out with Bramble</h2>
+<p>R toggles the horse. H blocks. If you remap a control, check Settings for the available shortcut. The horse is cosmetic and local to your screen.</p>
+<div class=pair><video controls preload=metadata poster="setup.png" src="front/Custard-Knights-Faction-Preview.mp4"></video><video controls preload=metadata poster="horsemanship/brawl1.png" src="stable/Bramble.mp4"></video></div></section>
+<section id=arenas><small>04 &nbsp; / &nbsp; TOURNAMENT</small><h2>48 matches across eight modes</h2><p>Each image shows an opening position. Match times come from separate tests that played to the result with the AI steering the keyboard slot.</p>@ARENAS@</section>
+<section id=review><small>05 &nbsp; / &nbsp; STEAM HOLD</small><h2>Playthrough results</h2>
+<p>The scripted Medium playthrough earned @SPOONS@ of 24 spoons in eight encounters. Combat ran in accelerated simulation steps. The story played at its regular pace. The runner used game inputs, followed the optional practice branch and returned to the bakery.</p>
+<p>376 unit tests and @CHECKS@ interface checks passed. Three Cup rounds and nine simulated 50v50 battles finished. The restricted Windows Node process completed 168 battles. The unrestricted access violation still needs investigation.</p>
+<footer><a href="evidence/realtime.json">Campaign log</a><a href="evidence/rounds.json">All matches</a><a href="evidence/cup.json">Cup</a><a href="simulations.json">Factions</a><a href="evidence/rematch.png">Controller rematch</a><a href="checks.json">Verification</a><a href="ART-TO-STEAM.md">Steam plan</a></footer>
+</section></main></html>

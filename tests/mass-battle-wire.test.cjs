@@ -130,3 +130,35 @@ test('invalid final patch fields cannot mutate an earlier valid baseline branch'
   assert.equal(decoder.apply(malformed), null);
   assert.deepEqual(decoder.apply(valid), copy(state));
 });
+
+test('supper bell and siege delivery survive delta reconstruction and reject invalid shapes',()=>{
+ const s=Battle.create({mode:'siege'}),enc=Wire.createEncoder(),dec=Wire.createDecoder();
+ const snap=()=>Battle.snapshot(s);
+ const legacy=snap();delete legacy.bell;delete legacy.delivery;assert.ok(Wire.validate(legacy));
+ const first=dec.apply(enc.encode(snap()));first.bell.progress=8;
+ s.delivery={team:'rice',left:1};s.bell.lane=2;s.bell.y=1370;
+ const view=dec.apply(enc.encode(snap()));assert.deepEqual(view.delivery,s.delivery);assert.equal(view.bell.progress,0);
+ view.delivery.left=90;s.bell.progress=.75;
+ assert.equal(dec.apply(enc.encode(snap())).delivery.left,1);
+ s.delivery=null;assert.equal(dec.apply(enc.encode(snap())).delivery,null);
+ for(const obj of [{...snap(),delivery:{team:'rice',left:99}},{...snap(),bell:{...s.bell,contested:3}},{...snap(),bell:{...s.bell,owner:'bogus'}}])assert.equal(Wire.validate(obj),false);
+});
+test('appearance codes are bounded, complete and independent of combat',()=>{
+ const style={helm:'riceGuard',plume:'brush',metal:'dark',emblem:'sun',cape:'burntToast',blade:'goldenWhisk'};
+ assert.equal(Wire.packLook({...style,damage:999,role:'ranger',color:'malformed'}),'742776');
+ assert.deepEqual(Wire.unpackLook('742776'),style);
+ assert.ok(Object.isFrozen(Wire.unpackLook('742776')));
+ assert.equal(Wire.packLook({kit:{metal:'gold'},house:'rice',helm:'unknown'}),'001000');
+ for(const bad of [null,[],42,{},'','0000000','00000','00000\n','000007','003000','850000','123456','__proto__'])assert.equal(Wire.unpackLook(bad),null);
+ assert.equal(Wire.readLooks([['name','000000'],['invalid','999999'],[null,'000000'],['long'.repeat(30),'000000']]).size,1);
+ assert.equal(Wire.readLooks(Array(101).fill(['over','000000'])).size,0);
+});
+test('every clothing combination has one stable six-digit code',()=>{
+ const seen=new Set();
+ for(let i=0;i<53760;i++){
+  let n=i;
+  const code=[8,5,3,8,8,7].map(radix=>{const digit=n%radix;n=Math.floor(n/radix);return digit}).join('');
+  assert.equal(Wire.packLook(Wire.unpackLook(code)),code);seen.add(code);
+ }
+ assert.equal(seen.size,53760);
+});

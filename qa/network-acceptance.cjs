@@ -19,7 +19,8 @@ async function browser(name){
  b.run=async(expression)=>{const r=await send('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true,timeout:25000});if(r.exceptionDetails)throw Error(name+': '+JSON.stringify(r.exceptionDetails));return r.result.value;};
  b.wait=async(expr,label)=>{for(let i=0;i<100;i++){if(await b.run(expr))return;await sleep(200);}throw Error(name+': '+label);};
  await send('Page.navigate',{url:'file:///'+path.join(ROOT,'index.html').replace(/\\/g,'/')+'?qa=1'});
- await b.wait('!!window.CK','game load');await b.run(`document.getElementById('nameIn').value=${JSON.stringify(name)};CK.freeze(true);0`);return b;
+ await b.wait('!!window.CK','game load');
+ await b.run(`document.getElementById('nameIn').value=${JSON.stringify(name)};CK.freeze(true);0`);return b;
 }
 (async()=>{
  const host=await browser('Host'),guest=await browser('Guest'),late=await browser('Late');
@@ -27,6 +28,18 @@ async function browser(name){
  await host.run('CK.cfg.players=7;CK.hostOnline()');await host.wait('CK.NET.peer&&CK.NET.peer.open','signaling ready');const code=await host.run('CK.NET.code');
  await guest.run("CK.saveProfile(1,{...CK.loadProfile(1),visor:'open'});0");
  await guest.run(`CK.joinOnline(${JSON.stringify(code)})`);await host.wait('CK.NET.players.length===2','guest joins');
+ {
+  const route=await guest.run(`(async()=>{
+   const pc=CK.NET.conn.peerConnection,stats=await pc.getStats();
+   const transport=[...stats.values()].find(s=>s.type==='transport'&&s.selectedCandidatePairId);
+   const pair=stats.get(transport?.selectedCandidatePairId);
+   const local=stats.get(pair?.localCandidateId),remote=stats.get(pair?.remoteCandidateId);
+   return {policy:pc.getConfiguration().iceTransportPolicy,local:local?.candidateType,remote:remote?.candidateType,
+    protocol:local?.protocol,relay:local?.relayProtocol,rtt:pair?.currentRoundTripTime,sent:pair?.bytesSent,received:pair?.bytesReceived};
+  })()`);
+  console.log('ICE path',route);fs.writeFileSync(path.join(OUT,'ice-path.json'),JSON.stringify(route,null,2));
+  check(route.local&&route.remote&&route.received>0&&route.sent>0,'Selected ICE path carried traffic in both directions');
+ }
  await late.run(`CK.joinOnline(${JSON.stringify(code)})`);await late.wait("CK.NET.role===null&&document.getElementById('menuMsg').textContent.includes('full')",'full-room rejection');
  check(await host.run('CK.NET.players.length===2&&CK.NET.conns.size===1'),'Capacity includes host couch seats and rejects ninth knight');
  await host.run('CK.cfg.players=1;CK.start();CK.freeze(true);0');await guest.wait('!CK.G().demo&&!CK.G().over','round begins');
@@ -68,6 +81,10 @@ async function browser(name){
  }
  check(await late.run('CK.PROG.matches')===lateBefore+3,'Online Cup delivers all three guest round rewards');
  check(await guest.run('CK.NET.waiting&&CK.PROG.matches')===waitingBefore,'Late Cup arrival waits until a new Cup and earns no bot rewards');
- await host.run('CK.leaveOnline();0');await late.wait("CK.NET.role===null&&!document.getElementById('menu').hidden",'host departure');check(true,'Host departure returns remaining guest to menu');
+ await host.run('CK.leaveOnline();0');for(const b of [late,guest]){
+  await b.wait("CK.NET.role===null&&!document.getElementById('online').hidden&&document.activeElement.id==='onlineRetry'",'host departure');
+  check(await b.run("!CK.cup()&&!CK.NET.conn&&!!document.getElementById('menuMsg').textContent"),b.name+' can rejoin after the host leaves without stale Cup state');
+ }
+ check(await late.run('CK.PROG.matches')===lateBefore+3&&await guest.run('CK.PROG.matches')===waitingBefore,'Host departure preserves both reward counts');
  fs.writeFileSync(path.join(OUT,'summary.md'),'# Live network acceptance\n\nThree isolated Chrome profiles, same machine/network. Physical gamepads and different networks remain unverified.\n\n'+passed.map(x=>'- PASS: '+x).join('\n')+'\n');console.log('Wrote '+OUT);
 })().catch(e=>{fs.writeFileSync(path.join(OUT,'failure.txt'),String(e.stack));console.error(e);process.exitCode=1;}).finally(()=>{for(const b of browsers){try{b.ws?.close();b.child.kill();}catch{}}});

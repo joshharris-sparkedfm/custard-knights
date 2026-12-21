@@ -24,7 +24,7 @@ For friends: see the [playtest kit guide](release/playtest/README.md). The compl
 
 - **Faction Front (preview):** Brawl, Capture the Flag and Siege at 4v4, 20v20 or 50v50 total slots, with bot fill and four tactical roles. Bot practice works offline. Online faction rooms need a separate server; no public hosted service is included. An optional [private test ladder](release/PRIVATE-LADDER.md) now provides host-issued identities, persistent ratings and human-only skill queues. Steam authentication and public competitive acceptance remain unfinished.
 - **The Great Pudding War:** eight authored story encounters, optional spoon goals, checkpoints, assistance, Steve rescue and a two-phase boss.
-- **Custard Cup:** three linked rounds, human standings, arena votes, ready-up and event-backed awards.
+- **Custard Cup:** three linked rounds, arena votes, ready-up and event-backed awards. Solo scores all eight knights across the Cup. Couch and online Cups count human players only.
 - **Earned collection:** six extra cosmetics, first reward choice, pinned goals, retained partial progress, previews, three outfits and validated progression/campaign backups.
 - **Visor choice:** free closed and open options for every helmet, saved with outfits and shown online. Closed is the default; open keeps small eyes recessed inside the helmet.
 - **6 arenas:** Castle Courtyard (hedge maze, well, spike traps), Frosty Keep (ice and a chasm with bridges), Pie Factory (conveyor belts that carry you into pits), Dragon's Larder (lava pools and a lava river), Rooftop Rumble (rooftops split by drops, with springs to bounce across), Custard Bog (a mud river that slows you down, and portals)

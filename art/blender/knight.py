@@ -20,10 +20,10 @@ def lin(c): return tuple(x / 12.92 if x <= .04045 else ((x + .055) / 1.055) ** 2
 # palette in sRGB: base, shadow, highlight (hand-picked like a cel animator would, not computed)
 PAL = {
  'team':    ('#E8392F', '#A61E2A', '#FF7A5C'),
- 'steel':   ('#B9C2D3', '#6E7894', '#EEF2FA'),
- 'visor':   ('#8F9AB2', '#566079', '#C9D2E4'),
+ 'steel':   ('#BDC9E0', '#665887', '#FFF4D8'),
+ 'visor':   ('#8796B8', '#4F446F', '#E0E4FF'),
  'mail':    ('#6F7890', '#474E63', '#9AA3BC'),
- 'leather': ('#8A5234', '#57301E', '#B8784E'),
+ 'leather': ('#914938', '#46283A', '#D8844E'),
  'custard': ('#FFD34E', '#E0901C', '#FFF4BE'),
  'cream':   ('#FFF4D6', '#E0C99A', '#FFFFFF'),
  'gold':    ('#F2B632', '#B87712', '#FFE78A'),
@@ -144,17 +144,23 @@ def lathe(name, prof, mat, loc=(0, 0, 0), steps=48, sub=1, outline=None, scale=(
 # ------------------------------------------------------------------ the knight (faces -Y, i.e. towards a camera looking along +Y)
 # boots and legs
 for sx in (-1, 1):
-    cube(f'boot{sx}', (sx * .22, -.07, .1), (.16, .26, .11), M['leather'], bevel=.09)
+    cube(f'boot{sx}', (sx * .22, -.07, .1), (.19, .29, .125), M['leather'], bevel=.09)
     lathe(f'bootcuff{sx}', [(0, .16), (.15, .16), (.16, .3), (0, .31)], M['leather'], loc=(sx * .22, 0, 0))
     cyl(f'leg{sx}', (sx * .2, 0, .36), .1, .16, M['mail'])
 # body: barrel of mail, tabard over it
 lathe('body', [(0, .36), (.34, .37), (.4, .5), (.41, .8), (.36, 1.02), (0, 1.08)], M['mail'])
-lathe('tabard', [(.5, .37), (.48, .4), (.44, .52), (.44, .8), (.4, .98), (.3, 1.04)], M['team'])
+lathe('tabard', [(.54, .345), (.55, .39), (.45, .52), (.44, .8), (.4, .98), (.3, 1.04)], M['team'])
 cyl('belt', (0, 0, .5), .455, .09, M['leather'], sub=0)
-cube('buckle', (0, -.44, .5), (.07, .03, .06), M['gold'], bevel=.02, outline=.012, sub=0)
+cube('buckle', (0, -.44, .5), (.104, .045, .079), M['gold'], bevel=.02, outline=.012, sub=0)
+# Rolled pastry hem, double belt clasp and hammered shoulder caps.
+lathe('hem', [(.54,.345),(.565,.349),(.561,.395),(.533,.408)],M['gold'],sub=0,outline=.011)
+cube('buckle-inset',(0,-.492,.5),(.052,.014,.034),M['leather'],bevel=.008,sub=0,outline=0)
 # pauldrons
 for sx in (-1, 1):
-    sphere(f'pauldron{sx}', (sx * .47, 0, 1.0), (.28, .3, .22), M['team'])
+    sphere(f'pauldron{sx}', (sx * .47, 0, 1.0), (.305, .328, .237), M['team'])
+    lathe(f'pauldronTrim{sx}',[(.28,-.075),(.313,-.064),(.32,-.003),(.30,.014)],
+          M['gold'],loc=(sx*.47,0,1),outline=.012,sub=0)
+    sphere(f'stud{sx}',(sx*.53,-.305,1.07),(.05,.035,.05),M['gold'],outline=.009,sub=0)
 # arms and gloves
 for sx in (-1, 1):
     cyl(f'arm{sx}', (sx * .54, -.06, .8), .12, .36, M['mail'], rot=(0, sx * .35, 0))
@@ -181,9 +187,16 @@ def eyes(z, y=-.61, sx_=.14, sc_=1.0, az=.5):
         put(f'pupil{sx}', .075, .03 * sc_, -.01, (.068 * sc_, .03, .082 * sc_), M['pupil'], 0)
         put(f'glint{sx}', .098, -.005, .045 * sc_, (.027, .012, .027), M['eyew'], 0)
 def custard(top=1.98):
+    # Six-spoke pastry crown, with a sloping gold setting and a raised red cherry.
+    lathe('circlet',[(.52,1.738),(.55,1.745),(.55,1.785),(.51,1.81)],M['gold'],sub=0,outline=.013)
+    for k in range(6):
+        a=k*math.pi/3
+        sphere('bead',(.535*math.sin(a),-.535*math.cos(a),1.785),(.053,.053,.061),M['gold'],sub=0,outline=.009)
+    sphere('cherry',(-.02,0,top+.365),(.122,.124,.117),M['candyred'],outline=.018,sub=1)
+    sphere('cherryGlint',(-.073,-.091,top+.414),(.029,.022,.026),M['cream'],outline=0,sub=0)
     mb = bpy.data.metaballs.new('custard'); mb.resolution = .03; mb.render_resolution = .02; mb.threshold = .5
     cr = bpy.data.objects.new('custard', mb); sc.collection.objects.link(cr); cr.parent = ROOT
-    for loc, rad in [((0, 0, top), .44), ((.18, .08, top + .04), .3), ((-.17, -.06, top + .03), .3), ((0, 0, top + .22), .27), ((.04, .02, top + .38), .17), ((-.02, 0, top + .5), .09)]:
+    for loc, rad in [((0, 0, top), .44), ((.18, .08, top + .04), .3), ((-.17, -.06, top + .03), .3), ((0, 0, top + .22), .27), ((.025, .02, top + .294), .163)]:
         e = mb.elements.new(); e.co = loc; e.radius = rad
     for ang, L in [(-2.35, .5), (-1.8, .72), (-1.3, .46), (-.7, .62), (.2, .4), (2.55, .5), (1.5, .36)]:
         n = 12
@@ -256,10 +269,10 @@ def h_barbute():
 def feather_fan(specs):
     for i, (x, y, z, L, rx, ry, bend, w) in enumerate(specs):
         bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=12, location=(0, 0, 0)); f = bpy.context.object; f.name = f'feather{i}'
-        f.scale = (w, .07, L / 2); bpy.ops.object.transform_apply(scale=True)
+        f.scale = (w*1.12, .102, L / 2); bpy.ops.object.transform_apply(scale=True)
         bd = f.modifiers.new('bend', 'SIMPLE_DEFORM'); bd.deform_method = 'BEND'; bd.angle = bend; bd.deform_axis = 'X'
         f.location = (x, y, z); f.rotation_euler = (rx, ry, 0); finish(f, M['plume'], sub=1)
-def p_feather(): feather_fan([(a * .45, .42, 2.0 + L * .35, L, -.85, a * .8, 1.2, .16) for a, L in [(-.42, .95), (-.14, 1.15), (.14, 1.1), (.42, .9)]])
+def p_feather(): feather_fan([(a * .45, .42, 2.0 + L * .35, L, -.85, a * .8, 1.2, .16) for a, L in [(-.4, .77), (-.14, 1.20), (.14, 1.12), (.4, .76)]])
 def p_twin(): feather_fan([(sx * .52, .15, 2.05, 1.1, -.35, sx * .75, 1.0, .17) for sx in (-1, 1)])
 def p_mohawk(): feather_fan([(0, y, 2.06 + (.1 if abs(y) < .2 else 0), .55, -.2 + y * .6, 0, .3, .12) for y in (-.34, -.18, 0, .18, .34, .5)])
 def p_flame(): feather_fan([(x, .3, 2.1 + L * .35, L, -.35, x * 1.2, -1.4 if x < 0 else 1.4, .15) for x, L in [(-.2, .9), (0, 1.25), (.2, .95)]])
@@ -463,7 +476,7 @@ if MODE == 'chicken':
         o.location = loc; return o
     HC_ = (0, -.4, 1.24); HR_ = .34
     def c_base():
-        S('cbody', (0, .05, .72), (.6, .68, .56), CM['hen'])
+        S('cbody', (0, .05, .72), (.635, .714, .55), CM['hen'])
         S('chead', HC_, (HR_, HR_, HR_), CM['hen'])
         cyl('cbeak', (0, -.8, 1.2), .1, .26, CM['beak'], rot=(math.pi / 2, 0, 0), r2=.012, sub=0, outline=.02, parent=CROOT)
         S('cwattle', (0, -.72, 1.03), (.06, .05, .1), CM['comb'], ol=.016)
@@ -473,9 +486,9 @@ if MODE == 'chicken':
             S(f'ceye{sx}', on(.0, 0, .04), (.1, .06, .12), M['eyew'], ol=.014, sub=0, rot=(0, 0, a))
             S(f'cpupil{sx}', on(.045, .02, .03), (.058, .03, .072), M['pupil'], ol=0, sub=0, rot=(0, 0, a))
             S(f'cglint{sx}', on(.07, -.01, .08), (.022, .01, .022), M['eyew'], ol=0, sub=0, rot=(0, 0, a))
-            S(f'cwing{sx}', (sx * .57, .1, .8), (.12, .38, .27), CM['hen'])
+            S(f'cwing{sx}', (sx * .57, .1, .8), (.148, .392, .295), CM['hen'])
             cyl(f'cleg{sx}', (sx * .2, .05, .2), .04, .34, CM['beak'], sub=0, outline=.015, parent=CROOT)
-            S(f'cfoot{sx}', (sx * .2, -.08, .03), (.1, .17, .035), CM['beak'], ol=.015)
+            S(f'cfoot{sx}', (sx * .2, -.08, .03), (.132, .19, .046), CM['beak'], ol=.015)
     def c_tail():
         for i, x in enumerate((-.13, 0, .13)): S(f'ctail{i}', (x, .66, 1.02 + (.06 if i == 1 else 0)), (.07, .13, .28), CM['hen'], rot=(-.55, x * 2, 0))
     def c_rtail():
@@ -526,12 +539,15 @@ if MODE == 'chicken':
     def pose(an, k):
         reset()
         if an == 'idle':
-            if k: [mv(n, 0, 0, -.03) for n in ('cbody', 'chead', 'cwing-1', 'cwing1')]
+            if k:
+                for name in bpy.data.objects.keys():
+                    if bpy.data.objects[name].parent == CROOT and not name.startswith(('cleg','cfoot')):
+                        mv(name,0,0,-.042)
             return 0
         ph = k / 4 * 2 * math.pi; s1 = math.sin(ph)
         for sx, s_ in ((-1, s1), (1, -s1)):
             for n in (f'cleg{sx}', f'cfoot{sx}'): mv(n, 0, -.16 * s_, max(0, s_) * .12)
-            bpy.data.objects[f'cwing{sx}'].rotation_euler = (0, sx * (.5 + .4 * math.sin(ph * 2)), 0)
+            bpy.data.objects[f'cwing{sx}'].rotation_euler = (0, sx * (.45 + .33 * math.cos(ph * 2)), 0)
         return abs(math.cos(ph)) * .08
     ANIMS_C = [('idle', 2), ('walk', 4)]; DIRS = ['S', 'SE', 'E', 'NE', 'N']
     frames = [(di, an, k) for di in range(5) for an, cnt in ANIMS_C for k in range(cnt)]
@@ -550,7 +566,7 @@ if MODE == 'chicken':
     json.dump({'cell': SIZE, 'scale': 4.6 / 3.4, 'dirs': DIRS, 'anims': ANIMS_C, 'helms': [], 'plumes': [], 'chicks': list(SKINS), 'frames': [list(f) for f in frames]}, open(os.path.join(OUT, 'sheet.json'), 'w'))
     print('SHEET_OK', len(frames))
 
-if MODE in ('sheet', 'hero'):   # hero: a high-resolution idle (5 directions) + win set for the menus
+if MODE in ('sheet', 'hero', 'editable'):   # hero: a high-resolution idle (5 directions) + win set for the menus
     # Sheets: for every helm, a body+helm layer (base and team mask); for every plume, a plume layer occluded by a standard helm.
     # 5 directions x (idle 2, walk 6, swing 4, block 2, hit 1, win 2) = 85 frames per sheet.
     import json
@@ -607,24 +623,24 @@ if MODE in ('sheet', 'hero'):   # hero: a high-resolution idle (5 directions) + 
             ph = k / 6 * 2 * math.pi; s1 = math.sin(ph)
             leg(-1, .3 * s1, max(0, s1) * .18); leg(1, -.3 * s1, max(0, -s1) * .18)
             arm(-1, -.18 * s1, .04); arm(1, .18 * s1, .04)
-            return abs(math.cos(ph)) * .1, .1
+            return .055 * math.sin(ph)**2, .075 + .025 * math.cos(2*ph)
         if anim == 'swing':
             a = math.radians([200, 245, 292, 340][k]); rr = .64
             SW.location = (math.cos(a) * rr, math.sin(a) * rr, .76); SW.rotation_euler = (math.pi / 2 - .15, 0, a + math.pi / 2)
             at('glove-1', math.cos(a) * .52, math.sin(a) * .52, .74); at('cuff-1', math.cos(a) * .5, math.sin(a) * .5, .76)
             leg(-1, .12, 0); leg(1, -.12, 0)
-            return (-.05 if k in (1, 2) else 0), [.05, .14, .18, .1][k]
+            return [-.055, -.025, .025, -.025][k], [-.055, .12, .18, .055][k]
         if anim == 'block':
             SH.location = (.08, -.72, .9); SH.rotation_euler = (0, 0, 0)
             at('glove1', .12, -.55, .84); at('cuff1', .2, -.5, .84)
-            return (-.05 if k else -.03), .08
+            return (-.073 if k else -.035), .105 if k else .065
         if anim == 'hit':
             arm(-1, .1, .3); arm(1, .1, .3); leg(-1, -.1, 0); leg(1, .1, .06)
-            return .04, -.3
+            return .055, -.22
         if anim == 'win':
             SW.location = (-.46, -.08, 1.35 if k == 0 else 1.55); SW.rotation_euler = (0, -.2, 0)
             at('glove-1', -.46, -.1, 1.3 if k == 0 else 1.5); at('cuff-1', -.5, -.08, 1.25 if k == 0 else 1.45)
-            return (0 if k == 0 else .16), -.05
+            return (-.038 if k == 0 else .17), (.03 if k == 0 else -.06)
         return 0, 0
     ANIMS = [('idle', 2), ('walk', 6), ('swing', 4), ('block', 2), ('hit', 1), ('win', 2)]
     DIRS = ['S', 'SE', 'E', 'NE', 'N']
@@ -640,21 +656,58 @@ if MODE in ('sheet', 'hero'):   # hero: a high-resolution idle (5 directions) + 
             for fname, kind in layers:
                 set_layer(kind, solo); sc.render.filepath = os.path.join(OUT, f'{prefix}_{fname}_{idx:03d}.png'); bpy.ops.render.render(write_still=True)
         ROOT.location.z = rz0; ROOT.rotation_euler = (0, 0, 0); CP.rotation_euler = (0, 0, 0)
-    only = argv[3].split(',') if len(argv) > 3 and argv[3] != 'all' else None
-    HL = tuple(argv[4].split(',')) if len(argv) > 4 else ('base', 'mask', 'metal')
-    STAND = {'helm_great', 'hilt', 'blade_steel', 'cape'}   # always-present stand-ins that hold out a solo layer
-    names_of = lambda gs: {n for g in gs for n in GROUPS[g]}
-    jobs = [('helm_' + h, {'helm_' + h}, [(l, l) for l in HL], ()) for h in HELMS]
-    jobs += [('plume_' + pl, STAND | {'plume_' + pl}, [('plume', 'solo')], names_of(['plume_' + pl])) for pl in PLUMES]
-    jobs += [('blade_' + b, (STAND - {'blade_steel'}) | {'blade_' + b}, [('solo', 'solo')], names_of(['blade_' + b, 'hilt'])) for b in BLADES]
-    jobs += [('cape', STAND, [('solo', 'solo')], names_of(['cape']))]
-    jobs += [('capepat_' + pt, STAND | {'capepat_' + pt}, [('mask', 'solomask')], names_of(['capepat_' + pt])) for pt in PATS]
-    jobs += [('emb_' + k, STAND | {'emb_' + k}, [('solo', 'solo')], names_of(['emb_' + k])) for k in EMBS]
-    for name, vis, layers, solo in jobs:
-        if only and name not in only: continue
-        show(vis); render_all(name, layers, solo); print('PART_OK', name, flush=True)
-    json.dump({'cell': CELL, 'dirs': DIRS, 'anims': ANIMS, 'helms': HELMS, 'plumes': PLUMES, 'blades': BLADES, 'pats': PATS, 'embs': EMBS, 'frames': [[di, an, k] for di, dn, an, k in frames]}, open(os.path.join(OUT, 'sheet.json'), 'w'))
-    print('SHEET_OK', len(frames))
+    if MODE == 'editable':
+        # One marker for each game pose, held for four frames at 24 fps.
+        # The runtime arm override is not part of this source scene.
+        for ob in objs:
+            ob.hide_set(ob.hide_render)
+        sc.frame_start=1
+        sc.frame_end=17*4
+        sc.render.fps=24
+        sc.render.resolution_percentage=100
+        sc.render.filepath='//knight-preview'
+        controls=[ROOT,CP,SW,SH]+[bpy.data.objects[n+str(s)] for n in
+            ('cuff','glove','boot','bootcuff','leg') for s in (-1,1)]
+        for index,(_,_,an,k) in enumerate(frames[:17]):
+            f=1+index*4
+            sc.timeline_markers.new(f'{an} {k+1}',frame=f)
+            lift,tilt=pose(an,k)
+            ROOT.location.z=rz0+lift
+            ROOT.rotation_euler=(tilt,0,math.radians(35))
+            CP.rotation_euler=(CAPE[an][k],0,0)
+            for ob in controls:
+                ob.keyframe_insert(data_path='location',frame=f)
+                ob.keyframe_insert(data_path='rotation_euler',frame=f)
+        for action in bpy.data.actions:
+            for layer in action.layers:
+                for strip in layer.strips:
+                    for bag in strip.channelbags:
+                        for curve in bag.fcurves:
+                            for point in curve.keyframe_points:
+                                point.interpolation='CONSTANT'
+        sc.frame_set(1)
+        for area in bpy.context.screen.areas:
+            if area.type=='VIEW_3D':
+                area.spaces.active.region_3d.view_perspective='CAMERA'
+                area.spaces.active.overlay.show_overlays=False
+        bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT,'knight-poses.blend'))
+        bpy.ops.render.render(write_still=True)
+    else:
+        only = argv[3].split(',') if len(argv) > 3 and argv[3] != 'all' else None
+        HL = tuple(argv[4].split(',')) if len(argv) > 4 else ('base', 'mask', 'metal')
+        STAND = {'helm_great', 'hilt', 'blade_steel', 'cape'}   # always-present stand-ins that hold out a solo layer
+        names_of = lambda gs: {n for g in gs for n in GROUPS[g]}
+        jobs = [('helm_' + h, {'helm_' + h}, [(l, l) for l in HL], ()) for h in HELMS]
+        jobs += [('plume_' + pl, STAND | {'plume_' + pl}, [('plume', 'solo')], names_of(['plume_' + pl])) for pl in PLUMES]
+        jobs += [('blade_' + b, (STAND - {'blade_steel'}) | {'blade_' + b}, [('solo', 'solo')], names_of(['blade_' + b, 'hilt'])) for b in BLADES]
+        jobs += [('cape', STAND, [('solo', 'solo')], names_of(['cape']))]
+        jobs += [('capepat_' + pt, STAND | {'capepat_' + pt}, [('mask', 'solomask')], names_of(['capepat_' + pt])) for pt in PATS]
+        jobs += [('emb_' + k, STAND | {'emb_' + k}, [('solo', 'solo')], names_of(['emb_' + k])) for k in EMBS]
+        for name, vis, layers, solo in jobs:
+            if only and name not in only: continue
+            show(vis); render_all(name, layers, solo); print('PART_OK', name, flush=True)
+        json.dump({'cell': CELL, 'dirs': DIRS, 'anims': ANIMS, 'helms': HELMS, 'plumes': PLUMES, 'blades': BLADES, 'pats': PATS, 'embs': EMBS, 'frames': [[di, an, k] for di, dn, an, k in frames]}, open(os.path.join(OUT, 'sheet.json'), 'w'))
+        print('SHEET_OK', len(frames))
 
 if MODE == 'variants':
     ROOT.rotation_euler = (0, 0, math.radians(45))

@@ -1,0 +1,119 @@
+const test=require('node:test'),assert=require('node:assert/strict');
+const H=require('../game/horde.js');
+const room=()=>H.create({x:100,y:220},[{x:160,y:140,kind:'wall'},{x:160,y:360,kind:'cannon'}]);
+test('only every fifth wave brings a boss and each flock grows',()=>{
+ const s=room(),bosses=[];
+ for(let n=1;n<=15;n++){
+  assert.equal(s.wave,n);
+  assert.equal(H.tick(s,30),'start');
+  if(s.boss)bosses.push([n,s.boss.name]);
+  assert.equal(s.pending,4+n*2);
+  while(s.pending){
+   const chick=H.hatch(s);
+   assert.ok(chick);s.hens.push(chick);
+   assert.ok(s.spawnIn>0&&s.spawnIn<3);
+   assert.equal(H.hatch(s),null);
+   H.tick(s,s.spawnIn);s.hens.pop();
+  }
+  if(s.boss){H.tick(s,1);assert.equal(s.phase,'attack');s.boss=null}
+  H.tick(s,.016);assert.equal(s.completed,n);
+ }
+ assert.deepEqual(bosses,[[5,'Sergeant Peck'],[10,'The Siege Coop'],[15,'Motherclukka']]);
+ assert.equal(s.phase,'won');assert.equal(H.start(s),false);
+});
+test('shared wood buys only valid repairs, and simultaneous hits never double charge',()=>{
+ const s=room(),[wall,cannon]=s.sites;
+ assert.ok(H.build(s,cannon));assert.ok(!H.build(s,cannon));assert.equal(s.wood,4);
+ assert.ok(H.build(s,wall));wall.hp--;assert.ok(!H.build(s,wall));assert.equal(s.wood,1);
+ s.wood+=5;s.oven.hp-=5;assert.ok(H.build(s,s.oven));assert.equal(s.oven.hp,s.oven.max);
+ assert.ok(H.build(s,wall));assert.equal(s.repairs,2);
+ H.start(s);s.wood=10;wall.hp=0;assert.ok(!H.build(s,wall));
+});
+test('lane order survives a JSON snapshot and the oven breaking overrides wave clear',()=>{
+ const s=room();H.start(s);H.hatch(s);H.tick(s,2);
+ const snapshot=JSON.parse(JSON.stringify(s));assert.deepEqual(H.hatch(s),H.hatch(snapshot));
+ s.oven.hp=-1;s.pending=0;assert.equal(H.tick(s,1),'lost');
+ assert.equal(s.completed,0);assert.equal(H.hatch(s),null);
+});
+test('signs predict actual enemy types and lanes without consuming the spawn seed',()=>{
+ for(const seed of [0,136,546199,4294967295]){
+  const s=room();s.seed=seed;
+  for(let n=1;n<=15;n++){
+   const before=JSON.stringify(s),counts=H.forecast(s);
+   assert.equal(JSON.stringify(s),before);
+   assert.equal(counts[1].boss,H.BOSSES[n]?.name||null);
+   H.start(s);
+   const entrants=s.pending;
+   for(let i=0;i<entrants;i++){
+    if(i===2&&s.boss)s.pending+=7;
+    const nxt=H.peek(s),bird=H.hatch(s);
+    assert.equal(bird.lane,nxt.lane);assert.equal(bird.type,nxt.type);
+    const row=counts[bird.lane];row.total--;row[bird.type]--;H.tick(s,s.spawnIn);
+   }
+   for(const row of counts)assert.deepEqual([row.total,row.hen,row.runner,row.heavy],[0,0,0,0]);
+   if(s.boss){
+    assert.equal(H.forecast(s).reduce((a,x)=>a+x.total,0),7);
+    while(s.pending){H.hatch(s);H.tick(s,s.spawnIn)}
+    s.boss=null;H.tick(s,.01);
+   }
+  }
+  assert.equal(s.phase,'won');
+ }
+});
+
+test('only deliberate safe shield bashes can stoke and a double purchase never drains the party',()=>{
+ const s=room(),[p,cannon]=s.sites;
+ const e={human:1,x:p.x,y:p.y,hitSet:[],swingKind:'bash'};
+ H.build(s,p);
+ assert.equal(H.stoke(s,e),null);
+ H.start(s);p.hp=6;
+ for(const bad of [{human:0},{hitSet:[1]},{dead:true},{swingKind:'light'},{x:p.x+95}])
+  assert.equal(H.stoke(s,{...e,...bad}),null);
+ s.hens.push({x:e.x-92,y:e.y});assert.equal(H.stoke(s,e),null);s.hens.length=0;
+ s.boss={x:e.x+134,y:e.y};assert.equal(H.stoke(s,e),null);s.boss=null;
+ assert.equal(s.wood,7);assert.equal(H.stoke(s,e),p);assert.equal(p.fuel,3);
+ assert.equal(p.hp,10);
+ assert.equal(H.stoke(s,{...e,human:2,hitSet:[]}),null);
+ assert.equal(s.wood,6);s.pending=0;H.tick(s,1);
+ assert.equal(p.fuel,0);assert.ok(H.build(s,cannon));H.start(s);
+ assert.equal(H.stoke(s,{...e,hitSet:[],y:cannon.y}),cannon);
+ assert.equal(cannon.fuel,2);s.wood=0;
+ assert.equal(H.stoke(s,{...e,hitSet:[]}),null);
+ s.wood=1;assert.equal(H.stoke(s,{...e,hitSet:[]}),p);assert.equal(s.wood,0);
+});
+
+test('a single shared recipe after each boss applies to repairs and new construction',()=>{
+ const s=room(),[p,cannon]=s.sites;
+ assert.equal(H.choose(s,0),null);
+ H.build(s,p);p.hp=5;
+ s.wave=5;H.start(s);s.pending=0;s.boss=null;H.tick(s,.1);
+ assert.equal(s.time,30);
+ assert.equal(H.choose(s,3),null);
+ assert.equal(H.choose(s,0).id,'crust');
+ assert.equal(H.choose(s,1),null);
+ assert.equal(p.hp,11);assert.equal(p.max,18);assert.equal(cannon.max,11);
+ H.build(s,p);assert.equal(p.hp,18);
+ s.wave=11;assert.equal(H.choose(s,3).id,'brew');assert.equal(s.respawn,2.5);
+ assert.equal(H.choose(s,2),null);H.start(s);
+ assert.deepEqual(s.picks,{6:'crust',11:'brew'});
+});
+test('a player who rings early keeps wood, active sites get the benefit immediately and empty kits remain empty',()=>{
+ const s=room();s.wave=6;
+ assert.ok(H.start(s));assert.equal(s.wood,13);
+ assert.equal(H.start(s),false);assert.equal(s.wood,13);
+ assert.equal(H.choose(s,0),null);
+ const g=H.create({x:0,y:0},[{kind:'cannon'},{kind:'trap'},{kind:'trap'}]);
+ g.wave=6;H.choose(g,1);
+ assert.equal(g.sites[0].hp,0);H.build(g,g.sites[0]);assert.equal(g.sites[0].hp,16);
+ g.wave=11;H.build(g,g.sites[1]);H.choose(g,2);
+ assert.deepEqual(g.sites.map(p=>p.hp),[16,9,0]);
+ assert.equal(g.sites[2].max,9);
+});
+
+test('watch rewards scale with waves held and pay the whole party for a win',()=>{
+ const s=room();s.phase='lost';assert.equal(H.earnings(s),0);
+ s.completed=4;assert.equal(H.earnings(s),4);
+ s.completed=5;assert.equal(H.earnings(s),8);
+ s.completed=14;assert.equal(H.earnings(s),20);
+ s.completed=15;s.phase='won';assert.equal(H.earnings(s),30);
+});

@@ -4,6 +4,15 @@
  const footprints=[{c:3,r:2,w:10,h:5},{c:20,r:3,w:7,h:5},{c:14,r:10,w:3,h:1}];
  function layout(g,kind){const solids=['opening','homecoming'].includes(kind)?footprints:[...footprints,{c:27,r:3,w:4,h:5}];for(const b of solids)for(let r=b.r;r<b.r+b.h;r++)for(let c=b.c;c<b.c+b.w;c++)g.grid[r][c]='#';}
  const ink='#34253e',cream='#fff2cf';
+ let fittings;
+ function fixture(c,part,x,y){
+  if(typeof Image==='undefined')return false;
+  if(!fittings){fittings=new Image();fittings.src='game/yard-fittings.webp';}
+  if(fittings.naturalWidth!==960||!c.drawImage)return false;
+  if(part==='siege')c.drawImage(fittings,0,0,400,480,x-20,y-30,200,240);
+  else c.drawImage(fittings,456,part==='flow'?70:270,480,120,x-119,y-35,240,60);
+  return true;
+ }
  function tools(c){
   const box=(x,y,w,h,col,r=5)=>{c.beginPath();c.roundRect(x,y,w,h,r);c.fillStyle=col;c.strokeStyle=ink;c.lineWidth=3;c.fill();c.stroke();};
   const oval=(x,y,rx,ry,col)=>{c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);c.fillStyle=col;c.fill();};
@@ -11,53 +20,157 @@
   return {box,oval,text};
  }
  function cook(c,s,label=s.name){const {box,oval,text}=tools(c);c.save();c.translate(s.x,s.y);oval(0,4,20,7,ink+'55');
+  if(globalThis.CKTournamentArt?.cook(c,s.name||'Mabel',0,2,81,s.walk||0,s.clock||0,{carry:s.carry,turn:s.turn})){text(label,0,-94,16);c.restore();return;}
   c.strokeStyle=ink;c.lineWidth=6;c.beginPath();c.moveTo(-8,-7);c.lineTo(-10,3);c.moveTo(8,-7);c.lineTo(10,3);c.stroke();
   box(-17,-37,34,32,s.color,9);box(-10,-34,20,29,cream,5);oval(0,-49,13,13,'#e9b889');
   box(-15,-69,30,14,cream);for(let i=-1;i<=1;i++)oval(i*10,-71,10,10,cream);text(label,0,-94,16);c.restore();
  }
- function tray(c,x,y,covered=true){const {oval,box}=tools(c);oval(x,y+6,31,9,'#b8c5cc');oval(x,y+3,29,7,'#e0e7e4');for(let i=-1;i<=1;i++){oval(x+i*16,y-2,11,9,'#e2a759');oval(x+i*16-3,y-5,3,3,cream);}if(covered){box(x-29,y-15,58,14,cream,8);c.strokeStyle='#ca7886';c.lineWidth=3;c.beginPath();c.moveTo(x-15,y-13);c.lineTo(x-15,y-1);c.moveTo(x+15,y-13);c.lineTo(x+15,y-1);c.stroke();}}
+ function tray(c,x,y,covered=true){
+  if(globalThis.CKChapterArt?.detail?.(c,[{scenery:'orders',x,y:y+14,scale:43}]))return;
+  const {oval,box}=tools(c);oval(x,y+6,31,9,'#b8c5cc');oval(x,y+3,29,7,'#e0e7e4');for(let i=-1;i<=1;i++){oval(x+i*16,y-2,11,9,'#e2a759');oval(x+i*16-3,y-5,3,3,cream);}if(covered){box(x-29,y-15,58,14,cream,8);c.strokeStyle='#ca7886';c.lineWidth=3;c.beginPath();c.moveTo(x-15,y-13);c.lineTo(x-15,y-1);c.moveTo(x+15,y-13);c.lineTo(x+15,y-1);c.stroke();}}
  function siege(c,r){const {oval,box,text}=tools(c),x=1166+75*(1-r.supplyProgress);c.save();c.translate(x,30);c.scale(.86,.86);
+  if(globalThis.CKTournamentArt?.prop(c,0,-4,295,180,215,-(r.supplyProgress||0)*4)){
+   c.restore();return;
+  }
   for(const wx of [-68,62]){oval(wx,370,24,28,ink);oval(wx,370,14,17,'#b48b61');}
   box(-93,330,175,25,'#87624b',8);box(-13,194,15,158,'#80684f');box(-73,240,128,18,'#80684f');
   c.beginPath();c.moveTo(-99,273);c.quadraticCurveTo(-79,365,-10,365);c.quadraticCurveTo(68,365,92,273);c.closePath();c.fillStyle='#d9e4df';c.strokeStyle=ink;c.lineWidth=5;c.fill();c.stroke();
   oval(-4,273,98,26,'#a5c3c9');oval(-4,272,89,18,'#e5bc56');box(-37,190,62,41,'#778db2',4);text('RICE',-6,217,18);text('SIEGE BOWL',-8,161,21,'#ffe28a');c.restore();
  }
- function scenery(c,r){c.save();const {box,oval,text}=tools(c);
+ function scenery(c,r){const stage=globalThis.CKChapterArt;c.save();const {box,oval,text}=tools(c);
   if(!r.prelude&&r.node.id==='banquet'){
+   if(stage?.field?.(c,'banquet')){
+    // The hearths and bread are built into the Cycles set.
+    c.restore();return;
+   }
+   // Stone trim follows the four solid perimeter walls of the pantry.
+   c.fillStyle='#4c3357';c.fillRect(0,80,1280,720);
+   for(let i=0;i<32;i++){
+    for(const y of [80,760]){
+     box(i*40,y,40,40,'#75526b',3);
+     c.fillStyle='#af7b80';c.fillRect(i*40+3,y+3,34,5);
+    }
+    if(i<16)for(const x of [0,1240]){
+     box(x,120+i*40,40,40,'#75526b',3);
+     if(i%4===1){
+      box(x+3,114+i*40,34,45,'#583455');
+      oval(x+20,135+i*40,9,14,'#ffb034');
+      oval(x+20,139+i*40,5,8,cream);
+     }
+    }
+   }
    c.fillStyle='#9c7861';c.fillRect(40,120,680,640);c.fillStyle='#c9c1a0';c.fillRect(760,120,480,640);
-   for(let y=140;y<750;y+=40)for(let x=60;x<1220;x+=40){c.fillStyle=x<720?'#ad8871':'#ddd4b2';c.fillRect(x,y,35,35);}
-   box(92,153,564,57,'#694a4f',10);text('PEACE BANQUET · ONE PIE TOO MANY',374,190,23);box(822,154,366,57,'#466966',10);text('PANTRY · GET EVERYONE OUT',1005,190,22);
-   // Shelves occupy the same solid dividing-wall cells; the breakable doorway
-   // at row 8 remains visible and clear once the actual engine crate is gone.
-   for(let row=1;row<17;row++){if(row===8)continue;box(720,80+row*40,40,40,'#80634e',2);oval(730,94+row*40,7,7,'#e4b762');oval(748,96+row*40,7,8,'#eee2b7');}
+   stage?.ground(c,'banquet',40,120,680,640);
+   stage?.ground(c,'kitchen',760,120,480,640);
+   // Woven runners lead to the pantry door without adding false obstacles.
+   c.save();
+   for(const [l,w,col] of [[40,680,'#89354f'],[760,480,'#28666a']]){
+    c.fillStyle=col+'93';c.fillRect(l,340,w,160);
+    for(const y of [345,488]){
+     c.fillStyle='#ffdf91bb';c.fillRect(l,y,w,4);
+     for(let dx=20;dx<w;dx+=40){
+      c.save();c.translate(l+dx,y+(y===345?15:-12));c.rotate(Math.PI/4);
+      c.fillRect(-4,-4,8,8);c.restore();
+     }
+    }
+   }
+   c.restore();
+   // Keep the central strip clear for the chapter title and objective.
+   for(const x of [118,308,501,639,854,990,1159]){
+    const oven=x===308||x===990;
+    stage?.prop(c,oven?1:0,x,141,oven?133:98,oven?112:97);
+    if(oven)stage?.light(c,x,175,130,.23+.06*Math.sin(3*r.elapsed+x));
+   }
+   for(let row=1;row<17;row++){
+    if(row===8)continue;
+    const y=100+row*40;
+    if(!stage?.prop(c,0,740,y,48,46))box(720,y-20,40,40,'#80634e',2);
+   }
+   for(const y of [350,487]){stage?.prop(c,3,740,y,53,66);stage?.light(c,740,y,64)}
    text('SERVICE LANE →',1100,700,19,'#2ec4b6');c.restore();return;
   }
-  c.fillStyle='#718367';c.fillRect(0,80,1280,720);c.fillStyle='#bfa782';c.fillRect(40,440,1200,155);c.fillRect(425,345,115,320);
+  const baked=stage?.field?.(c,'bakery'),art=globalThis.CKTournamentArt;
+  if(!baked){
+  c.fillStyle='#718367';c.fillRect(0,80,1280,720);stage?.ground(c,'garden');c.fillStyle='#bfa782';c.fillRect(40,440,1200,155);c.fillRect(425,345,115,320);
   // Solid perimeter tiles are visible hedges and low walls, never invisible edges.
   box(0,80,1280,40,'#496b53',5);box(0,760,1280,40,'#496b53',5);box(0,120,40,640,'#496b53',5);box(1240,120,40,640,'#496b53',5);
   for(let y=456;y<589;y+=35)for(let x=54;x<1220;x+=48){c.strokeStyle='#a48d70';c.lineWidth=2;c.beginPath();c.roundRect(x+(y%2)*9,y,40,26,6);c.stroke();}
-  for(let x=65;x<1230;x+=75){oval(x,684,14,8,'#889972');oval(x+20,730,5,3,'#e5c687');}
+  for(let j=0;j<12;j++){
+   stage?.prop(c,j%4===0?4:15,92+100*j,733+Math.cos(j*3)*11,54,37);
+  }
+  for(let i=0;i<26;i++){
+   const x=30+i*48;
+   art?.model?.(c,i%5===2?2:3,x,131,91,75);
+   if(i%2===0)art?.model?.(c,2,x,805,89,61);
+  }
+  for(const x of [140,209,385,471,820,1018])stage?.prop(c,4,x,358,76,38);
+  for(const x of [84,1196]){
+   stage?.prop(c,3,x,422,62,95);
+   stage?.light(c,x,400,71,.29+.05*Math.cos(r.elapsed*3+x));
+  }
   // Bakery footprint: cells c3..12/r2..6, exactly x120..520/y160..360.
+  if(!art?.model?.(c,5,320,369,488,279)){
   box(120,160,400,200,'#e7c394',8);box(270,272,68,88,'#754843');box(296,304,16,56,'#523847');
   c.beginPath();c.moveTo(111,187);c.lineTo(320,134);c.lineTo(529,187);c.closePath();c.fillStyle='#965662';c.strokeStyle=ink;c.lineWidth=4;c.fill();c.stroke();
   for(const x of [150,372]){box(x,230,96,75,'#694a45');box(x+7,237,82,51,'#eabf7a');oval(x+23,281,17,8,'#bd864d');oval(x+60,278,18,9,'#e8d398');c.strokeStyle='#4e4148';c.beginPath();c.moveTo(x+48,234);c.lineTo(x+48,294);c.stroke();}
-  box(140,183,360,40,'#544047',8);text('MABEL’S BAKERY',320,212,25);for(let i=0;i<10;i++)box(120+i*40,312,40,18,i%2?cream:'#b7646b',2);
+  for(let i=0;i<10;i++)box(120+i*40,312,40,18,i%2?cream:'#b7646b',2);
+  }
+  box(163,236,314,35,'#442b42',8);text('MABEL’S BAKERY',320,261,22);for(const x of [183,457])art?.stamp?.(c,x,253,28);
+
   // Steve enclosure footprint: c20..26/r3..7. The gate is decorative;
   // players reach every delivery objective through the clear southern lane.
-  box(800,200,280,200,'#829270',7);for(let x=812;x<1075;x+=29){box(x,358,7,41,'#a78860',2);}box(800,372,280,8,'#c6a476',2);text('STEVE · SCRAPS ONLY',940,186,16);
-  box(560,480,120,40,'#916c50',6);box(567,488,105,10,'#b69268',3);text(r.quietKind==='opening'?'DELIVERY TABLE':r.quietKind==='homecoming'?'FRESH BREAD':'COOKS’ SUPPLIES',620,565,17);
+  box(800,200,280,200,'#829270',7);
+  for(let i=0;i<4;i++){
+   stage?.prop(c,5,835+i*70,378,84,66);
+   stage?.prop(c,4,835+i*70,215,84,52);
+  }
+  art?.model?.(c,10,859,310,123);art?.model?.(c,7,1035,282,82);
+  }else{
+   if(!stage.framed())for(let i=0;i<26;i++)art?.model?.(c,3,30+i*48,127,91,67);
+   for(const x of [205,431])stage.light(c,x,312,69,.23+.035*Math.sin(stage.stillTime(r.elapsed)*3+x));
+   const t=stage.stillTime(r.elapsed);
+   // Thin wisps from the chimney fade before the upper frame.
+   c.save();
+   for(let i=0;i<6;i++){
+    const p=(i/6+t*.28)%1;
+    c.globalAlpha=.18*Math.sin(Math.PI*p);
+    const x=446+Math.sin(p*5+t*.66)*10+p*26,y=151-77*p;
+    const haze=c.createRadialGradient(x,y,0,x,y,10+p*15);
+    haze.addColorStop(0,'#fff5dd');haze.addColorStop(1,'#fff0d400');
+    c.fillStyle=haze;c.fillRect(x-27,y-27,54,54);
+   }
+   c.restore();
+  }
+  if(!baked)text('STEVE · SCRAPS ONLY',940,186,16);
+  if(r.node.id==='puddings'&&r.stands){
+   if(!supplies(c,r))r.stands.forEach((q,i)=>{
+    if(!q.hp)return;
+    stage?.prop?.(c,16+i,q.x,q.y-6,74)||art?.feast?.(c,1,q.x,q.y-9,69);
+   });
+  }else if(!baked||!stage.detail(c,[{scenery:'counter',x:620,y:480,scale:35,color:'#a93454'}])){
+   if(!art?.feast?.(c,3,620,499,143,125))box(560,480,120,40,'#916c50',6);
+  }
+  if(!baked&&r.node.id!=='puddings'&&r.quietKind!=='aftermath'){text(r.quietKind==='opening'?'DELIVERY TABLE':r.quietKind==='homecoming'?'FRESH BREAD':'COOKS’ SUPPLIES',r.quietKind==='homecoming'?590:620,565,17);}
+  if(!baked||r.quietKind==='opening'&&r.phase===2||r.quietKind==='aftermath'&&r.phase){
   box(1060,419,150,32,'#615141',5);text(r.quietKind==='opening'?'BANQUET →':r.quietKind==='homecoming'?'HOME SAFE':r.node.id==='puddings'?'SERVICE →':'PUDDINGS →',1135,442,18);
-  c.strokeStyle='#e4c474';c.lineWidth=4;c.setLineDash([10,15]);c.beginPath();c.moveTo(695,559);c.lineTo(1140,559);c.stroke();c.setLineDash([]);
+  for(let j=0;j<7;j++){
+   c.save();c.translate(736+58*j,558);c.rotate(Math.PI/4);c.fillStyle='#96583ea1';c.fillRect(-5,-5,10,10);c.fillStyle='#ffe4a2';c.fillRect(-3,-3,6,6);c.restore();
+  }
+  }
   if(r.quietKind==='aftermath'||r.node.id==='puddings'){
    // The closed siege approach has the exact extra solid footprint c27..30,
    // r3..7. Its stone rim makes the blockade readable even beside the bowl.
-   box(1080,200,160,200,'#8e8b77',7);box(1080,200,160,12,'#c4b697',2);box(1080,388,160,12,'#c4b697',2);box(1080,212,10,176,'#b4a385',2);box(1230,212,10,176,'#b4a385',2);siege(c,r);
-   if(r.node.id==='puddings'){box(535,579,200,27,'#688a91',6);oval(578,591,37,14,'#b6a775');for(let i=0;i<5;i++){c.strokeStyle='#756b54';c.lineWidth=3;c.beginPath();c.moveTo(552+i*13,581);c.lineTo(561+i*13,602);c.stroke();}
-    box(194,539,292,31,'#443846',5);text('BOWL → OVENS · CHANNEL BLOCKED',340,560,14,'#ffe28a');
-    box(545,613,198,27,'#443846',5);text('COOLING ROUTE →',644,632,15,'#a9dce4');}
+   if(!fixture(c,'siege',1080,200)){box(1080,200,160,200,'#8e8b77',7);box(1080,200,160,12,'#c4b697',2);box(1080,388,160,12,'#c4b697',2);box(1080,212,10,176,'#b4a385',2);box(1230,212,10,176,'#b4a385',2);}siege(c,r);
+   if(r.node.id==='puddings'){
+    if(!fixture(c,'blocked',634,592)&&!stage?.detail?.(c,[{scenery:'grating',x:634,y:592,scale:64}])){
+    box(535,579,200,27,'#688a91',6);oval(578,591,37,14,'#b6a775');for(let i=0;i<5;i++){c.strokeStyle='#756b54';c.lineWidth=3;c.beginPath();c.moveTo(552+i*13,581);c.lineTo(561+i*13,602);c.stroke();}}
+    if(!baked){box(77,504,292,31,'#443846',5);text('BOWL → OVENS · CHANNEL BLOCKED',223,525,14,'#ffe28a');
+    box(545,613,198,27,'#443846',5);text('COOLING ROUTE →',644,632,15,'#a9dce4');}}
 
   }
-  if(r.quietKind==='homecoming'){box(545,390,220,24,'#688a91',5);c.strokeStyle='#a9dce4';c.lineWidth=8;c.beginPath();c.moveTo(555,402);c.lineTo(755,402);c.stroke();text('COOLING WATER FLOWING',655,378,14,'#a9dce4');text('OVENS OPEN',320,392,17,'#ffe28a');}
+  if(r.quietKind==='homecoming'){if(!fixture(c,'flow',655,402)){box(545,390,220,24,'#688a91',5);c.strokeStyle='#a9dce4';c.lineWidth=8;c.beginPath();c.moveTo(555,402);c.lineTo(755,402);c.stroke();}c.strokeStyle=cream;c.lineWidth=2;
+  for(let j=0;j<5;j++){const x=555+(j*39+(stage?.stillTime?.(r.elapsed)||0)*24)%185;c.beginPath();c.moveTo(x,400+j%3);c.lineTo(x+12,399+j%3);c.stroke();}
+  if(!baked){text('COOLING WATER FLOWING',655,444,13,'#a9dce4');text('OVENS OPEN',320,392,17,'#ffe28a');}}
   c.restore();
  }
  function draw(c,r){c.save();const {box,oval,text}=tools(c);
@@ -65,37 +178,124 @@
    if(r.phase<2)tray(c,620,475);
    // The scrap leaves the pile, travels in Steve's beak, then disappears.
    const t=r.steve.theft,reach=Math.min(1,t/.8),back=Math.max(0,Math.min(1,(t-1.2)/1.2)),headX=970+45*reach-45*back;
-   oval(943,338,50,17,ink+'44');oval(938,311,47,35,cream);oval(headX,278+8*reach,22,24,cream);oval(headX-8,253+8*reach,9,11,'#c95664');oval(headX+5,253+8*reach,7,10,'#c95664');oval(headX+6,273+8*reach,3,4,ink);
+   oval(943,338,50,17,ink+'44');
+   if(globalThis.CKTournamentArt?.drawSteve){
+    globalThis.CKTournamentArt.drawSteve(c,940+45*(reach-back),341+8*reach,r.elapsed,.59,t>0&&t<2.4);
+   }else{
+   oval(938,311,47,35,cream);oval(headX,278+8*reach,22,24,cream);oval(headX-8,253+8*reach,9,11,'#c95664');oval(headX+5,253+8*reach,7,10,'#c95664');oval(headX+6,273+8*reach,3,4,ink);
    c.beginPath();c.moveTo(headX+17,281+8*reach);c.lineTo(headX+35,289+8*reach);c.lineTo(headX+16,296+8*reach);c.closePath();c.fillStyle='#edb55d';c.fill();
-   if(t<.85)oval(1040,315,13,8,'#e8b86d');else if(t<2.1)oval(headX+33,294+8*reach,13,8,'#e8b86d');oval(1051,326,5,3,'#e8b86d');text(t>=1.6?'Steve · stolen bun!':'Scraps',1040,350,13);
-   const m={...r.mabel};if(r.steve.stolen){const d=Math.min(1,Math.max(0,(r.phaseT-1.6)/4));m.x+=d*550;m.y=424+Math.min(1,d*5)*132;}cook(c,m,dName(r,m));
+   }
+   if(t<2.1)globalThis.CKTournamentArt?.piece?.(c,7,t<.85?1040:headX+33,t<.85?315:294+8*reach,37);oval(1051,326,5,3,'#e8b86d');text(t>=1.6?'Steve · stolen bun!':'Scraps',1040,350,13);
+   const m={...r.mabel,clock:r.elapsed};if(r.steve.stolen){const d=Math.min(1,Math.max(0,(r.phaseT-1.6)/4));m.walk=d>0&&d<1?r.elapsed*11:0;m.x+=d*550;m.y=424+Math.min(1,d*5)*132;}cook(c,m,Math.hypot(m.x-r.player.x,m.y-r.player.y)<113?'':dName(r,m));
   }else if(r.quietKind==='homecoming'){homecoming(c,r);
   }else{
-   const names=['Mabel · keeping home open','Alf · flour for cover','Pip · cooling water'];
-   r.staff.forEach((s,i)=>cook(c,{...s,y:s.y+(i===1?25*r.supplyProgress:0),x:s.x-(i===2?35*r.supplyProgress:0)},names[i]));
-   box(577,464,34,27,'#e0c99d',9);text('FLOUR',594,484,9,ink);box(625,461,29,30,'#68a8bc',7);oval(639,462,14,5,'#a9dce4');
-   tray(c,699,476,false);text(r.tray.state==='supplied'?'Supplies ready · protect the puddings':'Saved cooks → supplies → cover',770,618,19,'#ffe28a');
+   const names=['Mabel','Alf','Pip'];
+   r.staff.forEach((s,i)=>cook(c,{...s,carry:i>0,clock:r.elapsed,y:s.y+(i===1?25*r.supplyProgress:0),x:s.x-(i===2?35*r.supplyProgress:0)},names[i]));
+   if(!globalThis.CKChapterArt?.detail?.(c,[{scenery:'sack',x:547,y:498,scale:45},{scenery:'pail',x:699,y:498,scale:45}])){
+   box(530,468,34,27,'#e0c99d',9);box(684,465,29,30,'#68a8bc',7);oval(699,466,14,5,'#a9dce4');}
+   if(!r.phase){
+    const near=r.player.x>620;
+    text('Flour',547,559,18,near?'#fff1d6':'#ffda6e');
+    text('Water',699,559,18,near?'#ffda6e':'#fff1d6');
+   }else text(r.promise==='pip'?'Pip has cover':'Alf has cover',625,559,18,'#ffe28a');
   }
-  const target=r.quietKind==='homecoming'?r.mabel:r.phase===0&&r.quietKind==='opening'?r.mabel:r.phase<(r.quietKind==='opening'?2:1)?{x:605,y:550}:{x:1130,y:500};
-  c.beginPath();c.ellipse(target.x,target.y+8,42,17,0,0,Math.PI*2);c.strokeStyle='#ffe28a';c.lineWidth=4;c.stroke();
-  if(Math.hypot(r.player.x-target.x,r.player.y-target.y)<90)text('INTERACT',target.x,target.y+43,16,'#ffe28a');c.restore();
+  const target=r.quietKind==='homecoming'?r.mabel:r.phase===0&&r.quietKind==='opening'?r.mabel:r.phase<(r.quietKind==='opening'?2:1)?{x:r.quietKind==='aftermath'?(r.player.x>620?699:547):605,y:505}:{x:1130,y:500};
+  // Homecoming has no combat targets. The remapped interaction key appears in the HUD.
+  if(r.homecoming){c.restore();return;}
+  globalThis.CKChapterArt?.target(c,target.x,target.y,52,'#ffe28a');
+  if(Math.hypot(r.player.x-target.x,r.player.y-target.y)<=82)text('INTERACT',target.x,target.y+84,16,'#ffe28a');c.restore();
  }
- function homeKnight(c,e,col){const {box,oval,text}=tools(c);c.save();c.translate(e.x,e.y);oval(0,4,22,7,ink+'55');oval(0,-26,21,25,col);oval(0,-52,20,18,'#c9d8dd');box(-17,-58,34,11,'#3b364b',4);oval(0,-75,7,12,col);c.strokeStyle=cream;c.lineWidth=2;for(const x of [-6,3]){c.beginPath();c.moveTo(x,-56);c.lineTo(x,-49);c.stroke();}text(e.name,0,34,14);c.restore();}
+ function homeKnight(c,e,col){const {box,oval,text}=tools(c);c.save();c.translate(e.x,e.y);if(!globalThis.CKTournamentArt?.drawKnight)oval(0,4,22,7,ink+'55');
+  if(globalThis.CKTournamentArt?.drawKnight){
+   const live=globalThis.CKTournamentArt.drawKnight(c,{x:0,y:0,guardName:e.name,role:e.name==='Bran'?'rice':'stirling',scale:1.04,color:col,face:Math.PI/2});
+   text(e.name,0,34,14);c.restore();return live;
+  }
+  oval(0,-26,21,25,col);oval(0,-52,20,18,'#c9d8dd');box(-17,-58,34,11,'#3b364b',4);oval(0,-75,7,12,col);c.strokeStyle=cream;c.lineWidth=2;for(const x of [-6,3]){c.beginPath();c.moveTo(x,-56);c.lineTo(x,-49);c.stroke();}text(e.name,0,34,14);c.restore();}
  function homecoming(c,r){const {box,oval,text}=tools(c);
-  for(const [i,s]of r.staff.entries()){const working={...s};if(i===1)working.y+=Math.sin(r.elapsed)*4;if(i===2)working.x-=15+Math.sin(r.elapsed*.7)*10;cook(c,working,s.name);if(i===1){box(working.x-17,working.y-35,34,26,'#e0c99d',6);text('FLOUR',working.x,working.y-18,9,ink);}if(i===2){box(working.x-12,working.y-33,24,25,'#68a8bc',6);oval(working.x,working.y-33,12,4,'#a9dce4');}}
-  tray(c,620,475,false);homeKnight(c,r.homecoming.bran,'#cfe6ff');crossingShield(c,r.homecoming.bran);homeKnight(c,r.homecoming.stirling,'#69b0a4');box(813,520,34,27,'#e0c99d',6);
+  for(const [i,s]of r.staff.entries()){cook(c,{...s,clock:r.elapsed,carry:i>0},s.name);}
+  tray(c,620,475,false);
+  text(r.homecoming.vow==='spoon'?'Parcel collected':'Check the tray',610,520,15,cream);
+  const live=homeKnight(c,r.homecoming.bran,'#cfe6ff');
+  if(!live&&!globalThis.CKTournamentArt?.prop(c,3,r.homecoming.bran.x+22,r.homecoming.bran.y-22,37,47))crossingShield(c,r.homecoming.bran);
+  homeKnight(c,r.homecoming.stirling,'#69b0a4');
   // The same food interest is at home now: Steve eats the scraps in his pen.
-  const dip=(1+Math.sin(r.elapsed*2))*.5,hx=982,hy=283+dip*19;oval(943,338,50,17,ink+'44');oval(938,311,47,35,cream);oval(hx,hy,22,24,cream);oval(hx-5,hy-25,9,11,'#c95664');oval(hx+6,hy-5,3,4,ink);c.beginPath();c.moveTo(hx+17,hy+3);c.lineTo(hx+35,hy+11);c.lineTo(hx+16,hy+18);c.closePath();c.fillStyle='#edb55d';c.fill();for(let i=0;i<5;i++)oval(1020+i*7,329-i%2*5,5,3,'#e8b86d');text('Steve · eating scraps',982,433,14);
+  const dip=(1+Math.sin(r.elapsed*2))*.5,hx=982,hy=283+dip*19;oval(943,338,50,17,ink+'44');
+  if(globalThis.CKTournamentArt?.drawSteve){
+   c.save();c.translate(949,339);c.rotate(dip*.19);globalThis.CKTournamentArt.drawSteve(c,0,0,r.elapsed,.65,false);c.restore();
+  }else{oval(938,311,47,35,cream);oval(hx,hy,22,24,cream);oval(hx-5,hy-25,9,11,'#c95664');oval(hx+6,hy-5,3,4,ink);c.beginPath();c.moveTo(hx+17,hy+3);c.lineTo(hx+35,hy+11);c.lineTo(hx+16,hy+18);c.closePath();c.fillStyle='#edb55d';c.fill();}for(let i=0;i<5;i++)oval(1020+i*7,329-i%2*5,5,3,'#e8b86d');text('Steve · eating scraps',982,433,14);
  }
  function dName(r){return r.steve.stolen?'Mabel · to the pantry':'Mabel';}
  function foreground(c,r){if(r.tray.state==='carried'){c.save();tray(c,r.player.x+Math.cos(r.player.face)*18,r.player.y-34);c.restore();}}
- function crossingShield(c,e){const {text}=tools(c);c.save();c.translate(e.x,e.y);
-  c.beginPath();c.ellipse(-23,-25,12,18,0,0,Math.PI*2);c.fillStyle='#9bafb9';c.strokeStyle=ink;c.lineWidth=2;c.fill();c.stroke();c.beginPath();c.moveTo(-31,-15);c.lineTo(-15,-35);c.strokeStyle=cream;c.lineWidth=4;c.stroke();text('Bran · striped shield',0,-91,13);c.restore();}
+ function crossingShield(c,e,caption=true,hasTray=false){const {text}=tools(c);c.save();c.translate(e.x,e.y);
+  if(!hasTray&&!globalThis.CKTournamentArt?.prop(c,3,-23,-25,30,43)){c.beginPath();c.ellipse(-23,-25,12,18,0,0,Math.PI*2);c.fillStyle='#9bafb9';c.strokeStyle=ink;c.lineWidth=2;c.fill();c.stroke();c.beginPath();c.moveTo(-31,-15);c.lineTo(-15,-35);c.strokeStyle=cream;c.lineWidth=4;c.stroke();}if(caption&&!e.campaignTell)text('Bran · striped shield',0,-103,13);c.restore();}
+ // Only six intact combinations and three damaged versions. Store them
+ // on their own canvas. Redrawing props must not replace a staged fighter.
+ const stalls=new Map();
+ function supplies(c,r){
+  const live=globalThis.CKArmour;
+  if(!live?.stage||typeof document==='undefined')return false;
+  const sheets=r.stands.map((q,i)=>{
+   const colour=r.staff[i].color;
+   const kind=q.hp<=0?'fallen':q.barricade?'braced':'stall',key=i+kind+colour;
+   if(stalls.has(key))return stalls.get(key);
+   const sheet=document.createElement('canvas');sheet.width=sheet.height=256;
+   const pen=sheet.getContext('2d');if(!pen)return null;
+   const part=scenery=>({scenery,x:128,y:127,scale:49,color:colour});
+   const parts=[part(kind==='fallen'?kind:'stall')];
+   if(kind==='braced')parts.push(part('slats'));
+   if(!live.stage(pen,parts))return null;
+   if(stalls.size>=12)stalls.clear();
+   stalls.set(key,sheet);return sheet;
+  });
+  if(sheets.some(s=>!s))return false;
+  r.stands.forEach((q,i)=>{
+   c.save();c.translate(q.x,q.y+22);c.scale(62,14);
+   const shade=c.createRadialGradient(0,0,0,0,0,1);
+   shade.addColorStop(0,'#260e1d98');shade.addColorStop(1,'#39101700');
+   c.fillStyle=shade;c.fillRect(-1,-1,2,2);c.restore();
+   c.drawImage(sheets[i],q.x-74,q.y-74,148,148);
+   if(q.hp&&!globalThis.CKChapterArt?.prop(c,16+i,q.x,q.y-23,65))
+    globalThis.CKTournamentArt?.feast?.(c,1,q.x,q.y-22,65);
+  });
+  return true;
+ }
+ // A stand takes a hit, never the player standing beside it. Use one
+ // inlaid clock per counter, even if two raiders are attacking together.
+ function stationName(c,r,q,i){
+  const hits=r.warnings.filter(w=>w.actor!==undefined&&w.x===q.x&&w.y===q.y);
+  const urgent=hits.length>0,active=q.hp>0;
+  const close=Math.hypot(q.x-r.player.x,q.y-r.player.y)<111;
+  if(active&&q.hp===4&&!urgent&&!close&&!q.barricade)return;
+  const name=r.staff[i].name;
+  const label=urgent?'Save '+name:!active?name+' · Lost':q.barricade?name+' · Braced':name;
+  // The compact controls cover the lower edge of the yard. Put the
+  // southern counter's clock in the clear strip above the grating.
+  const south=q.y>570;
+  c.save();c.translate(q.x+(south?102:0),q.y+(south?-81:49));c.font='900 15px Nunito, sans-serif';
+  c.textAlign='center';c.textBaseline='middle';
+  const half=Math.max(Math.ceil(c.measureText(label).width/2)+12,42);
+  c.fillStyle=urgent?'#6b1926':'#291724ef';
+  c.strokeStyle=urgent?'#ff8d63':q.barricade?'#ffd066':'#ad7561';c.lineWidth=1.6;
+  c.beginPath();c.moveTo(-half+6,-15);c.lineTo(half-6,-15);c.lineTo(half,-9);
+  c.lineTo(half,10);c.lineTo(half-6,16);c.lineTo(-half+6,16);c.lineTo(-half,10);
+  c.lineTo(-half,-9);c.closePath();c.fill();c.stroke();
+  c.fillStyle=active?'#fff2d5':'#dcc8ba';c.fillText(label,0,active?-3:1);
+  if(active)for(let j=0;j<4;j++){
+   c.fillStyle=j<q.hp?(urgent?'#ffba69':r.staff[i].color):'#62404a';
+   c.fillRect(-32+j*17,7,13,4);
+  }
+  if(urgent){
+   const progress=Math.max(...hits.map(w=>1-w.t/w.max));
+   c.fillStyle='#3f1925';c.fillRect(-half,18,2*half,9);
+   c.fillStyle='#ff664b';c.fillRect(2-half,20,(2*half-4)*Math.max(0,Math.min(1,progress)),5);
+  }
+  c.restore();
+ }
  function siegeStaff(c,r){c.save();const {box,oval,text}=tools(c);
-  const routes=[[{x:410,y:405},{x:410,y:390},{x:320,y:390}],[{x:640,y:440},{x:690,y:440},{x:690,y:550},{x:420,y:550},{x:420,y:390},{x:360,y:390}],[{x:460,y:620},{x:420,y:620},{x:420,y:390},{x:400,y:390}]];
-  function job(route,t){const lengths=route.slice(1).map((p,i)=>Math.hypot(p.x-route[i].x,p.y-route[i].y)),total=lengths.reduce((a,b)=>a+b,0);let d=(t*58)%(total*2);if(d>total)d=total*2-d;for(let i=0;i<lengths.length;i++){if(d>lengths[i]){d-=lengths[i];continue;}const f=d/lengths[i];return {x:route[i].x+(route[i+1].x-route[i].x)*f,y:route[i].y+(route[i+1].y-route[i].y)*f};}return route.at(-1);}
-  for(const s of r.staff){const station=r.stands[s.station],working=station.hp>0,position=working?job(routes[s.station],r.elapsed+s.station*2):s;cook(c,{...s,...position},s.name);
-   if(working){if(s.station===2){box(position.x-13,position.y-34,26,24,'#68a8bc',8);oval(position.x,position.y-34,12,4,'#a9dce4');}else if(s.station===0)tray(c,position.x,position.y-28,false);else{box(position.x-18,position.y-33,36,25,'#e0c99d',10);text('FLOUR',position.x,position.y-18,10,ink);}}
-  }text('THE COOKS ARE MOVING YOUR SUPPLIES INTO COVER',640,720,19,'#ffe28a');c.restore();}
- return Object.freeze({layout,footprints,scenery,draw,foreground,crossingShield,siegeStaff});
+  const routes=[[{x:348,y:443},{x:244,y:443}],[{x:575,y:448},{x:523,y:448},{x:523,y:360}],[{x:398,y:622},{x:318,y:622}]];
+  function job(route,t){const lengths=route.slice(1).map((p,i)=>Math.hypot(p.x-route[i].x,p.y-route[i].y)),total=lengths.reduce((a,b)=>a+b,0);let d=(t*58)%(total*2);const dir=d>total?-1:1;if(dir<0)d=total*2-d;for(let i=0;i<lengths.length;i++){if(d>lengths[i]){d-=lengths[i];continue;}const f=d/lengths[i];return {turn:.74*dir*Math.sign(route[i+1].x-route[i].x),x:route[i].x+(route[i+1].x-route[i].x)*f,y:route[i].y+(route[i+1].y-route[i].y)*f};}return route.at(-1);}
+  for(const s of r.staff){const station=r.stands[s.station],working=station.hp>0,position=working?job(routes[s.station],r.elapsed+s.station*2):s;cook(c,{...s,...position,carry:working,walk:working?r.elapsed*9:0,clock:r.elapsed},working?'':s.name);
+   if(working&&!globalThis.CKTournamentArt?.kitchenReserve?.naturalWidth&&!globalThis.CKArmour?.cook){if(s.station===2){box(position.x-13,position.y-34,26,24,'#68a8bc',8);oval(position.x,position.y-34,12,4,'#a9dce4');}else if(s.station===0)tray(c,position.x,position.y-28,false);else if(!globalThis.CKChapterArt?.prop(c,19,position.x,position.y-22,43)){box(position.x-18,position.y-33,36,25,'#e0c99d',10);text('FLOUR',position.x,position.y-18,10,ink);}}
+  }c.restore();}
+ return Object.freeze({layout,footprints,scenery,draw,foreground,crossingShield,siegeStaff,stationName});
 });

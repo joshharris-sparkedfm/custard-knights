@@ -6,18 +6,28 @@
   if (root) root.CKMassBattle = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
-  const TEAMS = ['custardia', 'rice'];
+  const TEAMS = ['custardia', 'rice'], respawnSeconds = 5;
+  // The arena and the field use the same sword data, movement and sweep.
+  const swords = {light:{dur:.22,arc:2.8,a0:-1.4,reachM:1,dmg:1,kb:420,cd:.55,hitCd:.36,lunge:150},heavy:{dur:.3,arc:2.8,a0:-1.4,reachM:1.15,dmg:1,kb:820,cd:.7,hitCd:.5,lunge:240,guardBreak:true},stab:{dur:.18,arc:1.2,a0:-.6,reachM:1.5,dmg:1,kb:600,cd:.55,hitCd:.4,lunge:320},bash:{dur:.18,arc:1.0,a0:-.5,reachM:1.05,dmg:0,kb:650,cd:.5,hitCd:.5,lunge:200,guardBreak:true}};
+  for (const spec of Object.values(swords)) Object.freeze(spec);
+  const combat = Object.freeze({
+    swords: Object.freeze(swords), speed: 235, acceleration: 14, reach: 46,
+    dashSpeed: 680, dashTime: .16, dashCooldown: .95, thrust: .12,
+    shield: 1, parry: .12, guard: 1.5, guardLock: .8, bashCooldown: 1.2, edge: .06,
+    pace: (swing, block, charge) => (swing ? .6 : 1) * (block ? .45 : 1) * (charge ? .4 : 1),
+    sweep: (spec, progress) => spec.arc * (1 - Math.pow(1 - progress, 3)),
+  });
   const ROLES = {
-    vanguard: { hp: 130, speed: 184, damage: 20, reach: 92, cooldown: 9 },
-    ranger: { hp: 85, speed: 204, damage: 15, reach: 80, cooldown: 8 },
-    engineer: { hp: 110, speed: 174, damage: 18, reach: 88, cooldown: 12 },
-    support: { hp: 95, speed: 196, damage: 15, reach: 86, cooldown: 10 }
+    vanguard: { hp: 130, damage: 20, cooldown: 9 },
+    ranger: { hp: 85, damage: 15, cooldown: 8 },
+    engineer: { hp: 110, damage: 18, cooldown: 12 },
+    support: { hp: 95, damage: 15, cooldown: 10 }
   };
-  const SWINGS = {
-    light: { windup: .16, active: .12, recovery: .24, arc: 1.02 },
-    heavy: { windup: .42, active: .16, recovery: .38, arc: 1.24 },
-    arrow: { windup: .26, active: .04, recovery: .50, arc: .10 }
-  };
+  for (const role of Object.values(ROLES)) Object.assign(role,{speed:combat.speed,reach:combat.reach});
+  const SWINGS = {arrow: { windup: .26, active: .04, recovery: .50, arc: .10 }};
+  for (const [kind, spec] of Object.entries(swords)) {
+    SWINGS[kind] = { ...spec, windup: combat.edge, active: spec.dur - 2 * combat.edge, recovery: combat.edge };
+  }
   // Difficulty changes decisions, not health, movement, damage, range or cooldowns.
   const DIFFICULTIES = Object.freeze({
     easy: Object.freeze({ label: 'Easy', reaction: .50, jitter: .12, aimError: .24, lead: .05, guard: .15, heavy: .12, ability: .45, dash: .12, coordination: .15, humanPressure: 1 }),
@@ -34,15 +44,79 @@
   function roleFor(slot) { return ['vanguard', 'ranger', 'engineer', 'support', 'vanguard'][slot % 5]; }
   function castle(s, team) { return s.castles.find(c => c.team === team); }
   function flag(s, team) { return s.flags.find(f => f.team === team); }
+  // Terrain is derived from the mode on the host, renderer and minimap alike.
+  // Crossings stay open even when a squad chooses to wade.
+  const fields = {
+    brawl:{name:'Bramley Fair',lanes:[430,900,1370],rivers:[],road:86,tip:'The three paved lanes give a speed boost on the way to the market.'},
+    ctf:{name:'Three Mills Ford',lanes:[330,900,1470],rivers:[1600],half:178,road:84,tip:'Cross at any of three bridges for speed. Wading through the river slows you down.'},
+    siege:{name:'The Twin Locks',lanes:[430,900,1370],rivers:[930,2270],half:110,road:77,tip:'Use the drawbridges to cross both moats. Control the centre to press the attack.'}
+  };
+  // Keep the movement footprints and painted landmarks together.
+  for(const [mode,f] of Object.entries(fields)){
+    const locks=mode==='siege',fair=mode==='brawl',props=[];
+    for(const side of [0,1])for(const y of [f.lanes[0],f.lanes[2]]){
+      const put=(i,x,h,w,r)=>props.push(Object.freeze({i,x:side?3200-x:x,y:y+(y<900?h:-h),w,r}));
+      for(const x of [612,1080,1340]){
+        if(locks&&x===1080)continue;
+        put(locks?6:fair?(x===612?10:2):x===1340?4:3,x,locks?201:fair?218:264,x===1340?197:160,locks?46:54);
+      }
+      if(!locks)put(fair?5:10,850,fair?216:254,155,54);
+      if(locks)put(7,785,208,117,44);
+    }
+    f.props=Object.freeze(props);
+  }
+  for(const f of Object.values(fields)){Object.freeze(f.lanes);Object.freeze(f.rivers);Object.freeze(f);}
+  Object.freeze(fields);
+  function terrain(mode,x,y){
+    const f=fields[mode];
+    if(!f)return 1;
+    const lane=Math.min(Math.abs(y-f.lanes[0]),Math.abs(y-900),Math.abs(y-f.lanes[2]))<=f.road;
+    if(!f.rivers.length)return lane&&x>420&&x<2780&&Math.hypot(x-1600,y-900)>285?1.08:1;
+    for(const cx of f.rivers)if(Math.abs(cx-x)<=f.half)return lane?1.14:.71;
+    return 1;
+  }
   function spawn(s, p) {
     const spec = ROLES[p.role];
-    p.x = p.team === 'custardia' ? 150 + random(s) * 170 : 2880 + random(s) * 170;
-    p.y = 390 + (p.slot % 3) * 480 + random(s) * 100;
+    // Reserve the keep silhouette, its nameplate and the space over the gate.
+    // Use two random draws per slot, including on a bot-to-player handover.
+    const lane=p.slot%3,file=Math.floor(p.slot/3);
+    let depth,side;
+    if(lane===1){
+      const front=s.teamSize===50?5:s.teamSize===20?3:0;
+      if(file<front){
+        depth=468;
+        side=[0,-72,72,-144,144][file];
+      }else{
+        const n=file-front;
+        depth=s.teamSize===4?280:421-Math.floor(n/2)*62;
+        side=n%2?-230:230;
+      }
+    }else{
+      const ranks=Math.ceil(Math.ceil((s.teamSize-lane)/3)/5);
+      depth=174+(file%5)*65;
+      side=(Math.floor(file/5)-(ranks-1)/2)*69;
+    }
+    const offset=depth+random(s)*8-4;
+    p.x=p.team==='custardia'?offset:3200-offset;
+    p.y=fields[s.mode].lanes[lane]+side+random(s)*8-4;
     p.angle = p.team === 'custardia' ? 0 : Math.PI; p.vx = 0; p.vy = 0;
     p.maxHp = spec.hp; p.hp = spec.hp; p.alive = true; p.respawn = 0;
+    p.heavyBuffer = p.attackCd = p.bashCd = p.thrust = p.buffer = p.guardLock = p.charge = p.dashBuffer = 0;
     p.stamina = 100; p.stun = 0; p.protection = 2.5; p.attack = null;
     p.guarding = false; p.dashing = false; p.dashTime = 0; p.dashCooldown = 0;
-    p.abilityCooldown = 0; p.guardTime = 0; p.aiTimer = 0; p._ai = {};
+    p.abilityCooldown = 0; p.guardTime = 0; p.aiTimer = 0; p._ai = {}; p._aiTarget = null; p._intent = null;
+  }
+  // The simulation has two sides. A room binds the sides to two distinct
+  // houses once. Old hosts can omit this and keep the original match.
+  const houses=Object.freeze({
+    custardia:Object.freeze({id:'custardia',name:'Custard Knights',short:'Custard',color:'#ffd376',icon:'◆'}),
+    rice:Object.freeze({id:'rice',name:'Rice Pudding',short:'Rice',color:'#89d9ff',icon:'●'}),
+    angel:Object.freeze({id:'angel',name:'Angel Delight',short:'Angel',color:'#ff98b7',icon:'✦'})
+  });
+  function matchup(a,b){
+    if(typeof a!=='string'||!Object.hasOwn(houses,a))a='custardia';
+    if(typeof b!=='string'||!Object.hasOwn(houses,b)||a===b)b=a==='custardia'?'rice':'custardia';
+    return [a,b];
   }
   function create(options) {
     options = options || {};
@@ -56,12 +130,16 @@
       scoreLimit: mode === 'ctf' ? 3 : Math.max(40, size * 8),
       world: { width: 3200, height: 1800, obstacles: [] },
       control: { x: 1600, y: 900, radius: 190, progress: 0, owner: null, tick: 0 },
-      players: [], flags: [], castles: [], projectiles: [], effects: [],
+      bell: { x:1600, y:fields[mode].lanes[0], radius:112, lane:0, left:26,
+        progress:0, owner:null, contested:false, turns:0 },
+      delivery:null, players: [], flags: [], castles: [], projectiles: [], effects: [],
       _rng: (number(options.seed, 12345) >>> 0) || 12345, _nextId: 0, _baseBotRating: clamp(legacyRating, 500, 2500) };
     for (const team of TEAMS) {
       s.castles.push({ team, x: team === 'custardia' ? 260 : 2940, y: 900, radius: 110,
-        hp: 600 + size * 36, maxHp: 600 + size * 36 });
-      const x = team === 'custardia' ? 420 : 2780;
+        hp: 600 + size * 36, maxHp: 600 + size * 36, supplies:Math.round((600+size*36)*.28) });
+      // Pull the flag stands clear of the wide respawn ranks in army battles.
+      const offset=mode==='ctf' ? (size===50?780:size===20?620:420) : 420;
+      const x = team === 'custardia' ? offset : 3200-offset;
       s.flags.push({ team, x, y: 900, homeX: x, homeY: 900, carrier: null, dropped: false, returnTimer: 0 });
       for (let slot = 0; slot < size; slot++) {
         const p = { id: (team === 'custardia' ? 'c-' : 'r-') + slot, slot, team,
@@ -97,7 +175,10 @@
     }
     let team = counts.custardia < counts.rice ? 'custardia' : counts.rice < counts.custardia ? 'rice' :
       Math.abs(totals.custardia + rating - totals.rice) <= Math.abs(totals.rice + rating - totals.custardia) ? 'custardia' : 'rice';
-    let p = available.find(p => p.team === team) || available[0];
+    // Preserve an active flag run whenever the assigned team has another
+    // free slot. The last bot still yields its slot and drops the flag in place.
+    const p = available.find(q => q.team === team && !hasFlag(s,q)) ||
+      available.find(q => q.team === team) || available[0];
     dropFlag(s, p); s.projectiles = s.projectiles.filter(shot => shot.owner !== p.id); p.bot = false; p.humanId = person.id;
     p.name = String(person.name || 'Knight').replace(/[\x00-\x1f\x7f<>]/g, '').slice(0, 24) || 'Knight';
     p.rating = rating; p.kills = 0; p.deaths = 0; p.score = 0; p.visor = person.visor === 'open' ? 'open' : 'closed';
@@ -120,21 +201,51 @@
   }
   function resetFlag(f) { f.x = f.homeX; f.y = f.homeY; f.carrier = null; f.dropped = false; f.returnTimer = 0; }
   function finish(s, winner, reason) { if (s.status === 'playing') { s.status = 'finished'; s.winner = winner; s.finishReason = reason; } }
-  function damage(s, target, amount, attacker, directional, extraStun) {
+  function hasFlag(s,p){
+    return s.mode==='ctf' && (s.flags[0].carrier===p.id||s.flags[1].carrier===p.id);
+  }
+  function escorted(s,p){
+    if(s.mode!=='ctf'||!hasFlag(s,p))return false;
+    return s.players.some(q=>q!==p&&q.team===p.team&&q.alive&&dist2(p,q)<=160*160);
+  }
+  function damage(s, target, amount, attacker, directional, extraStun, sword) {
     if (!target.alive || target.protection > 0 || target.team === attacker.team) return false;
-    if (s._pendingHits) { s._pendingHits.push({ target, amount, attacker, directional, extraStun }); return true; }
-    if (target.guarding && target.stamina > 0 && (!directional || facing(target, attacker, 1.22))) {
-      if (target.guardTime < .16 && attacker.id && attacker.alive) {
-        attacker.stun = Math.max(attacker.stun, .38); attacker.attack = null;
-        target.stamina = Math.max(0, target.stamina - 10); effect(s, 'parry', target.x, target.y, 40, target.team); return false;
+    if (s._pendingHits) { s._pendingHits.push({ target, amount, attacker, directional, extraStun, sword }); return true; }
+    if (sword && target.dashTime > .06) return false;
+    const blocked = target.guarding && target.stamina > 0 && (!directional || facing(target, attacker, combat.shield));
+    if (blocked && sword?.guardBreak) {
+      target.guardLock = combat.guardLock; target.stamina = 0; target.guarding = false;
+    } else if (blocked) {
+      if (target.guardTime < combat.parry && attacker.id && attacker.alive) {
+        const angle = Math.atan2(attacker.y-target.y,attacker.x-target.x);
+        attacker.vx=Math.cos(angle)*260;attacker.vy=Math.sin(angle)*260;
+        attacker.stun = Math.max(attacker.stun, .5); attacker.attack = null;
+        target.stamina = Math.min(100, target.stamina + 50 / combat.guard); effect(s, 'parry', target.x, target.y, 40, target.team); return false;
+      }
+      if (sword) {
+        target.stamina = Math.max(0, target.stamina - 35 / combat.guard);
+        attacker.attackCd = .6;
+        if (!target.stamina) target.guardLock = combat.guardLock;
+        return false;
       }
       target.stamina = Math.max(0, target.stamina - amount * 1.1); amount *= .30;
       if (target.stamina <= 0) { target.guarding = false; target.stun = .45; }
     }
-    target.hp = Math.max(0, target.hp - amount); target.stun = Math.max(target.stun, extraStun || .10);
+    if (sword) {
+      attacker.attackCd = Math.min(attacker.attackCd, sword.hitCd);
+      if (!sword.dmg) {
+        const angle = Math.atan2(target.y-attacker.y,target.x-attacker.x);
+        target.vx += Math.cos(angle)*sword.kb; target.vy += Math.sin(angle)*sword.kb;
+        target.stun = .22;
+        return true;
+      }
+    }
+    const protectedRunner=escorted(s,target);
+    if(protectedRunner)amount*=.75;
+    target.hp = Math.max(0, target.hp - amount); target.stun = Math.max(target.stun, extraStun || (protectedRunner ? .04 : .10));
     effect(s, 'hit', target.x, target.y, 24, attacker.team);
     if (target.hp <= 0) {
-      target.alive = false; target.deaths++; target.respawn = 5; target.attack = null; target.guarding = false; target.dashing = false;
+      target.alive = false; target.deaths++; target.respawn = respawnSeconds; target.attack = null; target.guarding = false; target.dashing = false;
       dropFlag(s, target);
       const owner = attacker.owner ? s.players.find(p => p.id === attacker.owner) : attacker;
       if (owner && owner.team === attacker.team) { owner.kills++; owner.score += 100; }
@@ -146,6 +257,7 @@
   function castleDamage(s, c, amount, p) {
     if (s.mode !== 'siege' || c.team === p.team || c.hp <= 0) return;
     amount *= s.control.owner === p.team ? 1.3 : 1;
+    if(s.teamSize===4)amount*=.77;
     c.hp = Math.max(0, c.hp - amount); p.score += Math.round(amount);
     effect(s, 'siege', c.x, c.y, c.radius, p.team);
   }
@@ -157,11 +269,24 @@
       angle: p.angle, speed: bomb ? 300 : 680, radius: bomb ? 9 : 5,
       life: bomb ? .72 : .9, damage: bomb ? 33 : powered ? 35 : 16, powered: !!powered, hit: [] });
   }
-  function startAttack(s, p, heavy) {
-    if (p.attack || p.dashing || p.stun > 0 || p.guarding) return;
-    p.protection = 0;
-    const kind = !heavy && p.role === 'ranger' ? 'arrow' : heavy ? 'heavy' : 'light';
+  function startAttack(p, kind) {
+    const spec = SWINGS[kind];
+    p.protection = p.buffer = p.heavyBuffer = p.charge = p.thrust = 0;
+    p.guarding = false;
+    p.attackCd = spec.cd || 0;
+    if (kind === 'bash') p.bashCd = combat.bashCooldown;
+    p.vx += Math.cos(p.angle) * (spec.lunge || 0);
+    p.vy += Math.sin(p.angle) * (spec.lunge || 0);
     p.attack = { kind, time: 0, angle: p.angle, hit: [], fired: false, phase: 'windup', progress: 0 };
+  }
+  function inSweep(p, target, a, spec, radius) {
+    const dx = target.x-p.x, dy = target.y-p.y, d = Math.hypot(dx,dy);
+    if (d > combat.reach * spec.reachM + radius) return false;
+    if (a.kind !== 'bash' && a.kind !== 'stab' && d <= radius + 21) return true;
+    const theta = Math.atan2(dy,dx) - a.angle - spec.a0;
+    const offset = Math.atan2(Math.sin(theta), Math.cos(theta));
+    const padding = Math.asin(Math.min(1,radius/Math.max(1,d)));
+    return offset >= -padding && offset <= combat.sweep(spec,a.progress) + padding;
   }
   function ability(s, p) {
     if (p.abilityCooldown > 0 || p.stun > 0 || p.attack || p.dashing) return;
@@ -170,7 +295,7 @@
     if (p.role === 'engineer') {
       projectile(s, p, 'bomb', false);
       const home = castle(s, p.team);
-      if (dist2(p, home) < 240 ** 2 && s.mode === 'siege') { const restored = Math.min(55, home.maxHp - home.hp); home.hp += restored; p.score += Math.round(restored * .5); effect(s, 'repair', home.x, home.y, 110, p.team, .7); }
+      if (dist2(p, home) < 240 ** 2 && s.mode === 'siege') { const restored = Math.max(0,Math.min(55,home.supplies,home.maxHp-home.hp)); home.hp += restored; home.supplies-=restored; p.score += Math.round(restored * .5); effect(s, 'repair', home.x, home.y, 110, p.team, .7); }
     }
     if (p.role === 'support') {
       for (const q of s.players) if (q.alive && q.team === p.team && dist2(p, q) < 180 ** 2) { const restored = Math.min(32, q.maxHp - q.hp); q.hp += restored; if (q !== p) p.score += Math.round(restored * .5); }
@@ -193,13 +318,11 @@
     if (a.phase === 'active') {
       if (a.kind === 'arrow') { if (!a.fired) { projectile(s, p, 'arrow', false); a.fired = true; } }
       else {
-        const reach = ROLES[p.role].reach + (a.kind === 'heavy' ? 24 : 0);
-        const origin = { x: p.x, y: p.y, angle: a.angle };
-        for (const q of s.players) if (q.alive && q.team !== p.team && !a.hit.includes(q.id) && dist2(p, q) <= (reach + 15) ** 2 && facing(origin, q, spec.arc)) {
-          a.hit.push(q.id); damage(s, q, ROLES[p.role].damage * (a.kind === 'heavy' ? 1.8 : 1), p, true);
+        for (const q of s.players) if (q.alive && q.team !== p.team && !a.hit.includes(q.id) && inSweep(p,q,a,spec,15)) {
+          a.hit.push(q.id); damage(s, q, ROLES[p.role].damage * (a.kind === 'heavy' ? 1.8 : 1), p, true, 0, spec);
           if (p.stun > .15) return;
         }
-        for (const c of s.castles) if (c.team !== p.team && !a.hit.includes(c.team) && dist2(p, c) <= (reach + c.radius) ** 2 && facing(origin, c, spec.arc)) {
+        for (const c of s.castles) if (c.team !== p.team && !a.hit.includes(c.team) && spec.dmg && inSweep(p,c,a,spec,c.radius+15)) {
           a.hit.push(c.team); castleDamage(s, c, a.kind === 'heavy' ? 29 : 15, p);
         }
       }
@@ -211,8 +334,33 @@
     let x = clamp(number(raw.moveX, 0), -1, 1), y = clamp(number(raw.moveY, 0), -1, 1);
     const len = Math.hypot(x, y); if (len > 1) { x /= len; y /= len; }
     return { moveX: x, moveY: y, aimX: clamp(number(raw.aimX, 0), -1, 1), aimY: clamp(number(raw.aimY, 0), -1, 1),
-      attack: raw.attack === true, heavy: raw.heavy === true, guard: raw.guard === true, dash: raw.dash === true,
+      charging: raw.charging === true, attack: raw.attack === true, heavy: raw.heavy === true, guard: raw.guard === true, dash: raw.dash === true,
       ability: raw.ability === true, role: Object.hasOwn(ROLES, raw.role) ? raw.role : null };
+  }
+  function crossing(field,p,target,dx) {
+    if (Math.abs(dx)<=100) return null;
+    const dir=Math.sign(dx);
+    for(let i=0;i<field.rivers.length;i++){
+      const cx=field.rivers[i],approach=(cx-p.x)*dir;
+      if(approach< -field.half||approach>580||(target.x-cx)*dir<0)continue;
+      let lane=field.lanes[0],best=Infinity;
+      for(let j=0;j<3;j++){
+        const y=field.lanes[j],cost=Math.abs(p.y-y)+.18*Math.abs(target.y-y);
+        if(cost<best){best=cost;lane=y;}
+      }
+      const drift=((p.slot%5)-2)*16;
+      return {x:dir,y:clamp((lane+drift-p.y)/Math.max(50,approach-field.half),-1.45,1.45)};
+    }
+    return null;
+  }
+  function avoidProp(props,p,mx,my) {
+    for(let j=0;j<props.length;j++){
+      const b=props[j],x=b.x-p.x,y=b.y-p.y;
+      if(Math.abs(x)>155||Math.abs(y)>155)continue;
+      const along=x*mx+y*my,cross=x*my-y*mx;
+      if(along>0&&along<=148&&Math.abs(cross)<=b.r+25)return cross>=0?1:-1;
+    }
+    return 0;
   }
   function botInput(s, p, dt) {
     p.aiTimer -= dt;
@@ -220,58 +368,29 @@
     const profile = DIFFICULTIES[s.difficulty] || DIFFICULTIES.medium;
     const ratingScale = clamp(1 - (p.rating - 1000) / 6000, .75, 1.12);
     p.aiTimer = profile.reaction * ratingScale + random(s) * profile.jitter;
-    let target = s.control, enemy = null, distance = Infinity, goal = 'control', priority = Infinity;
-    const carrying = s.flags.some(f => f.carrier === p.id);
-    const runner = s.mode !== 'brawl' && (s.teamSize >= 20 ? p.slot % 2 === 1 : p.slot % 4 === 3);
-    for (const q of s.players) if (q.alive && q.team !== p.team && q.protection <= 0) {
-      const d = dist2(p, q);
-      // A soft pressure budget limits dogpiles on humans without granting immunity:
-      // a bot still defends itself against a human who comes within melee range.
-      if (!q.bot && d > 135 ** 2) {
-        let assigned = 0;
-        for (const mate of s.players) if (mate !== p && mate.bot && mate.alive && mate.team === p.team && mate._aiTarget === q.id && dist2(mate, q) < 650 ** 2) assigned++;
-        if (assigned >= profile.humanPressure) continue;
-      }
-      const carrier = s.flags.some(f => f.carrier === q.id);
-      const score = Math.sqrt(d) - profile.coordination * (carrier ? 180 : (1 - q.hp / q.maxHp) * 70);
-      if (score < priority) { priority = score; distance = d; enemy = q; }
-    }
-    if (s.mode === 'ctf') {
-      const home = flag(s, p.team), away = flag(s, other(p.team));
-      const thief = home.carrier ? s.players.find(q => q.id === home.carrier) : null;
-      const escort = away.carrier ? s.players.find(q => q.id === away.carrier) : null;
-      if (carrying) { target = thief || home; goal = thief ? 'intercept' : 'return'; }
-      else if ((thief || home.dropped) && (p.slot % 3 === 0 || dist2(p, thief || home) < 500 ** 2)) {
-        target = thief || home; goal = thief ? 'intercept' : 'recover';
-      } else if (escort && (p.slot % 3 !== 0 || p.role === 'support')) {
-        const side = p.slot % 2 ? 1 : -1;
-        target = { x: clamp(escort.x + (p.team === 'custardia' ? 60 : -60), 30, 3170), y: clamp(escort.y + side * 65, 30, 1770) };
-        goal = 'escort';
-      } else { target = away; goal = 'capture'; }
-    } else if (s.mode === 'siege') {
-      target = p.slot % 5 === 0 && s.control.owner !== p.team ? s.control : castle(s, other(p.team));
-      goal = target === s.control ? 'control' : 'assault';
-      const home = castle(s, p.team);
-      if (p.role === 'engineer' && home.hp < home.maxHp * (.72 + profile.coordination * .20) && (p.slot % 2 === 0 || home.hp < home.maxHp * .35)) {
-        target = home; goal = 'repair';
-      }
-    }
-    if (p.role === 'support' && !carrying && !runner && goal !== 'recover') {
-      const injured = s.players.filter(q => q !== p && q.team === p.team && q.alive && q.hp < q.maxHp - 28 && dist2(p, q) < 600 ** 2)
-        .sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp || dist2(p, a) - dist2(p, b))[0];
-      if (injured) { target = injured; goal = 'support'; }
-    }
-    const engage = enemy && distance < (carrying ? 65 : runner || ['repair', 'escort', 'support', 'recover'].includes(goal) ? 150 : p.role === 'ranger' ? 530 : 330) ** 2;
-    if (engage && !runner && !carrying && !['repair', 'escort', 'support', 'recover', 'intercept'].includes(goal)) { target = enemy; goal = 'engage'; }
+    const {target,enemy,goal,carrying,runner,engage,distance}=assignment(s,p,profile);
+    const bell=s.bell;
     let dx = target.x - p.x, dy = target.y - p.y, d = Math.hypot(dx, dy) || 1;
     let mx = dx / d, my = dy / d;
     // Objective squads retain flank routes instead of becoming endless centre fights.
-    if (!engage && Math.abs(dx) > (runner || carrying ? 420 : 850) && (runner || carrying || Math.abs(p.x - 1600) > 650)) {
-      const lane = runner || carrying ? (p.team === 'custardia' ? 260 : 1540) : 430 + (p.slot % 3) * 470;
+    if (goal!=='flank' && (!engage||carrying) && Math.abs(dx) > (runner || carrying ? 420 : 850) && (runner || carrying || Math.abs(p.x - 1600) > 650)) {
+      const roads=fields[s.mode].lanes;
+      // Split siege runners by slot. On the ford, use the flank nearest
+      // the runner so neither side gets an opening detour across the map.
+      const northFlank = s.mode==='ctf' ? p.y<900 : p.slot%4===1;
+      const lane = goal==='bell' ? bell.y : carrying ? roads[p.y<900?0:2] :
+        runner ? roads[northFlank?0:2] : roads[p.slot%3];
       my = clamp((lane - p.y) / 230, -1, 1); const length = Math.hypot(mx, my); mx /= length; my /= length;
     }
+    const bridge=!engage&&crossing(fields[s.mode],p,target,dx);
+    if(goal==='flank'&&Math.abs(dx)>85){
+      // Follow the captured road, even if the nearest bridge is in the centre.
+      const side=Math.sign(dx),align=clamp((target.y-p.y)/110,-1.8,1.8);
+      mx=side/Math.hypot(1,align);my=align/Math.hypot(1,align);
+    }
+    else if(bridge){mx=bridge.x;my=bridge.y;}
     const reach = ROLES[p.role].reach;
-    const stop = target === s.control ? 70 : goal === 'support' ? 120 : goal === 'escort' ? 35 : target.radius ? target.radius + reach * .7 : target === enemy && p.role === 'ranger' ? 350 : target === enemy ? reach * .68 : 10;
+    const stop = goal==='bell' ? 38 : target === s.control ? 70 : goal === 'support' ? 120 : goal === 'escort' ? 35 : target.radius ? target.radius + reach * .7 : target === enemy && p.role === 'ranger' ? 350 : target === enemy ? reach * .68 : 10;
     if (d < stop) { mx = 0; my = 0; }
     if (target === enemy && p.role === 'ranger' && d < 210) { mx = -dx / d; my = -dy / d; }
     const combat = engage ? enemy : target;
@@ -293,13 +412,14 @@
     const threat = attackThreat || arrowThreat;
     const guard = !!(threat && p.stamina >= 20 && random(s) < profile.guard);
     if (guard && arrowThreat) aimAngle = Math.atan2(arrowThreat.y - p.y, arrowThreat.x - p.x);
-    const wantsAttack = engage && aimDistance < (p.role === 'ranger' ? 570 : reach + 18) || target.team && target.maxHp && target.team !== p.team && d < target.radius + reach;
+    const wantsAttack = engage && aimDistance < (p.role === 'ranger' ? 570 : reach + 26) || target.team && target.maxHp && target.team !== p.team && d < target.radius + reach;
     const opening = engage && (enemy.stun > .2 || enemy.guarding || enemy.attack && enemy.attack.phase === 'recovery');
     const heavy = !!(wantsAttack && !guard && (p.role !== 'ranger' || aimDistance < 80) && random(s) < profile.heavy * (opening ? 1.35 : .65));
     const needsHeal = p.role === 'support' && s.players.some(q => q.team === p.team && q.alive && q.hp < q.maxHp - 25 && dist2(p, q) < 180 ** 2);
     const repair = goal === 'repair' && d < 240;
     const useAbility = !!(p.abilityCooldown <= 0 && (needsHeal || repair || p.role === 'engineer' && (engage && aimDistance < 330 || goal === 'assault' && d < 340) || p.role === 'ranger' && engage || p.role === 'vanguard' && engage && aimDistance < 100) && random(s) < profile.ability);
     let dash = false;
+    if(carrying&&p.dashCooldown<=0&&d>320&&!guard)dash=true;
     if (!p.attack && !carrying && p.dashCooldown <= 0 && !guard && random(s) < profile.dash) {
       if (threat && profile.coordination >= .4) {
         // Move across the incoming line, rather than dashing deeper into the attack.
@@ -310,6 +430,10 @@
       const side = p.slot % 2 ? 1 : -1;
       mx += -Math.sin(aimAngle) * side * .35; my += Math.cos(aimAngle) * side * .35;
     }
+    if(!engage&&(mx||my)){
+      const turn=avoidProp(fields[s.mode].props,p,mx,my),tmp=mx;
+      mx-=turn*my;my+=turn*tmp;
+    }
     const movementLength = Math.hypot(mx, my); if (movementLength > 1) { mx /= movementLength; my /= movementLength; }
     p._intent = goal; p._aiTarget = engage ? enemy.id : null;
     p._ai = { moveX: mx, moveY: my, aimX: Math.cos(aimAngle), aimY: Math.sin(aimAngle),
@@ -317,36 +441,137 @@
       ability: useAbility };
     return p._ai;
   }
+  function nearestOpponent(s,p,profile){
+    let enemy=null,distance=Infinity,priority=Infinity;
+    for (const q of s.players) if (q.alive && q.team !== p.team && q.protection <= 0) {
+      const d = dist2(p, q);
+      // A soft pressure budget limits dogpiles on humans without granting immunity:
+      // a bot still defends itself against a human who comes within melee range.
+      if (!q.bot && d > 135 ** 2) {
+        let assigned = 0;
+        for (const mate of s.players) if (mate !== p && mate.bot && mate.alive && mate.team === p.team && mate._aiTarget === q.id && dist2(mate, q) < 650 ** 2) assigned++;
+        if (assigned >= profile.humanPressure) continue;
+      }
+      const carrier = hasFlag(s,q);
+      const score = Math.sqrt(d) - profile.coordination * (carrier ? 180 : (1 - q.hp / q.maxHp) * 70);
+      if (score < priority) { priority = score; distance = d; enemy = q; }
+    }
+    return {enemy,distance};
+  }
+  // The bell squad takes the side road once per capture. Their route
+  // ends beyond the enemy bridge (or behind the square in the market).
+  // No AI steering or speed overrides for human players.
+  function muster(s,p,goal){
+    const b=s.bell;
+    if(!p.bot||p.slot%5!==2||b.owner!==p.team||p._crossed===b.turns||
+       !['control','capture','assault'].includes(goal))return null;
+    const dir=p.team==='custardia'?1:-1;
+    const x=1600+dir*(s.mode==='siege'?834:s.mode==='ctf'?288:245);
+    const y=b.y+((Math.floor(p.slot/5)%3)-1)*26;
+    if((x-p.x)*dir<30||Math.abs(p.x-x)<72&&Math.abs(p.y-y)<73){
+      p._crossed=b.turns;
+      return null;
+    }
+    return {x,y};
+  }
+  function assignment(s,p,profile){
+    let target = s.control, goal = 'control';
+    const carrying = hasFlag(s,p);
+    const runner = s.mode !== 'brawl' && (s.teamSize >= 20 ? p.slot % 2 === 1 : p.slot % 4 === 3);
+    const {enemy,distance}=nearestOpponent(s,p,profile);
+    if (s.mode === 'ctf') {
+      const home = flag(s, p.team), away = flag(s, other(p.team));
+      const thief = home.carrier ? s.players.find(q => q.id === home.carrier) : null;
+      const escort = away.carrier ? s.players.find(q => q.id === away.carrier) : null;
+      // In a 100-player stand-off, leave one squad to escort and send
+      // the other two after the missing flag. Nearby allies always help.
+      const recoverSquad=s.teamSize===50&&escort ? p.slot%3!==1 : p.slot%3===0;
+      if (carrying) {
+        // Return to the socket even in a stand-off. The home flag moves with
+        // its thief, so following it would pull both carriers into a duel.
+        target={x:home.homeX,y:home.homeY}; goal='return';
+      }
+      else if ((thief || home.dropped) && (recoverSquad || dist2(p, thief || home) < 500 ** 2)) {
+        target = thief || home; goal = thief ? 'intercept' : 'recover';
+      } else if (escort && (p.slot % 3 !== 0 || p.role === 'support')) {
+        const side = p.slot % 2 ? 1 : -1;
+        const rank = Math.floor(p.slot/2)%4;
+        const lead = (p.team==='custardia'?-1:1)*(95-rank*52);
+        target = {x:clamp(escort.x+lead,30,3170),y:clamp(escort.y+side*(65+rank*21),30,1770)};
+        goal = 'escort';
+      } else { target = away; goal = 'capture'; }
+    } else if (s.mode === 'siege') {
+      target = p.slot % 5 === 0 && s.control.owner !== p.team ? s.control : castle(s, other(p.team));
+      goal = target === s.control ? 'control' : 'assault';
+      const home = castle(s, p.team);
+      if (p.role === 'engineer' && home.supplies>0 && home.hp < home.maxHp * (.72 + profile.coordination * .20) && (p.slot % 2 === 0 || home.hp < home.maxHp * .35)) {
+        target = home; goal = 'repair';
+      }
+    }
+    // A small detachment goes for supplies. Never pull carriers, escorts or defenders away.
+    const bell=s.bell;
+    if (!bell.owner && p.slot%5===2 && !carrying && ['control','capture','assault'].includes(goal)) {
+      target=bell; goal='bell';
+    }
+    if (p.role === 'support' && goal!=='bell' && !carrying && !runner && goal !== 'recover') {
+      const injured = s.players.filter(q => q !== p && q.team === p.team && q.alive && q.hp < q.maxHp - 28 && dist2(p, q) < 600 ** 2)
+        .sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp || dist2(p, a) - dist2(p, b))[0];
+      if (injured) { target = injured; goal = 'support'; }
+    }
+    const march=muster(s,p,goal);
+    if(march){target=march;goal='flank';}
+    const engage = !carrying && enemy && distance < (runner || ['flank','bell', 'repair', 'escort', 'support', 'recover'].includes(goal) ? 150 : p.role === 'ranger' ? 530 : 330) ** 2;
+    if (engage && !runner && !carrying && !['flank', 'bell', 'repair', 'escort', 'support', 'recover', 'intercept'].includes(goal)) { target = enemy; goal = 'engage'; }
+    return {target,enemy,goal,carrying,runner,engage,distance};
+  }
   function movePlayer(s, p, input, dt) {
-    p.vx = 0; p.vy = 0; p._abilityRequested = false;
+    p._abilityRequested = false;
     if (!p.alive) {
       if (input.role) p.role = input.role;
       p.respawn = Math.max(0, p.respawn - dt); if (p.respawn <= 0) spawn(s, p); return;
     }
     p.stun = Math.max(0, p.stun - dt); p.protection = Math.max(0, p.protection - dt);
-    p.dashCooldown = Math.max(0, p.dashCooldown - dt); p.abilityCooldown = Math.max(0, p.abilityCooldown - dt);
-    if (p.stun > 0) { p.guarding = false; p.dashing = false; p.dashTime = 0; p.attack = null; return; }
+    p.dashCooldown = Math.max(0, p.dashCooldown - dt * (s.bell.owner===p.team ? 1.5 : 1)); p.abilityCooldown = Math.max(0, p.abilityCooldown - dt);
+    for (const timer of ['attackCd','guardLock','bashCd','thrust','buffer','dashBuffer','heavyBuffer']) p[timer] = Math.max(0,p[timer]-dt);
+    if (p.stun > 0) {
+      p.guarding = p.dashing = false; p.dashTime = p.buffer = p.heavyBuffer = p.charge = p.dashBuffer = 0; p.attack = null;
+      p.vx *= 1-6*dt; p.vy *= 1-6*dt;
+      p.x = clamp(p.x+p.vx*dt,30,s.world.width-30); p.y = clamp(p.y+p.vy*dt,30,s.world.height-30);
+      return;
+    }
     if (!p.attack && Math.hypot(input.aimX || 0, input.aimY || 0) > .05) p.angle = Math.atan2(input.aimY, input.aimX);
     const wasGuard = p.guarding;
-    p.guarding = !!input.guard && !p.attack && !p.dashing && p.stamina >= (wasGuard ? .01 : 12);
-    p.guardTime = p.guarding ? wasGuard ? p.guardTime + dt : 0 : 0;
-    p.stamina = clamp(p.stamina + (p.guarding ? -7 : p.attack ? 3 : 22) * dt, 0, 100);
-    if (input.dash && !p.attack && !p.guarding && p.dashCooldown <= 0) {
-      p.dashTime = .16; p.dashCooldown = 1.4;
-      const len = Math.hypot(input.moveX, input.moveY);
-      p.dashX = len > .1 ? input.moveX / len : Math.cos(p.angle); p.dashY = len > .1 ? input.moveY / len : Math.sin(p.angle);
+    p.guarding = !!input.guard && !p.attack && !p.dashing && !p.guardLock && !p.charge;
+    p.guardTime = p.guarding && wasGuard ? p.guardTime+dt : 0;
+    p.stamina = clamp(p.stamina + (p.guarding ? -1 : 1)*100*dt/combat.guard,0,100);
+    if (p.guarding && !p.stamina) { p.guarding=false; p.guardLock=combat.guardLock; }
+    if (input.dash) p.dashBuffer=.15;
+    if (p.dashBuffer && !p.charge && p.dashCooldown <= 0) {
+      p.dashBuffer=0; p.guarding=false;
+      p.dashTime = combat.dashTime; p.dashCooldown = combat.dashCooldown;
+      const len = Math.hypot(input.moveX,input.moveY);
+      p.vx = (len > .1 ? input.moveX/len : Math.cos(p.angle))*combat.dashSpeed;
+      p.vy = (len > .1 ? input.moveY/len : Math.sin(p.angle))*combat.dashSpeed;
     }
     p.dashing = p.dashTime > 0;
-    const carrying = s.flags.some(f => f.carrier === p.id);
-    const speed = ROLES[p.role].speed * (carrying ? .88 : 1) * (p.guarding ? .45 : p.attack ? .65 : 1);
-    const oldX = p.x, oldY = p.y;
-    p.x += (p.dashing ? p.dashX * 560 : input.moveX * speed) * dt;
-    p.y += (p.dashing ? p.dashY * 560 : input.moveY * speed) * dt;
-    p.dashTime = Math.max(0, p.dashTime - dt);
-    p.x = clamp(p.x, 30, s.world.width - 30); p.y = clamp(p.y, 30, s.world.height - 30);
-    p.vx = (p.x - oldX) / dt; p.vy = (p.y - oldY) / dt;
+    const carrying = hasFlag(s,p);
+    const speed = combat.speed * terrain(s.mode,p.x,p.y) * (carrying ? (escorted(s,p)?1.08:.94) : 1) * combat.pace(p.attack,p.guarding,p.charge);
+    const f = p.dashing ? 0 : Math.min(1,combat.acceleration*dt);
+    p.vx += (input.moveX*speed-p.vx)*f; p.vy += (input.moveY*speed-p.vy)*f;
+    p.dashTime = Math.max(0,p.dashTime-dt);
+    if (p.dashing && !p.dashTime) { p.thrust=combat.thrust; p.dashing=false; }
     p._abilityRequested = !!input.ability && p.abilityCooldown <= 0 && !p.attack && !p.dashing;
-    if (!p._abilityRequested && (input.heavy || input.attack)) startAttack(s, p, !!input.heavy);
+    // A release can arrive a few ticks before the host finishes recovery.
+    // Remember it once, without shortening cooldowns or firing through a cancel.
+    if (p.guarding || p.dashing || input.ability) p.heavyBuffer = 0;
+    else if (input.heavy) p.heavyBuffer = .2;
+    if (input.attack && !p.guarding) p.buffer=.2;
+    const ready = !p.attack && p.attackCd<=1e-7 && !p.guarding && !p.dashing && !p._abilityRequested;
+    p.charge = input.charging && ready ? Math.min(1,p.charge+dt) : 0;
+    if (input.attack && p.guarding && !p.bashCd && !p._abilityRequested) startAttack(p,'bash');
+    else if (ready && p.heavyBuffer) startAttack(p,'heavy');
+    else if (ready && p.buffer && !p.charge) startAttack(p,p.thrust ? 'stab' : p.role==='ranger' ? 'arrow' : 'light');
+    p.x = clamp(p.x+p.vx*dt,30,s.world.width-30); p.y = clamp(p.y+p.vy*dt,30,s.world.height-30);
   }
   function advanceProjectiles(s, dt) {
     for (const shot of s.projectiles) {
@@ -371,7 +596,46 @@
     }
     s.projectiles = s.projectiles.filter(p => p.life > 0);
   }
-  function objectives(s, dt) {
+  // A four-second uncontested hold opens the bakery for one team. The
+  // next bell always moves to the opposite lane, even after a stalemate.
+  function supperBell(s,dt) {
+    const b=s.bell;
+    b.left=Math.max(0,b.left-dt);
+    if(b.left<1e-7){
+      b.lane=2-b.lane; b.y=fields[s.mode].lanes[b.lane]; b.turns++;
+      b.left=26; b.owner=null; b.progress=0; b.contested=false;
+      return;
+    }
+    if(b.owner)return;
+    let gold=false,rice=false;
+    for(const p of s.players){
+      if(!p.alive||dist2(p,b)>b.radius*b.radius)continue;
+      if(p.team==='custardia')gold=true;else rice=true;
+    }
+    b.contested=gold&&rice;
+    if(b.contested)return;
+    if(!gold&&!rice){
+      b.progress=Math.sign(b.progress)*Math.max(0,Math.abs(b.progress)-dt/6);
+      return;
+    }
+    b.progress=clamp(b.progress+(gold?dt:-dt)/4,-1,1);
+    if(Math.abs(b.progress)<.9999999)return;
+    b.owner=gold?'custardia':'rice'; b.progress=gold?1:-1; b.left=12;
+    for(const p of s.players){
+      if(p.team!==b.owner||!p.alive)continue;
+      p.hp=Math.min(p.maxHp,p.hp+18);
+      if(dist2(p,b)<=b.radius*b.radius)p.score+=50;
+    }
+    if(s.mode==='siege'){
+      const keep=castle(s,b.owner);
+      keep.supplies=Math.min(Math.round(keep.maxHp*.28),keep.supplies+Math.round(keep.maxHp*.035));
+    }
+    effect(s,'heal',b.x,b.y,b.radius,b.owner,1);
+  }
+  // A full army can screen both bridges indefinitely. Only its second
+  // half accelerates delivery and only while a faction controls the square.
+  function deliveryInterval(s){return s.teamSize===50&&s.elapsed>=240?8:12;}
+  function updateSquare(s,dt){
     const control = s.control;
     const counts = { custardia: 0, rice: 0 };
     for (const p of s.players) if (p.alive && dist2(p, control) <= control.radius ** 2) counts[p.team]++;
@@ -382,15 +646,39 @@
     else if (control.owner === 'custardia' && control.progress < .01 || control.owner === 'rice' && control.progress > -.01) control.owner = null;
     if (s.mode === 'brawl' && control.owner) {
       control.tick += dt; if (control.tick >= 5) { control.tick -= 5; s.scores[control.owner]++; }
+    } else if(s.mode==='siege'&&control.owner){
+      // Holding the bakery square powers a pie delivery. A launched pie
+      // finishes its flight even if the defenders retake the square.
+      control.tick+=dt;
+      if(control.tick>=deliveryInterval(s)-1e-7){
+        control.tick=0;
+        s.delivery={team:control.owner,left:2};
+      }
     } else control.tick = 0;
-    if (s.mode === 'ctf') for (const f of s.flags) {
+    if(s.delivery){
+      s.delivery.left-=dt;
+      if(s.delivery.left<=0){
+        const base=castle(s,other(s.delivery.team));
+        base.hp=Math.max(0,base.hp-Math.round(base.maxHp*(s.teamSize===50 ? .165 : .09)));
+        effect(s,'siege',base.x,base.y,base.radius*1.6,s.delivery.team,1);
+        s.delivery=null;
+      }
+    }
+  }
+  function advanceFlags(s,dt){
+    // Settle both stands before scoring either run. A same-tick return
+    // permits a capture, and a same-tick theft blocks it on either team.
+    let returning=null;
+    for (const f of s.flags) {
       if (f.carrier) {
         const p = s.players.find(p => p.id === f.carrier);
         if (!p || !p.alive) { f.carrier = null; f.dropped = true; f.returnTimer = 20; continue; }
         f.x = p.x; f.y = p.y;
         const home = flag(s, p.team);
-        if (!home.carrier && !home.dropped && (p.x - home.homeX) ** 2 + (p.y - home.homeY) ** 2 < 65 ** 2) {
-          s.scores[p.team]++; p.score += 500; effect(s, 'capture', p.x, p.y, 100, p.team, 1); resetFlag(f);
+        if ((p.x - home.homeX) ** 2 + (p.y - home.homeY) ** 2 < 65 ** 2) {
+          // With both flags carried neither side can score.
+          if(returning)return;
+          returning={p,f,home};
         }
       } else {
         if (f.dropped) { f.returnTimer -= dt; if (f.returnTimer <= 0) resetFlag(f); }
@@ -398,9 +686,19 @@
         // A defender touching a dropped flag wins a simultaneous recovery/pickup.
         const defender = nearby.find(p => p.team === f.team);
         if (f.dropped && defender) { defender.score += 75; resetFlag(f); }
-        else { const p = nearby.find(p => p.team !== f.team); if (p) { f.carrier = p.id; f.dropped = false; f.returnTimer = 0; p.protection = 0; } }
+        else { const p = nearby.find(p => p.team !== f.team); if (p) { f.carrier = p.id; f.dropped = false; f.returnTimer = 0; p.protection = 0; p.dashCooldown=0; } }
       }
     }
+    if(returning&&!returning.home.carrier&&!returning.home.dropped){
+      const {p,f}=returning;
+      s.scores[p.team]++;p.score+=500;
+      effect(s,'capture',p.x,p.y,100,p.team,1);resetFlag(f);
+    }
+  }
+  function objectives(s, dt) {
+    supperBell(s,dt);
+    if(s.mode==='ctf')advanceFlags(s,dt);
+    else updateSquare(s,dt);
     if (s.mode === 'siege') {
       const cDown = castle(s, 'custardia').hp <= 0, rDown = castle(s, 'rice').hp <= 0;
       if (cDown || rDown) finish(s, cDown && rDown ? 'draw' : cDown ? 'rice' : 'custardia', 'castle');
@@ -417,11 +715,27 @@
   function separate(s) {
     const ps = s.players;
     for (let i = 0; i < ps.length; i++) if (ps[i].alive) for (let j = i + 1; j < ps.length; j++) if (ps[j].alive) {
-      const a = ps[i], b = ps[j], dx = b.x - a.x, dy = b.y - a.y, d2 = dx * dx + dy * dy;
+      const a = ps[i], b = ps[j], dx = b.x - a.x;
+      if(dx>=28||dx<=-28)continue;
+      const dy=b.y-a.y, d2=dx*dx+dy*dy;
       if (d2 >= 28 ** 2) continue;
       const d = Math.sqrt(d2), ux = d > .001 ? dx / d : 1, uy = d > .001 ? dy / d : 0, push = (28 - d) * .32;
       a.x = clamp(a.x - ux * push, 30, s.world.width - 30); b.x = clamp(b.x + ux * push, 30, s.world.width - 30);
       a.y = clamp(a.y - uy * push, 30, s.world.height - 30); b.y = clamp(b.y + uy * push, 30, s.world.height - 30);
+    }
+  }
+  function clearFootprints(s){
+    const props=fields[s.mode].props;
+    for(let i=0;i<s.players.length;i++){
+      const p=s.players[i];if(!p.alive)continue;
+      for(let j=0;j<props.length;j++){
+        const b=props[j],x=p.x-b.x,r=b.r+14;
+        if(Math.abs(x)>=r)continue;
+        const y=p.y-b.y;
+        if(Math.abs(y)>=r)continue;
+        const d=Math.sqrt(x*x+y*y);
+        if(d<r){p.x=b.x+(d?x/d:1)*r;p.y=b.y+(d?y/d:0)*r;}
+      }
     }
   }
   function step(s, delta, inputs) {
@@ -434,15 +748,19 @@
     while (remaining > 1e-7 && s.status === 'playing') {
       const dt = Math.min(remaining, 1 / 60, s.time); remaining -= dt;
       s.elapsed += dt; s.time = Math.max(0, s.duration - s.elapsed);
-      for (const p of s.players) movePlayer(s, p, p.bot ? botInput(s, p, dt) : humanInputs.get(p.id), dt);
+      // Everyone reads the same positions, guards and attack phases for this
+      // tick. Moving a human first used to give later bots a frame of warning.
+      for (const p of s.players) if (p.bot) botInput(s, p, dt);
+      for (const p of s.players) movePlayer(s, p, p.bot ? p._ai : humanInputs.get(p.id), dt);
       separate(s);
+      clearFootprints(s);
       // Resolve simultaneous contacts together, so roster order cannot cancel the
       // opposing faction's attack before it receives its turn to simulate.
       s._pendingHits = [];
       for (const p of s.players) if (p.alive) { if (p._abilityRequested) ability(s, p); advanceAttack(s, p, dt); }
       advanceProjectiles(s, dt);
       const hits = s._pendingHits; s._pendingHits = null;
-      for (const hit of hits) damage(s, hit.target, hit.amount, hit.attacker, hit.directional, hit.extraStun);
+      for (const hit of hits) damage(s, hit.target, hit.amount, hit.attacker, hit.directional, hit.extraStun, hit.sword);
       objectives(s, dt);
       for (const e of s.effects) e.life -= dt;
       s.effects = s.effects.filter(e => e.life > 0);
@@ -453,10 +771,10 @@
     return { version: s.version, mode: s.mode, teamSize: s.teamSize, difficulty: s.difficulty, duration: s.duration,
       time: s.time, elapsed: s.elapsed, status: s.status, winner: s.winner, finishReason: s.finishReason,
       scores: { ...s.scores }, scoreLimit: s.scoreLimit,
-      world: { width: s.world.width, height: s.world.height, obstacles: [] }, control: { ...s.control },
+      world: { width: s.world.width, height: s.world.height, obstacles: [] }, control: { ...s.control }, bell: { ...s.bell }, delivery:s.delivery?{...s.delivery}:null,
       players: s.players.map(p => ({ id: p.id, humanId: p.humanId, name: p.name, bot: p.bot, team: p.team, role: p.role, visor: p.visor,
         x: p.x, y: p.y, vx: p.vx, vy: p.vy, angle: p.angle, hp: p.hp, maxHp: p.maxHp, alive: p.alive, respawn: p.respawn,
-        stamina: p.stamina, stun: p.stun, protection: p.protection, guarding: p.guarding, dashing: p.dashing,
+        charge: p.charge, stamina: p.stamina, stun: p.stun, protection: p.protection, guarding: p.guarding, dashing: p.dashing,
         abilityCooldown: p.abilityCooldown, dashCooldown: p.dashCooldown, kills: p.kills, deaths: p.deaths, score: p.score,
         attack: p.attack ? { kind: p.attack.kind, phase: p.attack.phase, phaseProgress: p.attack.phaseProgress, progress: p.attack.progress, angle: p.attack.angle,
           elapsed: p.attack.time, windup: SWINGS[p.attack.kind].windup, active: SWINGS[p.attack.kind].active,
@@ -465,5 +783,25 @@
       projectiles: s.projectiles.map(p => ({ id: p.id, team: p.team, x: p.x, y: p.y, angle: p.angle, kind: p.kind, radius: p.radius })),
       effects: s.effects.map(e => ({ ...e })) };
   }
-  return Object.freeze({ create, join, leave, step, snapshot, difficulties: DIFFICULTIES, roles: Object.freeze(ROLES), swings: Object.freeze(SWINGS) });
+  // Keep deadlines on the original time grid even when a frame or timer is late.
+  // Stale inputs are never replayed after a pause.
+  function inputClock(hz) {
+    if (!(hz > 0 && Number.isFinite(hz))) throw new RangeError('Invalid input rate');
+    const period = 1000 / hz;
+    let next = null, missed = 0;
+    return {
+      reset(now) { next = now; missed = 0; },
+      due(now) {
+        if (next == null) next = now;
+        if (now + 0.001 < next) return false;
+        const skipped = Math.floor((now + 0.001 - next) / period);
+        missed += skipped;
+        next += (1 + skipped) * period;
+        return true;
+      },
+      wait(now) { return Math.max(0, next - now); },
+      get missed() { return missed; }
+    };
+  }
+  return Object.freeze({ inputClock, combat, respawnSeconds, houses, matchup, fields, terrain, escorted, deliveryInterval, create, join, leave, step, snapshot, difficulties: DIFFICULTIES, roles: Object.freeze(ROLES), swings: Object.freeze(SWINGS) });
 });

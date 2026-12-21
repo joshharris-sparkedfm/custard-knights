@@ -68,13 +68,34 @@ test('banquet escort needs proximity, routes through the open doorway and never 
  for(let i=0;i<1800&&h.c.run.phase===1;i++){const cook=h.c.run.staff.find(c=>!c.rescued);h.p.x=cook.x+60;h.p.y=cook.y;h.tick(1/60);for(const c of h.c.run.staff){if(c.x>=720&&c.x<=800)assert.equal(c.y,420);assert.equal(h.g.ents.includes(c),false);}}
  assert.equal(h.c.run.phase,2);assert.ok(h.c.run.staff.every(c=>c.rescued));assert.equal(h.g.ents.filter(e=>!e.human&&!e.dead).length,2);assert.match(h.c.objective(),/2 guards left/);
 });
-test('banquet requires a real reinforcement defeat, six seconds in pantry, then final exit',()=>{
+test('banquet requires a real reinforcement defeat, six seconds in pantry, then a deliberate two-handed rescue',()=>{
  const h=harness();bonkEnemies(h);openPantry(h);h.tick(.1);escortCooks(h);h.p.x=1100;h.p.y=420;h.tick(8);assert.equal(h.c.run.hold,0);assert.equal(h.c.run.phase,2);
- h.p.x=960;h.tick(6);assert.equal(h.c.run.phase,2);assert.equal(h.c.run.status,'playing');bonkEnemies(h);h.tick(.1);assert.equal(h.c.run.phase,3);assert.equal(h.c.run.hold,0);h.tick(2);assert.equal(h.c.run.status,'playing');h.p.x=1100;h.tick(1);h.p.x=960;h.tick(.1);assert.equal(h.c.run.hold,0);h.p.x=1100;h.tick(1.6);assert.equal(h.finished[0].won,true);assert.deepEqual(h.finished[0].spoons,[true,true,true]);assert.equal(h.finished.length,1);
+ h.p.x=960;h.tick(6);assert.equal(h.c.run.phase,2);assert.equal(h.c.run.status,'playing');bonkEnemies(h);h.tick(.1);assert.equal(h.c.run.phase,3);assert.equal(h.c.run.hold,0);h.tick(2);assert.equal(h.c.run.status,'playing');h.p.x=1100;
+ h.c.playerInput({atk:true});h.tick(3.5);assert.equal(h.c.run.hold,0);
+ h.c.playerInput({atk:false});const grab=h.c.playerInput({mx:1,my:1,atk:true,block:true,dash:true});
+ assert.deepEqual(grab,{mx:0,my:0,atk:false,block:false,dash:false});
+ h.tick(1);assert.equal(h.p.rescue.lay,1);assert.ok(h.p.rescue.reach>.5);assert.ok(h.c.run.staff[2].x<1170);
+ h.p.x=960;h.tick(.1);assert.equal(h.c.run.hold,0);assert.equal(h.p.rescue,null);
+ h.p.x=1100;h.p.dashT=-.001;h.c.playerInput({atk:true});h.tick(1.6);
+ h.c.playerInput({atk:false});h.tick(.8);assert.equal(h.finished.length,0);
+ h.c.playerInput({atk:true});h.tick(1.5);assert.equal(h.finished[0].won,true);assert.deepEqual(h.finished[0].spoons,[true,true,true]);assert.equal(h.finished.length,1);
  h.c.begin('banquet',h.g,h.api);assert.equal(h.c.run.phase,0);assert.equal(h.c.run.barricadeOpen,false);assert.equal(h.c.run.staff.filter(s=>s.rescued).length,0);assert.deepEqual(h.c.save.results.banquet.spoons,[true,true,true]);
 });
 test('pudding attackers warn and damage stands; bonking all wave enemies is needed',()=>{const h=harness('puddings');const e=h.g.ents[1],s=h.c.run.stands[0];e.x=s.x;e.y=s.y;h.c.input(e,.1);assert.equal(s.hp,4);assert.ok(h.c.run.warnings.length);h.c.input(e,1.5);assert.equal(s.hp,3);for(const e of h.g.ents.slice(1))e.dead=true;h.tick(.1);assert.equal(h.c.run.wave,2);assert.equal(h.c.run.status,'playing');for(const e of h.g.ents.slice(1))e.dead=true;h.tick(.1);assert.equal(h.finished[0].won,true);assert.equal(h.finished[0].spoons[1],false);});
 test('destroying every pudding stand fails without awarding completion',()=>{const h=harness('puddings');h.c.run.stands.forEach(s=>s.hp=0);h.tick(.1);assert.equal(h.finished[0].won,false);assert.deepEqual(h.finished[0].spoons,[false,false,false]);});
+test('the instructor raises the bow before firing on the correct side, including behind the firing line',()=>{
+ for(const [dx,dy] of [[-240,0],[260,0],[0,184],[0,-184],[11,8]]){
+  const h=harness('biscuit'),a=h.c.run.archer;
+  h.p.x=a.x+dx;h.p.y=a.y+dy;h.tick(1.27);
+  assert.ok(a.nock>.5);assert.equal(h.g.proj.length,0);
+  h.tick(.25);const [q]=h.g.proj;
+  assert.equal(a.nock,0);assert.equal(a.fired,'bow');
+  assert.ok(q.vx*dx+q.vy*dy>0);
+  assert.ok(Math.hypot(q.x-h.p.x,q.y-h.p.y)<Math.hypot(dx,dy));
+  assert.ok(Math.abs((q.x-a.x)*dy-(q.y-a.y)*dx)<1e-6);
+  assert.ok(!a.wpn);
+ }
+});
 test('arrow trial counts actual reflections, grants extra-feat window, keeps archer alive',()=>{const h=harness('biscuit');h.tick(2);assert.equal(h.g.proj.length,1);h.g.ents[1].dead=true;h.c.event('ko',{v:1,a:0,src:'bow'});assert.equal(h.g.ents[1].dead,false);for(let i=0;i<3;i++)h.c.event('reflect',{id:0});h.tick(.1);assert.equal(h.c.run.status,'playing');assert.ok(h.c.run.exitT>h.c.run.elapsed);for(let i=0;i<2;i++)h.c.event('reflect',{id:0});h.tick(.1);assert.equal(h.finished[0].won,true);assert.equal(h.finished[0].spoons[1],true);});
 test('bridge sequential checkpoints survive falls; third fall fails',()=>{const h=harness('bridge');h.p.x=1100;h.tick(.1);assert.equal(h.c.run.route,0);h.p.x=440;h.tick(.1);assert.equal(h.c.run.route,1);h.p.dead=true;h.c.event('ko',{v:0,src:'pit'});assert.equal(h.c.run.status,'playing');h.p.dead=false;h.c.event('respawn',{id:0});assert.equal(h.p.x,440);for(let i=0;i<2;i++)h.c.event('ko',{v:0,src:'pit'});assert.equal(h.finished[0].won,false);});
 test('bridge cannot finish by skipping gates; dash feat requires crossing the whole gap',()=>{const h=harness('bridge');h.p.x=300;h.p.dashT=.12;h.tick(.1);assert.notEqual(h.c.run.gapDash,true);h.p.x=380;h.tick(.1);assert.equal(h.c.run.gapDash,true);for(const x of [440,760,1100]){h.p.x=x;h.tick(.1);}h.tick(3);assert.equal(h.finished[0].won,true);assert.deepEqual(h.finished[0].spoons,[true,true,true]);});
@@ -84,7 +105,7 @@ test('Stirling advances tools through player proximity, without a mandatory bloc
  for(let i=0;i<3;i++)h.c.event('block',{id:0});h.tick(.1);assert.equal(h.c.run.phase,0);
  h.p.x=340;h.tick(.5);assert.equal(h.c.run.tools.x,385);h.p.x=180;h.tick(1);assert.equal(h.c.run.tools.x,385);
  advanceTools(h);assert.equal(h.c.run.tools.delivered,true);assert.equal(h.c.run.accessClear,false);assert.equal(h.g.grid[9][21],'#');
- assert.equal(h.g.ents.some(e=>e.name==='Sir Stirling'),false);assert.equal(h.g.ents[1].name,'Service access raider');assert.ok(h.c.run.support.blocked>0);
+ assert.equal(h.g.ents.some(e=>e.name==='Sir Stirling'),false);assert.equal(h.g.ents[1].name,'Captain Whisk');assert.ok(h.c.run.support.blocked>0);
  h.c.event('parry',{id:0});bonkEnemies(h);h.tick(.1);assert.equal(h.c.run.phase,2);assert.equal(h.c.run.accessClear,true);assert.equal(h.g.grid[9][21],'#');assert.equal(h.c.run.serviceOpen,false);
  h.p.x=720;h.g.ents.slice(1).forEach(e=>e.dead=true);h.tick(8.1);assert.equal(h.finished[0].won,true);assert.equal(h.finished[0].spoons[1],true);
 });
@@ -173,6 +194,21 @@ test('engine countdown skip is scoped to campaign rescue and never changes ordin
 function completeFinale(h){
  const f=h.c.run.finale;h.g.grid[f.jam.r][f.jam.c]='.';h.c.event('crate',{c:f.jam.c,r:f.jam.r,destroyed:true});bonkEnemies(h);h.tick(3);Object.assign(h.p,f.winch);h.c.playerInput({atk:false,mx:0,my:0});h.c.playerInput({atk:true,mx:0,my:0});h.tick(4);assert.equal(f.diverting,true);assert.equal(h.c.run.status,'playing');h.tick(2);
 }
+test('a shared bun weakens only the sluice jam, including on checkpoint reload',()=>{
+ for(const shared of [true,false]){
+  const h=harness('rind');
+  h.c.restore({...h.c.save,sharedBun:shared,checkpoint:{id:'rind',phase:3}});
+  h.c.begin('rind',h.g,h.api,true);
+  const f=h.c.run.finale;
+  assert.equal(f.cracked,shared);
+  assert.equal(h.g.crateHp[10*32+24],shared?2:3);
+  assert.equal(h.g.grid[10][24],'x');
+  assert.equal(f.jammed,true);
+  assert.equal(f.hold,0);
+  assert.equal(h.c.run.guardsHit,0);
+  assert.equal(h.c.run.hits,0);
+ }
+});
 function phaseThree(){const h=harness('rind');const save={...h.c.save,results:{...h.c.save.results},checkpoint:{id:'rind',phase:3}};delete save.results.rind;h.c.restore(save);h.c.begin('rind',h.g,h.api,true);return h;}
 test('checkpoint allowlist admits only Rind3 and reconstructs the intact finale before any boss branch',()=>{
  for(const id of ['stirling','rind','guard','__proto__'])for(const phase of [0,1,2,3,4,'3']){const cp=C.normalize({checkpoint:{id,phase}}).checkpoint;assert.equal(!!cp,(id==='stirling'&&[1,2].includes(phase))||(id==='rind'&&[1,2,3].includes(phase)));}
@@ -202,5 +238,133 @@ test('unfinished finale timeout or death retains checkpoint3 and reload reconstr
   if(death){h.p.dead=true;h.c.event('ko',{v:0,src:'sword'});}else{h.g.time=0;h.c.tick(.01);}
   assert.equal(h.finished[0].won,false);assert.deepEqual(h.c.save.checkpoint,{id:'rind',phase:3});assert.deepEqual(h.c.save.results.rind.spoons,[false,false,false]);
   const c=C.create({storage:h.storage}),g={roundId:'reload-finale',ents:[h.api.makeKnight({id:0,human:1})],flows:new Map()};c.begin('rind',g,h.api,true);assert.equal(c.run.phase,3);assert.equal(c.run.boss,null);assert.equal(c.run.rescue.freed,true);assert.equal(c.run.finale.toolsReady,true);assert.equal(c.run.finale.jammed,true);assert.equal(c.run.finale.hold,0);assert.equal(c.run.finale.released,false);assert.equal(c.run.guardsHit,0);assert.equal(c.run.resumed,true);assert.equal(g.time,120);assert.equal(c.run.player.hp,3);
+ }
+});
+
+test('the bun at the north rail changes the homecoming only after a won crossing',()=>{
+ const h=harness('bridge'),story=require('../game/story-scenes.js');
+ Object.assign(h.p,{x:592,y:194,vx:170});h.tick(.72);assert.equal(h.c.run.bun.left,false);
+ h.p.vx=0;h.tick(.28);assert.equal(h.c.run.bun.left,false);
+ h.p.y=340;h.tick(.1);assert.equal(h.c.run.bun.waiting,0);
+ Object.assign(h.p,{y:194,stun:.2});h.tick(.6);assert.equal(h.c.run.bun.waiting,0);
+ Object.assign(h.p,{stun:-4,dashT:.15});h.tick(.6);assert.equal(h.c.run.bun.waiting,0);
+ h.p.dashT=-.001;h.tick(.32);assert.equal(h.c.run.bun.left,false);h.tick(.25);assert.ok(h.c.run.bun.left);
+ h.tick(4);assert.equal(h.c.run.bun.visit,undefined);
+ h.p.x=455;h.tick(.1);assert.ok(h.c.run.bun.visit>0);assert.equal(h.c.run.bun.side,1);
+ assert.equal(h.c.save.sharedBun,undefined);assert.equal(h.c.run.route,0);
+ h.p.y=440;for(const x of [440,760,1100]){h.p.x=x;h.tick(.1)}h.tick(3.1);
+ assert.ok(h.c.save.sharedBun);assert.ok(C.merge({},h.c.save).sharedBun);
+ assert.equal(C.normalize({sharedBun:true}).sharedBun,undefined);
+ assert.match(story.captions('rind','homecoming',4,true).text,/half your bun/);
+ assert.doesNotMatch(story.captions('rind','homecoming',4).text,/half your bun/);
+});
+test('the bakery promise protects exactly the chosen cook for one blow and survives restore',()=>{
+ for(const [promise,x,index] of [['alf',547,1],['pip',699,2]]){
+  const {c,g,api,p}=harness();
+  c.beginAftermath(g,api);p.x=x;p.y=505;c.playerInput({atk:true});c.tick(.02);
+  assert.equal(c.save.promise,promise);
+  c.restore(JSON.parse(JSON.stringify(c.save)));c.begin('puddings',g,api);
+  const stand=c.run.stands[index],foe=g.ents.find(e=>e.campaignRole==='stand-raider');
+  assert.deepEqual(c.run.stands.filter(s=>s.barricade),[stand]);
+  foe.x=stand.x;foe.y=stand.y;
+  for(let i=0;i<95;i++)c.input(foe,1/60);
+  assert.equal(stand.hp,4);assert.equal(stand.barricade,false);
+  for(let i=0;i<95;i++)c.input(foe,1/60);
+  assert.equal(stand.hp,3);
+ }
+});
+
+test('a prepared campaign cut drops guard, cancels on stun or range loss and gives one full warning on re-entry',()=>{
+ const h=harness('guard'),r=h.c.run,e=r.guard;
+ e.x=h.p.x+118;e.y=h.p.y;
+ r.elapsed=2.24-e.id*.35;
+ const step=dt=>{const request=h.c.input(e,dt);r.elapsed+=dt;return request;};
+ assert.equal(step(.01).block,true);
+ assert.ok(!e.campaignTell);
+ e.x=h.p.x+70;
+ assert.equal(step(.05).block,false);
+ assert.ok(e.campaignTell);
+ e.stun=.16;
+ assert.ok(!step(.02).atk);
+ assert.equal(e.campaignWindup,0);
+ e.stun=0;
+ step(.14);
+ assert.ok(e.campaignTell);
+ e.x=h.p.x+132;
+ step(.01);
+ assert.equal(e.campaignTell,false);
+ e.x=h.p.x+72;
+ for(let i=0;i<12;i++){
+  assert.ok(!step(.05).atk);
+  assert.ok(e.campaignTell);
+ }
+ assert.ok(step(.055).atk);
+ assert.equal(e.campaignTell,false);
+ assert.equal(e.campaignWindup,0);
+ assert.ok(!step(.016).atk);
+});
+test('Rind faces the locked target even if the recruit dodges behind him',()=>{
+ const h=harness('rind'),b=h.c.run.boss;
+ h.tick(2.45);const target={...b.target};
+ h.p.x=b.x+101;h.p.y=b.y;
+ assert.equal(h.c.input(b,.01).faceTo,Math.atan2(target.y-b.y,target.x-b.x));
+ assert.deepEqual(b.target,target);
+});
+
+test('Three clashes open Bran’s crossing without an invented KO, even after a parry',()=>{
+ const h=harness('guard'),r=h.c.run;
+ h.c.event('block',{id:r.guard.id});
+ h.c.event('block',{id:h.p.id});h.tick(.25);
+ h.c.event('parry',{id:h.p.id});h.tick(.5);
+ assert.equal(r.blocks,2);assert.equal(h.finished.length,0);
+ h.c.event('block',{id:h.p.id});h.tick(.06);
+ assert.equal(r.guard.hp,5);assert.equal(r.guard.dead,false);
+ assert.equal(h.finished.length,1);assert.equal(h.c.save.bran,'staged');
+ assert.deepEqual(h.finished[0].spoons,[true,true,true]);
+ assert.equal(JSON.parse(h.storage.data).bran,'staged');
+ const hard=harness('guard');bonkEnemies(hard);hard.tick(.05);
+ assert.equal(hard.c.save.bran,'hurt');
+ assert.equal(C.merge(hard.c.save,h.c.save).bran,'staged');
+ assert.equal(C.merge(h.c.save,hard.c.save).bran,'staged');
+ assert.equal(C.normalize({bran:'staged'}).bran,undefined);
+ assert.equal(C.normalize({...h.c.save,bran:'bad'}).bran,undefined);
+});
+test('A staged fight keeps the sluice guard out of a fresh or reloaded final stand',()=>{
+ for(const bran of ['staged','hurt',undefined]){
+  const h=phaseThree();
+  h.c.restore({...h.c.save,bran});
+  h.c.begin('rind',h.g,h.api,true);
+  assert.equal(h.c.run.finale.branReady,bran==='staged');
+  assert.equal(h.g.ents.filter(e=>!e.human).length,bran==='staged'?0:1);
+  h.tick(.4);assert.equal(h.finished.length,0);assert.equal(h.c.run.finale.jammed,true);
+ }
+});
+
+test('Captain Whisk is an Angel at the ovens and accepts three real blocks in the tool yard',()=>{
+ const bakery=harness('puddings');bonkEnemies(bakery);bakery.tick(.05);
+ const captain=bakery.g.ents.find(e=>e.name==='Captain Whisk');
+ assert.equal(captain.house,'angel');assert.equal(captain.kit.helm,'crest');
+ const h=harness('stirling');advanceTools(h);const r=h.c.run;
+ h.c.event('block',{id:r.whisk.id});assert.equal(r.clashes,0);
+ h.c.event('block',{id:0});h.c.event('parry',{id:0});h.tick(.5);
+ assert.equal(r.phase,1);assert.equal(h.c.save.whisk,undefined);
+ h.c.event('block',{id:0});h.tick(.05);
+ assert.equal(r.phase,2);assert.equal(r.whisk.dead,false);assert.equal(r.whisk.hp,3);
+ assert.equal(h.g.ents.length,2);
+ assert.deepEqual(JSON.parse(h.storage.data).checkpoint,{id:'stirling',phase:2,persuaded:true});
+ h.c.restore(JSON.parse(h.storage.data));h.c.begin('stirling',h.g,h.api,true);
+ assert.equal(h.c.run.persuaded,true);assert.equal(h.g.ents.length,2);
+ bonkEnemies(h);Object.assign(h.p,{x:720,y:440});h.tick(8.1);
+ assert.equal(h.c.save.whisk,'joined');
+ const ko=harness('stirling');advanceTools(ko);bonkEnemies(ko);ko.tick(.1);assert.equal(ko.g.ents.length,3);
+ bonkEnemies(ko);Object.assign(ko.p,{x:720,y:440});ko.tick(8.1);
+ assert.equal(ko.c.save.whisk,'beaten');
+ assert.equal(C.merge(ko.c.save,h.c.save).whisk,'joined');
+ assert.equal(C.merge(h.c.save,ko.c.save).whisk,'joined');
+ assert.equal(C.normalize({whisk:'joined'}).whisk,undefined);
+ assert.equal(C.normalize({...h.c.save,whisk:'unknown'}).whisk,undefined);
+ for(const [c,joined] of [[h,true],[ko,false]]){
+  c.c.begin('rind',c.g,c.api,false,true);
+  assert.equal(c.c.run.finale.whiskReady,joined);
  }
 });

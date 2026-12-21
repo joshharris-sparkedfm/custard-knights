@@ -27,7 +27,7 @@ test('aftermath requires saved rescue and supplies precede onward without anothe
  const h=fixture();assert.throws(()=>h.c.beginAftermath(h.g,h.api),/Rescue/);
  const save=C.award(C.normalize({}),'banquet',{receipt:'rescued',spoons:[true,true,false],elapsed:70}).save;h.c.restore(save);const before=JSON.stringify(h.c.save),writes=h.storage.writes;
  h.c.beginAftermath(h.g,h.api);assert.deepEqual(h.c.run.staff.map(s=>s.name),['Mabel','Alf','Pip']);h.interact(1130,500);assert.equal(h.calls.aftermath,0);h.interact(605,550);assert.equal(h.c.run.tray.state,'supplied');assert.equal(h.c.run.phase,1);h.interact(1130,500);assert.equal(h.calls.aftermath,1);
- assert.equal(JSON.stringify(h.c.save),before);assert.equal(h.storage.writes,writes);assert.equal(h.calls.reward,0);assert.equal(h.calls.finish,0);
+ const {promise,...unchanged}=h.c.save;assert.equal(promise,'alf');assert.equal(JSON.stringify(unchanged),before);assert.equal(h.storage.writes,writes+1);assert.equal(h.calls.reward,0);assert.equal(h.calls.finish,0);
 });
 test('bakery interaction positions are connected by open cells; footprints match authored world bounds',()=>{
  const h=fixture();h.c.beginPrelude(h.g,h.api);const grid=h.g.grid,queue=[[5,10]],seen=new Set(['5,10']);

@@ -312,7 +312,7 @@ test('authenticated casual rooms use stored skill for human and bot balance with
 
 test('ranked reconnect preserves slot, position, health and paused elapsed with a fresh wire baseline', async t => {
   const { app, connect } = await setup(t, { rankedReconnectMs: 1000 });
-  const { clients, welcomes } = await launch(connect, { wire: 1 });
+  const { clients, welcomes } = await launch(connect, { wire: 1, look:'242100' });
   const room = app.rooms.get(welcomes[0].room), original = welcomes[0];
   const player = room.state.players.find(p => p.humanId === original.sessionId);
   player.x = 900; player.y = 800; player.hp = 57;
@@ -322,12 +322,15 @@ test('ranked reconnect preserves slot, position, health and paused elapsed with 
   const elapsed = room.state.elapsed, position = { x: player.x, y: player.y, hp: player.hp };
   await delay(100);
   assert.equal(room.state.elapsed, elapsed); assert.equal(room.state.players.some(p => p.bot), false);
-  const returned = await connect(); join(returned, 0, { resumeRoom: room.id, mode: 'ctf', teamSize: 20, role: 'ranger', wire: 1 });
+  const returned = await connect(); join(returned, 0, { resumeRoom: room.id, mode: 'ctf', teamSize: 20, role: 'ranger', wire: 1, look:'111111' });
   const welcome = await returned.read('welcome');
   assert.equal(welcome.sessionId, original.sessionId); assert.equal(welcome.slot, original.slot); assert.equal(welcome.team, original.team);
   assert.equal(welcome.room, original.room); assert.equal(welcome.mode, 'brawl'); assert.equal(welcome.teamSize, 4);
   const Wire = require('../game/mass-battle-wire.js'), decoder = Wire.createDecoder();
   const message = await returned.read('snapshot'), state = decoder.apply(message);
+  const looks=Wire.readLooks(message.looks);
+  assert.equal(looks.size,8);
+  assert.equal(Wire.packLook(looks.get(original.sessionId)),'242100');
   const restored = state.players.find(p => p.humanId === original.sessionId);
   assert.deepEqual({ x: restored.x, y: restored.y, hp: restored.hp }, position);
   assert.equal(message.humans, 8); assert.equal(message.bots, 0); assert.equal(message.connected, 8);

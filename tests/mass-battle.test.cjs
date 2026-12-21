@@ -100,7 +100,7 @@ test('STEVE can time a parry and use a dash to close an opening', () => {
   let parries = 0, dashes = 0, heavies = 0;
   for (let seed = 1; seed <= 12; seed++) {
     const f = fixture(); f.s._rng = seed; f.s.difficulty = 'steve'; f.a.bot = true; f.a.abilityCooldown = 99;
-    f.b.attack = { kind: 'light', time: .08, angle: Math.PI, hit: [], fired: false, phase: 'windup', progress: .1 };
+    f.b.x=f.a.x+56; f.b.attack = { kind: 'light', time: .08, angle: Math.PI, hit: [], fired: false, phase: 'windup', progress: .1 };
     seconds(f.s, .14); if (f.s.effects.some(e => e.kind === 'parry')) parries++;
     const d = fixture(); d.s._rng = seed; d.s.difficulty = 'steve'; d.a.bot = true; d.a.abilityCooldown = 99; d.b.x = d.a.x + 230;
     battle.step(d.s, 1 / 60); if (d.a.dashing) dashes++;
@@ -202,19 +202,19 @@ test('light attack has visible windup, one directional hit, and recovery', () =>
   const { s, a, b } = fixture();
   const behind = s.players[5]; Object.assign(behind, { alive: true, x: 930, y: 900, protection: 0 });
   const hp = b.hp;
-  seconds(s, .1, { [a.id]: { attack: true, aimX: 1 } });
+  seconds(s, .05, { [a.id]: { attack: true, aimX: 1 } });
   assert.equal(b.hp, hp); assert.equal(a.attack.phase, 'windup');
-  seconds(s, .22, {});
+  seconds(s, .13, {});
   assert.equal(b.hp, hp - battle.roles.vanguard.damage);
   assert.equal(behind.hp, behind.maxHp);
   assert.equal(a.attack.phase, 'recovery');
   seconds(s, .22); assert.equal(a.attack, null);
 });
 
-test('heavy has longer windup and finite forward arc', () => {
+test('heavy has longer active time and finite forward arc', () => {
   const { s, a, b } = fixture(); const hp = b.hp;
   const rear = s.players[5]; Object.assign(rear, { alive: true, x: 940, y: 900, protection: 0 });
-  seconds(s, .3, { [a.id]: { heavy: true, aimX: 1 } }); assert.equal(b.hp, hp);
+  seconds(s, .05, { [a.id]: { heavy: true, aimX: 1 } }); assert.equal(b.hp, hp);
   seconds(s, .3); assert.equal(b.hp, hp - 36); assert.equal(rear.hp, rear.maxHp);
 });
 
@@ -226,11 +226,11 @@ test('same-tick opposing swings trade instead of favouring roster order', () => 
   }
 });
 
-test('front guard reduces damage while rear guard does not', () => {
+test('front guard stops damage while rear guard does not', () => {
   const front = fixture();
   seconds(front.s, .2, { [front.b.id]: { guard: true, aimX: -1 } });
   seconds(front.s, .35, { [front.a.id]: { attack: true, aimX: 1 }, [front.b.id]: { guard: true, aimX: -1 } });
-  assert.equal(front.b.hp, front.b.maxHp - 6);
+  assert.equal(front.b.hp, front.b.maxHp);
   const rear = fixture();
   seconds(rear.s, .2, { [rear.b.id]: { guard: true, aimX: 1 } });
   seconds(rear.s, .35, { [rear.a.id]: { attack: true, aimX: 1 }, [rear.b.id]: { guard: true, aimX: 1 } });
@@ -243,7 +243,7 @@ test('timed parry interrupts attacker and stun blocks dash', () => {
   seconds(s, .09, { [b.id]: { guard: true, aimX: -1 } });
   assert.equal(b.hp, b.maxHp); assert.ok(a.stun > 0); assert.equal(a.attack, null);
   const x = a.x; seconds(s, .08, { [a.id]: { moveX: 1, dash: true } });
-  assert.equal(a.x, x); assert.equal(a.dashing, false);
+  assert.ok(a.x < x, "parry pushes back and suppresses dash"); assert.equal(a.dashing, false);
 });
 
 test('empty guard meter does not disable ordinary attacks or a ready dash', () => {
@@ -367,4 +367,44 @@ test('50v50 objective squads complete flag captures and castle assaults', () => 
     if (mode === 'ctf') assert.ok(s.scores.custardia + s.scores.rice > 0);
     else assert.ok(s.castles.some(c => c.hp < c.maxHp));
   }
+});
+
+test('each field uses arena acceleration, dash timing, landing stab and shield bash',()=>{
+ const rules=battle.combat;
+ for (const mode of ['ctf','siege','brawl']) {
+  const {s,a,b}=fixture(mode);b.alive=false;
+  const at=cmd=>battle.step(s,1/60,{[a.id]:{aimX:1,...cmd}});
+  const floor=battle.terrain(mode,a.x,a.y);
+  at({moveX:1});assert.ok(Math.abs(a.vx-235*floor*14/60)<.001);
+  at({dash:true,moveX:1});assert.equal(a.vx,680);assert.equal(a.dashCooldown,.95);
+  for(let i=1;i<10;i++)at({});
+  at({attack:true});assert.equal(a.attack.kind,'stab');
+  assert.equal(battle.swings.stab.windup,.06);
+  seconds(s,.7);
+  at({attack:true,guard:true});assert.equal(a.attack.kind,'bash');
+  assert.equal(a.abilityCooldown,0);assert.equal(a.bashCd,1.2);
+  assert.equal(require('../game/mass-battle-wire.js').validate(battle.snapshot(s)),true);
+  for(const [kind,spec] of Object.entries(rules.swords)){
+   const swing=battle.swings[kind];
+   assert.ok(Math.abs(swing.windup+swing.active+swing.recovery-spec.dur)<1e-7);
+  }
+ }
+});
+test('a shield bash breaks an established guard and shoves without removing health',()=>{
+ const {s,a,b}=fixture();b.x=a.x+51;
+ const shield={[b.id]:{guard:true,aimX:-1}};
+ seconds(s,.3,shield);seconds(s,.12,{...shield,[a.id]:{attack:true,guard:true,aimX:1}});
+ assert.ok(b.guardLock>0 && !b.guarding);assert.equal(b.hp,b.maxHp);assert.ok(b.vx>0);
+});
+
+test('release a few packets early waits for recovery and executes once',()=>{
+ const {s,a,b}=fixture(); b.alive=false;
+ battle.step(s,1/60,{[a.id]:{attack:true}});
+ seconds(s,.45);
+ battle.step(s,1/60,{[a.id]:{heavy:true}});
+ assert.equal(a.attack,null);
+ seconds(s,.12);
+ assert.equal(a.attack.kind,'heavy');
+ seconds(s,.9);
+ assert.equal(a.attack,null);
 });

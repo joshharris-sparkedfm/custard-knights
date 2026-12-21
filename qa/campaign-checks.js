@@ -32,7 +32,7 @@
  check(g.ents.filter(e=>!e.human&&!e.dead).length===2&&A.campaign.run.staff.every(s=>!g.ents.includes(s)),'Rescue summons two reinforcements while cooks remain outside enemy combat entities');
  clearEnemies();place(p,1100,440);step(100);check(A.campaign.run.phase===2&&A.campaign.run.hold===0,'Defeating reinforcements alone cannot skip the marked pantry hold');
  place(p,960,420);step(361);check(A.campaign.run.phase===3&&A.campaign.run.status==='playing','Six seconds defending the pantry enables departure without ending early');
- place(p,1100,420);step(100);check(A.campaign.run.status==='won','Staff rescue, reinforcement defence and final pantry exit complete encounter one');
+ place(p,1100,420);step(100);check(A.campaign.run.status==='playing','Pip needs a deliberate rescue');CK.keys.Space=true;step(185);CK.keys.Space=false;check(A.campaign.run.status==='won','Staff rescue, reinforcement defence and final pantry exit complete encounter one');
  check(A.campaign.save.results.banquet.spoons[0],'Completion saves the first spoon');
  check(document.getElementById('campaignResult').hidden===false,'Campaign result screen replaces party standings');
  check(A.campaign.unlocked('puddings'),'First encounter unlocks pudding defence');

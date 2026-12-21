@@ -1,0 +1,135 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Custard Knights • The Seventh Tray</title>
+<style>
+@font-face{font-family:Lilita;src:url(lilita-one-latin-400-normal.woff2)}@font-face{font-family:Nunito;src:url(nunito-latin-800-normal.woff2)}
+*{box-sizing:border-box}body{margin:auto;background:#19122a;color:#fff1d1;font:17px/1.5 Nunito, sans-serif;max-width:1200px;padding:0 4vw 70px}
+nav,.row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}nav{padding:19px 0;justify-content:space-between}nav img{width:50px}a{color:#ffb1ca}a:hover{color:white}
+h1,h2,h3{font:400 clamp(34px,4vw,54px)/1.03 Lilita,sans-serif;margin:12px 0;color:#ffd355}h1{font-size:clamp(59px,7vw,86px);text-shadow:0 5px #512039}h1 span{color:#ff89ae}h3{font-size:25px;color:#ffafc8}
+section{padding:32px 0;border-top:1px solid #68446c}header,article,.split{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:24px}
+header{padding:22px 4% 34px;background:linear-gradient(95deg,#2a1a3d 20%,#52294d66),url(custardia-valley.png) bottom center/100% auto no-repeat #503150;border-radius:24px;margin-bottom:26px}
+header p{max-width:410px;text-shadow:0 2px 3px #1d102b}header img{width:100%;filter:drop-shadow(0 15px 8px #21143077)}
+button,select,.button{font:inherit;padding:10px 16px;background:#483060;color:inherit;border:1px solid #936290;border-radius:11px;cursor:pointer;text-decoration:none;max-width:100%}button,.button{background:#ffd355;color:#281532;border-color:#ffda81;box-shadow:0 4px #ae5638}button:hover,.button:hover{background:#ffe497;color:#21132f}
+:focus-visible{outline:4px solid #fe7fa5;outline-offset:3px}
+img,video,canvas{display:block;width:100%;border-radius:14px}video{background:#100a1c;margin:14px auto}
+small{color:#e4cce9;font-size:14px}article{grid-template-columns:36% 1fr;background:#302144;border-radius:18px;padding:20px;margin:18px 0}
+#pose{max-height:318px;object-fit:contain}label{display:grid;gap:5px}input{width:100%;accent-color:#ff91ba;cursor:pointer}
+#caption{min-height:82px}#stage{margin:12px 0}details{padding:16px 0}summary{cursor:pointer;color:#ffb0c4}details img{margin:12px auto}
+#worlds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}figure{margin:0}figcaption{padding:6px}#facts{line-height:1.8}
+@media(max-width:720px){header,article,.split,#worlds{grid-template-columns:1fr}header img{display:none}header{background-size:auto 55%}nav{font-size:14px}article{padding:14px}.button{display:inline-block}#pose{height:210px}}
+</style>
+<nav><div class="row"><img src="bakery-seal.png" alt=""> WINDOWS • BETA 20 • DEC 14</div><div class="row"><a href="#shorts">Cinema</a><a href="#front">Factions</a><a href="#motion">Cast</a><a href="#story">Story</a><a href="#arenas">Arenas</a><a href="#film">Footage</a></div></nav>
+<header><div><small>14 DEC 2026 &nbsp; / &nbsp; PRIVATE REVIEW</small><h1>Custard<br><span>Knights</span></h1><p>Mabel sent six trays to the peace banquet. She expects seven back.</p><a class="button" href="Custard-Knights-0.3.0-beta.20-Windows.zip">Get Windows build ↓</a></div><img src="knight-preview.png" alt="Blender model of the custard knight"></header>
+<section id="saddle"><h2>Ride Bramble</h2>
+<p>Choose Ride Bramble in Settings or press H during play. On a standard controller click the left stick. Press again to dismount. Your knight keeps the same equipment, speed and reach. The mount is visible on your screen.</p>
+<video controls preload="metadata" src="stable/Bramble.mp4" poster="stable/bramble.jpg"></video>
+<p><small>50v50 siege with a scripted local player. The clip starts on foot, follows Bramble towards the town square, then returns to foot.</small></p>
+<div class="split"><a href="ride-siege0.png"><img src="ride-siege0.png" alt="Your knight riding Bramble in a 100-player siege"></a><a href="ride-siege-foot.png"><img src="ride-siege-foot.png" alt="Same siege on foot"></a></div>
+<details><summary>See the Blender poses and the other battlefields</summary><img src="palfrey.png" alt="Fifteen horse poses"><div class="split"><img src="ride-arena.png" alt="Tournament"><img src="ride-brawl1.png" alt="Bramley Fair"><img src="ride-ctf0.png" alt="Three Mills Ford"></div></details></section>
+<section id="shorts"><h2>Watch cinematics</h2>
+<h3>The doorstep</h3><p>When Pip notices what the thief brought back, the recruit finally understands. To earn this visit in the story, leave a bun at the north rail on the bridge. The cinema also plays it directly.</p>
+<video controls preload="metadata" src="The-Doorstep.mp4" poster="return.png"></video>
+<details><summary>The returning guest</summary><img loading="lazy" src="doorstep.png" alt="The new scene inside the cinema"><img loading="lazy" src="story.jpg" alt="Still frames of the new shot"></details>
+<p>On the main menu, choose the gold button beneath Faction Front. You can also open the cinema above the story map. Watch The Golden Spoon first. Then choose Halfway or The doorstep. One more place gives away the ending. Use Play motion to start a still scene.</p>
+<div class="split"><a href="menu.png"><img src="menu.png" alt="Watch cinematics on the main menu"></a><a href="theft.png"><img src="theft.png" alt="The Golden Spoon in the game player"></a></div>
+<h3>Halfway</h3><p>A guard carries a bakery tray instead of a shield. Find out why at the crossing. Then head for the north rail on the bridge and leave a bun for the next hungry traveller. Finish the crossing to carry your choice home.</p>
+<video controls preload="metadata" src="Halfway-scored.mp4" poster="reference.png"></video>
+<p><small>Five seconds • Higgsfield animation from the game’s bridge scene. The review mix uses The Seventh Tray. In the game the bakery music continues through the memory. <a href="halfway.mp4">Silent master</a></small></p>
+<details><summary>See how the scene plays in the game</summary><img src="halfway.png" alt="Halfway on the cinema screen"><img src="film.jpg" alt="Ten samples of the tray changing hands"></details>
+<details><summary>Bridge choice and homecoming • spoilers</summary><div class="split"><figure><a href="north.png"><img src="north.png" alt="Optional plate at the north rail"></a><figcaption>Reach the empty plate before finishing the bridge.</figcaption></figure>
+<figure><a href="shared.png"><img src="shared.png" alt="Pip recognises the half bun"></a><figcaption>Pip remembers the choice after a reload.</figcaption></figure></div></details>
+<h3>At the banquet and back home</h3>
+<div class="split">
+<figure><video controls preload="metadata" poster="grab.jpg" src="theft.mp4"></video><figcaption>At the banquet • Blender and Meshy</figcaption>
+<h3>Rind at the Winch</h3><audio style="width:100%" controls preload="none" src="winch.mp3"></audio></figure>
+<figure><video controls preload="metadata" poster="bow.jpg" src="supper.mp4"></video><figcaption>The seventh place • Blender and Higgsfield</figcaption>
+<h3>The Seventh Tray</h3><audio style="width:100%" controls preload="none" src="seventh.mp3"></audio></figure>
+</div><p><small>These two clips include musical excerpts. The players below the clips contain the two full tracks from Suno.</small></p>
+<a class="button" href="#story">Watch the story ↓</a></section>
+<section id="front"><h2>Faction Front</h2>
+<p>Finish a match to earn 30 XP. A win adds 20, a draw adds 10, and your first finish in each mode earns a seal worth 25. Your five ranks change the trim on your player marker. Progress stays on this device.</p>
+<details><summary>From Page to Squire</summary><div class="split"><img loading="lazy" src="earned.png" alt="Result after an accelerated test round"><img loading="lazy" src="squire.png" alt="Local honours after reloading"></div><a href="balance.json">14 seeded siege outcomes</a></details>
+<p>Look for the gold bell on the north road. Stand by the bell uncontested for four seconds to restore 18 health to each living ally and recharge dashes faster. The next bell rings on the other side of the map. These clips show local practice with bots.</p>
+<video controls preload="metadata" poster="front/20v20-capture-the-flag.jpg" src="front/Custard-Knights-Faction-Preview.mp4"></video>
+<div class="split"><figure><a href="setup.png"><img src="setup.png" alt="Faction setup"></a><figcaption>Watch the map for a lane change.</figcaption></figure>
+<figure><a href="front/4v4-faction-brawl.jpg"><img src="front/4v4-faction-brawl.jpg" alt="The fair"></a><figcaption>Bramley Fair • Choose between scoring at the centre and healing your team on the outer roads.</figcaption></figure>
+<figure><a href="front/20v20-capture-the-flag.jpg"><img src="front/20v20-capture-the-flag.jpg" alt="The ford"></a><figcaption>Three Mills Ford • Escort your flag carrier to cut incoming damage by a quarter.</figcaption></figure>
+<figure><a href="front/50v50-castle-siege.jpg"><img src="front/50v50-castle-siege.jpg" alt="The locks"></a><figcaption>Twin Locks • Launch a pie by holding the centre. In 50v50, the charge drops from 12 to 8 seconds after four minutes. The bell replenishes repair stores.</figcaption></figure></div></section>
+<section id="motion"><h2>Meet the knights</h2><p>Pick one of eight helmets, turn the visor up or down and step through the game's poses. Playback uses a fixed review speed.</p>
+<article><canvas width="270" height="315" id="pose" aria-label="Selected animation frame"></canvas><div>
+<div class="row"><label>Helm<select id="helm"></select></label><label>Visor<select id="visor"><option>Closed</option><option>Open</option></select></label><label>View<select id="direction"></select></label></div>
+<h3 id="poseLabel"></h3><input id="frame" type="range" min="0" max="16" value="0" aria-label="Pose number">
+<div class="row"><button id="play">Play poses</button><a id="sheet">All directions ↗</a></div></div></article>
+<div class="split"><video controls preload="metadata" poster="knight-motion.jpg" src="knight-motion.mp4"></video><div><h3>Four moves in slow motion</h3><p>Watch the enlarged and gameplay views side by side. The review sheets below include mounted, ghost, boss, falling and transformed states.</p></div></div>
+<details><summary>Wardrobe coverage • previous full sweep</summary><p>2,365,440 knight combinations checked at one distributed angle each. All 66 chicken and colour combinations were also checked. Every image passed the automated visibility and edge test. These are selected samples.</p><a href="inspection.png"><img src="inspection.png" alt="A sample of 98 outfits"></a><a href="flock.png">Chicken sheet</a> · <a href="summary.json">Count and crop results</a></details><div id="extras"></div></section>
+<section id="story"><h2>The seventh tray</h2><p>Storyboards sampled halfway through each line. Includes short versions, replay scenes and the chapter ending.</p>
+<details><summary>All 22 scenes in the Windows player • includes spoilers</summary><div class="split"><a href="frames/scene-01.png"><img loading="lazy" src="frames/scene-01.png" alt="Chapter variant 1"></a><a href="frames/scene-02.png"><img loading="lazy" src="frames/scene-02.png" alt="Chapter variant 2"></a><a href="frames/scene-03.png"><img loading="lazy" src="frames/scene-03.png" alt="Chapter variant 3"></a><a href="frames/scene-04.png"><img loading="lazy" src="frames/scene-04.png" alt="Chapter variant 4"></a><a href="frames/scene-05.png"><img loading="lazy" src="frames/scene-05.png" alt="Chapter variant 5"></a><a href="frames/scene-06.png"><img loading="lazy" src="frames/scene-06.png" alt="Chapter variant 6"></a><a href="frames/scene-07.png"><img loading="lazy" src="frames/scene-07.png" alt="Chapter variant 7"></a><a href="frames/scene-08.png"><img loading="lazy" src="frames/scene-08.png" alt="Chapter variant 8"></a><a href="frames/scene-09.png"><img loading="lazy" src="frames/scene-09.png" alt="Chapter variant 9"></a><a href="frames/scene-10.png"><img loading="lazy" src="frames/scene-10.png" alt="Chapter variant 10"></a><a href="frames/scene-11.png"><img loading="lazy" src="frames/scene-11.png" alt="Chapter variant 11"></a><a href="frames/scene-12.png"><img loading="lazy" src="frames/scene-12.png" alt="Chapter variant 12"></a><a href="frames/scene-13.png"><img loading="lazy" src="frames/scene-13.png" alt="Chapter variant 13"></a><a href="frames/scene-14.png"><img loading="lazy" src="frames/scene-14.png" alt="Chapter variant 14"></a><a href="frames/scene-15.png"><img loading="lazy" src="frames/scene-15.png" alt="Chapter variant 15"></a><a href="frames/scene-16.png"><img loading="lazy" src="frames/scene-16.png" alt="Chapter variant 16"></a><a href="frames/scene-17.png"><img loading="lazy" src="frames/scene-17.png" alt="Chapter variant 17"></a><a href="frames/scene-18.png"><img loading="lazy" src="frames/scene-18.png" alt="Chapter variant 18"></a><a href="frames/scene-19.png"><img loading="lazy" src="frames/scene-19.png" alt="Chapter variant 19"></a><a href="frames/scene-20.png"><img loading="lazy" src="frames/scene-20.png" alt="Chapter variant 20"></a><a href="frames/scene-21.png"><img loading="lazy" src="frames/scene-21.png" alt="Chapter variant 21"></a><a href="frames/scene-22.png"><img loading="lazy" src="frames/scene-22.png" alt="Chapter variant 22"></a></div></details>
+<video id="reel" controls preload="metadata" poster="media/banquet-adventure.jpg" src="The-Seventh-Tray.mp4"></video>
+<p><small>4 min 32 sec • All 22 sequences, including the shorter versions. The review mix joins both tracks. Gameplay music follows the encounter.</small></p>
+<div class="row"><select id="chapter"  aria-label="Encounter"></select><button id="back" aria-label="Previous cue">←</button><button id="next" aria-label="Next cue">→</button><small id="cueLabel"></small><button id="seek">Watch this cue</button></div>
+<canvas width="400" height="224" id="stage" aria-label="Story cue image"></canvas><input id="line" type="range" min="0" value="0" aria-label="Story cue"><h3 id="who"></h3><div id="caption"></div>
+<div class="split"><img src="bakery-cast.png" alt="Four poses each for Mabel, Alf and Pip"><img src="story-props.png" alt="Bowl, cooling cart, thief and tray"></div></section>
+<details><summary>From the playable story</summary>
+ <div class="split"><figure><img src="frames/steve.png" alt="Steve behind the bars"><figcaption>The service shed</figcaption></figure>
+ <figure><img src="frames/sluice.png" alt="The tools arrive at the winch"><figcaption>The diversion</figcaption></figure>
+ <figure><img src="frames/crossing.png" alt="Bran carries the striped tray"><figcaption>The crossing</figcaption></figure>
+ <figure><img src="frames/home.png" alt="Bran and the cooks return to the bakery"><figcaption>The bakery</figcaption></figure></div></details>
+ <section id="arenas"><h2>Six arenas</h2><p>Switch between the two playfield sizes and the trailer stills. Select a frame to inspect it at full size.</p>
+<select id="size" aria-label="Arena set"><option value="media">During play</option><option value="classic">Classic size</option><option value="roomier">Roomier</option></select><div id="worlds"></div></section>
+<section id="film"><h2>Gameplay cut</h2><details><summary>Check the menu fix frame by frame</summary><div class="split"><figure><img src="menu-before.jpg" alt="Prior film"><figcaption>Earlier recording</figcaption></figure><figure><img src="menu-after.jpg" alt="Stable knight"><figcaption>New recording</figcaption></figure></div></details><p>41 seconds • 1080p • 30 fps. Scripted input and bots, with the game’s menu music.</p>
+<video preload="metadata" poster="media/main-menu.jpg" controls src="media/Custard-Knights-Gameplay-Trailer.mp4"></video>
+<div class="row"><a href="media/banquet-adventure.jpg">Pantry</a><a href="media/story-map.jpg">Story route</a><a href="store-art/main-capsule.png">Store illustration</a><a href="manifest.json">File hashes</a><a href="checks.json">Check results</a><a href="ART-TO-STEAM.md">Launch plan</a></div></section>
+<section><h2>Inside Blender</h2>
+<div class="row"><a href="Blender/palfrey.blend">Bramble</a><a href="Blender/company.blend">The banquet company</a><a href="Blender/lantern.blend">Arena sets</a><a href="Blender/guild-gate.glb">Meshy gate</a><a href="Blender/return.blend">The doorstep</a><a href="Blender/inlays.blend">Floor plates</a></div>
+<div class="split"><img src="lantern.png" alt="Forty-eight set pieces"><img src="company.png" alt="The cast, table and pastries"></div><div class="row"><a href="Blender/harvest.blend">Supper bell and mill sails</a><a href="Blender/supper-bell.glb">Meshy bell</a><a href="Blender/court.blend">Scenery collection</a><a href="simulations.json">Nine 50v50 simulations</a></div>
+<img src="harvest.png" alt="Supper bell, mill, sails, duck, lantern, apples, lilies and bread"><img src="court.png" alt="Twelve painted scenery miniatures"><p>The knight timeline has 17 marked poses. Game effects, hand attachments and team colours are composited during play.</p>
+ <div class="row"><a href="Blender/theft.blend">Banquet film</a><a href="Blender/golden-spoon.glb">Golden Spoon</a><a href="Blender/knight-poses.blend">Knight poses</a><a href="Blender/bakery-cast.blend">Bakery cast</a><a href="Blender/story-props.blend">Story props</a><a href="Blender/custardia-valley.blend">Custardia Valley</a></div></section>
+ <section><h2>Build checks</h2><p>372 unit tests and 612 browser checks passed. All nine packaged 50v50 simulations finished. On this PC, Windows Node sometimes exited during unrestricted siege runs. Repeat on a second machine before release.</p><div class="row"><a href="checks.json">Verification results</a><a href="performance.json">Frame times</a><a href="ART-TO-STEAM.md">Steam plan</a></div></section>
+ <p id="facts">Private build for review. Extract the entire ZIP, then open Custard Knights.exe. Steam upload files remain pending.</p>
+<script src="story-scenes.js"></script><script>
+document.addEventListener('play',e=>{for(const track of document.querySelectorAll('audio,video'))if(track!==e.target)track.pause()},true);
+const el=id=>document.getElementById(id), fill=(id,items)=>items.forEach(t=>el(id).add(new Option(t,t.toLowerCase())));
+fill('helm',['Great','Sallet','Horned','Crest','Kettle','Barbute']);
+el('helm').add(new Option('Rooster Crown','roosterCrown'));
+el('helm').add(new Option('Rice Guard','riceGuard'));
+fill('direction',['Front','Front right','Side','Back right','Back']);
+const plate=new Image(),board=new Image(),frame=el('frame'),line=el('line');
+function paint(){
+ if(!plate.naturalWidth)return;
+ const i=Number(frame.value),ctx=el('pose').getContext('2d');
+ ctx.drawImage(plate,i*90,el('direction').selectedIndex*105,90,105,0,0,270,315);
+ el('poseLabel').textContent=['Idle','Idle','Run','Run','Run','Run','Run','Run','Wind-up','Swing','Swing','Recovery','Guard','Guard','Recoil','Victory','Victory'][i]+' · '+(i+1)+' / 17';
+}
+function reload(){plate.src=el('sheet').href='frames/play-'+el('visor').value.toLowerCase()+'-'+el('helm').value+'.webp'}
+plate.onload=paint;el('helm').onchange=el('visor').onchange=reload;el('direction').onchange=frame.oninput=paint;reload();
+let timer;
+el('play').onclick=()=>{if(timer){clearInterval(timer);timer=null}else timer=setInterval(()=>{frame.value=(Number(frame.value)+1)%17;paint()},190);el('play').textContent=timer?'Pause':'Play poses'};
+for(const [name,url] of Object.entries({'Cast and mounts':'frames/roster.png','Gameplay action timing':'frames/animation-filmstrip.png','Classic action timing':'frames/classic.png','Events and special poses':'frames/events.webp','Classic events and special poses':'frames/events-classic.webp','Chicken cycles':'frames/chickens.webp','Wardrobe previews':'collection-art.png'})){
+ const d=document.createElement('details');d.innerHTML='<summary>'+name+'</summary><a href="'+url+'"><img loading="lazy" alt="'+name+'" src="'+url+'"></a>';el('extras').append(d);
+}
+const chapter=el('chapter'),scenes=CKStoryScenes.scenes;let cues=[];
+const titles=['The banquet','Pudding stands','Bran at the crossing','Biscuit range','The broken bridge','Stirling’s tools','Steve’s escape','Marshal Rind'];
+Object.keys(scenes).forEach((id,i)=>chapter.add(new Option(titles[i],id)));
+function showCue(){
+ const i=Number(line.value),q=cues[i];
+ if(board.naturalWidth)el('stage').getContext('2d').drawImage(board,(i%3)*400,Math.floor(i/3)*224,400,224,0,0,400,224);
+ el('cueLabel').textContent=q.phase+' · '+(i+1)+' / '+cues.length+' · '+q.start+'–'+q.end+'s';
+ el('who').textContent=q.speaker;el('caption').textContent=q.text;
+}
+el('seek').onclick=()=>{
+ const cue=cues[+line.value],v=el('reel');
+ let offset=0;
+ for(const [id,phases] of Object.entries(scenes))for(const [phase,s] of Object.entries(phases)){
+  if(id===chapter.value&&phase===cue.phase){
+   v.currentTime=offset+cue.start;v.scrollIntoView({block:'center'});v.play();return;
+  }
+  offset+=s.duration;
+ }
+};
+function resetScene(){cues=Object.entries(scenes[chapter.value]).flatMap(([phase,s])=>s.cues.map(c=>({...c,phase})));line.max=cues.length-1;line.value=0;board.src='frames/story-'+chapter.value+'.webp'}
+board.onload=line.oninput=showCue;chapter.onchange=resetScene;resetScene();
+for(const [id,n] of [['next',1],['back',-1]])el(id).onclick=()=>{line.value=(+line.value+n+cues.length)%cues.length;showCue()};
+function landscape(){const choice=el('size').value;el('worlds').innerHTML=Object.entries({courtyard:'courtyard-brawl',bog:'bog-flags',factory:'pie-heist',frost:'frost-last-knight',roof:'rooftop-race',dungeon:'lava-chaos'}).map(([key,img])=>{
+ const url=choice==='media'?'media/'+img+'.jpg':'arenas/'+choice+'-'+key+'.png';return '<figure><a href="'+url+'"><img loading="lazy" src="'+url+'" alt="'+key+'"></a><figcaption>'+key.toUpperCase()+'</figcaption></figure>'
+}).join('')}
+el('size').onchange=landscape;landscape();
+</script></html>

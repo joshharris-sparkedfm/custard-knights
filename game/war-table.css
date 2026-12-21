@@ -1,0 +1,153 @@
+/* The marshal's table uses the hall lights, livery portraits and miniature equipment. */
+.ck-battle .ck-battle-setup{padding:clamp(9px,2.2vh,28px) 3vw;background:linear-gradient(100deg,#130d20db,#37172d88 56%,#100c1ee0),url(great-hall.webp) center/cover}
+.ck-battle .ck-battle-sheet{max-width:min(1480px,148vh + 144px)}
+.ck-battle .ck-battle-sheet .ck-battle-grid{grid-template-columns:47fr 53fr;gap:clamp(10px,1.5vw,22px);margin:clamp(8px,1.5vh,20px) 0}
+.ck-battle .ck-battle-setup .ck-battle-grid .ck-battle-card{gap:clamp(8px,1.39vh,17px);padding:clamp(13px,2vh,25px);justify-content:space-between}
+.ck-muster-kit{display:grid;gap:clamp(7px,1.23vh,15px);flex:1;align-content:space-around}
+.ck-muster,.ck-battle .ck-battle-sheet .ck-front-name{display:grid;grid-template-columns:clamp(80px,7vw,110px) minmax(0,1fr);align-items:center;gap:6px;min-width:0}
+.ck-muster[data-pick=mode]{display:block;margin-top:clamp(7px,1.2vh,18px)}
+.ck-muster-label,.ck-battle .ck-battle-sheet .ck-front-name{color:#f7ce91;font-weight:900;font-size:clamp(13px,1.72vh,17px)}
+.ck-muster-options{display:flex;gap:5px;min-width:0}
+.ck-battle .ck-muster button{display:flex;min-width:0;min-height:clamp(35px,4.8vh,57px);border:1px solid #9a6e58a1;box-shadow:0 2px 4px #160d16ab;flex:1;align-items:center;justify-content:center;gap:4px;padding:3px 1px;background:linear-gradient(#342336,#211629);color:#f2d8cd;font-size:clamp(13px,1.68vh,17px);line-height:1.1;border-radius:7px}
+.ck-battle .ck-muster button:hover:enabled{background:#5d3041;color:#ffe6b7}
+.ck-battle .ck-muster button:disabled{opacity:.34;filter:grayscale(.74);cursor:not-allowed}
+.ck-battle .ck-muster button[aria-checked=true]{background:linear-gradient(137deg,#914331,#652336 70%);color:#fff3c6;border-color:#ffcd75;box-shadow:inset 0 0 0 2px #531c20,inset 0 0 0 3px #ffcc6e53,0 2px 4px #130c18}
+.ck-battle .ck-muster button[aria-checked=true]:focus-visible{outline:3px solid #fff6d0}
+.ck-battle .ck-muster[data-pick=mode] button{gap:12px;font:400 clamp(19px,2.75vh,30px)/1.1 'Lilita One',sans-serif;border-radius:12px}
+.ck-muster[data-pick=mode] .ck-muster-options{gap:clamp(9px,1.32vw,20px)}
+.ck-muster :is([data-piece=brawl],[data-piece=ctf],[data-piece=siege])::before,
+.ck-muster[data-pick=role] button::before,.ck-muster-orders::before{
+ content:"";width:clamp(42px,7.45vh,81px);aspect-ratio:1;flex:none;background:url(war-table.webp) var(--token-x,0%) var(--token-y,0%)/400% 200%;filter:drop-shadow(0 3px 2px #10081780)
+}
+.ck-muster [data-piece=ctf],.ck-muster [data-piece=ranger]{--token-x:33.3333%}
+.ck-muster [data-piece=siege],.ck-muster [data-piece=engineer]{--token-x:66.6667%}
+.ck-muster [data-piece=support],.ck-muster-orders{--token-x:100%}
+.ck-muster[data-pick=role] button::before{--token-y:100%;width:clamp(29px,4.6vh,51px)}
+.ck-battle .ck-muster[data-pick=role] button{flex-direction:column;font-size:clamp(12px,1.54vh,16px);gap:1px;padding:4px 0 6px}
+.ck-muster :is([data-piece=custardia],[data-piece=rice],[data-piece=angel])::before{
+ content:"";background:url(house-portraits.webp) var(--portrait,0%) 100%/300% 100%;width:clamp(31px,5.4vh,65px);aspect-ratio:1;flex:none;align-self:end
+}
+.ck-muster [data-piece=rice]{--portrait:50%}
+.ck-muster [data-piece=angel]{--portrait:100%}
+.ck-battle .ck-muster :is([data-piece=custardia],[data-piece=rice],[data-piece=angel]){padding-bottom:0}
+.ck-battle .ck-muster-kit .ck-battle-role{padding:5px 9px}
+.ck-battle .ck-battle-card .ck-front-name input{width:100%;margin:0}
+.ck-battle .ck-battle-setup .ck-battle-card .ck-battle-actions{margin:0}
+.ck-battle .ck-front-map{width:min(100%,76vh);margin:auto}
+.ck-front-caption{margin:0}
+.ck-battle .ck-battle-setup .ck-battle-card .ck-battle-mode{font-weight:800;color:#ffe4ba}
+.ck-muster-orders{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:3px 9px;border-top:1px solid #b9865961;padding-top:8px;font-size:clamp(13px,1.66vh,17px);line-height:1.28;color:#f0d9bd}
+.ck-muster-orders::before{grid-row:1/3;width:clamp(34px,4.8vh,55px)}
+.ck-muster-tactic{font-weight:800;color:#ffd887}
+@media(max-height:790px) and (min-width:741px){
+ .ck-battle .ck-battle-setup{padding-block:7px}
+ .ck-battle .ck-battle-setup .ck-battle-grid .ck-battle-card{gap:7px;padding:12px}
+ .ck-battle .ck-front-map{width:min(100%,69vh)}
+ .ck-battle .ck-front-pair [data-house]::before{width:36px}
+ .ck-battle .ck-battle-grid .ck-battle-card h2{font-size:21px}
+ .ck-battle .ck-battle-grid .ck-battle-card p{font-size:13px;line-height:1.24}
+ .ck-battle .ck-muster-kit{gap:6px}
+}
+@media(min-width:741px) and (max-width:1000px){
+ .ck-battle .ck-battle-sheet .ck-battle-grid{grid-template-columns:51fr 49fr}
+ .ck-muster,.ck-battle .ck-battle-sheet .ck-front-name{grid-template-columns:68px minmax(0,1fr);gap:3px}
+ .ck-muster-options{gap:3px}
+ .ck-battle .ck-muster-options button,.ck-battle .ck-muster[data-pick=role] button,.ck-muster-label{font-size:12px}
+ .ck-battle .ck-muster-options button::before{width:26px}
+ .ck-battle .ck-muster[data-pick=mode] button{font-size:19px}
+}
+@media(max-width:740px){
+ .ck-battle .ck-battle-sheet .ck-battle-grid{grid-template-columns:100%}
+ .ck-muster,.ck-battle .ck-battle-sheet .ck-front-name{grid-template-columns:100%;gap:4px}
+ .ck-battle .ck-muster[data-pick=mode] button{flex-direction:column;gap:3px;font-size:16px;padding:6px 4px}
+ .ck-battle .ck-muster[data-pick=mode] button::before{width:39px}
+ .ck-battle .ck-battle-setup .ck-battle-grid .ck-battle-card{padding:10px}
+ .ck-battle .ck-muster-kit{gap:7px}
+ .ck-battle .ck-muster-options{gap:4px}
+ .ck-battle .ck-muster-options button::before{width:31px}
+ .ck-battle .ck-battle-sheet .ck-front-map{width:100%}
+ .ck-battle .ck-battle-sheet .ck-front-pair [data-house]::before{width:34px}
+}
+@media(max-width:385px){
+ .ck-battle .ck-muster button{font-size:12px}
+ .ck-battle .ck-muster-options button::before{width:25px}
+ .ck-battle .ck-front-pair{gap:4px;font-size:14px}
+}
+
+@media(max-width:740px){
+ .ck-battle .ck-battle-setup{padding:8px}
+ .ck-front-heading .ck-front-record>div:last-child{display:none}
+ .ck-battle .ck-front-heading h1{font-size:34px}
+ .ck-battle .ck-muster-kit .ck-muster-label{font-size:12px}
+ .ck-battle .ck-muster-kit .ck-muster{gap:2px}
+ .ck-battle .ck-muster-kit .ck-battle-role{padding:4px 8px;font-size:13px}
+ .ck-battle .ck-battle-sheet .ck-front-name{grid-template-columns:auto 1fr;gap:12px}
+ .ck-battle .ck-battle-sheet .ck-front-name input{min-height:34px;padding:5px}
+ .ck-battle .ck-battle-setup .ck-battle-card .ck-battle-actions button{padding:6px 3px;font-size:13px}
+ .ck-battle .ck-battle-setup .ck-battle-card .ck-battle-actions button.ck-primary{font-size:17px}
+}
+
+/* Reserve the red varnish for launching a battle. */
+.ck-battle .ck-muster button[aria-checked=true]{
+ background:linear-gradient(150deg,#65435b,#38213c);
+ color:#fff2c0;box-shadow:inset 0 0 0 2px #2a152d,inset 0 0 0 3px #ffdc8e61;
+ border-color:#ffdc87;position:relative
+}
+.ck-battle .ck-muster button[aria-checked=true]::after{
+ content:'';width:6px;height:10px;position:absolute;right:7px;top:4px;
+ border:solid #ffdf8d;border-width:0 2px 2px 0;transform:rotate(42deg)
+}
+.ck-battle .ck-muster [data-swap=true]::before{filter:grayscale(.76)}
+.ck-battle .ck-battle-setup .ck-battle-card .ck-battle-actions{grid-template-columns:1.55fr 1fr}
+.ck-battle .ck-battle-setup .ck-battle-card .ck-battle-actions button:not(.ck-primary){
+ background:#2616268c;border:1px solid #a86b4e;box-shadow:none;font-size:clamp(13px,1.7vh,17px)
+}
+.ck-battle .ck-battle-setup .ck-battle-card .ck-battle-actions button:not(.ck-primary):hover{background:#553248}
+.ck-front-heading .ck-front-record{order:2}
+.ck-front-heading .ck-standards{order:1;margin-left:auto}
+.ck-standards{display:flex;gap:6px;align-items:center;--pennant:#a13332}
+.ck-standards[data-house=angel]{--pennant:#c14579}
+.ck-standards[data-house=rice]{--pennant:#266c9b}
+.ck-standards span{display:block;width:clamp(31px,4.9vh,51px);aspect-ratio:.78;background:linear-gradient(#684451,#261c2c);border-top:3px solid #e6ae6f;clip-path:polygon(0 0,100% 0,100% 100%,50% 83%,0 100%)}
+.ck-standards span::before{content:"";display:block;width:100%;aspect-ratio:1;background:url(war-table.webp) var(--token-x,0%) 0/400% 200%;filter:grayscale(.95);opacity:.57}
+.ck-standards [data-piece=ctf]{--token-x:33.333%}.ck-standards [data-piece=siege]{--token-x:66.667%}
+.ck-standards [data-earned=true]{background:linear-gradient(#e7ae45,var(--pennant) 22%,var(--pennant) 70%,#ffca64)}
+.ck-standards [data-earned=true]::before{opacity:1;filter:drop-shadow(0 2px 1px #10071779)}
+.ck-battle .ck-battle-modal{background:linear-gradient(#170b1978,#1b0e22d9)}
+.ck-battle .ck-battle-modal .ck-battle-card{padding:clamp(14px,3.5vh,34px);border-radius:18px;background:linear-gradient(147deg,#502738fc,#25172bfc 70%);border:1px solid #edae71;box-shadow:0 22px 65px #10071299,inset 0 0 0 4px #281523,inset 0 0 0 5px #d38d4759}
+.ck-battle .ck-battle-modal .ck-battle-card[data-result]{width:min(700px,100%);animation:ckHerald .41s ease-out}
+@keyframes ckHerald{from{transform:translateY(15px);opacity:.55}to{transform:none;opacity:1}}
+.ck-battle .ck-battle-modal h2{font:400 clamp(28px,4.8vh,48px)/1.1 'Lilita One',sans-serif;margin:0 0 12px;color:#ffe1a2}
+.ck-battle .ck-battle-modal .ck-battle-actions button{font-weight:800;font-size:16px;flex:1 1 28%;background:#492739;border:1px solid #b68163;box-shadow:0 3px 0 #1c1022}
+.ck-battle .ck-battle-modal .ck-battle-actions button.ck-primary{background:linear-gradient(#bb432f,#811629);color:#fff2c6;border:2px solid #ffcc76;font:400 23px 'Lilita One',sans-serif}
+.ck-battle .ck-battle-modal .ck-battle-actions button:hover{filter:brightness(1.28)}
+.ck-triumph{display:flex;align-items:center;gap:19px;padding:10px 0;border-block:1px solid #9a595185;background:linear-gradient(100deg,#af623052,#2c132577)}
+.ck-triumph-crest{width:min(29%,178px);aspect-ratio:1;flex:none;background:url(house-portraits.webp) 0 100%/300% 100%}
+.ck-triumph-crest[data-house=rice]{background-position-x:50%}
+.ck-triumph-crest[data-house=angel]{background-position-x:100%}
+.ck-triumph-crest[data-house=draw]{background:url(war-table.webp) 0 0/400% 200%}
+.ck-triumph-mode,.ck-triumph-goal{color:#f8cf8e;font-weight:800}
+.ck-triumph .ck-standards{margin:10px 0}
+.ck-result-table summary{cursor:pointer;color:#ffda98;padding:9px 0;font-weight:900}
+.ck-battle .ck-result-table .ck-battle-table-wrap{max-height:32vh}
+.ck-battle .ck-battle-modal .ck-battle-table th{background:#351c2d}
+@media(max-width:1080px){
+ .ck-battle .ck-muster button[aria-checked=true]::after{display:none}
+ .ck-front-heading .ck-standards{gap:3px}
+}
+@media(max-width:740px){
+ .ck-front-heading{position:relative}
+ .ck-front-heading .ck-standards{position:absolute;right:4px;bottom:0}
+ .ck-front-heading .ck-standards span{width:24px}
+ .ck-battle .ck-battle-modal{padding:9px}
+ .ck-battle .ck-battle-modal .ck-battle-actions button{font-size:14px;padding:6px 3px}
+ .ck-triumph{font-size:14px;gap:10px}
+}
+@media(max-width:373px){.ck-front-heading .ck-standards{display:none}}
+@media(prefers-reduced-motion:reduce){.ck-battle .ck-battle-modal .ck-battle-card[data-result]{animation:none}}
+
+/* A winning party uses the same stage as the Cup. */
+.ck-triumph-crest.present{width:min(45%,310px);aspect-ratio:4/3;background:url(laurels.webp) center/cover;align-self:center;box-shadow:inset 0 0 0 1px #b4824b,0 5px 14px #11051865;border-radius:4px;overflow:hidden}
+.ck-triumph-crest.present>canvas{display:block;width:100%;height:auto}
+.ck-triumph-prize{margin-top:5px;font:800 14px/1.25 Nunito,sans-serif;color:#ffe8c5}
+@media(max-width:600px){.ck-triumph-crest.present{width:38%}.ck-triumph-prize{font-size:13px}}

@@ -27,3 +27,25 @@ test('network Cup state validator accepts complete lifecycle and rejects malform
  const s=start();a.equal(C.validState(s),true);const invalid=[{...s,players:[null]},{...s,ready:null},{...s,round:3},{...s,players:[]},{...s,choice:5},{...s,status:'complete'}];for(const v of invalid)a.equal(C.validState(v),false);
  for(let i=0;i<3;i++){C.finish(s,'valid-'+i,s.players.map(p=>({key:p.key,score:2,parries:1})));a.equal(C.validState(s),true);a.equal(C.validState({...s,history:[{...s.history[0],awards:null}]}),false);if(i<2){for(const p of s.players)C.ready(s,p.key,0);a.equal(C.validState(s),true);C.advance(s);a.equal(C.validState(s),true);}}
 });
+
+test('Solo Cup awards real placements and preserves the opposing cast without letting bots vote',()=>{
+ const s=C.create('solo',[{key:'local:1',name:'Mabel',seat:1}]);s.solo=true;
+ const cast=Array.from({length:8},(_,id)=>({id,human:id?0:1,name:'Knight '+id,kit:{helm:'great'},color:'#fb5'}));
+ for(let round=0;round<3;round++){
+  C.dressRivals(s,cast);
+  a.equal(s.players.length,8);a.equal(cast[3].name,'Knight 3');a.equal(cast[3].kit.helm,'great');
+  const rows=cast.map(e=>({key:e.id?'rival:'+e.id:'local:1',lives:3,score:e.id}));
+  a.ok(C.finish(s,'match-'+round,rows));a.ok(C.validState(s));
+  a.equal(s.players[0].points,0);a.equal(s.players[7].points,(round+1)*7);
+  if(round<2){
+   a.equal(C.ready(s,'rival:2',0),false);a.equal(C.canAdvance(s),false);
+   a.ok(C.ready(s,'local:1',1));a.ok(C.advance(s));a.equal(s.choice,1);
+   cast[3].name='Wrong name';cast[3].kit.helm='kettle';
+  }
+ }
+ a.deepEqual(C.winners(s),['rival:7']);
+});
+test('Couch Cup with one occupied seat keeps bots out of the standings',()=>{
+ const s=C.create('couch',[{key:'local:1',name:'Mabel',seat:1}]);C.dressRivals(s,[]);
+ a.equal(s.players.length,1);
+});

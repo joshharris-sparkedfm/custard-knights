@@ -1,0 +1,98 @@
+[
+  {
+    "id": "custardia",
+    "title": "Banners of Buttergold",
+    "file": "16-banners-of-buttergold.wav",
+    "url": "https://suno.com/song/a973c336-86c9-4be8-8277-5bed26589dd0",
+    "sourceSha256": "b2b0d4a1e4078984a4de05c8e477a1ccd3e76e29fdf736a3b93b5409d13846b5",
+    "masterSha256": "5d3c1cb2fca82439554421d5089c8eb6542e5c6dcef2538d98e8d2f26a0a09fb",
+    "duration": 155.6,
+    "lufs": -16.0,
+    "peak": -4.08,
+    "rangeLU": 4.7
+  },
+  {
+    "id": "rice",
+    "title": "Reed and Silver",
+    "file": "17-reed-and-silver.wav",
+    "url": "https://suno.com/song/9736d69b-72a2-444b-a386-68d2406fae1d",
+    "sourceSha256": "e7ff6926b9c838288deb93400d4ff22c1b6b8d67d135bedda99da140a8de8393",
+    "masterSha256": "3245c7692a3af2f21f44a3e67f320f1b6553f5329888f6d24ad5fc08df96e69a",
+    "duration": 175.0,
+    "lufs": -16.0,
+    "peak": -3.26,
+    "rangeLU": 5.8
+  },
+  {
+    "id": "mills",
+    "title": "Three Mills Running",
+    "file": "18-three-mills-running.wav",
+    "url": "https://suno.com/song/ec4014a8-1962-412a-8c5c-571e0ef115be",
+    "sourceSha256": "1ae6c324726e7c6a7e82397022576c3262c76d13434b8341937e2187ea62a58f",
+    "masterSha256": "0849e82ce8eb2c37b6ffe46ddeb5690feb2fd44a4bbc765780e43cd44b908ce5",
+    "duration": 164.0,
+    "lufs": -16.0,
+    "peak": -3.6,
+    "rangeLU": 4.3
+  },
+  {
+    "id": "siege",
+    "title": "When the Keeps Tremble",
+    "file": "19-when-the-keeps-tremble.wav",
+    "url": "https://suno.com/song/01e1d19c-fa24-4f7b-96e8-b72f313e5fa8",
+    "sourceSha256": "1efa5250afff53be98e1b5c11a8b397f4dc9e0b15841e1ec8a8979bf49461137",
+    "masterSha256": "016c7d0b0b97cff98c94e67844abb3795e642f1f2afb34091fe337ab187abc1b",
+    "duration": 172.667,
+    "lufs": -16.0,
+    "peak": -3.49,
+    "rangeLU": 5.7
+  },
+  {
+    "id": "thief",
+    "title": "The Crumb Collector",
+    "file": "20-the-crumb-collector.wav",
+    "url": "https://suno.com/song/408f862e-bff6-4980-9f03-a05637330887",
+    "sourceSha256": "7aa1f17a430fbbbc15f4071737408a6bed47efcdbf46a7f8721953e958edcf9b",
+    "masterSha256": "4fe74e8c9664eb652ad26c174de5be183175bbf6328ed023c3d92bfcd07f953b",
+    "duration": 164.8,
+    "lufs": -16.0,
+    "peak": -2.57,
+    "rangeLU": 4.2
+  },
+  {
+    "id": "half-bun",
+    "title": "Half a Bun",
+    "file": "21-half-a-bun.wav",
+    "url": "https://suno.com/song/f3a4b399-a337-43f4-956d-860c82d74578",
+    "sourceSha256": "e2e16f0bee473a5ea258a4d619253d7125cf091a51a395f83179d1aade1e84c2",
+    "masterSha256": "a80dd74edeef4ec4e6c9ab7cec20926fa43d641511eb53cfc244df500ba35604",
+    "duration": 173.32,
+    "lufs": -15.98,
+    "peak": -3.91,
+    "rangeLU": 6.4
+  },
+  {
+    "id": "marshal",
+    "title": "The Marshal Unmasked",
+    "file": "22-the-marshal-unmasked.wav",
+    "url": "https://suno.com/song/de91f2e3-4c9e-43d9-8a14-5d53ed4c5546",
+    "sourceSha256": "58853179df01a6dc438ef075ac916888df3fd1194ac11840596e3378bb97af61",
+    "masterSha256": "51c3047e0b60fc03096c9118031214c0a329f64cd20ae347fec7e81f7e912251",
+    "duration": 170.92,
+    "lufs": -16.0,
+    "peak": -4.5,
+    "rangeLU": 3.2
+  },
+  {
+    "id": "credits",
+    "title": "Room for One More",
+    "file": "23-room-for-one-more.wav",
+    "url": "https://suno.com/song/84165644-75b4-4fd8-9cf7-ed549616daa6",
+    "sourceSha256": "d538f26937b95f9a07a6bad17f175e5d287043a5effad719cdea5add9c992582",
+    "masterSha256": "b8838edc74f12633b1c080eaccb2d1f5ff489834caedcd2a3b6e7410ad9bc14e",
+    "duration": 178.4,
+    "lufs": -16.0,
+    "peak": -3.82,
+    "rangeLU": 4.5
+  }
+]

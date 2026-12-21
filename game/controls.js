@@ -12,9 +12,59 @@
  function keyboard(settings,name,shared=false){const p=clone(settings.keyboard[name]);if(name==='kb1'&&shared)for(const k of ['atk','dash','block'])if(JSON.stringify(p[k])===JSON.stringify(defaults.kb1[k]))p[k]=p[k].slice(0,1);return p;}
  function normalize(raw){const out=fresh();if(!raw||raw.version!==VERSION)return out;for(const name of Object.keys(defaults))if(validProfile(raw.keyboard?.[name],defaults[name],keys))out.keyboard[name]=Object.fromEntries(Object.keys(defaults[name]).map(k=>[k,[...raw.keyboard[name][k]]]));if(conflict(keyboard(out,'kb1',true),out.keyboard.kb2)){out.keyboard.kb1=clone(defaults.kb1);out.keyboard.kb2=clone(defaults.kb2);}for(let i=0;i<4;i++)if(validProfile(raw.pads?.[i],padDefault,buttons))out.pads[i]=Object.fromEntries(Object.keys(padDefault).map(k=>[k,[...raw.pads[i][k]]]));return out;}
  function label(code){if(typeof code==='number')return buttonNames[code]||'?';return code.startsWith('Key')?code.slice(3):({ArrowUp:'Up arrow',ArrowDown:'Down arrow',ArrowLeft:'Left arrow',ArrowRight:'Right arrow',Space:'Space',ShiftLeft:'Left Shift',ShiftRight:'Right Shift',ControlLeft:'Left Ctrl',ControlRight:'Right Ctrl'}[code]||'?');}
- function keyInput(profile,held){const on=k=>profile[k].some(code=>!!held[code]);return {mx:+on('right')-on('left'),my:+on('down')-on('up'),atk:on('atk'),dash:on('dash'),block:on('block'),faceTo:null};}
+ // A mount is cosmetic. A binding already used in any seat always wins.
+ function rideBindings(settings){
+  const taken=groups=>new Set(Object.values(groups).flatMap(profile=>Object.values(profile).flat()));
+  const keyboard=taken(settings.keyboard),pads=taken(settings.pads);
+  const key=['KeyR','KeyV','KeyB','KeyT','KeyM','KeyN','KeyZ','KeyX','KeyC','KeyU'].find(k=>!keyboard.has(k))||null;
+  const button=[10,11].find(k=>!pads.has(k))??null;
+  const help=[key&&label(key),button===10?'left stick click':button===11?'right stick click':null].filter(Boolean).join(' or ');
+  return {key,button,help:help||'Settings → Ride Bramble'};
+ }
+ function keyInput(profile,held,taps){const on=k=>profile[k].some(code=>!!held[code]||!!taps?.has(code));return {mx:+on('right')-on('left'),my:+on('down')-on('up'),atk:on('atk'),dash:on('dash'),block:on('block'),faceTo:null};}
  function padInput(profile,pressed){return Object.fromEntries(Object.keys(padDefault).map(k=>[k,profile[k].some(n=>!!pressed[n])]));}
  function names(profile,action){return profile[action].map(label).join(' / ');}
  function describe(profile,pad=false){return (pad?'Move: left stick / d-pad · Aim: right stick':`Move: ${names(profile,'up')}, ${names(profile,'left')}, ${names(profile,'down')}, ${names(profile,'right')}`)+` · Swing: ${names(profile,'atk')} · Dash: ${names(profile,'dash')} · Block: ${names(profile,'block')}`+(pad?` · Shout: ${names(profile,'shout')} · Menu: Start`:'');}
- return Object.freeze({KEY,VERSION,keys:Object.freeze(keys),buttons:Object.freeze(buttons),fresh,normalize,keyboard,conflict,label,keyInput,padInput,names,describe});
+ // The first player brings the same solo keyboard profile and pad to every match.
+ function battleBindings(settings){
+  const kb=settings.keyboard.solo,pad=settings.pads[0],ride=rideBindings(settings);
+  const occupied=new Set(Object.values(kb).flat());
+  const skill=['KeyQ','KeyC','KeyV','KeyZ','KeyB','KeyT','KeyU','KeyX','KeyY','ControlLeft','ControlRight',...keys].find(k=>!occupied.has(k)&&k!==ride.key);
+  const codes=new Set([...occupied,skill]);
+  const summary=(p,ability)=>names(p,'atk')+' swing · '+names(p,'dash')+' dash · '+names(p,'block')+' block · '+ability+' ability';
+  return {kb,pad,skill,codes,keyboardHelp:summary(kb,label(skill)),padHelp:summary(pad,names(pad,'shout'))};
+ }
+ // Called only when the simulation or socket consumes a command. Holding
+ // follows the opening cut through recovery. Release commits a heavy once.
+ function swordInput(){
+  let down=false,since=0,armed=false,cancelled=false;
+  function reset(){down=armed=cancelled=false;since=0;}
+  function sample(command,now,player){
+   const pressed=!!command.attack;
+   if(!player?.alive||player.stun>0||player.role==='ranger'){
+    reset();return command;
+   }
+   if(!pressed){
+    const heavy=armed&&!command.guard&&!command.dash&&!command.ability;
+    reset();return {...command,heavy};
+   }
+   if(command.dash||command.ability){reset();return {...command,attack:!command.ability};}
+   if(command.guard){
+    const bash=!down;
+    reset();down=true;cancelled=true;since=now;
+    return {...command,attack:bash,guard:true};
+   }
+   if(cancelled)return {...command,attack:false};
+   const first=!down;
+   if(first)since=now;
+   down=true;
+   if(!first&&!player.attack&&now-since>=.55)armed=true;
+   return {...command,attack:first,charging:armed};
+  }
+  // A local hold can be ahead of the host's opening cut. Keep sending
+  // charge intent, but only invite a release once the simulation accepts it.
+  const ready=p=>!!(armed&&p?.alive&&p.charge>0&&!p.attack&&!(p.stun>0)&&!p.dashing&&!p.guarding);
+  return {sample,reset,charged:()=>armed,ready};
+ }
+ return Object.freeze({battleBindings,swordInput,KEY,VERSION,keys:Object.freeze(keys),buttons:Object.freeze(buttons),fresh,normalize,keyboard,conflict,label,rideBindings,keyInput,padInput,names,describe});
 });

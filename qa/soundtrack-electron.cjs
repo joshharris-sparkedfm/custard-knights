@@ -13,7 +13,8 @@ app.whenReady().then(async()=>{
  session.defaultSession.setPermissionRequestHandler((_wc,_permission,callback)=>callback(false));
  session.defaultSession.setPermissionCheckHandler(()=>false);
  session.defaultSession.webRequest.onBeforeRequest({urls:['http://*/*','https://*/*','ws://*/*','wss://*/*']},(_details,callback)=>callback({cancel:true}));
- const window=new BrowserWindow({width:1280,height:800,show:false,webPreferences:{contextIsolation:true,nodeIntegration:false,sandbox:true,webSecurity:true,backgroundThrottling:false}});
+ const window=new BrowserWindow({width:1280,height:800,show:false,webPreferences:{offscreen:process.argv.includes('--qa-cinema'),contextIsolation:true,nodeIntegration:false,sandbox:true,webSecurity:true,backgroundThrottling:false}});
+ if(process.argv.includes('--qa-cinema')){window.webContents.setFrameRate(30); window.webContents.on('paint',()=>{});}
  window.webContents.setWindowOpenHandler(()=>({action:'deny'}));
  await window.loadURL('about:blank');
 }).catch(error=>{console.error(error);app.exit(1);});

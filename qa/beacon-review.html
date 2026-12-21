@@ -1,0 +1,30 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Under three banners · Custard Knights</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#170f19;color:#f9ead4;font:17px/1.5 system-ui}main{max-width:1180px;margin:auto;padding:5vw 3vw}h1,h2{font:normal clamp(42px,6vw,78px)/1 Georgia,serif;margin:14px 0;color:#ffdc99}h2{font-size:36px;margin-top:54px}p{max-width:760px}a,small{color:#ffd082}small{font-weight:750;letter-spacing:.15em}
+#field{position:relative;isolation:isolate;aspect-ratio:16/9;overflow:hidden;background:#392536;border:1px solid #895646;border-radius:14px}
+img{display:block;max-width:100%;height:auto}#field img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#before{clip-path:inset(0 calc(100% - var(--split)) 0 0)}#edge{pointer-events:none;position:absolute;top:0;bottom:0;left:var(--split);width:2px;background:#ffefcf}
+#field b{position:absolute;bottom:14px;background:#1a101adc;font-size:14px;padding:5px 10px;border-radius:7px;pointer-events:none}#old{left:12px}#new{right:12px}input{cursor:ew-resize;accent-color:#ffb153}#slider{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0}#field:focus-within{outline:3px solid #ffb153}
+select,button{background:#392433;color:#fff2cd;font:inherit;border:1px solid #946041;border-radius:7px;padding:8px 12px;max-width:100%;cursor:pointer}nav{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0}button:hover,button:focus{background:#783723}footer{margin-top:32px;border-top:1px solid #96604a;padding-top:22px}figure{margin:0}figcaption{color:#e6c3a6;margin:12px 0}
+</style>
+<main><small>CUSTARD KNIGHTS &nbsp; / &nbsp; PRIVATE BETA 38</small>
+<h1>Under three banners</h1>
+<p>Look for crimson feathers above the Custard Knights, pale steel on Rice Pudding and dark plate on Angel Delight. Each shield tells you who’s coming. Crowns lead the charge, moons carry bows, bolts mark engineers and hearts mark support.</p>
+<nav><select id="pair" aria-label="Opposing armies"></select><button data-pos="100">Beta 37</button><button data-pos="50">Compare</button><button data-pos="0">Beta 38</button></nav>
+<figure><div id="field" style="--split:50%"><img id="after" alt="Beta 38 uniforms"><img id="before" alt="Beta 37 uniforms"><div id="edge"></div>
+<b id="old">Beta 37</b><b id="new">Beta 38</b><input id="slider" type="range" value="50" min="0" max="100" aria-label="Amount of Beta 37 visible"></div>
+<figcaption>Drag across the field or use the arrow keys. Each view shows 100 fighters in a staged formation in the game. <a id="full">Open the new view at full size</a></figcaption></figure>
+<h2>Follow the blade</h2>
+<p>Light cut, heavy cut, thrust and shield bash, viewed from two angles. The new shoulder movement clears the shield and keeps a rider’s sword above the saddle.</p>
+<a href="../beacon/arms/strikes.png"><img loading="lazy" src="../beacon/arms/strikes.png" alt="Four attacks sampled at ten points from two camera angles"></a>
+<footer><a href="Custard-Knights-0.3.0-beta.38-Windows.zip">Windows build</a> &nbsp; · &nbsp; <a href="../../release/RELAY-PLAYTEST.md">Two-PC playtest</a> &nbsp; · &nbsp; <a href="../../release/ART-TO-STEAM.md">Steam plan</a>
+<p>Extract the whole ZIP and open Custard Knights.exe. The intermittent crash and cross-network play are still under investigation.</p></footer></main>
+<script>
+const $=id=>document.getElementById(id),pair=$('pair'),slider=$('slider');
+for(const [label,key] of [['Siege · Custard vs Rice','siege-custardia-rice'],['Brawl · Rice vs Angel','brawl-rice-angel'],['Flags · Angel vs Custard','ctf-angel-custardia'],['Siege · Rice vs Custard','siege-rice-custardia'],['Brawl · Angel vs Rice','brawl-angel-rice'],['Flags · Custard vs Angel','ctf-custardia-angel']])pair.add(new Option(label,key));
+pair.onchange=()=>{$('after').src=$('full').href='../beacon/ranks/'+pair.value+'.png';$('before').src='../beacon/original/'+pair.value+'.png'};
+slider.oninput=()=>{$('field').style.setProperty('--split',slider.value+'%');$('old').hidden=slider.value<16;$('new').hidden=slider.value>84};
+for(const button of document.querySelectorAll('button'))button.onclick=()=>{slider.value=button.dataset.pos;slider.oninput()};
+pair.onchange();
+</script></html>

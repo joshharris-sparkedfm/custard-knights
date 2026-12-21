@@ -1,31 +1,88 @@
-window.CKCupUI={mount({root,localKeys,isHost,canLeave=()=>false,canReplay=()=>true,onLeave,onReady,onNext,onExit,onReplay,mapName}){
+window.CKCupUI={mount({root,localKeys,isHost,canLeave=()=>false,canReplay=()=>true,onLeave,onReady,onNext,onExit,onReplay,mapName,mapThumb}){
  const view=document.createElement('div');view.id='cupResults';view.className='overlay';view.hidden=true;
- const panel=document.createElement('div');panel.className='panel wide';view.append(panel);root.append(view);
+ const panel=document.createElement('div');panel.className='panel wide honours';view.append(panel);root.append(view);
  const make=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
  const button=(text,fn)=>{const b=make('button',text,'btn');b.type='button';b.onclick=fn;return b;};
  function render(state){
-  if(!state){view.hidden=true;return;}const focus=document.activeElement&&document.activeElement.dataset.cupFocus;
-  panel.replaceChildren();const done=state.status==='complete',winnerKeys=CKCup.winners(state);
-  panel.append(make('h2',done?'Custard Cup champions!':`Custard Cup · Round ${state.round+1} of 3`,'logo sm'));
+  if(!state){view.hidden=true;return;}
+  const focus=document.activeElement?.dataset.cupFocus;
+  panel.replaceChildren();
+  const done=state.status==='complete',winnerKeys=CKCup.winners(state),mine=localKeys(),order=CKCup.standings(state);
   const names=keys=>state.players.filter(p=>keys.includes(p.key)).map(p=>p.name).join(' & ');
-  panel.append(make('p',done?`${names(winnerKeys)} ${winnerKeys.length>1?'share the trophy':'takes the trophy'}.`:'Human knights compete for the Cup. Bots make mischief but never take the trophy.','note'));
-  const table=make('table');table.style.cssText='width:100%;text-align:left;margin:12px 0';const head=make('tr');for(const t of ['Knight','Cup points','Ready'])head.append(make('th',t));table.append(head);
-  for(const p of CKCup.standings(state)){const row=make('tr'),status=make('td',done?'—':p.connected?(state.ready[p.key]?'Ready!':'Choosing…'):'Seat vacant');row.append(make('td',p.name+(p.connected?'':' · left')),make('td',String(p.points)),status);if(p.connected&&localKeys().includes(p.key)&&!p.peer&&canLeave()){const leave=button('Leave seat',()=>onLeave(p.key));leave.dataset.cupFocus=p.key+'-leave';status.append(leave);}table.append(row);}panel.append(table);
-  const last=state.history.at(-1);if(last&&last.awards.length){panel.append(make('h3','Mischief awards'));for(const award of last.awards)panel.append(make('p',`${award.title}: ${names(award.keys)} · ${award.value} ${award.unit}`,'note'));}
-  if(!done){
-   panel.append(make('p','Choose the next arena, then ready up. A tied vote uses the first arena. Each round lasts up to two minutes.','note'));
-   const choices=CKCup.options(state),mine=localKeys();
-   for(const p of state.players.filter(p=>p.connected&&mine.includes(p.key))){const row=make('div',undefined,'field');row.append(make('b',p.name));const actions=make('div',undefined,'row');
-    choices.forEach((choice,i)=>{const b=button(mapName(choice.map),()=>onReady(p.key,i,false));b.setAttribute('aria-pressed',String((state.votes[p.key]||0)===i));b.dataset.cupFocus=p.key+'-vote-'+i;actions.append(b);});
-    const ready=button(state.ready[p.key]?'Not ready':'Ready!',()=>onReady(p.key,state.votes[p.key]||0,!state.ready[p.key]));ready.dataset.cupFocus=p.key+'-ready';actions.append(ready);row.append(actions);panel.append(row);
+  const leaders=order.filter(p=>p.points===order[0].points);
+  const intro=done?names(winnerKeys)+(winnerKeys.length>1?' share the trophy.':' takes the trophy.'):
+   leaders.length===1?order[0].name+' leads with '+order[0].points+(order[0].points===1?' point.':' points.'):
+    leaders.length+' knights share the lead.';
+  const ledger=make('div',undefined,'ledger'),nextRound=make('section',undefined,'cupRight');
+  view.classList.toggle('complete',done);view.classList.toggle('solo',!!state.solo);
+  panel.append(ledger,nextRound);
+  ledger.append(make('div','Round '+(state.round+1)+' of 3 · '+CKCup.rounds[state.round].name,'billing'),
+   make('h2',done?(winnerKeys.length===1?'Cup champion':'Cup champions'):'Custard Cup'),make('p',intro,'cupLead'));
+  const last=state.history.at(-1);
+  const table=make('table'),head=make('tr');table.setAttribute('aria-label','Cup standings');
+  for(const t of ['Knight','Round','Total',...(state.solo?[]:['Ready'])])head.append(make('th',t));
+  table.append(head);
+  for(const p of order){
+   const row=make('tr'),points=last?.points.find(r=>r.key===p.key);
+   row.classList.toggle('mine',mine.includes(p.key));row.dataset.key=p.key;
+   row.append(make('td',p.name+(p.connected?'':' · left')),make('td',points?'+'+points.points:'—'),make('td',String(p.points)));
+   if(!state.solo){
+    const status=make('td',done?'—':p.connected?(state.ready[p.key]?'Ready!':'Choosing…'):'Seat vacant');
+    if(p.connected&&mine.includes(p.key)&&!p.peer&&canLeave()){
+     const leave=button('Leave seat',()=>onLeave(p.key));leave.dataset.cupFocus=p.key+'-leave';status.append(leave);
+    }
+    row.append(status);
    }
-   if(!state.players.some(p=>p.connected&&mine.includes(p.key)))panel.append(make('p',isHost()?'No local seats remain in this Cup. Vacant seats can join the next Cup.':'You joined after this Cup began. You can join the next Cup.','note'));
-   if(!state.players.some(p=>p.connected))panel.append(make('p','Every Cup entrant has left. Leave Cup to return to the room.','note'));
+   table.append(row);
   }
-  const actions=make('div',undefined,'row');
-  if(isHost()){const next=button(done?'Play another Cup':'Start next round',done?onReplay:onNext);next.classList.add('big');next.disabled=done?!canReplay():!CKCup.canAdvance(state);next.dataset.cupFocus='next';actions.append(next);}
+  ledger.append(table);
+  if(order.length>4){
+   const expand=button('Full standings',()=>{
+    const full=table.classList.toggle('all');
+    expand.textContent=full?'Show leaders':'Full standings';
+    expand.setAttribute('aria-expanded',String(full));
+   });
+   expand.classList.add('fullTable');expand.setAttribute('aria-expanded','false');ledger.append(expand);
+  }
+  if(!done)ledger.append(make('p',state.solo?'Beat the same seven rivals across all three rounds. First place earns 7 points, second 6 and so on. Ties share a place.':'Only human knights score Cup points. Bots can still spoil your plans.','note'));
+  if(last?.awards.length){
+   ledger.append(make('h3','Mischief awards'));
+   for(const a of last.awards)ledger.append(make('p',a.title+' · '+names(a.keys)+' · '+a.value+' '+a.unit,'note'));
+  }
+  const stage=make('div',undefined,'rostrum'),c=make('canvas');c.id='cupCast';c.width=800;c.height=600;
+  c.setAttribute('aria-label',done?'Cup winners':'Your Cup knights');stage.append(c);
+  if(done)nextRound.append(stage);
+  else{
+   const choices=CKCup.options(state),locals=state.players.filter(p=>p.connected&&mine.includes(p.key));
+   nextRound.append(make('div','Up next','billing'),make('h3',choices[0].name),
+    make('p',state.solo?'Pick the arena, then ready up.':'Vote for an arena, then ready up. The first arena wins a tied vote.','note'));
+   const previews=make('div',undefined,'cupMaps');
+   for(const choice of choices){const img=mapThumb(choice.map);img.setAttribute('aria-label',mapName(choice.map));previews.append(img);}
+   nextRound.append(previews);
+   for(const p of locals){
+    const row=make('div',undefined,'field');
+    if(!state.solo)row.append(make('b',p.name));
+    const actions=make('div',undefined,'row');
+    choices.forEach((choice,i)=>{
+     const b=button(mapName(choice.map),()=>onReady(p.key,i,false));
+     b.setAttribute('aria-pressed',String((state.votes[p.key]||0)===i));b.dataset.cupFocus=p.key+'-vote-'+i;actions.append(b);
+    });
+    const ready=button(state.ready[p.key]?'Not ready':'Ready!',()=>onReady(p.key,state.votes[p.key]||0,!state.ready[p.key]));
+    ready.dataset.cupFocus=p.key+'-ready';actions.append(ready);row.append(actions);nextRound.append(row);
+   }
+   if(!locals.length)nextRound.append(make('p',isHost()?'No local seats remain in this Cup. Vacant seats can join the next Cup.':'You joined after this Cup began. You can join the next Cup.','note'));
+   if(!state.players.some(p=>p.connected))nextRound.append(make('p','Every Cup entrant has left. Leave Cup to return to the room.','note'));
+  }
+  const prize=make('div');prize.id='cupPrizes';nextRound.append(prize);
+  const actions=make('div',undefined,'row podiumActions');
+  if(isHost()){
+   const next=button(done?'Play another Cup':'Start next round',done?onReplay:onNext);next.classList.add('big');
+   next.disabled=done?!canReplay():!CKCup.canAdvance(state);next.dataset.cupFocus='next';actions.append(next);
+  }
   const exit=button('Leave Cup',onExit);exit.dataset.back='';actions.append(exit);panel.append(actions);
-  view.hidden=false;const restore=[...panel.querySelectorAll('[data-cup-focus]')].find(b=>b.dataset.cupFocus===focus);if(restore)restore.focus();
+  view.hidden=false;
+  const restore=[...panel.querySelectorAll('[data-cup-focus]')].find(b=>b.dataset.cupFocus===focus);
+  if(restore&&!restore.disabled)restore.focus();
  }
  return {render,hide:()=>{view.hidden=true;},view};
 }};

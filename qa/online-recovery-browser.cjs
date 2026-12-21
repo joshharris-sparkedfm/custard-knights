@@ -40,8 +40,9 @@ async function browser(name,fixture,init,native=false){
  const focus=selector=>run(`document.querySelector(${JSON.stringify(selector)}).focus()`);
  const state=()=>run(`({active:document.activeElement.id||document.activeElement.textContent.trim().slice(0,70),overlays:[...document.querySelectorAll('.overlay')].filter(e=>!e.hidden).map(e=>e.id||e.className),playing:window.CK?!!CK.G()&&!CK.G().demo&&!CK.G().over:null,seats:window.CK?CK.seats():null,cfg:window.CK?{...CK.cfg}:null})`);
  const step=async(title,fn)=>{try{const details=await fn(),pass=details===true||!!details?.pass;report.checks.push({profile:name,name:title,pass,details});console.log((pass?'PASS ':'FAIL ')+name+': '+title);if(!pass){await shot('failure-'+report.checks.length);}}catch(e){report.checks.push({profile:name,name:title,pass:false,error:e.stack});console.log('FAIL '+title+': '+e.message);await shot('failure-'+report.checks.length);}};
- const pad=async button=>{await run(`if(!window.qaPad){window.qaPad={index:0,id:'QA standard pad',mapping:'standard',connected:true,axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))};Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>[qaPad]});}qaPad.buttons[${button}]={pressed:true,value:1}`);await sleep(100);await run(`qaPad.buttons[${button}]={pressed:false,value:0}`);await sleep(100);};
- return {name,send,run,shot,click,key,focus,state,step,pad,waitLoaded,hold,mouse,enableQa};
+ const connectPad=async()=>{await run(`if(!window.qaPad){window.qaPad={index:0,id:'QA standard pad',mapping:'standard',connected:true,axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))};Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>[qaPad]});}`);await sleep(150);};
+ const pad=async button=>{await run(`qaPad.buttons[${button}]={pressed:true,value:1}`);await sleep(100);await run(`qaPad.buttons[${button}]={pressed:false,value:0}`);await sleep(100);};
+ return {name,send,run,shot,click,key,focus,state,step,connectPad,pad,waitLoaded,hold,mouse,enableQa};
 }
 
 // FakePeer is a fault boundary only. It deliberately keeps callbacks available
@@ -50,11 +51,14 @@ const fakePeer=`window.qaPeers=[];window.Peer=class{constructor(id){this.id=id||
 async function wait(b,expr,label,ms=18000){const end=Date.now()+ms;while(Date.now()<end){if(await b.run(expr))return;await sleep(100);}throw Error(label+' timed out');}
 async function online(b){await b.run('CK.toMenu()');await b.click('#tFriends');await b.click('#tOnline');}
 const visibleFocus=`(()=>{const e=document.activeElement;return !!e&&e.getClientRects().length>0&&!e.disabled&&!e.closest('[hidden]')})()`;
-async function rendered(b,id){return b.run(`(()=>{const e=document.getElementById(${JSON.stringify(id)}),r=e.getBoundingClientRect(),s=getComputedStyle(e),range=document.createRange();range.selectNodeContents(e);const text=range.getBoundingClientRect();let ancestors=true;for(let p=e;p;p=p.parentElement){const a=getComputedStyle(p);if(p.hidden||a.display==='none'||a.visibility==='hidden'||+a.opacity===0)ancestors=false;if(p!==e&&/(auto|scroll|hidden|clip)/.test(a.overflowY)){const q=p.getBoundingClientRect();if(r.top<q.top-1||r.bottom>q.bottom+1)ancestors=false}}const hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return{id:e.id,text:e.textContent.trim(),display:s.display,visibility:s.visibility,rect:r.toJSON(),textRect:text.toJSON(),fontSize:s.fontSize,visible:ancestors&&s.display!=='none'&&r.width>0&&r.height>0&&r.left>=-1&&r.right<=innerWidth+1&&r.top>=-1&&r.bottom<=innerHeight+1&&text.width>0&&text.height>0,clickable:!e.disabled&&!!hit&&(hit===e||e.contains(hit))}})()`);}
-async function smallRecovery(b,note,control,tag){const cases=[];for(const [width,height]of[[800,600],[800,500]]){await b.send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false});await b.run(`document.getElementById(${JSON.stringify(note)}).scrollIntoView({block:'nearest'})`);await sleep(100);const text=await rendered(b,note),button=await rendered(b,control);await b.shot(tag+'-'+width+'x'+height);cases.push({width,height,text,button});}await b.send('Emulation.setDeviceMetricsOverride',{width:1600,height:1000,deviceScaleFactor:1,mobile:false});return{pass:cases.every(c=>c.text.visible&&c.text.text.length>0&&c.button.visible&&c.button.clickable),cases};}
+async function rendered(b,id){return b.run(`(()=>{const e=document.getElementById(${JSON.stringify(id)}),r=e.getBoundingClientRect(),s=getComputedStyle(e),range=document.createRange();range.selectNodeContents(e);const text=range.getBoundingClientRect();let ancestors=true;for(let p=e;p;p=p.parentElement){const a=getComputedStyle(p);if(p.hidden||a.display==='none'||a.visibility==='hidden'||+a.opacity===0)ancestors=false;if(p!==e&&/(auto|scroll|hidden|clip)/.test(a.overflowY)){const q=p.getBoundingClientRect();if(r.top<q.top-1||r.bottom>q.bottom+1)ancestors=false}}const clear=[.12,.5,.88].every(x=>[.25,.75].every(y=>e.contains(document.elementFromPoint(r.left+r.width*x,r.top+r.height*y))));const hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return{clear,id:e.id,text:e.textContent.trim(),display:s.display,visibility:s.visibility,rect:r.toJSON(),textRect:text.toJSON(),fontSize:s.fontSize,visible:ancestors&&s.display!=='none'&&r.width>0&&r.height>0&&r.left>=-1&&r.right<=innerWidth+1&&r.top>=-1&&r.bottom<=innerHeight+1&&text.width>0&&text.height>0,clickable:!e.disabled&&!!hit&&(hit===e||e.contains(hit))}})()`);}
+async function smallRecovery(b,note,control,tag){const cases=[];for(const [width,height]of[[800,600],[800,500]]){await b.send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false});await b.run(`document.getElementById(${JSON.stringify(note)}).scrollIntoView({block:'nearest'})`);await sleep(100);const text=await rendered(b,note),button=await rendered(b,control);await b.shot(tag+'-'+width+'x'+height);cases.push({width,height,text,button});}await b.send('Emulation.setDeviceMetricsOverride',{width:1600,height:1000,deviceScaleFactor:1,mobile:false});return{pass:cases.every(c=>c.text.visible&&c.text.clear&&c.text.text.length>0&&c.button.visible&&c.button.clear&&c.button.clickable),cases};}
 const saved=`JSON.stringify({cfg:CK.cfg,seats:CK.seats(),kit:CK.loadProfile(1),settings:localStorage.getItem('ck-settings'),progress:localStorage.getItem('ck-progress'),collection:localStorage.getItem('ck-collection')})`;
 async function main(){
  const b=await browser('faults',{'ck-played':7,'ck-settings':{music:.21,sfx:.32,shake:.43,flash:false,whole:true}});
+ // A reserved pad must be present before seats are assigned. A missing
+ // controller opens its own recovery UI over the network prompts.
+ await b.connectPad();
  await b.run(`CK.freeze(true);Object.assign(CK.cfg,{mode:'flags',players:2,diff:'hard',map:'frost',arenaSize:'roomier'});CK.setSeats([{dev:'kb1',idx:0},{dev:'pad',idx:0}]);CK.saveProfile(1,{...CK.loadProfile(1),visor:'open'});${fakePeer}`);
  const before=await b.run(saved);
  await online(b);
@@ -83,14 +87,61 @@ async function main(){
  await b.key('Escape');
  await online(b);
  await b.step('Pending host cannot start, configure, copy or claim an open room',async()=>{await b.click('#hostBtn');return{pass:await b.run(`CK.NET.pending&&document.getElementById('lobbyStart').disabled&&document.getElementById('lobbyCup').disabled&&document.getElementById('lobbySetupBtn').disabled&&document.getElementById('lobbyCopy').hidden&&document.getElementById('lobbyCode').textContent==='…'`),state:await b.state()};});
+ const unplug=process.argv.includes('--drop-pad');
+ if(unplug){
+  await b.run('Object.defineProperty(navigator,"getGamepads",{configurable:true,value:()=>[]});0');
+  await wait(b,"CK.seats()[1]?.missing","P2 reserved");
+  await b.step('Missing P2 keeps the pending lobby clear',()=>b.run("CK.NET.pending&&document.getElementById('deviceRecovery').hidden"));
+ }
  await b.step('Pending explanation is rendered with visible clickable Cancel at minimum and short viewports',()=>smallRecovery(b,'lobbyMsg','lobbyLeave','pending-visible'));
  await b.step('Actual admission deadline recovers a silent injected peer',async()=>{await wait(b,`CK.NET.role===null&&!document.getElementById('online').hidden`,'15-second admission deadline',18000);return{pass:await b.run(`document.getElementById('menuMsg').textContent.includes('15 seconds')&&!document.getElementById('onlineRetry').hidden&&${visibleFocus}`),state:await b.state()};});
  await b.step('Error explanation is rendered with visible clickable Retry at minimum and short viewports',()=>smallRecovery(b,'menuMsg','onlineRetry','error-visible'));
+ if(unplug){
+  await b.run("qaPad.index=1;Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>[null,qaPad]});0");
+  await sleep(230);
+  await b.step('Spare controller can retry then cancel with P2 reserved',async()=>{
+   const focused=await b.run("document.activeElement.id==='onlineRetry'");
+   await b.pad(0);
+   const retry=await b.run("CK.NET.pending&&CK.seats()[1].missing");
+   await b.pad(1);
+   return {pass:focused&&retry&&await b.run("!CK.NET.role&&CK.seats()[1].missing&&document.getElementById('deviceRecovery').hidden"),focused,retry,state:await b.state()};
+  });
+  await b.step('Held A never claims a seat at admission, Start stays blocked',async()=>{
+   await b.focus('#hostBtn');
+   await b.run("qaPad.buttons[0]={pressed:true,value:1};0");
+   await wait(b,"CK.NET.pending&&CK.NET.role==='host'","controller host",2000);
+   await b.run("qaPeers.at(-1).open=true;qaPeers.at(-1).emit('open');0");await sleep(410);
+   await b.shot('admitted');
+   for(const [width,height] of [[800,600],[800,500],[390,844]]){
+    await b.send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false});
+    for(const id of ['deviceRecoveryKb2','lobbyLeave']){
+     await b.run("document.getElementById('"+id+"').scrollIntoView({block:'center'})");await sleep(120);
+     const v=await rendered(b,id);
+     if(!v.visible||!v.clickable||!v.clear)throw Error('Unreachable '+id+' at '+width+'x'+height);
+     await b.shot('admitted-'+id+'-'+width+'x'+height);
+    }
+   }
+   await b.send('Emulation.setDeviceMetricsOverride',{width:1600,height:1000,deviceScaleFactor:1,mobile:false});
+   await b.run("document.getElementById('lobbyStart').click();0");
+   const blocked=await b.run("!CK.NET.pending&&CK.G().demo&&CK.seats()[1].missing&&!document.getElementById('deviceRecovery').hidden");
+   await b.run("qaPad.buttons[0]={pressed:false,value:0};0");await sleep(160);await b.pad(0);
+   return {pass:blocked&&await b.run("!CK.seats()[1].missing&&CK.seats()[1].idx===1&&document.getElementById('deviceRecovery').hidden"),blocked,state:await b.state()};
+  });
+  await b.step('Keyboard reclaim in an admitted room restores visible focus',async()=>{
+   await b.run("Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>[]});0");
+   await wait(b,"!document.getElementById('deviceRecovery').hidden","seat prompt",2000);
+   await b.click('#deviceRecoveryKb2');await sleep(160);
+   return {pass:await b.run("CK.seats()[1].dev==='kb2'&&document.getElementById('deviceRecovery').hidden&&document.getElementById('lobby').contains(document.activeElement)"),state:await b.state()};
+  });
+  await b.click('#lobbyLeave');
+ }
  const scriptFault=await browser('script-fault',{'ck-played':7});await online(scriptFault);
  await scriptFault.step('Injected script error produces visible local-play and retry recovery',async()=>{await scriptFault.run(`window.qaAppend=document.head.appendChild;document.head.appendChild=function(e){if(e.tagName==='SCRIPT'&&e.src.includes('peerjs')){window.qaScript=e;return e}return qaAppend.call(this,e)}`);await scriptFault.click('#hostBtn');await scriptFault.run(`qaScript.onerror();document.head.appendChild=qaAppend`);await sleep(150);return{pass:await scriptFault.run(`CK.NET.role===null&&!document.getElementById('online').hidden&&document.getElementById('menuMsg').textContent.includes('load online')&&${visibleFocus}`),state:await scriptFault.state()};});
- await b.step('Affected offline pause still freezes arena and Resume restores play',async()=>{await b.run(`CK.toMenu();CK.freeze(false);CK.start()`);await b.click('#pauseBtn');const time=await b.run('CK.G().time');await sleep(250);const frozen=await b.run('CK.G().time')===time;await b.click('#resumeBtn');await sleep(180);return{pass:frozen&&await b.run(`!CK.NET.menuOpen&&document.getElementById('pause').hidden&&CK.G().time<${time}`),state:await b.state()};});
+ await b.step('Affected offline pause still freezes arena and Resume restores play',async()=>{await b.run(`CK.toMenu();CK.cfg.players=1;CK.setSeats([{dev:'kb1',idx:0}]);CK.freeze(false);CK.start()`);await b.click('#pauseBtn');const time=await b.run('CK.G().time');await sleep(250);const frozen=await b.run('CK.G().time')===time;await b.click('#resumeBtn');await sleep(180);return{pass:frozen&&await b.run(`!CK.NET.menuOpen&&document.getElementById('pause').hidden&&CK.G().time<${time}`),state:await b.state()};});
  await b.run('CK.toMenu()');
  await b.step('Affected practice pause Resume and Leave restore menu without rewards',async()=>{const prior=await b.run(`JSON.stringify({progress:CK.PROG,collection:CK.collection()})`);await b.click('#tHowto');await b.click('#practiceStart');await b.key('Escape');const paused=await b.run(`!document.getElementById('pause').hidden&&CK.practice().stage==='move'`);await b.click('#resumeBtn');const resumed=await b.run(`document.getElementById('pause').hidden&&CK.practice().stage==='move'`);await b.key('Escape');await b.click('#quitBtn');return{pass:paused&&resumed&&await b.run(`CK.practice()===null&&CK.G().demo&&${visibleFocus}`)&&await b.run(`JSON.stringify({progress:CK.PROG,collection:CK.collection()})`)===prior,state:await b.state()};});
+ // Keep fault injection local unless the operator explicitly selects the network trial.
+ if(!process.argv.includes('--live')){report.live='skipped';return;}
  // The next block loads the actual bundled PeerJS; no FakePeer is installed.
  const host=await browser('real-host',{'ck-played':7}),guest=await browser('real-guest',{'ck-played':7});
  await host.run(`CK.freeze(false);Object.assign(CK.cfg,{players:1,mode:'ffa',map:'courtyard',arenaSize:'classic',chaosSpeed:'simple'});document.getElementById('nameIn').value='Host'`);

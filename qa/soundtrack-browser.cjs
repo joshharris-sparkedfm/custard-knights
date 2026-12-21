@@ -79,8 +79,41 @@ async function main(){
  await run(`document.getElementById('sMusic').value='0';document.getElementById('sMusic').dispatchEvent(new Event('input'));`);await sleep(120);check('Zero music volume stays silent',await run('__soundtrackQA.audios[0].volume===0'));
  await run(`document.getElementById('sMusic').value='23';document.getElementById('sMusic').dispatchEvent(new Event('input'));`);check('Live volume changes take effect without a second music instance',await run('Math.abs(__soundtrackQA.audios[0].volume-.23)<.001&&__soundtrackQA.audios.length===1'));
  await run(`CK.cueMusic(null)`);check('Stopping a cue fades to silence and pauses',await until('__soundtrackQA.audios[0].paused&&__soundtrackQA.audios[0].volume===0&&!CK.musicState().wanted'));
- for(const [name,action,cue] of [['Wardrobe',`CK.openWardrobe()`,'wardrobe'],['Menu',`CK.toMenu()`,'menu'],['Faction Front',`CK.massBattle().open()`,'courtyard'],['Faction exit',`CK.massBattle().close()`,'menu'],['Arena race',`CK.cfg.mode='race';CK.cfg.map='roof';CK.start()`,'race'],['Arena hot pie',`CK.toMenu();CK.cfg.mode='hotpie';CK.start()`,'hotpie'],['Arena frost',`CK.toMenu();CK.cfg.mode='ffa';CK.cfg.map='frost';CK.start()`,'frost'],['Return to menu',`CK.toMenu()`,'menu']]){
+ for(const [name,action,cue] of [['Wardrobe',`CK.openWardrobe()`,'wardrobe'],['Menu',`CK.toMenu()`,'menu'],['Faction Front',`CK.massBattle().open()`,'custardia'],
+  ...[['brawl','custardia'],['ctf','mills'],['siege','siege']].map(([mode,cue])=>['Faction '+mode,`(()=>{
+    CK.massBattle().close(); CK.massBattle().open();
+    const setup=document.querySelector('.ck-battle-setup'),[choice,size]=setup.querySelectorAll('select');
+    choice.value='${mode}';size.value='50';
+    Array.from(setup.querySelectorAll('button')).find(b=>b.textContent==='Play with bots').click();
+    const snap=CK.massBattle().snapshot();
+    if(snap?.players.length!==100||snap.mode!=='${mode}')throw Error('Battle setup '+snap?.players.length);
+   })()`,cue]),
+  ['Faction exit',`CK.massBattle().close()`,'menu'],['Arena race',`CK.cfg.mode='race';CK.cfg.map='roof';CK.start()`,'race'],['Arena hot pie',`CK.toMenu();CK.cfg.mode='hotpie';CK.start()`,'hotpie'],['Arena frost',`CK.toMenu();CK.cfg.mode='ffa';CK.cfg.map='frost';CK.start()`,'frost'],['Pause and resume',`document.getElementById('pauseBtn').click();document.getElementById('resumeBtn').click()`,'frost'],
+  ['Return to menu',`CK.toMenu()`,'menu'],
+  ['Theft film',`document.getElementById('tCinema').click()`,'thief'],
+  ['Bran film',`document.getElementById('cinemaBridge').click()`,'half-bun'],
+  ['Bun film',`document.getElementById('cinemaReturn').click()`,'half-bun'],
+  ['Supper film',`document.getElementById('cinemaSupper').click()`,'credits'],
+  ['Exit films',`document.getElementById('cinemaBack').click()`,'menu'],
+  ['Settings preview',`document.getElementById('tSettings').click();(()=>{
+   const list=document.getElementById('scorePreview');
+   if(list.length!==${tracks.length})throw Error('Incomplete soundtrack');
+   list.value='marshal';list.dispatchEvent(new Event('change'));
+  })()`,'marshal'],
+  ['End preview',`document.querySelector('#settings [data-back]').click()`,'menu']]){
   await run(action);check(name+': scene routes to its assigned track',await until(`CK.musicState().cue===${JSON.stringify(cue)}&&__soundtrackQA.audios[0].getAttribute('src')===CK_SOUNDTRACK[${JSON.stringify(cue)}]&&!__soundtrackQA.audios[0].paused`));
+  if(name.endsWith(' film')){
+   check(name+': video frame is visible and has detail',await until(`(()=>{
+    if(document.querySelector('#cinemaPlay').disabled)return false;
+    const canvas=document.querySelector('#cinemaFrame');
+    const pixels=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;
+    const samples=new Set();
+    for(let i=0;i<pixels.length;i+=996)if(pixels[i+3]===255)samples.add(pixels[i]);
+    return samples.size>40;
+   })()`));
+   const frame=await run("document.querySelector('#cinemaFrame').toDataURL('image/png').split(',')[1]");
+   fs.writeFileSync(path.join(OUT,name.split(' ')[0]+'.png'),Buffer.from(frame,'base64'));
+  }
  }
  report.mediaErrors=await run('__soundtrackQA.errors');report.musicInstances=await run('__soundtrackQA.audios.length');report.maximumConcurrentMusic=await run('__soundtrackQA.maxPlaying');
  check('Exactly one native music instance throughout slot and scene changes',report.musicInstances===1&&report.maximumConcurrentMusic===1);

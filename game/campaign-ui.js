@@ -174,7 +174,7 @@
    else play.focus({preventScroll:true});
   }
   function storyCard(lines,done,endLabel='Start encounter',id=selected,phase='intro',vow){
-   root.CKChapterArt?.warm?.(phase==='homecoming'?'bakery':id);
+   root.CKChapterArt?.warm?.(phase==='homecoming'||phase==='keys'?'bakery':id);
    stopScene();
    let currentMusic=Symbol();
    const score=t=>{
@@ -189,7 +189,7 @@
    const serial=presentationSerial;let used=false;const proceed=()=>{if(used||serial!==presentationSerial)return;used=true;stopScene();done();};
    const supper=C.supper(campaign.save),scenes=root.CKStoryScenes,total=scenes&&scenes.duration(id,phase);
    if(!total){const line=el('p',lines[0]||'','campaign-dialogue');story.p.appendChild(line);const row=el('div',undefined,'campaign-story-actions');const advance=button(lines.length>1?'Next line':endLabel,()=>{dialogueIndex++;if(dialogueIndex>=lines.length){proceed();return;}line.textContent=lines[dialogueIndex];advance.textContent=dialogueIndex===lines.length-1?endLabel:'Next line';});row.appendChild(advance);row.appendChild(button('Skip story',proceed));story.p.appendChild(row);story.p.appendChild(button('Back to map',()=>open(selected),true));show(story);return;}
-   const canvas=el('canvas',undefined,'campaign-theatre');canvas.width=1000;canvas.height=560;canvas.setAttribute('role','img');canvas.setAttribute('aria-label',C.byId[id].title+' · '+(phase==='outro'?'aftermath':phase==='disruption'?'banquet disruption':phase==='consequence'?'consequence':phase==='finale'?'sluice approach':phase==='homecoming'?'saved bakery':'opening scene'));canvas.dataset.scene=id;canvas.dataset.phase=phase;story.p.appendChild(canvas);
+   const canvas=el('canvas',undefined,'campaign-theatre');canvas.width=1000;canvas.height=560;canvas.setAttribute('role','img');canvas.setAttribute('aria-label',C.byId[id].title+' · '+(phase==='outro'?'aftermath':phase==='disruption'?'banquet disruption':phase==='consequence'?'consequence':phase==='finale'?'sluice approach':phase==='homecoming'?'saved bakery':phase==='keys'?'The flour keys':'opening scene'));canvas.dataset.scene=id;canvas.dataset.phase=phase;story.p.appendChild(canvas);
    const captions=el('div',undefined,'campaign-captions'),speaker=el('strong'),subtitle=el('span');captions.setAttribute('aria-live','polite');captions.setAttribute('aria-atomic','true');captions.append(speaker,subtitle);story.p.appendChild(captions);
    const timeline=el('div',undefined,'campaign-timeline'),seek=el('input'),time=el('output');seek.type='range';seek.min='0';seek.max=String(total);seek.step='.1';seek.value='0';seek.setAttribute('aria-label','Scene time');timeline.append(seek,time);story.p.appendChild(timeline);
    const status=el('p',undefined,'campaign-scene-status'),row=el('div',undefined,'campaign-story-actions');story.p.appendChild(status);
@@ -227,7 +227,12 @@
    selected='rind';
    storyCard(C.byId.rind.outro,done,'Walk home','rind','outro');
   }
-  function homecomingHook(done,hasResult=false,vow){
+  function homecomingHook(done,hasResult=false,vow,invited=false){
+   if(invited){
+    const lines=root.CKStoryScenes?.scenes?.rind?.keys?.cues.map(q=>q.speaker+': '+q.text);
+    storyCard(lines||['Rind: Both keys. I’ll open the flour store at dawn.'],()=>homecomingHook(done,hasResult,vow),'Join the others','rind','keys');
+    return;
+   }
    const meal=C.supper(campaign.save),lines=meal?[meal.speaker+': '+meal.text]:[];
    lines.push('Recruit: The Golden Spoon. Bent right where the door came down.','Pip: He wasn’t shutting us in. He was holding it open.','Mabel: That bend is why I’ve still got a daughter.');
    if(vow==='spoon')lines.push('Pip: Shall I get Alf to straighten it?','Recruit: Leave it. He earned that bend.');

@@ -281,7 +281,7 @@
    run.player.x=220;run.player.y=500;run.player.vx=run.player.vy=0;
    run.staff=kind!=='opening'?[run.mabel,{x:605,y:410,name:'Alf',color:'#FFD23F'},{x:750,y:440,name:'Pip',color:'#2EC4B6'}]:[];
    run.speech=kind==='homecoming'&&save.sharedBun?'Pip: Half a bun on the step! And something under your tray.':kind==='homecoming'?'Mabel: The ovens are warm again. Someone left a parcel under the tray. It’s addressed to you.':kind==='opening'?'Mabel: Six guests at the peace banquet, love. Set seven places.':'Mabel: No spurs, then? You saved Pip. One barricade left. Who needs it most?';
-   if(kind==='homecoming'){run.homecoming={spoon:{x:610,y:510,name:'Covered tray'},bran:{x:690,y:610,name:crossingGuard.name},stirling:{x:830,y:555,name:'Sir Stirling'}};run.supplyProgress=1;run.tray.state='home';}
+   if(kind==='homecoming'){run.homecoming={spoon:{x:610,y:510,name:'Covered tray'},bran:{x:690,y:610,name:crossingGuard.name},stirling:{x:830,y:555,name:'Sir Stirling'},rind:{x:1084,y:526,name:'Marshal Rind',invited:false,asked:false}};run.supplyProgress=1;run.tray.state='home';}
    rebuild();return run;
   }
   function beginPrelude(g,api){return beginQuiet(g,api,'opening');}
@@ -316,12 +316,34 @@
    if(r.quietKind==='aftermath')r.supplyProgress=Math.min(1,r.supplyProgress+dt/3);
    if(r.homecoming){
     const h=r.homecoming;
-    h.near=[[r.mabel,82],[h.spoon,70],[h.bran,76],[h.stirling,76],[r.staff[1],68],[r.staff[2],68]]
+    const m=h.rind;
+    // Rind takes the path below Stirling. He never occupies a combat
+    // slot or blocks the player on the way back to the bakery.
+    if(m.invited){
+     const u=Math.min(1,(r.phaseT-m.start)/3.2),v=Math.min(1,u*1.8);
+     m.x=1084-284*u*u*(3-2*u);m.y=526+122*v*v*(3-2*v);
+     m.walk=u<1?u*31:0;
+    }
+    h.near=[[m,77],[r.mabel,82],[h.spoon,70],[h.bran,76],[h.stirling,76],[r.staff[1],68],[r.staff[2],68]]
       .filter(([s,radius])=>distance(p,s)<=radius).sort(([a],[b])=>distance(p,a)-distance(p,b))[0]?.[0]||null;
    }
    const interact=r.interactQueued;r.interactQueued=false;if(!interact)return;
    if(r.quietKind==='homecoming'){
     const home=r.homecoming;
+    if(home.near===home.rind){
+     const m=home.rind;
+     if(m.invited)r.speech='Bran: You can sit here. The boy kept you a roll.';
+     else if(!m.asked){
+      m.asked=true;
+      r.speech=save.bran==='hurt'?'Rind: Bran can’t lift a sack with that shoulder. Let me carry them.':
+       save.bran==='staged'?'Rind: I thought you two were fighting. My sentries did too. Is Bran inside?':
+       'Rind: I’ve brought the flour keys. I can leave them on the step.';
+     }else{
+      m.invited=true;m.start=r.phaseT;
+      r.speech=save.sharedBun?'Recruit: Come in, Rind. Mind the half a bun on the step.':'Recruit: Come in, Rind. The boy’s waiting to see you try his roll.';
+     }
+     return;
+    }
     if(home.near===r.staff[1]||home.near===r.staff[2]){
      const who=home.near.name;
      r.speech=who+': '+(supper(save)?.[who]||(who==='Alf'?'You got us home. Sit down. I’ll take the next watch.':'Mum’s kept your place all this time.'));
@@ -500,8 +522,9 @@
   }
   function objective(){if(!run)return '';if(run.homecoming?.near){
    const h=run.homecoming,s=h.near;
+   if(s===h.rind)return s.invited?'Check on Rind':s.asked?'Invite Rind to supper':'Ask Rind about the keys';
    return s===run.mabel?'Open the parcel with Mabel':s===h.spoon?'Open the parcel':s===h.stirling?'Sign the cooks’ petition':s===h.bran?'Walk with Bran’s boy':'Talk to '+s.name;
-  }if(run.prelude)return run.quietKind==='homecoming'?(run.homecoming.vow?'Home safe · '+(run.homecoming.vow==='spoon'?'Take the parcel':run.homecoming.vow==='bridge'?'Walk with Bran’s boy':'Stand with the cooks')+' · tell Mabel':'Talk to Mabel or check the tray, Bran or Stirling first'):run.quietKind==='opening'?['Talk to Mabel','Pick up tray','Deliver tray'][run.phase]:['Choose flour or water','Go to defence'][run.phase];const id=run.node.id,aliveEnemies=run.g.ents.filter(e=>!e.human&&living(e)).length;
+  }if(run.prelude)return run.quietKind==='homecoming'?(run.homecoming.vow?'Home safe · '+(run.homecoming.vow==='spoon'?'Take the parcel':run.homecoming.vow==='bridge'?'Walk with Bran’s boy':'Stand with the cooks')+' · tell Mabel':run.homecoming.rind.invited?'Rind is in · Return to Mabel':'Talk to Mabel to finish · Rind is by the east gate'):run.quietKind==='opening'?['Talk to Mabel','Pick up tray','Deliver tray'][run.phase]:['Choose flour or water','Go to defence'][run.phase];const id=run.node.id,aliveEnemies=run.g.ents.filter(e=>!e.human&&living(e)).length;
    if(id==='banquet'){if(run.phase===0)return `1/4 · ${run.barricadeOpen?'Barricade open':'Swing at barricade: '+Math.max(0,run.g.crateHp[run.cage.r*32+run.cage.c])+'/3 hits left'} · ${2-aliveEnemies}/2 guards bonked`;if(run.phase===1)return `2/4 · ${run.staff.filter(s=>s.rescued).length}/3 cooks safe · Walk near each cook; stay close`;if(run.phase===2)return `3/4 · Hold pantry: ${run.hold.toFixed(1)}/6s · ${aliveEnemies} guards left`;return distance(run.player,run.zone)>=run.zone.r?'4/4 · Reach Pip at the pantry door':!run.pull.released?'Release Swing first · Pip needs both hands':`4/4 · Hold Swing to pull Pip free · ${run.hold.toFixed(1)}/3s`;}
    if(id==='puddings')return `Bakery siege · Wave ${run.wave}/2 · ${run.stands.filter(s=>s.hp>0).length}/3 cooks’ supply stations intact`;
    if(id==='guard')return `Fool the sentries · Block ${Math.min(3,run.blocks)}/3 or defeat Bran · ${run.guard.hp}/5`;

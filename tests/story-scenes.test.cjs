@@ -104,3 +104,15 @@ test('the winch reunion brings two lunches through the turn and frees both hands
   assert.equal(S.captions('rind','outro',14.1).speaker,'Bran’s son');
  }finally{globalThis.CKArmour=rig;globalThis.CKTournamentArt=art;}
 });
+
+test('one set of keys passes between two aligned gloves, also on seeks and quiet frames',()=>{
+ for(const reducedMotion of [false,true])for(const t of [14.9,5.29,5.3,5.31,4.4,3.1,7.7,.1]){
+  const c=canvas();S.render(c,t,{id:'rind',phase:'keys',drawKnight:c.drawKnight,reducedMotion});
+  const owners=c.poses.filter(e=>e.storeKeys);
+  assert.equal(owners.length,1);
+  if(!reducedMotion){
+   assert.equal(owners[0].role,t<5.3?'marshal':'recruit');
+   if(Math.abs(t-5.3)<.02)assert.deepEqual(c.poses[0].keyGrip,c.poses[1].keyGrip);
+  }
+ }
+});

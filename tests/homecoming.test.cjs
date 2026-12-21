@@ -7,7 +7,7 @@ const storage=raw=>({data:JSON.stringify(raw),writes:0,getItem(){return this.dat
 function integration(raw=save(false),films=false){
  let handoff,diversion;
  let hooks,current,hook,unlocks=['original-unlock'],boots=0;const trace=[],presented=[],maps=[],s=storage(raw);
- const root={CKCampaign:C,CKCampaignUI:{mount(o){hooks=o;return {...(films?{handoff:done=>handoff=done,diversion:done=>diversion=done}:{}),close(){},refresh(){},brief(){},disruption(){},homecomingHook(done,hasResult,vow){hook={done,hasResult,vow};},ended(r,rewards){presented.push({r,rewards});},open(id){hooks.onOpen();maps.push(id);}};}}};
+ const root={CKCampaign:C,CKCampaignUI:{mount(o){hooks=o;return {...(films?{handoff:done=>handoff=done,diversion:done=>diversion=done}:{}),close(){},refresh(){},brief(){},disruption(){},homecomingHook(done,hasResult,vow,invited){hook={done,hasResult,vow,invited};},ended(r,rewards){presented.push({r,rewards});},open(id){hooks.onOpen();maps.push(id);}};}}};
  const engine={...api,boot(){current=arena('round-'+(++boots));trace.push(['boot',current.roundId]);unlocks=[];return current;},play(){},sceneStarted(){current.over=true;},finished(r){trace.push(['finished',r.roundId,current.roundId]);unlocks=['original-unlock'];return unlocks;}};
  vm.runInNewContext(fs.readFileSync(require.resolve('../game/campaign-integration.js'),'utf8'),{globalThis:root});
  const a=root.CKCampaignIntegration.connect(engine,{storage:s,onReward:r=>trace.push(['reward',r.roundId,current.roundId]),onProductEvent:(name,fields)=>trace.push([name,fields.roundId,current.roundId])});
@@ -132,4 +132,43 @@ test('talking to either cook does not reset the parcel or write a save',()=>{
   assert.equal(c.run.homecoming.vow,'spoon');
  }
  assert.equal(s.writes,writes);
+});
+
+test('the optional flour keys invitation keeps the dedication, reachable cast and save intact',()=>{
+ for(const bran of [undefined,'staged','hurt'])for(const sharedBun of [true,false]){
+  let finished=0;
+  const s=storage({...save(),bran,sharedBun}),c=C.create({storage:s,onHomecoming:()=>finished++});
+  c.beginHomecoming(arena('keys'),api);
+  const r=c.run,h=r.homecoming,m=h.rind,before=s.data,writes=s.writes;
+  const talk=q=>{
+   Object.assign(r.player,{x:q.x,y:q.y});c.playerInput({atk:false});c.tick(.016);
+   c.playerInput({atk:true});c.tick(.016);
+  };
+  talk(h.bran);assert.equal(h.vow,'bridge');
+  talk(m);assert.ok(m.asked&&!m.invited);
+  assert.match(r.speech,bran==='staged'?/sentries/:bran==='hurt'?/shoulder/:/flour keys/);
+  c.playerInput({atk:true});c.tick(.016);
+  assert.equal(m.invited,false);
+  talk(m);assert.equal(m.invited,true);
+  assert.match(r.speech,sharedBun?/half a bun/:/his roll/);
+  for(let k=0;k<210;k++)c.tick(1/60);
+  assert.equal(m.x,800);assert.equal(m.y,648);assert.equal(m.walk,0);
+  assert.equal(h.vow,'bridge');
+  talk(r.mabel);assert.equal(finished,1);
+  assert.equal(s.data,before);assert.equal(s.writes,writes);
+ }
+});
+
+test('the optional scene hands the same earned result back exactly once and resets on a later visit',()=>{
+ const h=integration();win(h);
+ const r=h.a.campaign.run,durable=h.s.data;
+ for(const q of [r.homecoming.spoon,r.homecoming.rind,r.homecoming.rind]){
+  Object.assign(r.player,{x:q.x,y:q.y});h.a.playerInput({atk:false});h.a.playerInput({atk:true});h.a.tick(.016);
+ }
+ talk(h);
+ assert.equal(h.hook.invited,true);assert.equal(h.hook.vow,'spoon');
+ h.hook.done();h.hook.done();
+ assert.equal(h.presented.length,1);assert.equal(h.s.data,durable);
+ h.a.homecoming();talk(h);
+ assert.equal(h.hook.invited,false);assert.equal(h.hook.vow,undefined);
 });

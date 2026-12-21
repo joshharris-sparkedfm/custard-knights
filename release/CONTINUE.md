@@ -33,6 +33,9 @@ Keep the entire Windows folder together. A plain browser can open index.html. Us
 ```powershell
 node qa/online-recovery-browser.cjs build/retry --drop-pad
 node qa/keyboard-route.cjs build/story --packaged --moments --truce --spoon
+node qa/keyboard-route.cjs build/keys --packaged --moments --invite --bran --truce
+node qa/keyboard-route.cjs build/films-full --packaged --cinema --invite --bran --truce
+node qa/venue-review.cjs build/ring --packaged --flour-keys
 node qa/venue-review.cjs build/watch --packaged --two-bakers
 node qa/venue-review.cjs build/workshop --packaged --workshop
 node qa/venue-review.cjs build/coop --packaged --siege-coop

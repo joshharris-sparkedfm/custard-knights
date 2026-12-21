@@ -24,6 +24,13 @@
  };
  scenes.banquet.disruption={duration:8,cues:[cue(0,2.5,'Rice King','Clear that seventh place!'),cue(2.5,5,'Recruit','That pudding skin’s got the Golden Spoon!'),cue(5,8,'Pip','The Spoon’s jammed in the door! Help!')]};
  scenes.rind.finale={duration:9,cues:[cue(0,3,'Pip','Tools, quick! Old pudding skin’s jammed the gate!'),cue(3,6,'Marshal Rind','Bran, give me your hand. I’ll take the weight.'),cue(6,9,'Recruit','Turn the water away from the ovens!')]};
+ scenes.rind.keys={duration:15,cues:[
+  cue(0,3,'Marshal Rind','Thirty sacks. I counted them every morning.'),
+  cue(3,6,'Recruit','Did you count the people at the door?'),
+  cue(6,8.7,'Marshal Rind','I knew every one by name.'),
+  cue(8.7,12,'Recruit','Then call them in at dawn. You’re baking.'),
+  cue(12,15,'Bran’s son','Start with me. I’ll show you how.')
+ ]};
  scenes.rind.homecoming={duration:35,cues:[
   cue(0,3,'Mabel','Open it, love. It’s got your name on.'),
   cue(3,5.5,'Pip','I found it on the step.'),
@@ -845,6 +852,25 @@
   c.drawImage(art.supperTable,0,24,1000,560);
   return true;
  }
+ // The invitation belongs to this visit only. Both hands share a point
+ // at the cut so a seek or a held frame never duplicates the keys.
+ function flourStore(c,t,o){
+  const art=globalThis.CKTournamentArt;
+  if(art?.bakehouse?.naturalWidth)c.drawImage(supperRoom(art),0,0,1000,560);else bakery(c,t,true);
+  const give=ease(t,.45,3.2),accept=ease(t,3,5.16),withdraw=ease(t,5.48,7.34);
+  const regret=ease(t,5.85,7.04)*(1-ease(t,8.72,10.35));
+  const child=ease(t,10.77,13.49),turn=ease(t,11.22,12.96);
+  const gaze=ease(t,2.42,3.67)*(1-ease(t,6.53,7.7));
+  const link={x:501+63*(1-give)-75*withdraw,y:337-32*give+28*withdraw,
+   swing:.23*Math.sin(5*t)*(give*(1-accept)+withdraw*(1-withdraw))};
+  const taken=t>=5.3;
+  knight(c,o,666-24*give*(1-withdraw),454,'marshal',{scale:3.74,face:2.31-.28*turn,ceremony:true,
+   keyGrip:{...link,weight:1-withdraw},storeKeys:!taken,glance:-.31*give+.23*regret,kneel:.52*regret+.61*turn});
+  knight(c,o,345+19*accept*(1-withdraw),457,'recruit',{scale:3.74,face:.74+.19*turn,ceremony:false,
+   keyGrip:{...link,weight:accept},storeKeys:taken,glance:.28*gaze-.26*turn,kneel:.23*accept});
+  if(t>=10.77)knight(c,o,mix(1083,544,child),514,'rice',{guardName:'Bran',boy:true,scale:2.04,
+   face:2.84-2.25*ease(t,12.86,13.84),walk:child<1?child*23:0,serve:1,rolls:1,offer:ease(t,13.14,14.7)});
+ }
  function homecomingScene(c,t,o){
   if(t>=29.5&&tomorrow(c,t-29.5,o))return;
   if(t<3&&o.supper){
@@ -1073,7 +1099,10 @@
    c.save();
    // Cut in for the boy's answer. The winch stays in view as he turns
    // to offer the other roll. Held tableaux use the same framing.
-   if(id==='rind'&&phase==='outro'&&t>=10.9&&t<15.9){
+   if(id==='rind'&&phase==='keys'){
+    const close=options.reducedMotion?(t>=3&&t<6?1:0):ease(t,2,3.52)*(1-ease(t,5.78,7.15));
+    c.translate(500,280);c.scale(1+.55*close,1+.55*close);c.translate(-500,-280-21*close);
+   }else if(id==='rind'&&phase==='outro'&&t>=10.9&&t<15.9){
     const pan=options.reducedMotion?(t>=13.6?1:0):ease(t,13.25,15.55);
     c.translate(500,280);c.scale(1.64,1.64);c.translate(-655-36*pan,-367);
    }else if(id==='rind'&&phase==='intro'&&t>=7&&t<11){
@@ -1085,7 +1114,7 @@
     const zoom=1+push*(id==='bridge'||id==='steve' ? .045 : .089);
     c.translate(focus*(1-zoom),316*(1-zoom));c.scale(zoom,zoom);
    }
-   if(phase==='homecoming')homecomingScene(c,t,options);else if(phase==='finale')sluiceScene(c,t,options);else if(phase==='disruption'){
+   if(phase==='keys')flourStore(c,t,options);else if(phase==='homecoming')homecomingScene(c,t,options);else if(phase==='finale')sluiceScene(c,t,options);else if(phase==='disruption'){
     if(t>=2.5||!atTheTable(c,t))opening(c,t<2.5?5.7+t*1.06:t<5?15+(t-2.5)*1.56:20+(t-5)*1.3,options,false);
    }else renderEncounter(c,id,t,options,phase==='outro'||phase==='consequence');
    c.restore();

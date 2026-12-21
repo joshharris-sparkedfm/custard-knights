@@ -32,13 +32,32 @@ let ws;chrome.stderr?.on('data',d=>diagnostics+=d);process.on('exit',()=>chrome.
  await send('Page.navigate',{url:packaged?'custard://game/index.html?qa=1':'file:///'+path.join(ROOT,'index.html').replace(/\\/g,'/')+'?qa=1'});
  for(let i=0;i<80;i++){await sleep(100);if(await run('!!window.CK'))break;}
  await run('CK.freeze(true);CK.sprLoadAll()');
- await run('Promise.all([CKTournamentArt.vale,CKChapterArt.sheet,CKTournamentArt.company,CKTournamentArt.palfrey].map(image=>image.decode())).then(()=>true)');
+ // Offscreen Electron sometimes leaves decode() pending after a resize.
+ // Check the actual images, then draw from each without a second decode.
+ const warm=async()=>{
+  const missing=await run(`(()=>{
+   const probe=document.createElement('canvas').getContext('2d');
+   return Object.entries({sheet:CKChapterArt.sheet,...Object.fromEntries(
+    ['vale','company','palfrey','inlays','lantern'].map(k=>[k,CKTournamentArt[k]]))
+   }).filter(([,image])=>{
+    if(!image?.complete||!image.naturalWidth)return true;
+    probe.drawImage(image,0,0,1,1,0,0,1,1);
+    return false;
+   }).map(([name])=>name);
+  })()`);
+  return missing;
+ };
  const snap=async name=>{
   await sleep(130);fs.writeFileSync(path.join(OUT,name+'.png'),Buffer.from((await send('Page.captureScreenshot',{format:'png'})).data,'base64'))};
  const check=async(expr)=>{if(!await run(expr))throw Error(expr);console.log('PASS',expr.slice(0,55))};
  const [width,height]=process.argv.includes('--hd-moments')?[1920,1080]:[1280,720];
  await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false});
- await run("Promise.all([CKTournamentArt.company,CKTournamentArt.inlays,CKTournamentArt.lantern,CKTournamentArt.palfrey].map(a=>a.decode())).then(()=>true)");
+ for(let i=0;;i++){
+  const missing=await warm();
+  if(!missing.length)break;
+  if(i>=120)throw Error('Unavailable story art '+missing.join(', '));
+  await sleep(100);
+ }
  const errors=[];const processMessage=ws.onmessage;ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.method==='Runtime.exceptionThrown'){errors.push(m.params.exceptionDetails.exception?.description||m.params.exceptionDetails.text);console.error(errors.at(-1));}processMessage(e)};
  await send('Runtime.enable');
  const preferred=process.argv.includes('--rice')?'rice':'angel';
@@ -66,7 +85,7 @@ let ws;chrome.stderr?.on('data',d=>diagnostics+=d);process.on('exit',()=>chrome.
     if(process.argv.includes('--tableaux'))await snap('start-'+stage);
    }
   }
-  let row=await run('pilot.play('+JSON.stringify(witness)+','+moments+','+share+','+JSON.stringify(clip)+','+JSON.stringify(process.argv.includes('--pip')?'pip':'alf')+','+process.argv.includes('--truce')+')');
+  let row=await run('pilot.play('+JSON.stringify(witness)+','+moments+','+share+','+JSON.stringify(clip)+','+JSON.stringify(process.argv.includes('--pip')?'pip':'alf')+','+process.argv.includes('--truce')+','+process.argv.includes('--invite')+')');
   if(row.status==='handoff'){
    if(row.time!==120||row.house!=='custardia')throw Error('Unexpected rescue boundary');
    const phase=await run("document.querySelector('#campaignStory canvas').dataset.phase");
@@ -105,6 +124,19 @@ let ws;chrome.stderr?.on('data',d=>diagnostics+=d);process.on('exit',()=>chrome.
   }
   if(row.house!=='custardia')throw Error('Story house leaked at '+row.id+' as '+row.house);
   if(!['won','quiet-complete'].includes(row.status)){await snap('stop');throw Error('Blocked '+row.id);}
+  if(row.id==='homecoming'&&process.argv.includes('--invite')&&!withFilms){
+   await check("document.querySelector('#campaignStory canvas').dataset.phase==='keys'");
+   for(const t of [1,4.3,5.2,5.3,6.8,9.5,14.6]){
+    const line=await run(`(()=>{
+     const box=document.querySelector('#campaignStory'),seek=box.querySelector('input[type=range]');
+     seek.value='${t}';seek.dispatchEvent(new Event('input'));
+     return box.querySelector('.campaign-captions').textContent;
+    })()`);
+    console.log(t,line);await sleep(110);await snap('keys-'+t);
+   }
+   await run("pilot.next(false)");
+   await check("document.querySelector('#campaignStory canvas').dataset.phase==='homecoming'");
+  }
   if(row.id==='homecoming'&&witness&&!withFilms){
    const meal=await run(`(()=>{
     const box=document.querySelector('#campaignStory'),seek=box.querySelector('input[type=range]');
@@ -161,7 +193,7 @@ let ws;chrome.stderr?.on('data',d=>diagnostics+=d);process.on('exit',()=>chrome.
  if(process.argv.includes('--watch-range')&&scenes.filter(s=>s.sample).map(s=>s.current).join()!=='puddings-intro,puddings-consequence,biscuit-intro,biscuit-consequence,bridge-intro,stirling-intro,stirling-outro,steve-intro,steve-outro')throw Error('Range film order '+JSON.stringify(scenes));
  if(withFilms){
   const last=scenes.filter(s=>s.id==='rind').map(s=>s.phase);
-  if(last.join(',')!=='intro,finale,outro,homecoming')throw Error('Film order '+last);
+  if(last.join(',')!==(process.argv.includes('--invite')?'intro,finale,outro,keys,homecoming':'intro,finale,outro,homecoming'))throw Error('Film order '+last);
  }
  const result=await run('({log:pilot.log,save:CK.adventure.campaign.save})');
  if(result.log.at(-1).id!=='homecoming'||Object.values(result.save.results).filter(r=>r.spoons[0]).length!==8||Boolean(result.save.sharedBun)!==share)throw Error('Missing progress');

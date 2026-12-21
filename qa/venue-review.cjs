@@ -1383,6 +1383,10 @@ let ws;chrome.stderr?.on('data',d=>diagnostics+=d);process.on('exit',()=>chrome.
   await require('./after-whistle.cjs')({send,run,snap,sleep,OUT,errors});
   ws.close();chrome.kill();return;
  }
+ if(process.argv.includes('--flour-keys')){
+  await require('./flour-keys.cjs')({run,OUT,errors,software});
+  ws.close();chrome.kill();return;
+ }
  if(process.argv.includes('--parley')){
   await require('./parley.cjs')({send,run,snap,sleep,OUT,errors,software});
   ws.close();chrome.kill();return;

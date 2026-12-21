@@ -1,6 +1,6 @@
 # Custard Knights • Windows production and launch brief
 
-21 December 2026 | Sparked FM Ltd | 0.3.0-beta.101 | PRIVATE PLAYTEST · STEAM HOLD
+21 December 2026 | Sparked FM Ltd | 0.3.0-beta.102 | PRIVATE PLAYTEST · STEAM HOLD
 This is the working record. The October beta.5 handoff describes an earlier export.
 
 ## Continue the current build
@@ -2356,3 +2356,15 @@ The client now stops sending input at the terminal snapshot and ignores later st
 Beta 101 passed 584 tests, package verification and [relocated Windows restart](../build/Steam-reunion/Parley/Custard%20Knights.exe). The independent Beta 93 soak reached 100 matches and was still running. Continue investigating the intermittent crash. Steam uploads remain deferred.
 
 Next play the Custardia campaign through its final chapter. Review whether the bridge decision and the first shared lunch have consequences that players see in the ending. Preserve both rival houses and the existing campaign save format.
+
+## Loop 325 - Invite Rind to supper
+
+Opus found a loose end. Rind promised to return the flour keys, then disappeared before the village sat down to eat. [Compare the old and new yard above two frames from The Flour Keys](../docs/flour-keys.webp). In the last playable bakery visit, find Marshal Rind at the east gate. Tap Swing to hear his account of the fight at the sluice. Let go and tap again to invite him in. Watch him walk to Bran, then visit Mabel. You can still go straight to her. The invitation belongs to that visit and can be tried again on a completed save. It preserves the guest you spoke to, your promise to the cook and the single campaign reward.
+
+[Watch the local 15-second preview](../build/Steam-reunion/FlourKeys-102.mp4) with a separate music mix and subtitles below the live render. The in-game film uses the campaign player and its captions. Bran’s boy offers to teach Rind to count the people waiting outside. The Blender script builds two worn keys, wax and a ring, 1,464 triangles in the shipped prop. The two hands now meet at a shared grip. Pose review caught a shoulder crossing the visor and a strip of shield floating on an empty arm. Checked the corrected action on WebGL and the software renderer, including paused poses and seeks.
+
+## Loop 326 - Play both endings and close the long Brawl run
+
+Beta 102 passed 587 tests, package verification and [relocated Windows restart](../build/Steam-reunion/FlourKeys/Custard%20Knights.exe). Scripted keyboard runs played all eight encounters, invited Rind on both bun routes, kept Alf or Pip and restored Angel Delight or Rice Pudding in Brawl. The direct Stirling ending also passed. A new unskipped film run exposed a second decode wait in the offscreen test before the bakery opened. Replaced the duplicate waits with bounded image readiness checks and a canvas draw. Full running-time film verification is separate from the accelerated combat runs.
+
+The independent Beta 93 Windows soak finished 95 minutes, 117 completed bot matches, all 48 Quick Brawl arena and rules pairs and 170,879 animation callbacks. Longest observed frame gap was 367 ms. No recorded context loss, JavaScript error, renderer fallback or stopped animation. The intermittent crash remains unresolved. Next exercise repeated transitions through large Factions matches, Horde and Brawl. Physical controllers, different-network matches, exhaustive visual inspection and Steam release remain open.

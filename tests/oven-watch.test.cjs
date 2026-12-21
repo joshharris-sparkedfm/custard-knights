@@ -356,3 +356,54 @@ test('the boss warning identifies a committed player or structure even when the 
   b.stun=1;assert.equal(read(),'');
  }
 });
+
+test('a bash clears space without direct damage, armoured birds travel less and a heavy still cuts',()=>{
+ for(const [kind,type,distance,damage] of [['bash','hen',97.5,0],['bash','heavy',58.5,0],['heavy','runner',123,1]]){
+  const {s,e,hen,advance,watch}=rehearsal('wall');
+  const bird=Object.assign(hen(50),{type,hp:3,max:3,windTarget:0});
+  const x=bird.x,wood=s.wood;
+  Object.assign(e,{swingKind:kind,hitSet:[],score:0});
+  watch.swing(s,e,55,-.5,.5,damage,kind==='bash'?650:820);
+  assert.equal(bird.windTarget,null);assert.equal(s.wood,wood);
+  advance(9);
+  assert.ok(bird.shove&&bird.x>x+distance*.7);
+  advance(10);
+  assert.ok(Math.abs(bird.x-x-distance)<.01);
+  assert.equal(bird.hp,3-damage);assert.equal(bird.shove,null);
+  assert.equal(e.score,0);assert.equal(s.kills,0);
+ }
+});
+test('a driven hen hits one neighbour, grants credit once and cannot chain through the line',()=>{
+ const {s,e,hen,advance,watch}=rehearsal('wall');
+ const bird=hen(51),next=hen(117),third=hen(165);
+ next.speed=third.speed=0;
+ const wood=s.wood;s.kills=8;
+ Object.assign(e,{hitSet:[],score:0});
+ watch.swing(s,e,55,-.5,.5,0,650);
+ watch.swing(s,e,55,-.5,.5,0,650);
+ e.dead=true;
+ advance(21);
+ assert.equal(bird.hp,0);assert.equal(next.hp,0);assert.equal(third.hp,1);
+ assert.equal(e.score,2);assert.equal(s.kills,10);assert.equal(s.wood,wood+1);
+ assert.equal(s.hens.length,1);
+});
+test('a bash cannot shove the boss or pass the hit to a hen behind it',()=>{
+ const {s,e,p,hen,watch}=rehearsal('wall');
+ const b=s.boss={...rules.BOSSES[10],x:p.x+60,y:p.y,r:45,windTarget:0};
+ const other=hen(117);e.hitSet=[];
+ watch.swing(s,e,55,-.5,.5,0,650);
+ assert.equal(b.hp,23);assert.equal(b.windTarget,0);assert.ok(!b.shove);
+ assert.equal(other.hp,1);
+});
+test('the closest available helper turns back while other helpers hold the front',()=>{
+ const {s,g,hen,watch}=rehearsal('wall',{alive:e=>!e.dead});
+ const [,one,two,three]=g.ents;
+ for(const e of g.ents)Object.assign(e,{x:361,y:440});
+ g.ents[0].x=260;
+ const leak=Object.assign(hen(30),{x:262,y:440,type:'runner'});
+ Object.assign(hen(42),{x:520,y:440,lane:1});
+ const dir=e=>Math.sign(watch.bot(g,e).mx);
+ assert.deepEqual([one,two,three].map(dir),[-1,1,1]);
+ one.dead=true;assert.deepEqual([two,three].map(dir),[-1,1]);
+ leak.hp=0;assert.deepEqual([two,three].map(dir),[1,1]);
+});

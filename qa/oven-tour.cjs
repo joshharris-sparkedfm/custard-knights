@@ -21,12 +21,19 @@ module.exports=async({OUT,errors,run,snap})=>{
     s.time=.03;
     const wood=s.wood,oven=s.oven.hp,kills=s.kills,clock=g.clock;
     CK.adv(4);const boss=s.boss?.name;
+    const breaches=[];let hp=oven;
     for(let j=0;j<160&&s.phase==='attack';j++){
      CK.adv(60);if(!${study}&&j%13===0)CK.draw();
+     if(s.oven.hp<hp){
+      hp=s.oven.hp;
+      const pos=b=>[Math.round(b.x),Math.round(b.y)];
+      breaches.push({t:j+1,hp,boss:s.boss&&pos(s.boss),crew:g.ents.map(e=>e.dead?null:pos(e)),
+       flock:s.hens.filter(b=>b.x<355).map(b=>[b.type,...pos(b)])});
+     }
     }
-    return {wave:${i},boss,wood,hp:oven,after:s.oven.hp,kills:s.kills-kills,seconds:Math.round(g.clock-clock),phase:s.phase,alive:s.hens.length,pending:s.pending,deaths:g.ents.map(e=>e.deaths)};
+    return {wave:${i},breaches,boss,wood,hp:oven,after:s.oven.hp,kills:s.kills-kills,seconds:Math.round(g.clock-clock),phase:s.phase,alive:s.hens.length,pending:s.pending,deaths:g.ents.map(e=>e.deaths)};
    })()`);
-   rows.push(row);if(!study||row.phase!=='build')console.log(seed,tactic,JSON.stringify(row));
+   rows.push(row);if(!study||row.phase!=='build')console.log(seed,tactic,JSON.stringify({...row,breaches:row.breaches.length}));
    fs.writeFileSync(path.join(OUT,'tour.json'),JSON.stringify(data,null,2));
    if(row.phase==='lost'||row.phase==='won'||row.phase==='attack'){if(!study)await snap(tactic);break}
   }

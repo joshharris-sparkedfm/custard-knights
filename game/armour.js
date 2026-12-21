@@ -588,9 +588,11 @@ function animate(e,t,mount,win,beat){
   const prep=e.state==='tell'?clamp(1-e.timer/1.12):0,squat=ease(prep);
   const beatPhase=2*PI*(prep*2+prep*prep*2.25);
   const flutter=prep?.38+.29*sin(beatPhase)+.31*prep:clamp(e.flutter||0);
-  const drop=.15*squat+.10*dizzy+.05*peck;
+  // A driven hen tucks its feet and catches its balance with both wings.
+  const airborne=e.shove?sin(PI*clamp(e.shove.age/.30)):0;
+  const drop=.15*squat+.10*dizzy+.05*peck-.38*airborne;
   const roll=.045*sin(t*3+gait)+.17*dizzy*sin(t*8);
-  const lean=.048*travel*cos(gait)+.22*peck-.18*wind+.20*dizzy+.115*squat+.14*rushBird;
+  const lean=.048*travel*cos(gait)+.22*peck-.18*wind+.20*dizzy+.115*squat+.14*rushBird-.64*airborne;
   const base=pose(0,0,hoofLift+.042*travel-drop,lean,roll,yaw,ride?1.14:1.03);
   // Blender sockets keep the eyes, beak, visor and crown rigid through the lunge.
   // Counter-rotate the head on the running cycle to steady the sight line.
@@ -602,11 +604,11 @@ function animate(e,t,mount,win,beat){
   joints.set(base,160);
   for(let i=0;i<2;i++){
    const a=gait+PI*i,sign=i?1:-1;
-   const foot=pivot(base,.2*sign,0,.36,.54*sin(a)*travel,0,-sign*(.42*dizzy+.15*squat));
-   plant(foot,contact.bird_base[i],.12*Math.max(0,cos(a))**2*travel);
+   const foot=pivot(base,.2*sign,0,.36,.54*sin(a)*travel,0,-sign*(.42*dizzy+.15*squat+.58*airborne));
+   plant(foot,contact.bird_base[i],.12*Math.max(0,cos(a))**2*travel+.48*airborne);
    joints.set(foot,16*(11+i));
    const flare=ride?.14+(.27+.24*sin(2*gait))*travel:
-    (.16+(.47+.43*sin(2*gait))*travel+.94*flutter+.69*wind)*(1-dizzy)-.15*dizzy;
+    (.16+(.47+.43*sin(2*gait))*travel+.94*flutter+.69*wind)*(1-dizzy)-.15*dizzy+1.38*airborne;
    joints.set(pivot(base,sign*.52,.07,.97,-.39*dizzy,-sign*flare,0),16*(13+i));
   }
  }

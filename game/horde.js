@@ -43,7 +43,7 @@ function wave(number){
  if(!Number.isInteger(number)||number<1||number>LAST)throw RangeError('Unknown wave');
  const boss=BOSSES[number]||null;
  return {number,boss,total:4+number*2,interval:Math.max(.34,1.36-number*.073)*(boss?1.34:1),cap:5+number,
-  warning:boss?boss.warning:number<3?'Stop the hens reaching the oven.':number===3?'Runners need two hits. Cut them off at the oven.':'Armoured hens take three hits.'};
+  warning:boss?boss.warning:number<3?'Stop the hens reaching the oven.':number===3?'Runners take two hits. Bash one into another hen!':number===4?'Block + Swing knocks hens into each other.':'Armoured hens take three hits.'};
 }
 function create(oven,sockets,seed=136){
  return {seed:seed>>>0,phase:'build',wave:1,completed:0,time:25,wood:10,earned:0,respawn:4.5,picks:{},

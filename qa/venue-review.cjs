@@ -1384,6 +1384,9 @@ let ws;chrome.stderr?.on('data',d=>diagnostics+=d);process.on('exit',()=>chrome.
   await require('./after-whistle.cjs')({send,run,snap,sleep,OUT,errors});
   ws.close();chrome.kill();return;
  }
+ if(process.argv.includes('--muster-preview')){
+  await require('./muster-preview.cjs')({OUT,run,errors,send,sleep,snap,software});ws.close();chrome.kill();return;
+ }
  if(process.argv.includes('--parry-input')){
   await require('./parry-input.cjs')({OUT,run,errors,send,sleep,snap});ws.close();chrome.kill();return;
  }

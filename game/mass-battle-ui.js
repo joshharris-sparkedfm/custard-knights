@@ -2,7 +2,7 @@
 (function(root){
  'use strict';
 
- const ROLES={vanguard:['Vanguard','Sword and shield. Lead the push; your ability bashes enemies in front of you.'],ranger:['Ranger','Fire arrows with your attack. Use a heavy melee strike up close; your ability fires a charged arrow.'],engineer:['Engineer','Fight with your sword and throw a bomb with your ability. Break clustered defences; use your ability near your castle to repair it.'],support:['Support','Stay with your squad. Your ability heals nearby allies; your sword still matters.']};
+ const ROLES={vanguard:['Vanguard','Sword and shield. Lead the push; your ability bashes enemies in front of you.'],ranger:['Ranger','Hold Swing to fire arrows. Use Power shot for a stronger arrow.'],engineer:['Engineer','Fight with your sword and throw a bomb with your ability. Break clustered defences; use your ability near your castle to repair it.'],support:['Support','Stay with your squad. Your ability heals nearby allies; your sword still matters.']};
  const MODES={brawl:['Faction brawl','Fight as one army. Defeats and holding the central square score for your faction. Stay together and protect your support.'],ctf:['Capture the flag','Steal the enemy flag and carry it home. Your own flag must be home to score.'],siege:['Castle siege','Hold the centre for 12 seconds to launch a giant pie at their keep. Engineers spend stores to repair the keep. Ring the bell to restock. In 50v50 the charge drops to 8s after minute four.']};
  const DIFFICULTIES={easy:['Easy','Slower reactions and forgiving aim. Learn your role and find your footing.'],medium:['Medium','Balanced reactions, aim and teamwork. A fair fight for most knights.'],hard:['Hard','Faster decisions, sharper aim and stronger coordination. Protect each other.'],steve:['STEVE (insane)','Relentless decisions, sharp aim and coordinated pressure. No extra health or damage, and no faster movement or cooldowns.']};
  const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
@@ -22,7 +22,7 @@
   function describeBindings(){
    binds=controls.battleBindings(options.controls?.()||controls.fresh());
    keyGuide.textContent=controls.describe(binds.kb)+' · '+controls.label(binds.skill)+' ability. Aim and swing with the mouse. Right click to block. ';
-   padGuide.textContent='Left stick or D-pad to move · right stick to aim · '+binds.padHelp+'. Hold Swing through recovery, then release for a heavy sword strike.';
+   padGuide.textContent='Left stick or D-pad to move · right stick to aim · '+binds.padHelp+'. Hold Swing to keep firing arrows as a Ranger. With a sword, release after recovery for a heavy strike.';
    canvas.setAttribute('aria-label','Faction battle. '+keyGuide.textContent+'Escape opens the battle menu.');
    controlHelp.dataset.device='';guide(false);
   }
@@ -88,7 +88,7 @@
   function field(label,n){const l=el('label',label);l.appendChild(n);return l;}
   function select(items,value){const s=el('select');for(const [v,label] of items){const o=el('option',label);o.value=v;s.appendChild(o);}s.value=value;return s;}
   function setStatus(s,error){status.textContent=s;status.classList.toggle('ck-battle-danger',!!error);}
-  let showPreview=()=>{},chooseHouse=()=>{},resetDrawers=()=>{};
+  let inspectKit=()=>{},showPreview=()=>{},chooseHouse=()=>{},resetDrawers=()=>{};
   const pieceSteps=new WeakMap();
   function buildSetup(){
    sheet.replaceChildren();
@@ -121,10 +121,10 @@
    view.appendChild(preview);right.append(view,caption,modeText);
    // Keep the network and local launcher reading one set of form values.
    // Each visible group has one Tab stop. Arrows change the highlighted piece.
-   const racks=[],kit={vanguard:'Bash with your shield and keep the line moving.',
-    ranger:'Shoot at range. Charge an arrow to break a defence.',
-    engineer:'Throw bombs or spend supplies to repair your keep.',
-    support:'Heal nearby allies while they fight.'};
+   const racks=[],rolePieces=[],kit={vanguard:'Bash enemies in front of you.',
+    ranger:'Power shot. Hold Swing for regular arrows.',
+    engineer:'Bomb. Stand by your keep to repair it too.',
+    support:'Heal yourself and nearby allies.'};
    const matchOrders={
     brawl:'Hold the central square. Every knockout adds to your score.',
     ctf:'Bring their flag to your stand. Recover your own flag to score.',
@@ -152,6 +152,7 @@
       modeNotes.set(id,{piece,note,text});
      }
      if(description){piece.title=description;piece.setAttribute('aria-label',description)}
+     if(key==='role')rolePieces.push(piece);
      group.appendChild(piece);return piece;
     });
     function sync(){
@@ -194,8 +195,52 @@
    const tactic=el('span',null,'ck-muster-tactic');
    const skirmish=rack('size','Army size',sizeSelect,[['4','4 v 4'],['20','20 v 20'],['50','50 v 50']]);
    const bots=rack('bots','Bot skill',difficultySelect,[['easy','Easy'],['medium','Medium'],['hard','Hard'],['steve','Insane','Steve · Insane difficulty']]);
+   const formation=rack('role','Your role',roleSelect,Object.entries(ROLES).map(([id,r])=>[id,r[0]]));
+   // Use the local outfit path shared with battle. Only the selected
+   // knight turns, then the four canvases hold their final poses at rest.
+   let party=[],fitting='',began=0,lastPose=0,refreshAll=true;
+   const stance={vanguard:1.23,ranger:2.29,engineer:-.64,support:3.79};
+   // A single draw on a newly mounted canvas produced blank cards in
+   // the Windows compositor despite reading back intact pixels. Publish
+   // each miniature as an image and reuse one staging surface.
+   const studio=el('canvas');studio.width=studio.height=240;
+   const portraits=rolePieces.map(piece=>{
+    const role=piece.dataset.piece,hero=el('img'),life=el('small',Core.roles[role].hp+' HP');
+    hero.alt='';hero.hidden=true;hero.draggable=false;
+    piece.replaceChildren(hero,el('span',ROLES[role][0]),life);
+    piece.title=ROLES[role][1];
+    return {role,hero,piece};
+   });
+   studio.addEventListener('contextrestored',()=>{fitting='';});
+   inspectKit=now=>{
+    const rig=root.CKArmour,house=houseInput.value,role=roleSelect.value,key=house+'/'+role;
+    if(!rig?.prepare||!options.makeActor||doc.hidden)return;
+    if(key!==fitting){
+     refreshAll=!fitting||!fitting.startsWith(house+'/')||began!==null||portraits.some(({hero})=>hero.hidden);
+     fitting=key;began=now;lastPose=-Infinity;
+     party=portraits.map(({role},i)=>options.makeActor({role,id:'tailor-'+i,local:true,house,team:'custardia',teamColor:Core.houses[house].color,x:0,y:0,vx:0,vy:0,guarding:role==='vanguard',angle:stance[role],elapsed:0,alive:true}));
+    }
+    if(began===null||now-lastPose<78)return;
+    lastPose=now;
+    const still=(typeof options.reducedFlash==='function'?options.reducedFlash():options.reducedFlash)||root.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const turn=still?1:Math.min(1,(now-began)/1430);
+    const chosen=party.find(e=>e.regimentRole===role);
+    chosen.face=stance[role]+(turn===1?0:Math.PI*(1-Math.cos(turn*Math.PI)));
+    const cast=refreshAll?party:[chosen];
+    const staged=rig.prepare(cast,turn===1?0:turn,true,{motion:false,mounted:()=>'',winner:()=>false});
+    for(const [i,{hero,piece}] of portraits.entries()){
+     if(staged&&!cast.includes(party[i]))continue;
+     const c=studio.getContext('2d',{willReadFrequently:true});
+     c.setTransform(1,0,0,1,120,180);c.clearRect(-120,-180,240,240);
+     hero.hidden=!staged||!rig.draw(c,party[i],59,false);
+     if(!hero.hidden)hero.src=studio.toDataURL();
+     piece.classList.toggle('ck-fitted',!hero.hidden);
+    }
+    refreshAll=false;
+    if(turn===1||!staged)began=null;
+   };
    muster.append(rack('house','Your house',houseInput,banners),rack('rival','Rival',rivalInput,banners),
-    rack('role','Your role',roleSelect,Object.entries(ROLES).map(([id,r])=>[id,r[0]])),roleText,skirmish,bots);
+    formation,roleText,skirmish,bots);
    fields.hidden=true;
    left.append(muster,nameField,actions);
    // Tab order follows the heading, battle type, kit, launch and drawers.
@@ -220,7 +265,8 @@
      piece.setAttribute('aria-label',text+' · '+piece.title);
     }
     const m=modeSelect.value;
-    roleText.textContent=roleSelect.value==='engineer'&&m!=='siege'?'Throw bombs to scatter tightly packed enemies.':kit[roleSelect.value];
+    const role=roleSelect.value;
+    roleText.textContent=controls.label(binds.skill)+' / '+controls.label(binds.pad.shout[0])+'  ·  '+Core.roles[role].cooldown+'s  ·  '+(role==='engineer'&&m!=='siege'?'Bomb a group of enemies.':kit[role]);
     modeText.textContent=matchOrders[m];
     tactic.textContent=m==='ctf'?'Escort the carrier to reduce incoming damage by 25%.':m==='siege'?'Engineers can repair a damaged keep.':'Paved lanes give your knights an 8% speed boost.';
     if(m==='siege'&&sizeSelect.value==='50')tactic.textContent='After four minutes the launch takes just 8 seconds.';
@@ -242,7 +288,7 @@
     root.CKFactionArt.overview(preview,m,[houseInput.value,rivalInput.value]);
    }
    showPreview=()=>{
-    refreshPreview();
+    fitting='';refreshPreview();
     requestAnimationFrame(()=>{if(opened&&!setup.hidden)refreshPreview();});
    };
    chooseHouse=dx=>{
@@ -515,7 +561,7 @@
    if(online&&ranked){pauseSummary=el('p',null,'ck-battle-notice');pauseSummary.setAttribute('aria-live','polite');card.appendChild(pauseSummary);renderRankedPause();ratingBox=el('section',null,'ck-battle-rating');ratingBox.setAttribute('aria-live','polite');card.appendChild(ratingBox);renderRating();}
    if(online&&(kind==='score'||finished)){leaderboardBox=el('section',null,'ck-battle-ladder');(results||card).appendChild(leaderboardBox);renderLeaderboard();requestLeaderboard();}
    if(kind==='pause'||kind==='score')card.appendChild(el('p',sessionLine(),'ck-battle-help'));
-   if(kind==='pause')card.append(el('p',MODES[snap.mode||modeSelect.value][1]),el('p','Hold the supper bell for 4 seconds. Your army heals, dashes recharge faster and a squad follows the lit road for 12 seconds.','ck-battle-help'),el('p',binds.keyboardHelp+' / '+binds.padHelp+'. Hold Swing and release after recovery for a heavy.','ck-battle-help'));
+   if(kind==='pause')card.append(el('p',MODES[snap.mode||modeSelect.value][1]),el('p','Hold the supper bell for 4 seconds. Your army heals, dashes recharge faster and a squad follows the lit road for 12 seconds.','ck-battle-help'),el('p',binds.keyboardHelp+' / '+binds.padHelp+(localPlayer()?.role==='ranger'?'. Hold Swing to keep firing arrows.':'. Hold Swing and release after recovery for a heavy.'),'ck-battle-help'));
    const actions=el('div',null,'ck-battle-actions');if(kind==='connection'&&!finished&&canReconnect&&reconnectConfig){const retry=button('Reconnect to battle',()=>startOnline(true),true);retry.disabled=connectionPhase==='connecting'||connectionPhase==='welcome';actions.appendChild(retry);card.appendChild(el('p','Reconnect with your private key to reclaim your reserved knight before the host’s grace period expires.','ck-battle-help'));}if(!finished&&kind!=='connection')actions.appendChild(button('Resume battle',hideModal,true));if(finished&&!online&&kind==='result'){
     actions.appendChild(button('Play again',startLocal,true));
     const banner=career?.banner(honours,TEAM[localPlayer()?.team]?.id);
@@ -664,7 +710,7 @@
   root.addEventListener('resize',resize);function zoom(){return viewW<800?.72:viewW<1120?.82:.9;}
   const paintFrame=root.CKRenderer.frameGuard('front',()=>{ctx.reset?.();mapCanvas.getContext('2d')?.reset?.();mapKey='';});
   const frame=root.CKRenderer.protectLoop('front',advanceFrame);
-  function advanceFrame(now){if(!opened)return;const dt=Math.min(.1,last?(now-last)/1000:0);last=now;const pad=readPad(now);if(captureMode&&!online){raf=requestAnimationFrame(frame);return;}if(snap){let cmd=input(pad);if(!online&&state&&modal.hidden){acc=Math.min(acc+dt,.12);while(acc>=1/60){productAction(cmd,pad);Core.step(state,1/60,{[localId]:blade.sample(cmd,state.elapsed,state.players.find(p=>p.humanId===localId))});acc-=1/60;if(pendingTaps.size){pendingTaps.clear();if(acc>=1/60)cmd=input(pad);}}snap=Core.snapshot(state);}else if(online&&snap.status==='playing'&&socket&&socket.readyState===1&&connected&&sendClock.due(now)){if(transmit({type:'input',seq:++seq,ride:!!options.isRiding?.(),...blade.sample(cmd,now/1000,localPlayer())})){pendingTaps.clear();productAction(cmd,pad);}}if(waitingForField()&&now-lastPacket<6000)requestSnapshot(now);if(online&&connected&&now-lastPacket>6000&&!disconnected){
+  function advanceFrame(now){if(!opened)return;const dt=Math.min(.1,last?(now-last)/1000:0);last=now;const pad=readPad(now);if(!setup.hidden&&modal.hidden)inspectKit(now);if(captureMode&&!online){raf=requestAnimationFrame(frame);return;}if(snap){let cmd=input(pad);if(!online&&state&&modal.hidden){acc=Math.min(acc+dt,.12);while(acc>=1/60){productAction(cmd,pad);Core.step(state,1/60,{[localId]:blade.sample(cmd,state.elapsed,state.players.find(p=>p.humanId===localId))});acc-=1/60;if(pendingTaps.size){pendingTaps.clear();if(acc>=1/60)cmd=input(pad);}}snap=Core.snapshot(state);}else if(online&&snap.status==='playing'&&socket&&socket.readyState===1&&connected&&sendClock.due(now)){if(transmit({type:'input',seq:++seq,ride:!!options.isRiding?.(),...blade.sample(cmd,now/1000,localPlayer())})){pendingTaps.clear();productAction(cmd,pad);}}if(waitingForField()&&now-lastPacket<6000)requestSnapshot(now);if(online&&connected&&now-lastPacket>6000&&!disconnected){
       if(snap.status==='playing')connectionLost('The server has stopped sending updates. Reconnect to try restoring your battle.',true);
       else if(!lateRecords){
        // Private hosts can confirm a rating after the simulation stops.

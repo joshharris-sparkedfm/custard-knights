@@ -1,6 +1,6 @@
 # Custard Knights • Windows production and launch brief
 
-21 December 2026 | Sparked FM Ltd | 0.3.0-beta.106 | PRIVATE PLAYTEST · STEAM HOLD
+21 December 2026 | Sparked FM Ltd | 0.3.0-beta.107 | PRIVATE PLAYTEST · STEAM HOLD
 This is the working record. The October beta.5 handoff describes an earlier export.
 
 ## Continue the current build
@@ -2418,3 +2418,13 @@ Opus spotted a discrepancy between the two input paths. A packaged Beta 105 fixt
 The old Chrome test still required Faction Front to ignore the solo controls. It failed on the obsolete expectation after observing the right behaviour. Replaced that check with a remapped swing on R, retirement of J and the four actions on L3, R3, Y and LB. Checked the prompts too. All 33 isolated Chrome checks passed, including the held-button pause, replacement pad and simulated guest input. Faction practice resumed correctly in Brawl, Capture the Flag and Siege. No physical pad, Steam Input or external peer was used.
 
 Beta 106 passed 591 tests, Windows package verification and [relocated restart](../build/Steam-reunion/Counter/Custard%20Knights.exe). The Beta 102 mixed stability run is still active. Next review how clearly Faction Front shows the chosen role, house and loadout before joining, especially on small screens. Keep the unresolved crash and external playtest open.
+
+## Loop 334 - Dress for the battle at the marshal's table
+
+[Compare the playable setup in Beta 106 and 107](../docs/muster.webp). Each role wears the local player's actual armour. Change house to see the right dessert, cloth and colours on the whole party. A knight turns once when selected so the player can see the loadout. Reduced motion or reduced flashes hold the final pose. Health, ability cooldowns and the mapped keys come from the battle and controls modules. Opus found the Ranger instructions promised a charged arrow and a heavy sword strike. The new instructions describe continuous fire and Power shot.
+
+The first Windows candidate held all four figures in memory but the final screen capture showed only one. The four helmet samples had 348, 0, 0 and 0 bright pixels. Moved the held cards to image elements fed by a shared staging canvas. Kept this as a regression test on the final composite. Use `node qa/venue-review.cjs build/cards --packaged --muster-preview` and repeat with `--software` and another output directory. The original equipment tokens take over when the actor renderer fails.
+
+Both Windows paths passed all 48 card samples across six layouts from 390×844 to 1920×1080, with the launch button inside each viewport, idle turns stopped and fallback recovery checked. Beta 107 passed 591 tests, Windows package checks and [relocated restart](../build/Steam-reunion/Marshals/Custard%20Knights.exe). Use Marshals for this build. The earlier local Muster prototype has incomplete cards.
+
+Next fix a real combat discrepancy from the same review. A one-tick ability input during an attack was lost on all 86 tested attack ticks across the four roles. Preserve the current recovery and avoid delayed casts after a cancelled attack.

@@ -162,3 +162,11 @@ test('event weapon and bullet drawing restore caller styles, including on drawin
   assert.deepEqual(Object.fromEntries(Object.keys(original).map(k => [k, ctx[k]])), original);
   assert.equal(stack.length, 0);
 });
+
+test('the three crossbow reload poses use the shot recovery times',()=>{
+ for(const [lvl,seconds] of [[1,.95],[2,.87],[3,.79]]){
+  const e=knight('crossbow');e.wpn.lvl=lvl;
+  assert.ok(Math.abs(Weapons.crossbowCycle(lvl)-seconds)<1e-6);
+  assert.equal(Weapons.createShot(e).cooldown,Weapons.crossbowCycle(lvl));
+ }
+});

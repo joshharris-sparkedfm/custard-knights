@@ -4,6 +4,14 @@ Start in the hall. The red book opens Story. The projector opens Films, where yo
 
 ![The current Windows hall](../docs/hall-111.webp)
 
+## Read the crossbow
+
+Take a crossbow, fire once and watch the stock. It rises as the string draws back. The next bolt seats just before the weapon levels. With the shield up, the bow turns upright. Try holding Swing through a reload, then try a single tap just before it finishes. An upgrade affects the next shot's recovery. The reload in progress keeps its original timing.
+
+![Same five poses from Beta 113 above and Beta 114 below](../docs/crossbow.webp)
+
+For the three houses on foot and both mounts, run `node qa/venue-review.cjs build/bolts --packaged --crossbow-review` after packaging. Repeat with `--software` in another folder.
+
 ## Pick a house and try a rematch
 
 Choose Quick Brawl. Select Rice Pudding and look for rice grains on the helmet. Switch to Angel Delight for a pink swirl. Return to the hall, then open Play with Friends. Look for the paired shields from the hall and the cup from Quick Brawl. The pictures below show the previous Windows build on the left and the new one on the right.

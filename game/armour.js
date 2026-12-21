@@ -303,7 +303,7 @@ function readMesh(key){
   const encoded=kit.parts[key];if(!encoded)return null;
   const v=bytes(encoded[0]),idx=new Uint16Array(bytes(encoded[1]).buffer);
   if(key==='pony'||key==='bird_base')soles(key,v);
-  const joint=key==='flourKeys'?6:key==='dispatch'||key==='decree'?14:key==='bow_string'?15:key==='bow_shaft'?16:key==='coronet'?7:key==='crank'?10:key.startsWith('roll')?11+Number(key[4]):key==='bran'?7:key==='look'?10:key==='legR'?1:key==='legL'?2:key==='right'?3:key==='left'?4:key==='shield'?5:
+  const joint=key==='flourKeys'?6:key==='dispatch'||key==='decree'?14:key==='bow_string'||key==='bow_bridle'?15:key==='bow_shaft'||key==='bow_quarrel'?16:key==='coronet'?7:key==='crank'?10:key.startsWith('roll')?11+Number(key[4]):key==='bran'?7:key==='look'?10:key==='legR'?1:key==='legL'?2:key==='right'?3:key==='left'?4:key==='shield'?5:
    /^(held_|forged|blade_|hilt)/.test(key)?6:key.startsWith('cape')?8:key.startsWith('plume')?9:
    /^(helm_|open_|dessert_|angel|grains|beads|rice|comb|toque)/.test(key)?7:0;
   for(let i=7;i<v.length;i+=12)v[i]=v[i]||joint;
@@ -397,6 +397,10 @@ function outfit(e,mount){
   // The Engineer's projectile is already in flight on the cast tick.
   // Keep the empty throwing hand in motion without a second bomb.
   if(!(e.regimentRole==='engineer'&&e.fired==='bombs'))arr.push('held_'+e.wpn.kind);
+  if(e.wpn.kind==='crossbow'){
+   arr.push('bow_bridle');
+   if(e.span==null||e.span>=.86)arr.push('bow_quarrel');
+  }
   if(e.wpn.kind==='bow'){
    arr.push('bow_string');
    if(twoHandBow(e)&&!e.reloading)arr.push('bow_shaft');
@@ -619,8 +623,12 @@ function animate(e,t,mount,win,beat){
  const release=weapon&&weapon===e.fired?clamp((t-e.firedAt)/.22):1;
  const aimDraw=!instructor?0:release<1?1-ease(release*4):clamp(e.nock??.62);
  const pull=.48*aimDraw;
+ const cross=weapon==='crossbow',span=e.span??1;
+ // Recoil first, span the string, seat the quarrel, then level the stock.
+ const cock=cross?ease((span-.22)/.52):0;
+ const reload=cross?ease((span-.08)/.28)*(1-ease((span-.72)/.28)):0;
  // The active sleeve constraint joins each extended gauntlet to the pauldron.
- skin.pull=instructor?pull:e.keyGrip||e.contact||e.training||bash||guard||e.rescue||win||swingWeight?0:-1;
+ skin.pull=cross?.46*cock:instructor?pull:e.keyGrip||e.contact||e.training||bash||guard||e.rescue||win||swingWeight?0:-1;
  const kick=sin(PI*Math.sqrt(release))*(weapon==='cannon'?1:weapon==='ak47'?.25:.55);
  const thrower=weapon==='bombs'||weapon==='croissant';
  const through=e.regimentRole==='engineer'&&weapon==='bombs'?1-ease(release):null;
@@ -649,7 +657,7 @@ function animate(e,t,mount,win,beat){
    -sign*phase*.29+(sign<0?1.03:0)*kneel,-sign*.025,0));
   joints.set(leg,sign<0?16:32);
  }
- const arm=pivot(torso,-.5,0,1,-.52-.48*brace-.46*aimDraw+(through!==null?-.68*through:kick*(thrower?-.91:.39))-(stab?.42*drive:.25*strike)-(.49+.81*high)*swingWeight-1.31*saddleCut-.25*phase-.3*draw-1.62*salute-1.49*lift-.76*throwThrough-.18*guard+.51*press,-.06+.24*hit+.20*draw-.23*press,spin*.42);
+ const arm=pivot(torso,-.5,0,1,-.52-.48*brace+.18*reload-.46*aimDraw+(through!==null?-.68*through:kick*(thrower?-.91:.39))-(stab?.42*drive:.25*strike)-(.49+.81*high)*swingWeight-1.31*saddleCut-.25*phase-.3*draw-1.62*salute-1.49*lift-.76*throwThrough-.18*guard+.51*press,-.06+.24*hit+.20*draw-.23*press,spin*.42);
  const left=pivot(torso,.5,0,1,-.29-.55*aimDraw+.24*phase-.81*guard-.43*(bash?strike:0),.08,.12-.6*guard);
  let longbow=null;
  if(instructor){
@@ -831,6 +839,12 @@ function animate(e,t,mount,win,beat){
  else if(weapon==='bow'&&guard){
   // Carry the empty stave upright on the outside of the raised shield.
   item=times(pose(gx,gy,gz,1.36,0,yaw-.2,1.04),pose(0,0,0,0,0,1.32));
+ }
+ else if(cross){
+  const tuck=guard||bash;
+  const tilt=tuck?.53:PI*.5-.036-.24*kick-.54*reload;
+  const axis=pose(gx,gy,gz,tilt,0,yaw-(tuck?.26:0),1.1);
+  item=times(axis,pose(0,0,0,0,0,tuck?.98:.14+.62*reload));
  }
  else if(weapon&&brace){
   const elevation=thrower?.68+.7*kick:PI*.5-.036-(weapon==='cannon'?.35:.19)*kick;
@@ -1137,6 +1151,11 @@ function poseActor(e,t,mount,options){
    let actor=e.campaignRole==='archer'?{...e,wpn:{kind:'bow'}}:!e.wpn&&e.fired&&kit.parts['held_'+e.fired]&&t>=e.firedAt&&t-e.firedAt<.22&&!(e.swing>0)
     ?{...e,wpn:{kind:e.fired}}:e;
    if(actor.wpn?.kind==='bow'&&actor.fired==='bow'&&t>=actor.firedAt&&t-actor.firedAt<.22)actor={...actor,reloading:true};
+   if(actor.wpn?.kind==='crossbow'&&actor.fired&&t>=actor.firedAt){
+    const interval=actor.fireSpan||(actor.fired==='crossbow'?root.CKWeapons.crossbowCycle(actor.wpn.lvl):0);
+    const span=interval>0?(t-actor.firedAt)/interval:1;
+    if(span<1)actor={...actor,span};
+   }
    if(actor.droppedHelm||actor.visitor||actor.chef!=null||actor.scenery)skin.pull=-1;
    const entry=outfit(actor,mount);
    if(e.droppedHelm)tumble(e,t);else if(e.visitor)visitorPose(e,t);else if(e.chef!=null)cookPose(e,t);else if(e.scenery)stagePose(e);else animate(actor,t,mount,options.winner(e),e.swing>0?options.beat(e):null);
@@ -1195,7 +1214,7 @@ function software(actors,clock,detail,options){
    lamp.pool=incident(e,options.world);
    lamp.key=field?e.meleeLight||0:0;
    const safe=canReuse&&!e.human&&e.windTarget==null&&!e.peckStrike&&!e.broodBoss&&!e.droppedHelm&&!e.campaignTell&&!e.marshal&&!e.storyRaise&&!(e.swing>0||e.dashT>0||e.stun>0||e.charge>0||e.flash>0||e.hitLock>0)
-    &&!(e.fired&&clock-e.firedAt<.25)&&Math.abs(lamp.key)<.05&&e.netId==null&&!options.winner(e);
+    &&!(e.fired&&clock-e.firedAt<Math.max(.25,e.fireSpan||0))&&Math.abs(lamp.key)<.05&&e.netId==null&&!options.winner(e);
    const key=safe?[e.id,e.house,e.color,e.kit?.metal,e.regimentBot,options.scene,field,Math.round(lamp.pool*10),Math.round((e.waterDepth||0)*16),e.chickSkin,e.cape,!!e.blocking,Math.round((e.nock||0)*8),stack.join('|')].join(':'):null;
    if(safe&&old&&old.key===key&&Math.abs(old.face-e.face)<.21&&clock>=old.time&&clock-old.time<.083&&(cpuBatch+i)%phase!==0){
     frames.set(e,old.frame);reuses++;continue;

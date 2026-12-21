@@ -74,6 +74,40 @@ app.whenReady().then(async()=>{
    fs.writeFileSync(path.join(out,(i?'guest':'host')+'.png'),image.toPNG());
   }
  }
+ // A seated bolt needs a longer animation than the empty weapon's recoil.
+ const reload=await host(`(()=>{
+  const g=CK.G(),e=g.ents[1];
+  const old=e.weaponLevels,proj=g.proj.length;
+  e.weaponLevels={};e.wpn={kind:'crossbow',lvl:1,ammo:3};CK.fire(e);
+  CK.giveWeapon(e,'crossbow');e.firedAt-=.54;e.fireCd-=.54;
+  const frame=CK.netFrame();
+  e.firedAt+=.54;
+  const fresh=CK.netFrame();
+  e.wpn={kind:'cannon',lvl:1,ammo:1};CK.fire(e);CK.giveWeapon(e,'crossbow');e.firedAt-=.35;
+  const swap=CK.netFrame();
+  e.wpn=null;e.fired=null;e.weaponLevels=old;e.fireCd=0;g.proj.length=proj;
+  return JSON.stringify([frame,fresh,swap]);
+ })()`);
+ const [firstReload,,swapReload]=JSON.parse(reload);
+ assert.deepEqual(firstReload.e[1][38].slice(0,3),['crossbow',540,950]);
+ assert.deepEqual(swapReload.e[1][38].slice(0,3),['cannon',350,700]);
+ await wait(45);
+ const midspan=await guest(`(()=>{
+  const g=CK.G(),e=g.ents[1];
+  const [a,b,c]=${reload};
+  const pose=s=>{
+   CK.clientRecv(s);CK.draw();
+   return [e.fired,e.wpn.lvl,e.wpn.ammo,Math.round((g.clock-e.firedAt)*1000),e.fireSpan,CKArmour.has(e)];
+  };
+  const one=pose(a);
+  // The guest has already animated past a delayed update for the same shot.
+  g.clock+=.27;
+  const two=pose({...a,seq:b.seq});
+  c.seq=b.seq+1;
+  return [one,two,pose(c)];
+ })()`);
+ assert.deepEqual(midspan,[['crossbow',2,6,540,.95,true],['crossbow',2,6,810,.95,true],['cannon',3,4,350,.7,true]]);
+ console.log('guest spanning crossbow',midspan);
  // Deliver a held sword followed by its release through both packaged runtimes.
  // The next light swing must not inherit an old charge, even after a stale packet.
  jitter.swords=[];

@@ -1,8 +1,8 @@
 # Pick up Custard Knights on another PC
 
-**21 December 2026 · Windows 0.3.0-beta.113 · Private playtest · Steam on hold**
+**21 December 2026 · Windows 0.3.0-beta.114 · Private playtest · Steam on hold**
 
-[Current gameplay work and launch checks](OVERNIGHT.md) · [Compare shield returns](../docs/timed-return.webp). Beta 113 adds an optional two-part shield lesson under How to play. Beta 112 introduced the combat changes and passed an isolated two-seat Horde clear and local paired checks. The ZIPs listed below remain the previous verified Beta 111 baseline.
+[Current gameplay work and launch checks](OVERNIGHT.md) · [Compare shield returns](../docs/timed-return.webp). Beta 114 adds a [jointed crossbow with a visible reload](../docs/crossbow.webp). [Play the preserved Windows copy on the review PC](../build/night/Beta114/Custard%20Knights.exe). Beta 113 adds an optional two-part shield lesson under How to play. Beta 112 introduced the combat changes and passed an isolated two-seat Horde clear and local paired checks. The ZIPs listed below remain the previous verified Beta 111 baseline.
 
 Start on `main`. [PR 75](https://github.com/joshharris-sparkedfm/custard-knights/pull/75) contains the [game revision used for the Windows ZIP](https://github.com/joshharris-sparkedfm/custard-knights/commit/9edbb4a9d8d8dbd12ccaca2160ecbe5d98972124). [PR 76](https://github.com/joshharris-sparkedfm/custard-knights/pull/76) adds the fitting room tools and verification record at `8940744`. Both are merged. The daytime pass ended at 12:50 UK. The [next pass](OVERNIGHT.md) targets 08:00 UK on 22 December.
 

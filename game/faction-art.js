@@ -601,12 +601,14 @@
    if(flagBelow)claim(x,actor.y+33,56,32,true);
    // Reserve the helmet itself, not just its label. A meter behind
    // another fighter's face makes that fighter look like the injured one.
-   const masked=!smallBattle&&p.bot&&!local&&!carrier&&actors.some(other=>
-    other!==actor&&Math.abs(other.x-x)<45&&top-7>other.top-5&&top-7<other.y-6);
-   const showBar=bar&&!masked&&claim(x-(shield?8:0),top-4,shield?68:50,smallBattle||!p.bot?16:23,local);
+   const covers=(y,other)=>other!==actor&&Math.abs(other.x-x)<45&&y>other.top-5&&y<other.y+5;
+   const masked=!local&&actors.some(other=>(other.local||(!smallBattle&&p.bot&&!carrier))&&covers(top-7,other));
+   const below=masked&&(smallBattle||!p.bot||carrier)&&!flagBelow&&!actors.some(other=>covers(actor.y+20,other));
+   const barY=below?actor.y+20:top-7;
+   const showBar=bar&&(!masked||below)&&claim(x-(shield?8:0),barY+3,shield?68:50,smallBattle||!p.bot?16:23,local);
    const badge=shield&&!bar&&!masked&&claim(x,top-7,22,22,false);
-   const name=!local&&!p.bot&&!carrier&&showBar&&claim(x,top-21,104,18,false);
-   if(showBar||badge||flag)out.push({actor,bar:showBar,badge,name,flag,flagBelow});
+   const name=!local&&!p.bot&&!carrier&&!below&&showBar&&claim(x,top-21,104,18,false);
+   if(showBar||badge||flag)out.push({actor,bar:showBar,barY,badge,name,flag,flagBelow});
   }
   return out;
  }

@@ -11,7 +11,7 @@
   const swords = {light:{dur:.22,arc:2.8,a0:-1.4,reachM:1,dmg:1,kb:420,cd:.55,hitCd:.36,lunge:150},heavy:{dur:.3,arc:2.8,a0:-1.4,reachM:1.15,dmg:1,kb:820,cd:.7,hitCd:.5,lunge:240,guardBreak:true},stab:{dur:.18,arc:1.2,a0:-.6,reachM:1.5,dmg:1,kb:600,cd:.55,hitCd:.4,lunge:320},bash:{dur:.18,arc:1.0,a0:-.5,reachM:1.05,dmg:0,kb:650,cd:.5,hitCd:.5,lunge:200,guardBreak:true}};
   for (const spec of Object.values(swords)) Object.freeze(spec);
   const combat = Object.freeze({
-    swords: Object.freeze(swords), speed: 235, acceleration: 14, reach: 46,
+    contact, contactOrder, swords: Object.freeze(swords), speed: 235, acceleration: 14, reach: 46,
     dashSpeed: 680, dashTime: .16, dashCooldown: .95, thrust: .12,
     shield: 1, parry: .12, guard: 1.5, guardLock: .8, bashCooldown: 1.2, edge: .06,
     fullDraw: .35, reachBonus: 1.3,
@@ -219,11 +219,11 @@
     if (attacker.kind === 'arrow') return -Math.cos(target.angle - attacker.angle) >= Math.cos(combat.shield);
     return !directional || facing(target, attacker, combat.shield);
   }
-  function damage(s, target, amount, attacker, directional, extraStun, sword) {
+  function damage(s, target, amount, attacker, directional, extraStun, sword, guarded) {
     if (!target.alive || target.protection > 0 || target.team === attacker.team) return false;
-    if (s._pendingHits) { s._pendingHits.push({ target, amount, attacker, directional, extraStun, sword }); return true; }
+    if (s._pendingHits) { s._pendingHits.push({ target, amount, attacker, directional, extraStun, sword, guarded }); return true; }
     if (sword && target.dashTime > .06) return false;
-    const blocked = blocks(target, attacker, directional);
+    const blocked = guarded ?? blocks(target, attacker, directional);
     if (blocked && sword?.guardBreak) {
       target.guardLock = combat.guardLock; target.stamina = 0; target.guarding = false;
     } else if (blocked) {
@@ -231,12 +231,16 @@
         const angle = Math.atan2(attacker.y-target.y,attacker.x-target.x);
         attacker.vx=Math.cos(angle)*260;attacker.vy=Math.sin(angle)*260;
         attacker.stun = Math.max(attacker.stun, .5); attacker.attack = null;
-        target.stamina = Math.min(100, target.stamina + 50 / combat.guard); effect(s, 'parry', target.x, target.y, 40, target.team); return false;
+        target.stamina = Math.min(100, target.stamina + 50 / combat.guard); effect(s, 'parry', target.x+16*Math.cos(angle), target.y+16*Math.sin(angle), 40, target.team); return false;
       }
       if (sword) {
         target.stamina = Math.max(0, target.stamina - 35 / combat.guard);
         attacker.attackCd = .6;
-        if (!target.stamina) target.guardLock = combat.guardLock;
+        if (!target.stamina) { target.guardLock = combat.guardLock; target.guarding=false; }
+        const dx=target.x-attacker.x,dy=target.y-attacker.y,d=Math.hypot(dx,dy)||1;
+        attacker.vx-=200*dx/d;attacker.vy-=200*dy/d;
+        target.vx+=100*dx/d;target.vy+=100*dy/d;
+        effect(s,'block',target.x-16*dx/d,target.y-16*dy/d,24,target.team);
         return false;
       }
       target.stamina = Math.max(0, target.stamina - amount * 1.1); amount *= .30;
@@ -291,15 +295,56 @@
     p.attack = { kind, time: 0, angle: p.angle, hit: [], fired: false, phase: 'windup', progress: 0 };
     if (releaseCharge > 0) p.attack.releaseCharge = releaseCharge;
   }
-  function inSweep(p, target, a, spec, radius) {
-    const dx = target.x-p.x, dy = target.y-p.y, d = Math.hypot(dx,dy);
-    const charged = a.kind === 'heavy' && a.releaseCharge >= combat.fullDraw;
-    if (d > combat.reach * spec.reachM * (charged ? combat.reachBonus : 1) + radius) return false;
-    if (a.kind !== 'bash' && a.kind !== 'stab' && d <= radius + 21) return true;
-    const theta = Math.atan2(dy,dx) - a.angle - spec.a0;
+  // A single tick can cross several shoulders. Measure where the leading
+  // edge first enters each silhouette. A close graze outside the arc
+  // still counts for wide cuts, after any direct contacts.
+  function contact(dx, dy, radius, reach, start, swept, close) {
+    const d = Math.hypot(dx,dy);
+    if (d > reach + radius) return null;
+    const theta = Math.atan2(dy,dx) - start;
     const offset = Math.atan2(Math.sin(theta), Math.cos(theta));
     const padding = Math.asin(Math.min(1,radius/Math.max(1,d)));
-    return offset >= -padding && offset <= combat.sweep(spec,a.progress) + padding;
+    if (offset >= -padding && offset <= swept + padding)
+      return { entry: Math.max(0,offset-padding), d };
+    return d <= close && close > 0 ? { entry: Math.PI*2, d } : null;
+  }
+  function contactOrder(a,b) {
+    return a.entry-b.entry || a.d-b.d || Number(b.guarded)-Number(a.guarded);
+  }
+  function queueCut(s,p,a,spec) {
+    const charged = a.kind === 'heavy' && a.releaseCharge >= combat.fullDraw;
+    const reach = combat.reach * spec.reachM * (charged ? combat.reachBonus : 1);
+    const swept = combat.sweep(spec,a.progress),start=a.angle+spec.a0;
+    const wide = a.kind !== 'bash' && a.kind !== 'stab';
+    const contacts=[];
+    for (const q of s.players) {
+      if (!q.alive || q.team===p.team || q.protection>0 || q.dashTime>.06 || a.hit.includes(q.id)) continue;
+      const hit=contact(q.x-p.x,q.y-p.y,15,reach,start,swept,wide?36:0);
+      if (hit) contacts.push({...hit,target:q,guarded:!q._abilityRequested&&blocks(q,p,true)});
+    }
+    if (s.mode==='siege' && spec.dmg) for (const c of s.castles) {
+      if (c.team===p.team || a.hit.includes(c.team)) continue;
+      const hit=contact(c.x-p.x,c.y-p.y,c.radius+15,reach,start,swept,wide?c.radius+36:0);
+      if (hit) contacts.push({...hit,castle:c,guarded:false});
+    }
+    // Decide which contacts survive before damage changes a guard or
+    // kills a participant. Opposing cuts still trade on the same tick.
+    for (const hit of contacts.sort(contactOrder)) {
+      if (hit.castle) {
+        a.hit.push(hit.castle.team);
+        s._pendingHits.push({castle:hit.castle,amount:a.kind==='heavy'?29:15,attacker:p});
+        continue;
+      }
+      a.hit.push(hit.target.id);
+      const amount=ROLES[p.role].damage*(a.kind==='heavy'?1.8:1);
+      damage(s,hit.target,amount,p,true,0,spec,hit.guarded);
+      if (hit.guarded && !spec.guardBreak) {
+        a.phase='recovery';a.time=spec.dur-.04;
+        a.phaseProgress=1-.04/spec.recovery;a.progress=a.time/spec.dur;
+        p.attackCd=.6;
+        break;
+      }
+    }
   }
   function ability(s, p) {
     if (p.abilityCooldown > 0 || p.stun > 0 || p.attack || p.dashing) return;
@@ -330,15 +375,7 @@
     a.progress = clamp(a.time / (spec.windup + spec.active + spec.recovery), 0, 1);
     if (a.phase === 'active') {
       if (a.kind === 'arrow') { if (!a.fired) { projectile(s, p, 'arrow', false); a.fired = true; } }
-      else {
-        for (const q of s.players) if (q.alive && q.team !== p.team && !a.hit.includes(q.id) && inSweep(p,q,a,spec,15)) {
-          a.hit.push(q.id); damage(s, q, ROLES[p.role].damage * (a.kind === 'heavy' ? 1.8 : 1), p, true, 0, spec);
-          if (p.stun > .15) return;
-        }
-        for (const c of s.castles) if (c.team !== p.team && !a.hit.includes(c.team) && spec.dmg && inSweep(p,c,a,spec,c.radius+15)) {
-          a.hit.push(c.team); castleDamage(s, c, a.kind === 'heavy' ? 29 : 15, p);
-        }
-      }
+      else queueCut(s,p,a,spec);
     }
     if (a.progress >= 1) p.attack = null;
   }
@@ -609,7 +646,7 @@
     }
     for (const q of contacts) {
       if (!shot.returned && q.protection <= 0 && q.guardTime < combat.parry && blocks(q, shot, true)) {
-        effect(s, 'parry', q.x, q.y, 40, q.team);
+        effect(s, 'parry', q.x-16*Math.cos(shot.angle), q.y-16*Math.sin(shot.angle), 40, q.team);
         // A piercing hit already queued this tick still belongs to the shooter.
         // Replace the flight in its slot, keeping its ID, remaining life and hits.
         return { ...shot, returned: true, owner: q.id, team: q.team, angle: q.angle };
@@ -806,7 +843,10 @@
       for (const p of s.players) if (p.alive) { if (p._abilityRequested) ability(s, p); advanceAttack(s, p, dt); }
       advanceProjectiles(s, dt);
       const hits = s._pendingHits; s._pendingHits = null;
-      for (const hit of hits) damage(s, hit.target, hit.amount, hit.attacker, hit.directional, hit.extraStun, hit.sword);
+      for (const hit of hits) {
+        if (hit.castle) castleDamage(s,hit.castle,hit.amount,hit.attacker);
+        else damage(s, hit.target, hit.amount, hit.attacker, hit.directional, hit.extraStun, hit.sword, hit.guarded);
+      }
       objectives(s, dt);
       for (const e of s.effects) e.life -= dt;
       s.effects = s.effects.filter(e => e.life > 0);

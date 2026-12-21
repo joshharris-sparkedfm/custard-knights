@@ -1537,6 +1537,9 @@ let ws;chrome.stderr?.on('data',d=>diagnostics+=d);process.on('exit',()=>chrome.
   if(errors.length||!baseline&&rows.some(r=>!r.alpha||r.overflow>1||r.size[0]>=1000&&r.primary[1]+r.primary[3]>r.size[1]))throw Error('Setup layout '+errors);
   ws.close();chrome.kill();return;
  }
+ if(process.argv.includes('--guard-line')){
+  await require('./guard-line.cjs')({OUT,errors,run,send,snap,sleep});ws.close();chrome.kill();return;
+ }
  if(process.argv.includes('--field-controls')){
   await require('./field-controls.cjs')({OUT,errors,run,send,snap,sleep});ws.close();chrome.kill();return;
  }

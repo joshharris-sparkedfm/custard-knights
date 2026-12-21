@@ -593,3 +593,53 @@ test('tapping dash, block or skill while drawing does not spend the sword or que
   assert.deepEqual(attacks,[['light',false],['heavy',true]]);
  }
 });
+
+test('a shield stops the rest of a cut in sweep order in every field mode',()=>{
+ const wire=require('../game/mass-battle-wire.js');
+ for(const mode of ['brawl','ctf','siege'])for(const reverse of [false,true]){
+  for(const kind of ['block','parry','rear','early','late','heavy']){
+   const {s,a}=fixture(mode),[b,c]=reverse?[s.players[5],s.players[4]]:s.players.slice(4,6);
+   a.role='vanguard';
+   Object.assign(b,{alive:true,x:1041,y:867,guarding:kind!=='parry',guardTime:kind==='parry'?0:.3});
+   Object.assign(c,{alive:true,x:kind==='early'?1009:1044,y:kind==='early'?850:kind==='late'?946:927});
+   const aim=kind==='rear'?1:-1;
+   for(let i=0;i<11;i++)battle.step(s,1/60,{
+    [a.id]:{[kind==='heavy'?'heavy':'attack']:i===0,aimX:1},
+    [b.id]:{guard:true,aimX:aim*.78,aimY:-aim*.62}
+   });
+   const context=[mode,kind,reverse].join(' ');
+   assert.equal(b.maxHp-b.hp,kind==='heavy'?36:kind==='rear'?20:0,context);
+   assert.equal(c.maxHp-c.hp,kind==='heavy'?36:['rear','early'].includes(kind)?20:0,context);
+   if(kind==='parry')assert.ok(a.stun>0&&s.effects.some(e=>e.kind==='parry'));
+   if(kind==='block')assert.ok(a.vy>0&&s.effects.some(e=>e.kind==='block'));
+   assert.equal(wire.validate(battle.snapshot(s)),true);
+  }
+ }
+});
+test('a defended keep takes a hit only if the sword reaches the wall before the shield',()=>{
+ for(const first of [true,false]){
+  const {s,a,b}=fixture('siege'),keep=s.castles[1],hp=keep.hp;
+  a.x=keep.x-165;
+  Object.assign(b,{x:a.x+27,y:a.y+(first?-44:32),guarding:true,guardTime:.4});
+  for(let i=0;i<11;i++)battle.step(s,1/60,{
+   [a.id]:{attack:i===0,aimX:1},[b.id]:{guard:true,aimX:-.6,aimY:first?.8:-.8}
+  });
+  assert.ok(Math.abs((hp-keep.hp)-(first?0:15*.77))<1e-6);
+  assert.ok(s.effects.some(e=>e.kind==='block'));
+ }
+});
+
+test('two simultaneous cuts see the same guard even if one breaks it',()=>{
+ for(const breaker of ['heavy','light'])for(const reverse of [false,true]){
+  const {s,b}=fixture(),[a,d]=reverse?[s.players[1],s.players[0]]:s.players;
+  for(const p of [a,d])Object.assign(p,{alive:true,x:1000,y:p===a?884:916,angle:0,role:'vanguard'});
+  Object.assign(b,{x:1040,y:890,guarding:true,guardTime:.3,stamina:24});
+  for(let i=0;i<8;i++)battle.step(s,1/60,{
+   [a.id]:{[breaker==='heavy'?'heavy':'attack']:i===0,aimX:1},
+   [d.id]:{attack:i===0,aimX:1},[b.id]:{guard:true,aimX:-1}
+  });
+  assert.equal(b.maxHp-b.hp,breaker==='heavy'?36:0);
+  assert.ok(b.guardLock>0);
+  assert.equal(s.effects.filter(e=>e.kind==='block').length,breaker==='heavy'?1:2);
+ }
+});

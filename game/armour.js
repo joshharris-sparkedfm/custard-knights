@@ -1317,14 +1317,83 @@ function prepare(actors,clock,detail,options){
   batches++;return true;
  }catch(error){rejectBatch(error);return software(actors,clock,detail,options);}
 }
+// Keep depth ordering. Reuse the posed atlas cells as alpha masks, so a
+// knight shows through a nearer body only where the two actually overlap.
+// Matrices are captured at the blit, after camera, mount and foot placement.
+let fight=null,patch=null,reveals=0;
+function beginFight(c,locals){
+ fight=locals.length?{c,locals,order:[]}:null;
+}
+function closeBodies(e,other){
+ const near=(e.r||22)+(other.r||22);
+ return Math.abs(e.x-other.x)<=near*1.82&&Math.abs(e.y-other.y)<=near*2.25;
+}
+function trackBody(c,e,frame,w,top,r){
+ if(e.falling>0||e.droppedHelm||e.chef!=null||e.visitor||e.scenery||e.fx?.ghost)return;
+ const mine=fight.locals.includes(e);
+ if(!mine&&(!fight.order.length||!fight.locals.some(local=>closeBodies(local,e))))return;
+ const pose=c.getTransform().translateSelf(-w/2,top).scaleSelf(w/frame.side);
+ fight.order.push({e,frame,mine,pose,w,top,r});
+}
+function overlapLayer(side){
+ if(!patch){
+  const canvas=document.createElement('canvas');
+  patch=canvas.getContext('2d');
+  if(!patch)return null;
+ }
+ if(patch.canvas.width<side||patch.canvas.height<side){
+  patch.canvas.width=patch.canvas.height=Math.max(256,side);
+ }
+ patch.resetTransform();
+ patch.globalCompositeOperation='source-over';patch.globalAlpha=1;
+ patch.clearRect(0,0,patch.canvas.width,patch.canvas.height);
+ return patch;
+}
+function endFight(){
+ const pass=fight;fight=null;
+ if(!pass)return;
+ const {order,c}=pass;
+ for(let i=0;i<order.length-1;i++){
+  const a=order[i];
+  if(!a.mine)continue;
+  const {frame,pose,e}=a,side=frame.side;
+  let mask,inverse;
+  for(let j=i+1;j<order.length;j++){
+   const b=order[j],other=b.e;
+   if(!closeBodies(e,other))continue;
+   inverse??=pose.inverse();
+   const relative=inverse.multiply(b.pose);
+   if(!Number.isFinite(relative.a))continue;
+   mask??=overlapLayer(side);
+   if(!mask)return;
+   mask.setTransform(relative);
+   const f=b.frame;
+   mask.drawImage(f.sheet||surface,f.x,f.y,f.side,f.side,0,0,f.side,f.side);
+  }
+  if(!mask)continue;
+  mask.resetTransform();mask.globalCompositeOperation='source-in';
+  mask.drawImage(frame.sheet||surface,frame.x,frame.y,side,side,0,0,side,side);
+  // Keep the local helm clear but let the rival's face and weapon
+  // come through under the cloak. The bottom of the boot stays in depth.
+  const foot=(-a.top+a.r*.72)*side/a.w;
+  const fall=mask.createLinearGradient(0,foot-a.r*2.6*side/a.w,0,foot);
+  fall.addColorStop(0,'#fff');fall.addColorStop(.63,'#ffffffee');fall.addColorStop(1,'#ffffff30');
+  mask.globalCompositeOperation='destination-in';
+  mask.fillStyle=fall;mask.fillRect(0,0,side,side);
+  c.save();c.setTransform(pose);c.globalAlpha=.91;
+  c.drawImage(mask.canvas,0,0,side,side,0,0,side,side);c.restore();
+  reveals++;
+ }
+}
 function draw(c,e,r,flash){
  const frame=frames.get(e);if(!frame)return false;
  // Undo the wider projection without shifting the foot anchor or moving
  // the camera up to saddle height for a knight who is still on foot.
  const {x,y,side,ride,wide}=frame,u=r*1.28,w=u*(ride||wide?6.46:5.12),top=r*.72-u*(ride?4.81:wide?4.14:3.47);
+ if(fight?.c===c)trackBody(c,e,frame,w,top,r);
  c.drawImage(frame.sheet||surface,x,y,side,side,-w/2,top,w,w);
  if(e.flash>0&&flash){c.save();c.globalCompositeOperation='lighter';c.globalAlpha*=.36;c.drawImage(frame.sheet||surface,x,y,side,side,-w/2,top,w,w);c.restore();}
  return true;
 }
-root.CKArmour={liveRig:()=>!offline||probeAt!==Infinity&&Date.now()>=probeAt||!!root.CKCastRaster&&(!cpuFault||Date.now()>=retryAfter),visitor,cook,stage,prepare,draw,has:e=>frames.has(e),stats:()=>({renderer:offline?'fallback':program?'webgl2':'cold',fault,draws,batches,outfits:outfits.size,cpu:cpu?.stats(),cpuFault,reuses})};
+root.CKArmour={liveRig:()=>!offline||probeAt!==Infinity&&Date.now()>=probeAt||!!root.CKCastRaster&&(!cpuFault||Date.now()>=retryAfter),visitor,cook,stage,prepare,draw,beginFight,endFight,has:e=>frames.has(e),stats:()=>({renderer:offline?'fallback':program?'webgl2':'cold',fault,draws,batches,reveals,outfits:outfits.size,cpu:cpu?.stats(),cpuFault,reuses})};
 })(window);

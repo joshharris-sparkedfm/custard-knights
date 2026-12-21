@@ -4,6 +4,12 @@ Start in the hall. The red book opens Story. The projector opens Films, where yo
 
 ![The current Windows hall](../docs/hall-111.webp)
 
+## Keep sight of your shield
+
+Stand just behind a larger rival and turn while blocking. Your helm and guard should stay visible where the rival hides you. Step out from behind them and check that your armour looks solid again. Try it with both players behind Motherclukka on wave 15. Watch the boss turn before you decide who will parry.
+
+[Compare three close fights on Windows](../docs/scrum.webp)
+
 ## Catch a rival on the run
 
 Tap Swing as soon as the first blow lands and keep moving towards your rival. The next cut starts when the sword is ready. Tap once more on the second hit. Try the same sequence with the Vanguard in Siege. If someone else steps in, raise your shield to cancel the waiting cut. To charge a heavy, keep holding the first swing instead of tapping again.

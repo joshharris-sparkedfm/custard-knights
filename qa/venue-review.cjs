@@ -1103,6 +1103,9 @@ let ws;chrome.stderr?.on('data',d=>diagnostics+=d);process.on('exit',()=>chrome.
  if(process.argv.includes('--shield-drive')){
   await require('./shield-drive.cjs')({OUT,errors,run,snap,software});ws.close();chrome.kill();return;
  }
+ if(process.argv.includes('--scrum')){
+  await require('./scrum.cjs')({OUT,errors,run,snap,sleep});ws.close();chrome.kill();return;
+ }
  if(process.argv.includes('--cover')){
   await require('./cover.cjs')({OUT,errors,run,send,snap,sleep});ws.close();chrome.kill();return;
  }

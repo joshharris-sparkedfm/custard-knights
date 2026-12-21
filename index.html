@@ -3884,6 +3884,8 @@ function draw(){
  const fieldState=G.campaign&&CKChapterArt.stats();
  const bakedInterior=fieldState&&['bridge','stirling'].includes(fieldState.active);
  const rows=Array.from({length:ROWS},()=>[]);
+ const showDepth=liveCast()&&!G.demo&&!G.over&&!G.quietStory&&!G.campaignInterlude;
+ if(showDepth)CKArmour.beginFight(ctx,G.ents.filter(e=>isMine(e)&&!e.dead&&!isChicken(e)&&!e.rescue));
  for(const e of G.ents) if(!e.dead) rows[clamp(trow(e.y),0,ROWS-1)].push(e);
  if(G.horde)for(const b of [...kitchen,...flock,...benches])if(b.kind!=='trap')rows[clamp(trow(b.y),0,ROWS-1)].push(b);
  for(let r=0;r<ROWS;r++){
@@ -3897,6 +3899,7 @@ function draw(){
   for(let c=0;c<COLS;c++) if(G.grid[r][c]==='x') drawCrate(c,r);
   const list=rows[r]; if(list.length>1) list.sort((a,b)=>a.y-b.y); for(const e of list){if(G.horde&&e.kind)CKWatch.paintProp(ctx,G,e,SET.flash&&SET.shake?G.clock:0);else if(G.horde&&e.chick)CKWatch.paintEnemy(ctx,G,e,drawFlockChicken,SET.flash&&!!SET.shake);else drawKnight(e);}
  }
+ if(showDepth)CKArmour.endFight();
  if(G.horde){CKWatch.paintShots(ctx,G,!!SET.flash&&!!SET.shake);CKWatch.paintOffers(ctx,G);}
  if(G.campaign&&ADVENTURE)ADVENTURE.drawForeground(ctx);
  for(const b of G.bees) drawBees(b); for(const c of G.flock) drawFlockChicken(c);
@@ -4137,7 +4140,7 @@ function advanceFrame(now){
 /* ---------- UI ---------- */
 const $=id=>document.getElementById(id);
 /* Local observations contain only bounded enums and opaque local tokens. */
-const gameVersion='0.3.0-beta.125';
+const gameVersion='0.3.0-beta.126';
 let productEvents=null,productJoin=null;
 try{productEvents=window.CKProductEvents?.create({build:gameVersion,qa:new URLSearchParams(location.search).has('qa')});}catch(_){}
 const productRounds=new Map(),productIds=new Map();

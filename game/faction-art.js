@@ -8,6 +8,9 @@
  if(frontage)frontage.src='game/tour-front.webp';
  const mantle=typeof Image==='undefined'?null:new Image();
  if(mantle)mantle.src='game/mantle.webp';
+ const eaves=typeof Image==='undefined'?null:new Image();
+ if(eaves)eaves.src='game/eaves.webp';
+ const galleryReady=()=>eaves?.complete&&eaves.naturalWidth===1920&&eaves.naturalHeight===1152;
  // Only the live field needs a full-resolution decode. Setup uses small
  // independent plates so a late preview cannot replace a different match.
  const maps=['brawl','ctf','siege'],previews={},sails=typeof Image==='undefined'?null:new Image();
@@ -53,18 +56,39 @@
   c.drawImage(mantle,640*sigil(id)+1,4,638,510,x-width/2,y-width*.8,width,width*.8);
   return true;
  }
- // Four runs of windows. The home and visiting colours meet at midfield.
- function gallery(c,houses){
-  for(let i=0;i<4;i++){
-   const row=sigil(houses[i<2?0:1]);
-   for(const y of [0,1652]){
-    c.drawImage(mantle,1,530+row*217.5,1918,214,i*800,y,800,144);
-    for(let l=0;l<8;l++){
-     const x=i*800+l*100+12,h=y+126;
-     const g=c.createRadialGradient(x,h,0,x,h,66);
-     g.addColorStop(0,'#ffd58d88');g.addColorStop(1,'#ff772000');
-     c.fillStyle=g;c.fillRect(x-66,h-66,132,132);
+ // Keep complete shopfronts on each bank. Never stretch a house over a ford.
+ function galleryBays(f){
+  const bays=[];
+  for(let team=0;team<2;team++){
+   const end=1600*(team+1);let left=team*1600;
+   const span=right=>{
+    if(right<=left)return;
+    const width=right-left,count=Math.round(width/100);
+    for(let i=0;i<count;i++){
+     const x=left+Math.round(i*width/count);
+     bays.push({team,x,width:left+Math.round((i+1)*width/count)-x});
     }
+   };
+   for(const cx of f.rivers){
+    if(cx+f.half<=left||cx-f.half>=end)continue;
+    span(cx-f.half);left=cx+f.half;
+   }
+   span(end);
+  }
+  return bays;
+ }
+ function gallery(c,houses,f){
+  const ready=galleryReady();
+  for(const [index,bay] of galleryBays(f).entries()){
+   const row=sigil(houses[bay.team]);
+   for(const y of [0,1652]){
+    const cell=(index+(y?3:0))%8;
+    if(ready)c.drawImage(eaves,cell*240+1,row*384+2,238,358,bay.x,y-3,bay.width,151);
+    else c.drawImage(mantle,cell*240+1,530+row*217.5,238,214,bay.x,y,bay.width,144);
+    const x=bay.x+bay.width*.12,h=y+124;
+    const g=c.createRadialGradient(x,h,0,x,h,56);
+    g.addColorStop(0,'#ffd58d69');g.addColorStop(1,'#ff772000');
+    c.fillStyle=g;c.fillRect(x-56,h-56,112,112);
    }
   }
  }
@@ -103,7 +127,7 @@
   const plate=preview?available(mode):landscape(mode)||available(mode);
   if(plate){
    c.save();c.drawImage(plate,0,0,3200,1800);
-   if(mantle?.naturalWidth)gallery(c,houses);
+   if(galleryReady()||mantle?.naturalWidth)gallery(c,houses,f);
    if(mode!=='ctf'){
     c.save();c.translate(1600,890);c.rotate(-.51);c.globalAlpha=.63;
     art.inlay?.(c,0,0,0,153);c.restore();
@@ -203,7 +227,7 @@
   }
   // A distant skyline outside the travelled lanes matches the tournament sets.
   const district=locks?'dungeon':fair?'grass':'ice';
-  if(festival)gallery(c,houses);
+  if(festival)gallery(c,houses,f);
   else if(art.district)for(const y of [74,1726]){
    for(let i=0;i<4;i++)art.district(c,district,0,400+i*800,y,810,170);
   }
@@ -721,5 +745,5 @@
   const fired=since>=0&&since<.22?'bow':null;
   return {time,x,y,walk,fired,firedAt:fired?time-since:0};
  }
- const api={bastions,rally,beacon,waterDepth,wake,attendants,foam,locomotion,landscape,available,leave,previews,uniform,district:frontage,mantle,keep,drawBack,field,overview,life,supper,labels,flagTask,siegeTask};root.CKFactionArt=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
+ const api={bastions,galleryReady,galleryBays,eaves,rally,beacon,waterDepth,wake,attendants,foam,locomotion,landscape,available,leave,previews,uniform,district:frontage,mantle,keep,drawBack,field,overview,life,supper,labels,flagTask,siegeTask};root.CKFactionArt=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

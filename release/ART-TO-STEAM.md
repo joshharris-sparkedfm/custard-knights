@@ -1,6 +1,6 @@
 # Custard Knights • Windows production and launch brief
 
-21 December 2026 | Sparked FM Ltd | 0.3.0-beta.90 | PRIVATE PLAYTEST · STEAM HOLD
+21 December 2026 | Sparked FM Ltd | 0.3.0-beta.91 | PRIVATE PLAYTEST · STEAM HOLD
 This is the working record. The October beta.5 handoff describes an earlier export.
 
 ## Continue the current build
@@ -2212,3 +2212,13 @@ Opus flagged the banks and bridge traffic. Wading is an existing slower route. T
 [Three in-game views](../docs/markets-live.webp). Mabel, Alf and Pip tend the stands, mills and braziers with the articulated campaign rigs. They share the shadow pass with the armies, use spare space in the current character sheet and never enter a player slot. Tested 120 poses per scene against the collision footprints. The bell images use staged positions for comparison after a simulated march.
 
 Beta 90 passed 557 tests, 18 rapid field switches, three controller-loss cases and isolated restart from the [Windows copy](../build/Steam-reunion/Fair/Custard%20Knights.exe). WebGL and software both loaded the three correct plates and moved the selected knight in 8, 40 and 100 combatant matches. The Beta 88 soak continues separately in build/chapel/soak88 until about 09:23 UK. Next check the abrupt rooftop changes and avoid the gallery across the river, then review combat readability where instructions overlap the melee. No WAN, physical pad or Steam signoff.
+
+## Loop 303 - Open the mill race
+
+[Before and after at Three Mills Ford](../docs/galleries.webp). All three Factions maps now use the same slate roofs, copper dormers and lamplit windows. The three Blender rows carry the right cloth for Custard, Rice Pudding and Angel Delight. The streets stop at both banks of every river. A test walks all 3,200 columns of each map, checking for missing or overlapping houses and an unobstructed waterway. The old sheet covers the loading interval. The packaged game loaded all three fields with 8, 40 and 100 fighters. Next check the edge of the walkable ground against the buildings and interface.
+
+## Loop 304 - Keep the knight in the fight
+
+[Packaged 800 by 600 comparison, Beta 90 at left](../docs/grandstand.webp). Reproduced a player running through the terrace and disappearing behind the score or minimap. Eight of 16 baseline runs overlapped HTML controls alone. The collision pass now stops feet at the two rails, including after knockback and crowd separation. All three paved lanes remain open. A 960-wide retest caught the bell timer still covering the south corner. Sized the map for each camera scale. The first screenshot after a frozen test resize could be blank. The capture now waits for a paint and checks colours in the actual screenshot.
+
+Beta 91 passed 560 tests and a relocated restart from [Arcade](../build/Steam-reunion/Arcade/Custard%20Knights.exe). The packaged --faction-edge run checked 32 staged corners at eight window sizes from 640 to 1280 wide. All 32 painted, all knights stayed inside the terrace, and none overlapped the measured controls or map. The separate seven HUD layouts and seven objective states passed. These tests use local practice. Real pads, cross-network play and the intermittent crash remain open. Steam uploads remain on hold. Next reproduce the heavy sword release snap Opus identified and compare partial and full charge on foot and mounted.

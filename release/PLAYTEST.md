@@ -34,6 +34,14 @@ Pick up a crossbow. Hold Block and tap Swing to bash without losing a bolt. Rele
 
 ## Hold the ford
 
+Start Siege with a sword. Hold Swing through the opening cut. Look for the hand lifting clear of the shoulder and the words **Full reach**. Tap Dash while the sword is drawn, then release Swing. The heavy should land with the longer reach from Quick Brawl. A separate dash followed by a tap on landing should still give a thrust.
+
+![Beta 116 above and Beta 117 below at the same charge and bearings](../docs/full-reach.webp)
+
+As Ranger, raise Block while firing. Lower the shield while still holding Swing. Your bow should stay quiet until you press Swing again. To bash, hold Block first and give Swing a fresh tap.
+
+For the timing comparison, run `node qa/venue-review.cjs build/field-controls --packaged --field-controls`. For the extended sword poses run `node qa/venue-review.cjs build/long-cut --packaged --blade-visibility --full-reach`.
+
 Open Faction Front, select Capture the Flag, pick Ranger and play with bots. Hold Swing to fire arrows. Tap Power shot during a regular shot. Your knight should finish the first arrow and fire the stronger one before returning to regular fire. Use the keys shown on your loadout if you changed them. The [four skill poses](../docs/role-skills.webp) are shown on a fixed inspection camera.
 
 ![Earlier setup above the personal armour preview](../docs/muster.webp)

@@ -60,20 +60,26 @@
   function reset(){down=armed=cancelled=false;since=0;}
   function sample(command,now,player){
    const pressed=!!command.attack;
-   if(!player?.alive||player.stun>0||player.role==='ranger'){
+   if(!player?.alive||player.stun>0){
     reset();return command;
    }
-   if(!pressed){
-    const heavy=armed&&!command.guard&&!command.dash&&!command.ability;
-    reset();return {...command,heavy};
+   // Once the sword is drawn, releasing Swing is the only combat edge.
+   // A quick dash or skill tap must not start another opening cut.
+   if(armed&&player.role!=='ranger'){
+    if(!pressed)reset();
+    return {...command,attack:false,guard:false,dash:false,ability:false,charging:pressed,heavy:!pressed};
    }
-   if(command.dash||command.ability){reset();return {...command,attack:!command.ability};}
+   if(!pressed){reset();return {...command,heavy:false};}
    if(command.guard){
     const bash=!down;
     reset();down=true;cancelled=true;since=now;
     return {...command,attack:bash,guard:true};
    }
+   // As with a bow pickup, holding fire into a block never buys a bash.
+   // Lowering the shield needs a fresh trigger before arrows can resume.
    if(cancelled)return {...command,attack:false};
+   if(player.role==='ranger'){down=true;return command;}
+   if(command.dash||command.ability){reset();return {...command,attack:!command.ability};}
    const first=!down;
    if(first)since=now;
    down=true;

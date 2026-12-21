@@ -668,7 +668,7 @@ let ws;chrome.stderr?.on('data',d=>diagnostics+=d);process.on('exit',()=>chrome.
  if(process.argv.includes('--blade-visibility')){
   const body=fs.readFileSync(path.join(__dirname,'blade-visibility.body.js'),'utf8');
   await run("CK.toMenu(); CK.freeze(true);0");
-  const {rows,small,sampleCount}=await run('('+body+')(true)'),sets=rows.flatMap(r=>r.results);
+  const {rows,small,sampleCount}=await run('('+body+')(true,'+process.argv.includes('--full-reach')+')'),sets=rows.flatMap(r=>r.results);
   if(sampleCount)fs.writeFileSync(path.join(OUT,'mounted-reference.png'),Buffer.from(small,'base64'));
   const counts={checks:sets.length,hidden:sets.filter(x=>!x.n).length,faint:sets.filter(x=>x.n<16).length,clipped:sets.filter(x=>x.touch).length};
   fs.writeFileSync(path.join(OUT,'weapons.json'),JSON.stringify({counts,rows,errors}));
@@ -1536,6 +1536,9 @@ let ws;chrome.stderr?.on('data',d=>diagnostics+=d);process.on('exit',()=>chrome.
   fs.writeFileSync(path.join(OUT,'room.json'),JSON.stringify({rows,errors},null,2));
   if(errors.length||!baseline&&rows.some(r=>!r.alpha||r.overflow>1||r.size[0]>=1000&&r.primary[1]+r.primary[3]>r.size[1]))throw Error('Setup layout '+errors);
   ws.close();chrome.kill();return;
+ }
+ if(process.argv.includes('--field-controls')){
+  await require('./field-controls.cjs')({OUT,errors,run,send,snap,sleep});ws.close();chrome.kill();return;
  }
  if(process.argv.includes('--front-hud')||process.argv.includes('--orders')){
   await run("CK.toMenu();document.getElementById('tFactionBattle').click();0");

@@ -557,7 +557,7 @@ function animate(e,t,mount,win,beat){
  const back=beat?.phase==='anticipation',follow=beat?.phase==='recovery',p=beat?clamp(back?beat.el/.06:follow?beat.out:beat.p):0;
  const stab=beat?.kind==='stab',heavy=beat?.kind==='heavy';
  // Full extension needs the wider cell, even with both feet on the floor.
- skin.wide=stab&&!ride;
+ skin.wide=!ride&&(stab||e.charge>0||heavy&&(e.releaseCharge>0||e.heavyReach));
  const swingWeight=!beat||bash?0:back?ease(p):follow?1-ease(p):1;
  const drive=stab?swingWeight*(back?.38:follow?.51:.38+.62*ease(Math.min(1,p*2))-.49*ease((p-.5)*2)):0;
  const spin=beat&&!bash&&!stab?(back?-ease(p):follow?1-ease(p):2*ease(p)-1):0;
@@ -695,7 +695,7 @@ function animate(e,t,mount,win,beat){
  }else if(swingWeight&&!weapon&&!e.marshal){
   // Lead with the shoulder, then straighten the elbow. The existing
   // simulation still supplies the blade's yaw and the contact interval.
-  const reach=(stab?.34*drive:.184*strike)+.099*swingWeight;
+  const reach=(stab?.34*drive:(heavy&&e.heavyReach?.37:.184)*strike)+.099*swingWeight;
   const extend=times(rootM,pose(-.374+.195*spin,-.84-reach,.916+.119*strike+.196*high+.32*saddleCut));
   const hand=i=>arm[i+12]-.62*arm[i]-.15*arm[i+4]+.56*arm[i+8];
   const take=i=>{
@@ -706,6 +706,15 @@ function animate(e,t,mount,win,beat){
   };
   const x=take(0),y=take(1),z=take(2);
   arm.set(reachGrip(arm,hold(torso,-1,x,y,z),swingWeight,x,y,z));
+ }
+ // Pull the grip outside the pauldron for a charged cut. The wrist
+ // eases into the same sweep on release, including from the saddle.
+ if(draw&&!weapon&&!victory){
+  const goal=times(rootM,pose(-.982,.50,1.42));
+  const palm=i=>arm[i+12]-.62*arm[i]-.15*arm[i+4]+.56*arm[i+8];
+  const to=i=>palm(i)*(1-draw)+goal[i+12]*draw;
+  const x=to(0),y=to(1),z=to(2);
+  arm.set(reachGrip(arm,hold(torso,-1,x,y,z),draw,x,y,z));
  }
  if(display>0){
   const palm=i=>arm[i+12]-.62*arm[i]-.15*arm[i+4]+.56*arm[i+8];
@@ -797,17 +806,17 @@ function animate(e,t,mount,win,beat){
  const restPitch=(ride?.26:.39)+present*(ride?.36:.35)+.068*idle+.105*phase-(.68+.27*present)*salute+(.30-.11*present)*guard-.56*draw-.91*lift-.61*press;
  const readyPitch=ride?.91:1.03;
  const targetPitch=stab?1.51:heavy?.94+.18*strike:readyPitch+.17*strike;
- const cutPitch=restPitch+(targetPitch-restPitch)*swingWeight+(readyPitch-restPitch)*draw*.5-.46*high*swing-.47*saddleCut;
+ const cutPitch=restPitch+(targetPitch-restPitch)*swingWeight+(readyPitch-restPitch)*draw*.5-1.29*draw-.46*high*swing-.47*saddleCut;
  // +Z in the blade mesh is the tip. World angles increase clockwise,
  // while Blender yaw increases counter-clockwise. Use the actual sweep.
  const atRest=-.70+.43*present+.10*phase-(steel?.51*nearQuarter-.35*farQuarter:0);
  const aim=stab?.025:-(beat?.edge??0);
- const turn=yaw+atRest*(1-swing)+aim*swingWeight;
+ const turn=yaw+atRest*(1-swing)+aim*swingWeight+.56*draw;
  // Raise the point as it passes through the sightline. Maintain the
  // ground-plane azimuth of the authoritative strike, including thrusts.
  const endOn=swing*ease((Math.abs(cos(turn))-.54)/.45);
  const limit=cos(turn)>0?.63:.97;
- const pitch=cutPitch-endOn*Math.max(0,cutPitch-limit);
+ const pitch=cutPitch-endOn*Math.max(0,cutPitch-limit)+draw*ease((-cos(turn)-.23)/.72)*Math.max(0,-.27-cutPitch);
  // Open the wrist a little at rest so the short spoon clears the horned helm.
  const spoon=e.blade==='spoon'&&!e.wpn;
  let item=pose(gx,gy,gz,pitch,-.38+(stab?.38:.36)*swing-(spoon?.24*(1-swing):0),turn,spoon?1.13:1.04);

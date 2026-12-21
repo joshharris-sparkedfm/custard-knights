@@ -1,13 +1,13 @@
 # Custard Knights • Windows production and launch brief
 
-21 December 2026 | Sparked FM Ltd | 0.3.0-beta.116 | PRIVATE PLAYTEST · STEAM HOLD
+21 December 2026 | Sparked FM Ltd | 0.3.0-beta.117 | PRIVATE PLAYTEST · STEAM HOLD
 This is the working record. The October beta.5 handoff describes an earlier export.
 
 ## Continue the current build
 
 [Resume on another PC](CONTINUE.md) · [Playtest tour and before and after pictures](PLAYTEST.md) · [Fitting room preview](../docs/fitting-room.webp)
 
-[Overnight priorities](OVERNIGHT.md) · [Latest local Windows build](../build/night/Beta116/Custard%20Knights.exe) · [Timed return comparison](../docs/timed-return.webp)
+[Overnight priorities](OVERNIGHT.md) · [Latest local Windows build](../build/night/Beta117/Custard%20Knights.exe) · [Timed return comparison](../docs/timed-return.webp)
 
 The following archives are the previous Beta 111 baseline. On the review PC, [play the verified Windows build](../build/Steam-Gatehouse/extracted/Custard%20Knights-win32-x64/Custard%20Knights.exe), [copy the portable ZIP](../build/Steam-Gatehouse/Custard-Knights-0.3.0-beta.111-Windows.zip), [compare outfits](../build/Steam-Gatehouse/FittingRoom/index.html) or watch [Oven Watch](../build/Steam-Gatehouse/Oven-Watch-111.mp4) and [Faction Front](../build/Steam-Gatehouse/Faction-Front-111.mp4). These large local files stay outside GitHub. Extract the entire ZIP before playing.
 
@@ -2563,3 +2563,11 @@ Beta 116. [Four angles of the Blender model](../docs/wood-runner.webp) show the 
 The team still gets five wood in total. A missed intercept, a trap kill and two players hitting together all preserve the payout. The normal ninth-kill reward remains separate. The wave ends and settles the advance before Mabel saves the break. Checked replay, a lost oven, the checkpoint resource limit, the original hatch order and simultaneous hits. The Blender export changed only the new body attachment.
 
 The [preserved Windows build](../build/night/Beta116/Custard%20Knights.exe) passed all 615 tests, 237 source checks, the 23-track check, isolated restart and 73 copied file comparisons. With an empty woodpile, the same two keyboard bashes intercepted a runner and stoked a four-charge barricade under both renderers. All 30 seeded bot records matched Beta 115 exactly. Two scripted keyboard players finished wave 15 with 36/36 oven health, 10 builds and 37 repairs. Also checked shield collisions, the local lobby and graphics recovery. Next compare movement, charges, guards and objective credit across Quick Brawl and Faction Front.
+
+## Loop 351 - Keep the draw through a dash tap
+
+Beta 117. [Compare the sword hand](../docs/full-reach.webp) on the common armour rig. The new pose pulls the grip past the shoulder, lifts the blade and reaches farther through the cut. Faction Front now uses Quick Brawl’s 0.35-second charge threshold and 30% reach bonus. The bottom control prompt confirms full reach from the simulated draw. An incidental dash or skill tap during the draw no longer spends it on a light swing. A Ranger raising guard during sustained fire must release and press Swing again to resume shooting or bash.
+
+Opus highlighted both input mismatches and the missing reach bonus. The Beta 116 Windows game reproduced them. The original trigger sequences disagreed with Quick Brawl in all 36 role, field and size combinations. The same isolated command checks passed in Beta 117 on both renderers. A separate keyboard check with all 100 seats active in Siege held the charge through the dash tap. Two local clients with variable delay also confirmed full heavy release, subsequent dash, thrust, shield bash, mount changes, resync and rejoin in 4v4 brawl, 20v20 flag and 50v50 Siege.
+
+[Windows copy](../build/night/Beta117/Custard%20Knights.exe). All 618 tests passed with 237 packaged sources, 23 music tracks, isolated restart and 73 copied file comparisons. Both 6,048-sample weapon sweeps recorded zero hidden, faint or clipped blades. Checked 72 idle and charged poses per renderer, local paired brawls and the seven objective prompts. Next investigate a reported difference when the leading edge of a light swing meets a shield before a second opponent. Preserve simultaneous opposing attacks. External network and human controller tests remain open.

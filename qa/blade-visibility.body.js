@@ -1,4 +1,4 @@
-(inspect=false)=>{
+(inspect=false,charged=false)=>{
  const combat=CKMassBattle.combat,proto=WebGL2RenderingContext.prototype;
  const original=proto.uniformMatrix4fv;
  let hidden=false;
@@ -20,7 +20,7 @@
     const actors=[],results=[];
     for(let i=0;i<16;i++)for(let k=0;k<6;k++){
      const p=(k+.5)/6,el=.06+(spec.dur-.12)*p;
-     const actor=CK.mkKnight({face:i*Math.PI/8,id:1,swingKind:kind,swingDur:spec.dur,swing:spec.dur-el,blade});
+     const actor=CK.mkKnight({face:i*Math.PI/8,id:1,swingKind:kind,heavyReach:charged&&kind==='heavy',swingDur:spec.dur,swing:spec.dur-el,blade});
      actor.beat={kind,el,d:spec.dur,phase:'contact',active:true,p,edge:spec.a0+combat.sweep(spec,el/spec.dur)};
      actors.push(actor);
     }

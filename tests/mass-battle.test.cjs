@@ -549,3 +549,47 @@ test('queued skills respect cooldown, guard, dash, stun, death and seat replacem
   assert(!s.projectiles.some(p=>p.powered),cancel);
  }
 });
+
+test('only a full draw carries the heavy beyond its ordinary swing radius',()=>{
+ for(const mode of ['ctf','siege','brawl'])for(const [charge,gap,lands] of [[.34,75,false],[.35,75,true],[1,84,false],[.15,67,true]]){
+  const {s,a,b}=fixture(mode);a.charge=charge;
+  for(let i=0;i<12;i++){
+   Object.assign(a,{x:1000,y:900,vx:0,vy:0});
+   Object.assign(b,{x:1000+gap,y:900,vx:0,vy:0});
+   battle.step(s,1/60,{[a.id]:{aimX:1,heavy:i===0}});
+  }
+  assert.equal(a.attack.releaseCharge,charge);
+  assert.equal(b.hp<b.maxHp,lands,[mode,charge,gap].join(' '));
+ }
+});
+test('a ranger can lower a shield without spending a queued arrow or repeating a bash',()=>{
+ const {s,a,b}=fixture();b.alive=false;a.role='ranger';
+ const blade=require('../game/controls.js').swordInput(),actions=[];
+ function play(attack,guard,n){
+  while(n-->0){
+   const previous=a.attack;
+   battle.step(s,1/60,{[a.id]:blade.sample({attack,guard},s.elapsed,a)});
+   if(a.attack&&a.attack!==previous)actions.push(a.attack.kind);
+  }
+ }
+ play(true,false,44);play(true,true,2);play(true,false,54);
+ assert.deepEqual(actions,['arrow']);
+ play(false,true,1);play(true,true,83);play(true,false,60);
+ assert.deepEqual(actions,['arrow','bash']);
+ play(false,false,1);play(true,false,1);
+ assert.deepEqual(actions,['arrow','bash','arrow']);
+});
+test('tapping dash, block or skill while drawing does not spend the sword or queue a second cut',()=>{
+ const {queue,consume}=require('../server/battle-input.cjs');
+ for(const role of ['vanguard','engineer','support'])for(const key of ['dash','guard','ability']){
+  const {s,a,b}=fixture();b.alive=false;a.role=role;
+  const blade=require('../game/controls.js').swordInput(),pending=new Map(),attacks=[];
+  for(let tick=0;tick<128;tick++){
+   if(tick%2===0)queue(pending,a.id,blade.sample({attack:tick<72,[key]:tick===60},s.elapsed,a));
+   const last=a.attack;battle.step(s,1/60,consume(pending));
+   if(a.attack&&last!==a.attack)attacks.push([a.attack.kind,a.attack.releaseCharge>=.35]);
+   assert.equal(a.dashCooldown,0);assert.equal(a.abilityCooldown,0);
+  }
+  assert.deepEqual(attacks,[['light',false],['heavy',true]]);
+ }
+});

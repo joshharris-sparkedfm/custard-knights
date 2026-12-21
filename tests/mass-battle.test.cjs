@@ -408,3 +408,58 @@ test('release a few packets early waits for recovery and executes once',()=>{
  seconds(s,.9);
  assert.equal(a.attack,null);
 });
+
+// Check every legal frame of a normal attack. The ability should follow the
+// current cut or arrow exactly once without cutting its recovery short.
+test('a skill tap during an attack survives until recovery, including a repeated bow shot',()=>{
+ const packets=require('../server/battle-input.cjs');
+ for(const role of Object.keys(battle.roles)){
+  const spec=battle.swings[role==='ranger'?'arrow':'light'];
+  const steps=Math.ceil((spec.windup+spec.active+spec.recovery)*60-1e-7);
+  for(const transport of ['local','server'])for(let phase=1;phase<steps;phase++){
+   const {s,a,b}=fixture();
+   b.alive=false;a.role=role;
+   const inputs=new Map();
+   let first=0;
+   for(let i=0;i<steps+10;i++){
+    const press={attack:role==='ranger'||i===0,ability:i===phase};
+    let sample={[a.id]:press};
+    if(transport==='server'){
+     packets.queue(inputs,a.id,press);
+     if(i===phase)packets.queue(inputs,a.id,{attack:press.attack,ability:false});
+     sample=packets.consume(inputs);
+    }
+    battle.step(s,1/60,sample);
+    if(!first&&a.abilityCooldown>0)first=i;
+   }
+   assert(first>=steps&&first<=steps+1,role+' '+transport+' tap '+phase+' fired '+first+' expected '+steps);
+   assert(a.abilityCooldown>battle.roles[role].cooldown-.2);
+   if(role==='ranger'){
+    assert.equal(s.projectiles.filter(p=>p.powered).length,1);
+    assert.equal(a.attack?.kind,'arrow');
+   }
+  }
+ }
+});
+
+test('queued skills respect cooldown, guard, dash, stun, death and seat replacement',()=>{
+ for(const cancel of ['cooldown','guard','dash','stun','death','seat']){
+  const {s,a,b}=fixture();
+  b.alive=false;a.role='ranger';
+  const tick=cmd=>battle.step(s,1/60,{[a.id]:cmd});
+  tick({attack:true});
+  if(cancel==='cooldown')a.abilityCooldown=.2;
+  tick({ability:true});
+  if(cancel==='stun')a.stun=.1;
+  if(cancel==='death'){a.alive=false;a.respawn=.1;}
+  if(cancel==='seat'){
+   battle.leave(s,a.id);
+   battle.join(s,{id:'next',role:'ranger'});
+   assert.equal(a.humanId,'next');
+  }
+  tick({guard:cancel==='guard',dash:cancel==='dash'});
+  seconds(s,1);
+  assert.equal(a.abilityCooldown,0,cancel);
+  assert(!s.projectiles.some(p=>p.powered),cancel);
+ }
+});

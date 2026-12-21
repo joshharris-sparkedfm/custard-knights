@@ -4041,7 +4041,7 @@ function advanceFrame(now){
 /* ---------- UI ---------- */
 const $=id=>document.getElementById(id);
 /* Local observations contain only bounded enums and opaque local tokens. */
-const gameVersion='0.3.0-beta.107';
+const gameVersion='0.3.0-beta.108';
 let productEvents=null,productJoin=null;
 try{productEvents=window.CKProductEvents?.create({build:gameVersion,qa:new URLSearchParams(location.search).has('qa')});}catch(_){}
 const productRounds=new Map(),productIds=new Map();
@@ -5425,6 +5425,18 @@ if(window.CKMassBattle&&window.CKMassBattleUI){
     blocking:!!p.guarding,dashT:p.dashing?.1:0,stun:p.stun||0,charge:p.charge||0,releaseCharge:attack?.releaseCharge||0,
     wpn:role==='ranger'&&(!attack||attack.kind==='arrow')?{kind:'bow',lvl:1,ammo:1}:null});
    e.regimentRole=role;e.regimentBot=!!p.bot;
+   // Local and remote troops share the host's cooldown clock. A delayed
+   // snapshot therefore lands in the gesture without replaying the cast.
+   const age=p.abilityCooldown>0?CKMassBattle.roles[role].cooldown-p.abilityCooldown:Infinity;
+   if(age>=0&&age<.46&&!p.guarding&&!p.dashing&&!p.stun&&(!attack||attack.kind==='arrow'&&phase==='windup')){
+    if(role==='vanguard'&&age<SWINGS.bash.dur){
+     e.swingKind='bash';e.swingDur=SWINGS.bash.dur;e.swing=e.swingDur-age;
+    }
+    if((role==='ranger'||role==='engineer')&&age<.22){
+     e.fired=role==='ranger'?'bow':'bombs';e.firedAt=p.elapsed-age;
+    }
+    if(role==='support')e.storyRaise=Math.sin(Math.PI*age/.46);
+   }
    if(role==='ranger'&&e.wpn)e.nock=phase==='windup'?phaseProgress:phase==='active'?1-phaseProgress:0;
    e.remoteRide=!p.local&&!p.bot&&p.riding===true;e.house=p.house||p.team;e.lightX=p.x;e.lightY=p.y;return e;
   },

@@ -394,7 +394,9 @@ function outfit(e,mount){
  if(e.storeKeys)arr.push('flourKeys');
  const equipped=!(e.keyGrip||e.storeKeys||e.marshal&&released(e)||e.training||bran&&e.storyPose||e.assist!=null||e.ceremony);
  if(equipped&&e.wpn&&kit.parts['held_'+e.wpn.kind]){
-  arr.push('held_'+e.wpn.kind);
+  // The Engineer's projectile is already in flight on the cast tick.
+  // Keep the empty throwing hand in motion without a second bomb.
+  if(!(e.regimentRole==='engineer'&&e.fired==='bombs'))arr.push('held_'+e.wpn.kind);
   if(e.wpn.kind==='bow'){
    arr.push('bow_string');
    if(twoHandBow(e)&&!e.reloading)arr.push('bow_shaft');
@@ -621,7 +623,8 @@ function animate(e,t,mount,win,beat){
  skin.pull=instructor?pull:e.keyGrip||e.contact||e.training||bash||guard||e.rescue||win||swingWeight?0:-1;
  const kick=sin(PI*Math.sqrt(release))*(weapon==='cannon'?1:weapon==='ak47'?.25:.55);
  const thrower=weapon==='bombs'||weapon==='croissant';
- const brace=weapon&&!beat&&!guard?1:0;
+ const through=e.regimentRole==='engineer'&&weapon==='bombs'?1-ease(release):null;
+ const brace=weapon&&!beat&&!guard?through??1:0;
  const shoulder=swingWeight*(stab?.71:.80-.41*spin);
  // A mounted cut must clear the pony's neck. Lift the whole arm from
  // the shoulder and finish in a high guard, keeping the sweep in sync.
@@ -646,7 +649,7 @@ function animate(e,t,mount,win,beat){
    -sign*phase*.29+(sign<0?1.03:0)*kneel,-sign*.025,0));
   joints.set(leg,sign<0?16:32);
  }
- const arm=pivot(torso,-.5,0,1,-.52-.48*brace-.46*aimDraw+kick*(thrower?-.91:.39)-(stab?.42*drive:.25*strike)-(.49+.81*high)*swingWeight-1.31*saddleCut-.25*phase-.3*draw-1.62*salute-1.49*lift-.76*throwThrough-.18*guard+.51*press,-.06+.24*hit+.20*draw-.23*press,spin*.42);
+ const arm=pivot(torso,-.5,0,1,-.52-.48*brace-.46*aimDraw+(through!==null?-.68*through:kick*(thrower?-.91:.39))-(stab?.42*drive:.25*strike)-(.49+.81*high)*swingWeight-1.31*saddleCut-.25*phase-.3*draw-1.62*salute-1.49*lift-.76*throwThrough-.18*guard+.51*press,-.06+.24*hit+.20*draw-.23*press,spin*.42);
  const left=pivot(torso,.5,0,1,-.29-.55*aimDraw+.24*phase-.81*guard-.43*(bash?strike:0),.08,.12-.6*guard);
  let longbow=null;
  if(instructor){
@@ -1191,7 +1194,7 @@ function software(actors,clock,detail,options){
    // position is always current, and action or inventory changes draw now.
    lamp.pool=incident(e,options.world);
    lamp.key=field?e.meleeLight||0:0;
-   const safe=canReuse&&!e.human&&e.windTarget==null&&!e.peckStrike&&!e.broodBoss&&!e.droppedHelm&&!e.campaignTell&&!e.marshal&&!(e.swing>0||e.dashT>0||e.stun>0||e.charge>0||e.flash>0||e.hitLock>0)
+   const safe=canReuse&&!e.human&&e.windTarget==null&&!e.peckStrike&&!e.broodBoss&&!e.droppedHelm&&!e.campaignTell&&!e.marshal&&!e.storyRaise&&!(e.swing>0||e.dashT>0||e.stun>0||e.charge>0||e.flash>0||e.hitLock>0)
     &&!(e.fired&&clock-e.firedAt<.25)&&Math.abs(lamp.key)<.05&&e.netId==null&&!options.winner(e);
    const key=safe?[e.id,e.house,e.color,e.kit?.metal,e.regimentBot,options.scene,field,Math.round(lamp.pool*10),Math.round((e.waterDepth||0)*16),e.chickSkin,e.cape,!!e.blocking,Math.round((e.nock||0)*8),stack.join('|')].join(':'):null;
    if(safe&&old&&old.key===key&&Math.abs(old.face-e.face)<.21&&clock>=old.time&&clock-old.time<.083&&(cpuBatch+i)%phase!==0){

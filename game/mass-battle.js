@@ -105,7 +105,7 @@
     p.angle = p.team === 'custardia' ? 0 : Math.PI; p.vx = 0; p.vy = 0;
     p.maxHp = spec.hp; p.hp = spec.hp; p.alive = true; p.respawn = 0;
     p.heavyBuffer = p.attackCd = p.bashCd = p.thrust = p.buffer = p.guardLock = p.charge = p.dashBuffer = 0;
-    p.stamina = 100; p.stun = 0; p.protection = 2.5; p.attack = null;
+    p.stamina = 100; p.stun = 0; p.protection = 2.5; p.attack = null; p._skillAfter = null;
     p.guarding = false; p.dashing = false; p.dashTime = 0; p.dashCooldown = 0;
     p.abilityCooldown = 0; p.guardTime = 0; p.aiTimer = 0; p._ai = {}; p._aiTarget = null; p._intent = null;
   }
@@ -530,6 +530,7 @@
   }
   function movePlayer(s, p, input, dt) {
     p._abilityRequested = false;
+    if (!p.alive || p.stun > 0 || input.guard || input.dash || p.dashing) p._skillAfter = null;
     if (!p.alive) {
       if (input.role) p.role = input.role;
       p.respawn = Math.max(0, p.respawn - dt); if (p.respawn <= 0) spawn(s, p); return;
@@ -564,7 +565,12 @@
     p.vx += (input.moveX*speed-p.vx)*f; p.vy += (input.moveY*speed-p.vy)*f;
     p.dashTime = Math.max(0,p.dashTime-dt);
     if (p.dashing && !p.dashTime) { p.thrust=combat.thrust; p.dashing=false; }
-    p._abilityRequested = !!input.ability && p.abilityCooldown <= 0 && !p.attack && !p.dashing;
+    // Tie one press to this exact attack. Only a naturally completed
+    // recovery can hand it off to the next tick, before held fire resumes.
+    if (p._skillAfter && p._skillAfter !== p.attack && p._skillAfter.progress < 1) p._skillAfter = null;
+    if (!p.bot && input.ability && p.attack && p.abilityCooldown <= 0 && !input.guard && !input.dash && !p.dashing) p._skillAfter = p.attack;
+    p._abilityRequested = !!(input.ability || p._skillAfter?.progress === 1) && p.abilityCooldown <= 0 && !p.attack && !p.dashing;
+    if (!p.attack) p._skillAfter = null;
     // A release can arrive a few ticks before the host finishes recovery.
     // Remember it once, without shortening cooldowns or firing through a cancel.
     if (p.guarding || p.dashing || input.ability) p.heavyBuffer = 0;

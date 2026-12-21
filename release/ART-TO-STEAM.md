@@ -1,13 +1,13 @@
 # Custard Knights • Windows production and launch brief
 
-21 December 2026 | Sparked FM Ltd | 0.3.0-beta.119 | PRIVATE PLAYTEST · STEAM HOLD
+21 December 2026 | Sparked FM Ltd | 0.3.0-beta.120 | PRIVATE PLAYTEST · STEAM HOLD
 This is the working record. The October beta.5 handoff describes an earlier export.
 
 ## Continue the current build
 
 [Resume on another PC](CONTINUE.md) · [Playtest tour and before and after pictures](PLAYTEST.md) · [Fitting room preview](../docs/fitting-room.webp)
 
-[Overnight priorities](OVERNIGHT.md) · [Latest local Windows build](../build/night/Beta119/Custard%20Knights.exe) · [Timed return comparison](../docs/timed-return.webp)
+[Overnight priorities](OVERNIGHT.md) · [Latest local Windows build](../build/night/Beta120/Custard%20Knights.exe) · [Timed return comparison](../docs/timed-return.webp)
 
 The following archives are the previous Beta 111 baseline. On the review PC, [play the verified Windows build](../build/Steam-Gatehouse/extracted/Custard%20Knights-win32-x64/Custard%20Knights.exe), [copy the portable ZIP](../build/Steam-Gatehouse/Custard-Knights-0.3.0-beta.111-Windows.zip), [compare outfits](../build/Steam-Gatehouse/FittingRoom/index.html) or watch [Oven Watch](../build/Steam-Gatehouse/Oven-Watch-111.mp4) and [Faction Front](../build/Steam-Gatehouse/Faction-Front-111.mp4). These large local files stay outside GitHub. Extract the entire ZIP before playing.
 
@@ -2589,3 +2589,11 @@ Ran the same three staged 50v50 finishes in the Beta 118 and 119 packages. The E
 Opus reviewed ownership and reconnect cases. The host freezes contributions alongside the final roster, outside live combat snapshots. Local sockets verified a terminal delta, a legacy snapshot and a resync after the scorer left. Also tested malformed or missing reports, forfeit, delayed local pairs through 50v50, late ladder confirmation, pennant navigation, interrupted controller polling and a failed salute render. All 625 tests passed. Verified 237 packaged files, 23 tracks, isolated restart and 73 matching files in the Windows copy.
 
 Next repeat Siege, results, controller changes and Oven Watch in one running process. The intermittent player crash, physical controllers, outside networks and store approvals remain open.
+
+## Loop 354 - One press back to the hall
+
+Beta 120. [Compare the same exit](../docs/hall-return.webp) in the [Windows game](../build/night/Beta120/Custard%20Knights.exe). After swapping controllers at the end of a 100-seat Siege, Back to main menu reopened Faction Front in Beta 119. The hall treated the same held button as a second press. Opus independently identified this transition. The previous field loop also requested another frame after closing. Six frames on three successive visits produced 12, 6 and 12 controller polls. The hall now samples held buttons at handoff, the closed field stops immediately and all three visits produced six polls each.
+
+A newly connected pad with A held no longer starts a rematch. Switching away while on the hall or field menu no longer activates the focused button. The isolated controller rehearsal checked focus, a deliberate rematch, two Oven Watch openings through the first hens, seat reclamation, forced losses and repeated returns to Siege results on both renderers. These were staged transitions with synthetic controllers. The original intermittent crash was not reproduced.
+
+All 626 tests passed. Updated the controller tour to account for the Shield returns lesson beside or below Learn by playing. Checked all three screen sizes, pennant navigation, interrupted controller polls, field controls, timed returns and delayed local pairs through 50v50 Siege. Verified 237 packaged files, 23 tracks, isolated restart and 73 matching Windows files. Next review how the bakery decisions affect play in Story. Physical devices, external networks and Steam sign-off remain open.

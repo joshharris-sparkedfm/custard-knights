@@ -1214,6 +1214,9 @@ let ws;chrome.stderr?.on('data',d=>diagnostics+=d);process.on('exit',()=>chrome.
   await require('./faction-edge.cjs')({send,run,fieldImage,OUT,errors});
   ws.close();chrome.kill();return;
  }
+ if(process.argv.includes('--handoff')){
+  await require('./handoff.cjs')({send,run,snap,sleep,errors});ws.close();chrome.kill();return;
+ }
  if(process.argv.includes('--faction-recovery')){
   await require('./faction-recovery.cjs')({send,run,snap,OUT,errors});
   ws.close();chrome.kill();return;

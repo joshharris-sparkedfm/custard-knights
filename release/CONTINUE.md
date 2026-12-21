@@ -1,10 +1,10 @@
 # Pick up Custard Knights on another PC
 
-**21 December 2026 · Windows 0.3.0-beta.119 · Private playtest · Steam on hold**
+**21 December 2026 · Windows 0.3.0-beta.120 · Private playtest · Steam on hold**
 
-[Play the preserved Windows copy on the review PC](../build/night/Beta119/Custard%20Knights.exe) · [Current work and launch checks](OVERNIGHT.md) · [Gameplay tour](PLAYTEST.md)
+[Play the preserved Windows copy on the review PC](../build/night/Beta120/Custard%20Knights.exe) · [Current work and launch checks](OVERNIGHT.md) · [Gameplay tour](PLAYTEST.md)
 
-**Beta 119** shows [how you helped your team](../docs/front-service.webp) in Faction Front. Open Full scoreboard after the match for the whole army. Online reports require an updated host. Beta 118 lets a knight [stop a sword with a shield](../docs/guard-line.webp) before it reaches an ally or keep. Try a heavy to break through. For earlier changes see [charged reach](../docs/full-reach.webp), [wood runners](../docs/wood-runner.webp), [shoving hens](../docs/shield-drive.webp), [crossbow reloads](../docs/crossbow.webp) and [timed returns](../docs/timed-return.webp). How to play includes a two-part shield lesson. The ZIPs below are the previous verified Beta 111 baseline.
+**Beta 120** fixes a controller press that could reopen Faction Front on leaving a match. [Compare the same exit](../docs/hall-return.webp). Beta 119 shows [how you helped your team](../docs/front-service.webp) in Faction Front. Open Full scoreboard after the match for the whole army. Online reports require an updated host. Beta 118 lets a knight [stop a sword with a shield](../docs/guard-line.webp) before it reaches an ally or keep. Try a heavy to break through. For earlier changes see [charged reach](../docs/full-reach.webp), [wood runners](../docs/wood-runner.webp), [shoving hens](../docs/shield-drive.webp), [crossbow reloads](../docs/crossbow.webp) and [timed returns](../docs/timed-return.webp). How to play includes a two-part shield lesson. The ZIPs below are the previous verified Beta 111 baseline.
 
 Start on `main`. [PR 75](https://github.com/joshharris-sparkedfm/custard-knights/pull/75) contains the [game revision used for the Windows ZIP](https://github.com/joshharris-sparkedfm/custard-knights/commit/9edbb4a9d8d8dbd12ccaca2160ecbe5d98972124). [PR 76](https://github.com/joshharris-sparkedfm/custard-knights/pull/76) adds the fitting room tools and verification record at `8940744`. Both are merged. The daytime pass ended at 12:50 UK. The [next pass](OVERNIGHT.md) targets 08:00 UK on 22 December.
 

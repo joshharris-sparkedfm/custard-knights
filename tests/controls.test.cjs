@@ -45,3 +45,19 @@ test('lost pads discard their actions without cancelling another pad or the keyb
  assert.equal(Controls.withPadTaps({index:10},2,taps).dash,true);
  assert.ok(taps.has('ShiftLeft'));
 });
+
+test('hall samples held buttons by controller index before dispatching fresh presses after focus returns',()=>{
+ const held={a:true,mx:0,my:0},edges=[];
+ const c={PADS:[{index:5}],padPrev:{},blockedArenaPads:new Map(),padState:i=>i===0?{...held}:null,
+  padAtRest:p=>!p.a,pollPads(){},document:{hidden:false},arenaInputSuspended:true,primeAfterFocus:true,
+  padEdges(){if(held.a&&!c.padPrev[5].a)edges.push('select');c.padPrev[5].a=held.a;}};
+ vm.runInNewContext(source.slice(source.indexOf('function primeHallPads('),source.indexOf('function padEdges(')),c);
+ c.sampleHallInput();assert.equal(c.primeAfterFocus,true);
+ c.arenaInputSuspended=false;c.document.hidden=true;c.sampleHallInput();
+ assert.equal(c.primeAfterFocus,true);
+ c.document.hidden=false;c.sampleHallInput();c.sampleHallInput();
+ assert.equal(c.primeAfterFocus,false);assert.deepEqual(edges,[]);
+ assert.ok(c.blockedArenaPads.get(5).has('release'));
+ held.a=false;c.sampleHallInput();held.a=true;c.sampleHallInput();
+ assert.deepEqual(edges,['select']);
+});

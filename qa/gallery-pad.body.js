@@ -27,7 +27,12 @@ async ()=>{
  await press(0);if($('controls').hidden)throw Error('Controls failed');
  await press(1);if(active()!=='controlsOpen')throw Error('Return focus '+active());
  await press(1);if($('menu').hidden)throw Error('Back failed');
- $('tHowto').click();await next();$('practiceStart').focus();await press(13);await press(0);
+ $('tHowto').click();await next();$('practiceStart').focus();
+ const stacked=$('returnStart').getBoundingClientRect().top>=$('practiceStart').getBoundingClientRect().bottom;
+ await press(stacked?13:15);
+ if(active()!=='returnStart')throw Error('Shield lesson focus '+active());
+ await press(13);if(active()!=='SUMMARY')throw Error('Help section focus '+active());
+ await press(0);
  const expanded=document.querySelectorAll('#howto details[open]').length;
  if(!expanded)throw Error('Help disclosure '+active());await press(0);
  await press(1);await next();$('tFriends').click();$('tParty').click();await next();

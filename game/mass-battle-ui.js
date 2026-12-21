@@ -364,7 +364,8 @@
    catch{return [];}
   }
   function resetInput(){blade.reset();pendingTaps.clear();keys.clear();resetPointer();const p=gamepads().find(p=>p&&p.index===padIndex);for(let i=0;i<16;i++)if(p?.buttons[i]?.pressed)blockedPadButtons.add(i);}
-  function loseFocus(){inputSuspended=true;resetInput();}function regainFocus(){inputSuspended=false;}
+  function visibilityChanged(){if(doc.hidden)awaitRest=true;resetInput();}
+  function loseFocus(){inputSuspended=true;awaitRest=true;resetInput();}function regainFocus(){inputSuspended=false;}
   function clearRanking(){lateRecords=false;ranked=false;playerProfile=null;profileNotice='';ratingResult=null;serverLeaderboard=[];leaderboardLoaded=false;ratingBox=null;leaderboardBox=null;reconnectConfig=null;canReconnect=false;rankedPause=null;pauseSummary=null;pauseBanner.hidden=true;}
   function clearConnectionTimers(){clearTimeout(connectionTimer);clearInterval(queueTimer);connectionTimer=queueTimer=0;}
   function disconnect(deliberate=true){finishProductJoin('join_failed','cancelled');epoch++;clearConnectionTimers();connectionPhase='idle';if(deliberate){reconnectConfig=null;canReconnect=false;}rankedPause=null;pauseBanner.hidden=true;if(cancelBtn)cancelBtn.hidden=true;if(onlineBtn)onlineBtn.disabled=false;if(socket){const old=socket;socket=null;old.onopen=old.onmessage=old.onclose=old.onerror=null;try{if(deliberate&&old.readyState===1)old.send(JSON.stringify({type:'leave'}));}catch(_){}try{old.close();}catch(_){}}connected=false;}
@@ -682,9 +683,13 @@
     padRemoved=false;p=pads[0];padPrev=[];blockedPadButtons.clear();padAimActive=false;
     if(aimSource==='pad')aimSource='move';
     padIndex=p?p.index:null;
+    // First connection at a menu can itself require a button press.
+    // Don't treat that wake-up press as a rematch or a confirmation.
+    if(p&&focusedUI())awaitRest=true;
     if(lost&&!online&&!focusedUI()&&snap?.status==='playing')showModal('controller');
    }
    const b=p?p.buttons.map(x=>!!x?.pressed):[];
+   if(inputSuspended||doc.hidden){padPrev=b;awaitRest=true;return null;}
    if(p&&awaitRest){
     // Swapping pads must not dismiss a dialog, move focus, or fire an attack.
     padPrev=b;
@@ -761,7 +766,7 @@
    }
    const typing=e.target&&['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName);if(e.type==='keyup'){keys.delete(e.code);return;}if(e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();if(!setup.hidden)dismissSetup();else if(modal.hidden)showModal('pause');else if(modalKind!=='connection'&&snap.status!=='finished')hideModal();return;}if(typing&&e.code!=='Tab')return;
    if(!focusedUI()&&e.code===mountKeys().key&&!e.ctrlKey&&!e.metaKey&&!e.altKey){if(!e.repeat)options.toggleRide?.();e.preventDefault();return;}if(e.code==='Tab'&&setup.hidden&&modal.hidden){e.preventDefault();e.stopImmediatePropagation();showModal('score');return;}if(!focusedUI()&&!e.metaKey&&!e.altKey&&binds.codes.has(e.code)){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat&&!inputSuspended&&!doc.hidden&&!disconnected)pendingTaps.add(e.code);keys.add(e.code);return;}if(e.code==='Tab'&&focusedUI()){const box=modal.hidden?setup:modal;const list=uiControls(box);const first=list[0],end=list[list.length-1];if(e.shiftKey&&doc.activeElement===first){e.preventDefault();end.focus();}else if(!e.shiftKey&&doc.activeElement===end){e.preventDefault();first.focus();}}}
-  doc.addEventListener('keydown',onKey,true);doc.addEventListener('keyup',onKey,true);root.addEventListener('gamepaddisconnected',padDeparted);root.addEventListener('blur',loseFocus);root.addEventListener('focus',regainFocus);doc.addEventListener('visibilitychange',resetInput);
+  doc.addEventListener('keydown',onKey,true);doc.addEventListener('keyup',onKey,true);root.addEventListener('gamepaddisconnected',padDeparted);root.addEventListener('blur',loseFocus);root.addEventListener('focus',regainFocus);doc.addEventListener('visibilitychange',visibilityChanged);
   function pointerAim(e){if(focusedUI()||inputSuspended||e.pointerType==='touch')return;const r=canvas.getBoundingClientRect();pointer={x:(e.clientX-r.left)*viewW/r.width,y:(e.clientY-r.top)*viewH/r.height,active:true};pointerSerial++;}
   canvas.addEventListener('pointermove',pointerAim);canvas.addEventListener('pointerdown',e=>{if(focusedUI()||inputSuspended||doc.hidden||disconnected||rankedPause?.paused)return;pointerAim(e);canvas.focus();if(e.button===0||e.button===2)pendingTaps.add('Mouse'+e.button);if(e.button===0)mouseAttack=true;if(e.button===2)mouseGuard=true;e.preventDefault();});const releaseMouse=e=>{if(e.button===0)mouseAttack=false;if(e.button===2)mouseGuard=false;};root.addEventListener('pointerup',releaseMouse);canvas.addEventListener('pointerleave',resetPointer);canvas.addEventListener('pointercancel',resetPointer);canvas.addEventListener('contextmenu',e=>e.preventDefault());
   function resize(event){if(!opened||!snap)return;viewW=shell.clientWidth||innerWidth;viewH=shell.clientHeight||innerHeight;
@@ -777,7 +782,12 @@
   root.addEventListener('resize',resize);function zoom(){return viewW<800?.72:viewW<1120?.82:.9;}
   const paintFrame=root.CKRenderer.frameGuard('front',()=>{ctx.reset?.();mapCanvas.getContext('2d')?.reset?.();mapKey='';});
   const frame=root.CKRenderer.protectLoop('front',advanceFrame);
-  function advanceFrame(now){if(!opened)return;const dt=Math.min(.1,last?(now-last)/1000:0);last=now;const pad=readPad(now);if(!setup.hidden&&modal.hidden)inspectKit(now);if(captureMode&&!online){raf=requestAnimationFrame(frame);return;}if(snap){let cmd=input(pad);if(!online&&state&&modal.hidden){acc=Math.min(acc+dt,.12);while(acc>=1/60){productAction(cmd,pad);Core.step(state,1/60,{[localId]:blade.sample(cmd,state.elapsed,state.players.find(p=>p.humanId===localId))});acc-=1/60;if(pendingTaps.size){pendingTaps.clear();if(acc>=1/60)cmd=input(pad);}}snap=Core.snapshot(state);}else if(online&&snap.status==='playing'&&socket&&socket.readyState===1&&connected&&sendClock.due(now)){if(transmit({type:'input',seq:++seq,ride:!!options.isRiding?.(),...blade.sample(cmd,now/1000,localPlayer())})){pendingTaps.clear();productAction(cmd,pad);}}if(waitingForField()&&now-lastPacket<6000)requestSnapshot(now);if(online&&connected&&now-lastPacket>6000&&!disconnected){
+  function advanceFrame(now){if(!opened)return;const dt=Math.min(.1,last?(now-last)/1000:0);last=now;
+   // A pad click can close this screen synchronously. Never restart its
+   // frame loop after close, even when the hall reopens it immediately.
+   const current=raf,pad=readPad(now);
+   if(!opened||raf!==current)return;
+   if(!setup.hidden&&modal.hidden)inspectKit(now);if(captureMode&&!online){raf=requestAnimationFrame(frame);return;}if(snap){let cmd=input(pad);if(!online&&state&&modal.hidden){acc=Math.min(acc+dt,.12);while(acc>=1/60){productAction(cmd,pad);Core.step(state,1/60,{[localId]:blade.sample(cmd,state.elapsed,state.players.find(p=>p.humanId===localId))});acc-=1/60;if(pendingTaps.size){pendingTaps.clear();if(acc>=1/60)cmd=input(pad);}}snap=Core.snapshot(state);}else if(online&&snap.status==='playing'&&socket&&socket.readyState===1&&connected&&sendClock.due(now)){if(transmit({type:'input',seq:++seq,ride:!!options.isRiding?.(),...blade.sample(cmd,now/1000,localPlayer())})){pendingTaps.clear();productAction(cmd,pad);}}if(waitingForField()&&now-lastPacket<6000)requestSnapshot(now);if(online&&connected&&now-lastPacket>6000&&!disconnected){
       if(snap.status==='playing')connectionLost('The server has stopped sending updates. Reconnect to try restoring your battle.',true);
       else if(!lateRecords){
        // Private hosts can confirm a rating after the simulation stops.
@@ -1212,7 +1222,7 @@
    }
    ctx.restore();
   }
-  const api={open,close,active:()=>opened,snapshot:()=>snap,destroy(){close();shell.remove();doc.removeEventListener('keydown',onKey,true);doc.removeEventListener('keyup',onKey,true);root.removeEventListener('gamepaddisconnected',padDeparted);root.removeEventListener('blur',loseFocus);root.removeEventListener('focus',regainFocus);doc.removeEventListener('visibilitychange',resetInput);root.removeEventListener('pointerup',releaseMouse);root.removeEventListener('resize',resize);}};
+  const api={open,close,active:()=>opened,snapshot:()=>snap,destroy(){close();shell.remove();doc.removeEventListener('keydown',onKey,true);doc.removeEventListener('keyup',onKey,true);root.removeEventListener('gamepaddisconnected',padDeparted);root.removeEventListener('blur',loseFocus);root.removeEventListener('focus',regainFocus);doc.removeEventListener('visibilitychange',visibilityChanged);root.removeEventListener('pointerup',releaseMouse);root.removeEventListener('resize',resize);}};
   if(root.location&&/[?&]qa(?:=1)?(?:&|$)/.test(root.location.search))api.qa={captureMode(value){if(online||!state)return false;captureMode=!!value;return true;},captureStep(delta,inputs){if(online||!state||!captureMode)return false;let remaining=clamp(Number(delta)||0,0,1);while(remaining>1e-7){const dt=Math.min(remaining,1/60);Core.step(state,dt,inputs||{});remaining-=dt;}snap=Core.snapshot(state);draw(clamp(Number(delta)||0,0,1));refreshHUD();return true;},networkStats:()=>({...networkStats}),practiceState:()=>online?null:state,startPractice(config){if(!opened)open();config=config||{};if(config.mode)modeSelect.value=config.mode;if(config.teamSize)sizeSelect.value=String(config.teamSize);if(config.role)roleSelect.value=config.role;if(config.difficulty&&Object.hasOwn(DIFFICULTIES,config.difficulty))difficultySelect.value=config.difficulty;difficultySelect.onchange();modeSelect.onchange();roleSelect.onchange();startLocal();}};
   if(api.qa)Object.assign(api.qa,{readInput:()=>input(readPad(performance.now())),aimState:()=>({source:aimSource,x:aim.x,y:aim.y,padIndex,camera:{...camera},zoom:zoom(),mapWidth:minimapWidth(),width:viewW,height:viewH}),aimCue});
   return api;

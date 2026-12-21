@@ -154,3 +154,57 @@ test('full gates queue reinforcements and the final wave cannot end mid-call',()
  }
  assert.equal(H.tick(s,1),'won');
 });
+
+test('a single wood runner precedes each boss and is advertised at the correct gate',()=>{
+ for(const seed of [136,217,1023,334405]){
+  const s=room();s.seed=seed;
+  for(let n=1;n<=15;n++){
+   s.wave=n;s.phase='build';s.boss=null;
+   const signs=H.forecast(s).flatMap((r,i)=>r.bundle?[i]:[]);
+   assert.equal(signs.length,n%5===4?1:0);
+   H.start(s);
+   const marked=[];
+   while(s.pending){
+    s.spawnIn=0;
+    const hen=H.hatch(s);
+    if(hen.bundle){
+     assert.equal(hen.type,'runner');marked.push(hen.lane);
+     assert.ok(!H.forecast(s).some(q=>q.bundle));
+    }
+   }
+   assert.deepEqual(marked,signs);
+  }
+ }
+});
+test('one early wood advances the normal payout and only the next stoke gets a bonus',()=>{
+ for(const kind of ['wall','trap','cannon']){
+  const s=room(),[first,second]=s.sites;s.wave=9;s.wood=0;
+  first.kind=kind;first.hp=second.hp=1;H.start(s);
+  const e={human:1,x:first.x,y:first.y,hitSet:[],swingKind:'bash'};
+  const bird={bundle:true};assert.equal(H.intercept(s,bird,{human:0}),false);
+  assert.equal(H.intercept(s,bird,e),true);assert.equal(bird.bundle,false);
+  assert.equal(H.intercept(s,{bundle:true},{human:2}),false);
+  assert.equal(s.wood,1);assert.equal(s.earned,1);
+  const resumed=JSON.parse(JSON.stringify(s));
+  const site=H.stoke(resumed,e);
+  assert.equal(site.fuel,kind==='wall'?4:3);assert.ok(site.hp>=site.fuel);
+  assert.equal(resumed.wood,0);assert.equal(resumed.kindling,'spent');
+  resumed.wood++;
+  H.stoke(resumed,{...e,hitSet:[],y:second.y});
+  assert.equal(resumed.sites[1].fuel,2);
+  resumed.pending=0;H.tick(resumed,.016);
+  assert.equal(resumed.wood,4);assert.equal(resumed.earned,5);
+  assert.equal(resumed.kindling,null);assert.equal(resumed.wave,10);
+ }
+});
+test('no second payment on defeat and no out-of-range wood at the checkpoint',()=>{
+ for(const lost of [false,true])for(const stock of [0,999,1000]){
+  const s=room();s.wave=14;s.wood=stock;H.start(s);
+  assert.equal(H.intercept(s,{bundle:true},{human:1}),stock<1000);
+  s.pending=0;if(lost)s.oven.hp=0;
+  assert.equal(H.tick(s,.01),lost?'lost':'build');
+  assert.equal(s.wood,Math.min(1000,stock+(lost?1:5)));
+  assert.equal(s.kindling,null);
+  const after=s.wood;H.tick(s,.01);assert.equal(s.wood,after);
+ }
+});

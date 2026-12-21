@@ -127,7 +127,7 @@ function install(api){
   if(b.hp<=0){
    s.kills++;if(credit)credit.score++;
    if(b===s.boss){s.boss=null;message(s,b.name+' retreats!',2.5)}
-   else if(s.kills%9===0){s.wood++;api.float(b.x,b.y-35,'+1 wood',colour)}
+   else if(s.kills%9===0&&s.wood<rules.WOOD_LIMIT){s.wood++;api.float(b.x,b.y-35,'+1 wood',colour)}
   }
   return true;
  }
@@ -183,7 +183,7 @@ function install(api){
     e.work=(e.work||0)+1;
     e.hitLanded=true;api.sound('clang');api.spark(p.x,p.y);
     api.float(p.x,p.y-53,'−1 wood',colour);
-    message(s,{wall:'Hot iron burns the next three attackers',trap:'Two sticky pies slow the flock',cannon:'Two hot shots burst on impact'}[p.kind]);
+    message(s,{wall:'Hot iron burns the next '+p.fuel+' attackers',trap:p.fuel+' sticky pies slow the flock',cannon:p.fuel+' hot shots burst on impact'}[p.kind]);
     return;
    }
   }
@@ -194,6 +194,10 @@ function install(api){
    if(!(angle>=-pad&&angle<=a1-a0+pad)&&(d>b.r+e.r+6||e.swingKind==='stab'||e.swingKind==='bash'))continue;
    if(hit(s,b,dmg,e)){
     e.hitSet.push(b.id);e.hitLanded=true;
+    if(rules.intercept(s,b,e)){
+     api.float(b.x,b.y-66,'+1 wood early',colour);
+     api.sound('unlock');
+    }
     if(b.hp>0&&b!==s.boss&&kb>0&&(e.swingKind==='bash'||e.swingKind==='heavy'))drive(b,e,kb);
    }
   }
@@ -518,10 +522,10 @@ function hutch(c,s,t){
    for(const dir of [-1,1])model(c,58+Math.floor(t*11)%4,x-24+dir*42,y-55,74);
   }
   if(build){
-   const r=rows[i],hot=r.total===peak||r.boss;
+   const r=rows[i],hot=r.total===peak||r.boss||r.bundle;
    const special=[r.runner&&r.runner+' fast',r.heavy&&r.heavy+' heavy'].filter(Boolean).join(' · ');
    const xx=x-(rules.recipes(s).length?77:136);
-   const line=r.boss?'Boss + '+r.total:r.total===0?'Clear':r.total+' '+(r.total===1?'hen':'hens');
+   const line=r.boss?'Boss + '+r.total:r.total===0?'Clear':(r.bundle?'Wood · ':'')+r.total+' '+(r.total===1?'hen':'hens');
    const mid=y-29;
    c.fillStyle='#30151d';c.fillRect(xx-45,mid,7,45);c.fillRect(xx+38,mid,7,45);
    if(kits.naturalWidth)c.drawImage(kits,512,512,512,512,xx-87,mid-87,174,174);
@@ -739,9 +743,14 @@ watch.hud=function(c,g){
   centre(728,51,offer?'Skip for 3 extra wood':'Swing at a plot to build',17,250,gold);
  }else{
   const rescue=!candidate&&s.hens.length>1&&s.hens.some(b=>watch.atOven(s,b));
+  const runner=!candidate&&!rescue&&s.hens.find(b=>b.bundle);
+  const dry=s.kindling==='dry'&&s.sites.some(p=>p.hp>0&&p.stoked!==s.wave);
   const who=candidate&&g.ents.filter(e=>e.human).length>1?'P'+candidate.human+'   ':'';
-  centre(728,25,candidate||rescue?who+'Block + Swing':'Watch the beak',20,243,gold);
-  centre(728,51,candidate?'Stoke for 1 wood':rescue?'Bash hens into each other':'Block as it lifts',18,243);
+  const title=candidate||rescue?who+'Block + Swing':runner?'Hit the wood runner':dry?'Dry wood ready':'Watch the beak';
+  const tip=candidate?(dry?'1 wood · +1 charge':'Stoke for 1 wood'):rescue?'Bash hens into each other':
+   runner?['Top gate','Middle gate','Bottom gate'][runner.lane]+' · 1 wood early':dry?'Next stoke +1 charge':'Block as it lifts';
+  centre(728,25,title,20,243,gold);
+  centre(728,51,tip,18,243);
  }
  const hens=s.pending+s.hens.length+(s.brood?.left||0);
  centre(1008,25,build?Math.ceil(s.time)+'s to prepare':hens===1?'1 hen':!hens&&s.boss?'Boss only':hens+' hens',22,227);

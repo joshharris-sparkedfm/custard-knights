@@ -365,7 +365,8 @@ for key,names in GROUPS.items():
    link=11+int(name[4]) if name.startswith('hoof') else 10
   if key.startswith('bird_'):
    # Slots 15 and 16 describe the string and arrow on a mounted archer.
-   if name.startswith(('cleg','cfoot')):link=11+int('-1' not in name)
+   if key=='bird_kindling':link=10
+   elif name.startswith(('cleg','cfoot')):link=11+int('-1' not in name)
    elif name.startswith('cwing'):link=13+int('-1' not in name)
    elif name.startswith(('ctail','crtail','fan')):link=18
    elif name.startswith(('cbody','ruff','pleat','brooch')):link=10

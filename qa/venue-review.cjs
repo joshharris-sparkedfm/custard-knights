@@ -1094,6 +1094,9 @@ let ws;chrome.stderr?.on('data',d=>diagnostics+=d);process.on('exit',()=>chrome.
   await require('./return-watch.cjs')({OUT,run,send,errors,snap,sleep});
   ws.close();chrome.kill();return;
  }
+ if(process.argv.includes('--kindling')){
+  await require('./kindling.cjs')({OUT,errors,run,snap,software});ws.close();chrome.kill();return;
+ }
  if(process.argv.includes('--shield-drive')){
   await require('./shield-drive.cjs')({OUT,errors,run,snap,software});ws.close();chrome.kill();return;
  }

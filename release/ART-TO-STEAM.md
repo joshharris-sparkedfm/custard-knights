@@ -1,13 +1,13 @@
 # Custard Knights • Windows production and launch brief
 
-21 December 2026 | Sparked FM Ltd | 0.3.0-beta.115 | PRIVATE PLAYTEST · STEAM HOLD
+21 December 2026 | Sparked FM Ltd | 0.3.0-beta.116 | PRIVATE PLAYTEST · STEAM HOLD
 This is the working record. The October beta.5 handoff describes an earlier export.
 
 ## Continue the current build
 
 [Resume on another PC](CONTINUE.md) · [Playtest tour and before and after pictures](PLAYTEST.md) · [Fitting room preview](../docs/fitting-room.webp)
 
-[Overnight priorities](OVERNIGHT.md) · [Latest local Windows build](../build/night/Beta115/Custard%20Knights.exe) · [Timed return comparison](../docs/timed-return.webp)
+[Overnight priorities](OVERNIGHT.md) · [Latest local Windows build](../build/night/Beta116/Custard%20Knights.exe) · [Timed return comparison](../docs/timed-return.webp)
 
 The following archives are the previous Beta 111 baseline. On the review PC, [play the verified Windows build](../build/Steam-Gatehouse/extracted/Custard%20Knights-win32-x64/Custard%20Knights.exe), [copy the portable ZIP](../build/Steam-Gatehouse/Custard-Knights-0.3.0-beta.111-Windows.zip), [compare outfits](../build/Steam-Gatehouse/FittingRoom/index.html) or watch [Oven Watch](../build/Steam-Gatehouse/Oven-Watch-111.mp4) and [Faction Front](../build/Steam-Gatehouse/Faction-Front-111.mp4). These large local files stay outside GitHub. Extract the entire ZIP before playing.
 
@@ -2555,3 +2555,11 @@ Compared 54 rehearsals per packaged version using the same six seeds. The first 
 | Two seats, at least one builder | 18/18 | 18/18 | 18/18 |
 
 All six pairs following the split construction route still finished at 36/36. Keep that route for first-time human testing. The [preserved Windows package](../build/night/Beta115/Custard%20Knights.exe) passed 610 tests, 237 packaged file checks, 23 tracks, isolated restart and 73 file comparisons. Rechecked the twelve Siege Coop poses, local join and return, stoking, shield returns and a full two-seat clear. Next investigate an optional intercept on the approach to each fifth wave, keeping the standard wood total and the saved break intact.
+
+## Loop 350 - Catch the wood runner
+
+Beta 116. [Four angles of the Blender model](../docs/wood-runner.webp) show the ordinary runner above and the carrier below. On waves 4, 9 and 14 the gate sign predicts one bundle. A player can hit the carrier to get one wood early. Opus identified a weak incentive when the team already has timber, so the next stoke during the wave gets one more charge. A wall burns four attackers, a cannon fires three hot shots or a trap makes three sticky pies. No new button, target ring or permanent upgrade.
+
+The team still gets five wood in total. A missed intercept, a trap kill and two players hitting together all preserve the payout. The normal ninth-kill reward remains separate. The wave ends and settles the advance before Mabel saves the break. Checked replay, a lost oven, the checkpoint resource limit, the original hatch order and simultaneous hits. The Blender export changed only the new body attachment.
+
+The [preserved Windows build](../build/night/Beta116/Custard%20Knights.exe) passed all 615 tests, 237 source checks, the 23-track check, isolated restart and 73 copied file comparisons. With an empty woodpile, the same two keyboard bashes intercepted a runner and stoked a four-charge barricade under both renderers. All 30 seeded bot records matched Beta 115 exactly. Two scripted keyboard players finished wave 15 with 36/36 oven health, 10 builds and 37 repairs. Also checked shield collisions, the local lobby and graphics recovery. Next compare movement, charges, guards and objective credit across Quick Brawl and Faction Front.

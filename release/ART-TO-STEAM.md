@@ -1,11 +1,11 @@
 # Custard Knights • Windows production and launch brief
 
-21 December 2026 | Sparked FM Ltd | 0.3.0-beta.87 | PRIVATE PLAYTEST · STEAM HOLD
+21 December 2026 | Sparked FM Ltd | 0.3.0-beta.88 | PRIVATE PLAYTEST · STEAM HOLD
 This is the working record. The October beta.5 handoff describes an earlier export.
 
 ## Continue the current build
 
-See [the checkout guide](CONTINUE.md). Beta 86 clears stray portrait pixels when the game draws smaller groups. [Compare the costume test](../docs/portrait-bleed.png). Beta 85 rebuilt the bakery set and the theft in the opening chapter. [See Beta 84 on the left and 85 on the right](../docs/orchard85.webp). Build and test locally from the lockfile. Earlier gallery and download links point into the original review machine.
+See [the checkout guide](CONTINUE.md). Beta 88 adds coordinated [side gate attacks](../docs/side-gates.webp) in Horde. Beta 87 protects [offline Factions](../docs/faction-recovery.webp) when a controller disconnects. Beta 86 clears stray portrait pixels when the game draws smaller groups. [Compare the costume test](../docs/portrait-bleed.png). Beta 85 rebuilt the bakery set and the theft in the opening chapter. [See Beta 84 on the left and 85 on the right](../docs/orchard85.webp). Build and test locally from the lockfile. Earlier gallery and download links point into the original review machine.
 
 ## Review Embers (Beta 83 reference)
 
@@ -2180,3 +2180,15 @@ Opus identified that Factions has its own input poller. Reproduced the loss in B
 Beta 87 pauses offline play, keeps Resume battle in focus and offers the keyboard immediately. A replacement must release its buttons and centre its sticks. A controller can reuse the same device index between animation frames. The disconnect event now covers that case. Online simulation continues and the spare controller cannot send held actions. The scoreboard stays open if it was already visible.
 
 All three packaged fixtures kept the clock still until a fresh A press. Run node qa/venue-review.cjs build/recovery --packaged --faction-recovery to repeat. All 550 tests and the separate pause browser check passed, along with the package and [relocated restart](../build/Steam-reunion/Watch/Custard%20Knights.exe). These are synthetic pads and a stubbed online connection. Next compare both human seats across complete seeded Horde runs with different building strategies.
+
+## Loop 298 - Test the whole watch with two keyboards
+
+Ran 24 offline watches on Beta 87. The test joins with F and J and drives both keyboard halves through the regular build timers and attacks. Only the initial flock seed is selected. Six seeds each covered two recipe paths, one builder with both players fighting, and neither building. The oven took no damage in all 18 runs with at least one builder. With no defences the team lost on waves 10 to 15. The boss call added birds at the back of the queue, so both lanes could stay quiet during the charge. Next give the gates a visible warning and a reason to divide the party.
+
+## Loop 299 - The Siege Coop and Motherclukka call both flanks
+
+The two outside gates now glow amber and open for 1.15 seconds before the first armoured pair. Fast hens follow, four birds per call from the coop and eight from Motherclukka. The forecast and flock limit still apply. Defeating the boss stops later calls but cannot erase birds already on the way. Sergeant Peck still charges on 5, the coop opens on 10 and Motherclukka arrives on 15. Corrected two old control tips to match the shared solo bindings.
+
+[Beta 87 on the left, 88 on the right](../docs/side-gates.webp). The upper row shows the warning, the lower row the two flanks. Both keyboard routes won on all six seeds. The one-builder team won four and lost two on wave 15. Teams without defences lost all six on 10. A separate 30-run bot study had 18 fortified wins and 12 losses without building. These scripts cannot establish human difficulty. To repeat the 24 full runs use node qa/venue-review.cjs build/bakers --packaged --two-bakers --baker-study. Local records are study87, study88 and solo88 in build/chapel.
+
+The ordinary full two-seat runs matched on WebGL and software at 545.5 simulated seconds, 327 enemies defeated, 12 builds and 35 repairs. Both seats worked on defences. 552 tests passed. The [private Windows folder](../build/Steam-reunion/Rally/Custard%20Knights.exe) passed package verification and isolated restart. Started a 50-minute crash investigation on this frozen copy at 08:32:57 UK. Check build/chapel/soak88/soak-status.json after 09:23. The harness now accepts CK_SOAK_ARCHIVE to hold the tested package steady through later builds. Next inspect crowd readability during boss stuns and the transitions between Horde and other modes.

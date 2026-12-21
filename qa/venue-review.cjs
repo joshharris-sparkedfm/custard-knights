@@ -1384,6 +1384,9 @@ let ws;chrome.stderr?.on('data',d=>diagnostics+=d);process.on('exit',()=>chrome.
   await require('./after-whistle.cjs')({send,run,snap,sleep,OUT,errors});
   ws.close();chrome.kill();return;
  }
+ if(process.argv.includes('--house-presets')){
+  await require('./house-presets.cjs')({OUT,run,errors,software,send,sleep,snap});ws.close();chrome.kill();return;
+ }
  if(process.argv.includes('--kitchen-capes')){
   await require('./kitchen-capes.cjs')({OUT,run,errors,software,send,sleep,snap});ws.close();chrome.kill();return;
  }

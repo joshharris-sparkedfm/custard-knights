@@ -1,6 +1,6 @@
 # Custard Knights • Windows production and launch brief
 
-21 December 2026 | Sparked FM Ltd | 0.3.0-beta.103 | PRIVATE PLAYTEST · STEAM HOLD
+21 December 2026 | Sparked FM Ltd | 0.3.0-beta.104 | PRIVATE PLAYTEST · STEAM HOLD
 This is the working record. The October beta.5 handoff describes an earlier export.
 
 ## Continue the current build
@@ -2388,3 +2388,11 @@ The Blender 5.2.3 export with --cloth-only replaced the 1,072-triangle shield an
 Beta 103 passed 588 tests, package verification and [relocated restart](../build/Steam-reunion/TackRoom/Custard%20Knights.exe). The two locked trials, mount switches and reduced-motion turns passed at 1280 by 720 with WebGL and at 800 by 600 in software. All 20,640 outfit samples on 30 sheets cleared the silhouette and transparent-boundary checks. All 6,048 weapon visibility checks passed. The separate weapon motion run covered 1,120 poses. Visually reviewed selected frames, the icon sheet and the sampled equipment grid. These checks do not establish that every possible outfit has been visually inspected.
 
 Next examine whether special helmets that replace the plume communicate that override and whether rotating closely spaced heroes in the menus stay clear of one another. The independent Beta 102 mixed stability run is ongoing. Keep the intermittent crash, remote timing, physical controllers and Steam release open.
+
+## Loop 330 - Take the same household to another PC
+
+Opus flagged a missing field. Reproduced in packaged Beta 103 using generated profiles. Save and Wear changed a Rice Pudding knight to Custardia, and the game rejected its own exported backup with “Invalid outfit data.” The profile validator and collection presets now retain the three supported houses. A preset saved before the faction picker keeps the active player's house. An older profile imported over a newer one keeps the local house when the backup lacks that field. Malformed new houses are rejected before writing. Story still plays as Custardia.
+
+Verified four local profiles in one export and import, then Save and Wear after changing house. Loaded a pre-faction preset through the file picker code with a synthetic file. WebGL and software both kept the intended Rice Pudding house. No personal saves were read or shared. Private progress still travels separately from the GitHub checkout.
+
+[Compare the fixed crest controls, before above and after below](../docs/fixed-helm.webp). Rice Guard and Rooster Crown now show why the ordinary plume is unavailable, including when trying a locked helm. Your plume remains saved and becomes selectable again on a regular helm. Verified both helms and the return to Great Helm on both renderers. Beta 104 passed 589 tests, Windows package verification and a [relocated restart](../build/Steam-reunion/Households/Custard%20Knights.exe). Next address the main knight's sword crossing the Rice Pudding visor in the title lineup. The independent Beta 102 stability test is still running.

@@ -1,13 +1,13 @@
 # Custard Knights • Windows production and launch brief
 
-21 December 2026 | Sparked FM Ltd | 0.3.0-beta.127 | PRIVATE PLAYTEST · STEAM HOLD
+21 December 2026 | Sparked FM Ltd | 0.3.0-beta.128 | PRIVATE PLAYTEST · STEAM HOLD
 This is the working record. The October beta.5 handoff describes an earlier export.
 
 ## Continue the current build
 
 [Resume on another PC](CONTINUE.md) · [Playtest tour and before and after pictures](PLAYTEST.md) · [Fitting room preview](../docs/fitting-room.webp)
 
-[Overnight priorities](OVERNIGHT.md) · [Latest local Windows build](../build/night/Beta127/Custard%20Knights.exe) · [Timed return comparison](../docs/timed-return.webp)
+[Overnight priorities](OVERNIGHT.md) · [Latest local Windows build](../build/night/Beta128/Custard%20Knights.exe) · [Timed return comparison](../docs/timed-return.webp)
 
 The following archives are the previous Beta 111 baseline. On the review PC, [play the verified Windows build](../build/Steam-Gatehouse/extracted/Custard%20Knights-win32-x64/Custard%20Knights.exe), [copy the portable ZIP](../build/Steam-Gatehouse/Custard-Knights-0.3.0-beta.111-Windows.zip), [compare outfits](../build/Steam-Gatehouse/FittingRoom/index.html) or watch [Oven Watch](../build/Steam-Gatehouse/Oven-Watch-111.mp4) and [Faction Front](../build/Steam-Gatehouse/Faction-Front-111.mp4). These large local files stay outside GitHub. Extract the entire ZIP before playing.
 
@@ -2675,3 +2675,12 @@ The wave 15 playthrough showed Motherclukka hiding P1 completely. [Compare three
 - Replayed 280 staged layouts across Quick Brawl, Last Knight Standing, Red vs Blue, Hot Pie and Pie Heist, with one, two and four seats. Ran `node qa/venue-review.cjs build/plates --packaged --plates` and repeated with `--software`. The old Windows build had intersecting player markers or health bars in 100 layouts. Both new runs had zero. This measures drawn marker and health bounds. Inspected the giant, crossbow pickup, lives and ammo, pie timer, team colours and top corner separately. Four new unit tests include 500 eight-knight layouts.
 - Verified 657 tests, 237 packaged files, 23 tracks, fresh save and restart, simulated stall recovery, all 73 Windows copy hashes, timed taps, third swings, hidden armour, 15 co-op parry situations and local delayed Brawl and Faction Front peers. Archive SHA-256 `5b18b2de3c41535725e4aabcb550669ac83307025c76751a7136e37db834a414`.
 - Next compare how ranged weapons respond to a fresh attack during a dash and to holding fire through one. See [the handoff](OVERNIGHT.md). Remote sessions, the intermittent crash reproduction and Steam approval remain open.
+
+## Loop 362 - Save the last bolt
+
+[Same dash, same tap, two Windows builds](../docs/landing.webp). A ranged pickup formerly fired in mid-dash. A Ranger already holding fire could switch to a thrust without choosing it. Tap Swing during the dodge or within 120 ms of landing to draw your blade once. The crossbow keeps its reload progress. Release and press again to shoot. Holding fire from before the dash resumes ranged attacks when ready. A sword tap during the dodge now waits for the landing too. The existing shield bash, parry and stab damage still apply.
+
+- Compared the preserved Beta 127 archive with Beta 128. All 18 ranged taps previously spent a shot. Each new tap landed one stab, spent no ammunition and took one heart from the target. Covered bow, crossbow, cannon, bomb bag, returning croissant and the rare event weapon on keyboard, simulated gamepad and a local guest delayed by six ticks with duplicate inputs. Replayed sword, held fire, a second shot, a live reload, guard, focus loss, stun, spikes, mount and remapped keys and controller. In the spike test an interrupted dash initially misread a held button as a fresh press. Kept the physical trigger state through stun and verified no extra attack.
+- Run `node qa/venue-review.cjs build/landing --packaged --landing`, then repeat with `--software`. Both passed 35 arena cases and two 100-slot Siege trials. A deliberate Ranger press now produced one stab. Continuous fire produced two arrows. The server tracks trigger state between packets without replaying actions. Tested missed ticks and a release and new press arriving together. Update the host alongside the client.
+- 661 tests passed. Verified the Windows package, 237 files, 23 tracks, isolated restart and relaunch, 73 matching file hashes, local delayed peers, timing, third cut, mounted controls and shield lesson. Two scripted defenders completed all 15 waves. The software Story route reached homecoming with Alf and restored Rice Pudding in Brawl. Archive SHA-256 `2e0e8e1c82bd36bab88a4cabc41a147268522137b3c58e3420ef830111e428fe`.
+- Next tackle rough armour edges during wide attacks. Keep physical controllers, lower-end hardware, authorised remote play, the intermittent crash and Steam review open.

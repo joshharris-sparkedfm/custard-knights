@@ -58,7 +58,7 @@ test('a late release cannot replay a swing, skill or dash between packets',()=>{
  const sample={attack:true,heavy:true,dash:true,ability:true,moveX:1,guard:true,aimY:-1,charging:true};
  queue(inputs,'a',sample);
  assert.deepEqual(consume(inputs).a,sample);
- for(let i=0;i<10;i++)assert.deepEqual(consume(inputs).a,{...sample,attack:false,heavy:false,dash:false,ability:false});
+ for(let i=0;i<10;i++)assert.deepEqual(consume(inputs).a,{...sample,triggerDown:true,attack:false,heavy:false,dash:false,ability:false});
  queue(inputs,'a',sample);
  assert.deepEqual(consume(inputs).a,sample);
 });

@@ -1,10 +1,12 @@
 # Pick up Custard Knights on another PC
 
-**21 December 2026 · Windows 0.3.0-beta.127 · Private playtest · Steam on hold**
+**21 December 2026 · Windows 0.3.0-beta.128 · Private playtest · Steam on hold**
 
-[Play the preserved Windows copy on the review PC](../build/night/Beta127/Custard%20Knights.exe) · [Current work and launch checks](OVERNIGHT.md) · [Gameplay tour](PLAYTEST.md)
+[Play the preserved Windows copy on the review PC](../build/night/Beta128/Custard%20Knights.exe) · [Current work and launch checks](OVERNIGHT.md) · [Gameplay tour](PLAYTEST.md)
 
-**Beta 127** separates [health, guard and ammunition in a crowd](../docs/plates.webp). Four couch seats keep their own numbers. The group moves under the knights if the scoreboard would cover them.
+**Beta 128** adds a [landing thrust with any ranged pickup](../docs/landing.webp). Tap Swing during the dash or just as you land to draw your blade and save your ammunition. Holding fire from before the dash resumes shooting. In Faction Front, try the same move with the Ranger. Use the matching host version for online tests.
+
+Beta 127 separates [health, guard and ammunition in a crowd](../docs/plates.webp). Four couch seats keep their own numbers. The group moves under the knights if the scoreboard would cover them.
 
 Beta 126 keeps [your knight visible in a crowd](../docs/scrum.webp). You can follow your guard and weapon through the body of a bigger rival. Two local players can see both knights behind Motherclukka.
 

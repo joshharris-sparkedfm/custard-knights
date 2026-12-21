@@ -492,7 +492,7 @@ select{font:inherit;font-weight:800;border:3px solid var(--ink);border-radius:12
       <div class="seats" id="seats"></div>
       <div id="watchBrief" hidden>
        <div><b>Build with wood</b><p>Swing beside a plot to raise a barricade, set a pie trap or build a custard cannon. Share the wood.</p></div>
-       <div><b>Guard Mabel’s oven</b><p>Ring the bell with a swing. Stop the hens and repair the oven between waves.</p></div>
+       <div><b>Guard Mabel’s oven</b><p>Take a gate before the bell. Spare knights cover gaps. Swing at the bell to start.</p></div>
        <div><b>A boss every five waves</b><p>Sergeant Peck leads wave 5, the Siege Coop rolls in at 10 and Motherclukka rules wave 15.</p></div>
       </div>
       <div class="field"><span class="lab">How you play</span>
@@ -3792,7 +3792,7 @@ function drawCards(){
    lines.push('Swing at the marked crate. Once it breaks, walk close to the cooks.');
    drawKeyBar(mine,lines.at(-1),promptY);return;
   }
-  const hint=G.horde?'Share wood with your team. Defend the oven together.':G.mode==='race'?'Peck a rival to shove them off the racing line':mine.some(e=>!e.wpn)
+  const hint=G.horde?(mine.length===2||mine.length===3?'Take a gate. Allies fill gaps at the bell.':'Share wood with your team. Defend the oven together.'):G.mode==='race'?'Peck a rival to shove them off the racing line':mine.some(e=>!e.wpn)
    ? (G.practice?'Tap to swing. Hold and release to break a block.':'')
    : 'Swing fires your pickup · Block just as they swing to parry';
   if(!G.practice)drawKeyBar(mine,hint,promptY);
@@ -4225,7 +4225,7 @@ function advanceFrame(now){
 /* ---------- UI ---------- */
 const $=id=>document.getElementById(id);
 /* Local observations contain only bounded enums and opaque local tokens. */
-const gameVersion='0.3.0-beta.134';
+const gameVersion='0.3.0-beta.135';
 let productEvents=null,productJoin=null;
 try{productEvents=window.CKProductEvents?.create({build:gameVersion,qa:new URLSearchParams(location.search).has('qa')});}catch(_){}
 const productRounds=new Map(),productIds=new Map();

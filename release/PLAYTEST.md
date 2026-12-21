@@ -4,6 +4,14 @@ Start in the hall. The red book opens Story. The projector opens Films, where yo
 
 ![The current Windows hall](../docs/hall-111.webp)
 
+## Give your knights a post
+
+Start Oven Watch with two or three local players. Finish building, then both stand near the bottom trap as the timer runs out. Watch the helpers run to the upper and middle gates. They raise their swords once they’re in position if the coast is clear. Try guarding the top and bottom instead. One knight takes the middle and the spare can reinforce a busy lane.
+
+Swing at the bell to start early. Standing back by the oven or the bell leaves all three posts open. If a hen slips through, the closest available knight will turn back. Follow it with a shield bash before it reaches Mabel.
+
+![Same opening on Beta 134 above and Beta 135 below. Two players on the left and three on the right. The spare knight now takes the empty upper gate.](../docs/gate-guard.webp)
+
 ## Come back to the oven
 
 Clear a wave, then return to the hall. Choose Oven Watch again. Check the next gate, available wood and condition of the oven. On a recipe break, decide together whether to take the upgrade. When an armoured flock is due, save room to bash the first hen into the second.

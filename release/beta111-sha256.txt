@@ -1,0 +1,2 @@
+1931f893a7d67407bb06c207f95ad4a5fe0e9fdc5c390769e41927c9e6d3397c  Custard-Knights-0.3.0-beta.111-Windows.zip
+99847b29e1f9ecdefd9d300911465e3a99dfa8d8eb9905d73b8cdeef1495ba3d  Custard-Knights-111-Visual-Review.zip

@@ -1,3 +1,5 @@
+> **Historical record.** Use the [current handoff](CONTINUE.md) for the latest verified build, setup, remaining work and playtest status. Dates, build links and work schedules below belong to this earlier review.
+
 # Renewed orchestration — 13 October 2026
 
 Latest owner decision: **50v50 is the first-release maximum (100 total combatants, including bots)**. The earlier 100v100/200-total requirement is deferred, not silently implemented or re-labelled. Historical 200-total gates below are superseded for release scope; actual 100-total performance/human/WAN/device acceptance, native two-sofa, complete story and other advertised commitments remain. Reserve Astra Ultra for bounded story, difficult online-integrity and final-candidate reviews, with Sol/Luna performing implementation and focused checks.

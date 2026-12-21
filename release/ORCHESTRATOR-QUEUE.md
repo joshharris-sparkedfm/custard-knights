@@ -1,3 +1,5 @@
+> **Historical record.** Use the [current handoff](CONTINUE.md) for the latest verified build, setup, remaining work and playtest status. Dates, build links and work schedules below belong to this earlier review.
+
 # Orchestrator execution queue
 
 ## Checked FE10-A live faction identity - 14 October 2026

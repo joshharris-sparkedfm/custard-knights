@@ -1,4 +1,4 @@
-> **14 December 2026**  The [current art pass and Windows review build](ART-TO-STEAM.md) supersede the earlier export for private review. Steam upload files remain pending.
+> **Historical record.** Use the [current handoff](CONTINUE.md) for the latest verified build, setup, remaining work and playtest status. Dates, build links and work schedules below belong to this earlier review.
 
 # Checked FE09-B source handoff - 14 October 2026
 

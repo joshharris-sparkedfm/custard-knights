@@ -1,10 +1,12 @@
+> **Historical record.** Use the [current handoff](release/CONTINUE.md) for the latest verified build, setup, remaining work and playtest status. Dates, build links and work schedules below belong to this earlier review.
+
 # Custard Knights: master build plan
 
 8 October 2026 · Design and implementation plan
 
 **Build a funny, readable arena brawler with a solo dessert-war campaign, a compelling party Cup and cosmetics earned entirely through play.**
 
-This is the implementation entry point. It consolidates the research and the subsequent story/cosmetic decisions. Where earlier documents suggest different sequencing, use this plan. The planning exercise itself made no runtime changes. Subsequent implementation delivered the first campaign chapter, Custard Cup, earned collection and Windows package; consult [launch status](release/LAUNCH-STATUS.md) for current evidence. Remaining proposals are not automatically shipped features.
+This was the original implementation plan. It consolidates the research and the subsequent story/cosmetic decisions. Where earlier documents suggest different sequencing, use this plan. The planning exercise itself made no runtime changes. Subsequent implementation delivered the first campaign chapter, Custard Cup, earned collection and Windows package; consult the [current handoff](release/CONTINUE.md) for current evidence. Remaining proposals are not automatically shipped features.
 
 **Status reconciliation, 12 October 2026:** [ROADMAP-STATUS.md](release/ROADMAP-STATUS.md) audits every CK-01–24 ticket against beta.4 source and retained evidence. Several engineering items and human/platform acceptance gates remain open. The dated proposals below are preserved; they are not a completion checklist. Packaging, faction battles and private ratings were subsequently brought forward by the owner.
 

@@ -138,3 +138,71 @@ test('a simultaneous oven hit does not hide a live boss warning',()=>{
  assert.equal(s.message,'Dodge Motherclukka!');
  s.boss=null;b.cd=0;advance(1);assert.equal(s.message,'Hens at the oven!');
 });
+
+test('turret tracks out of range without firing and locks the actual nearest target',()=>{
+ const sounds=[];
+ const {s,p,hen,advance}=rehearsal('cannon',{sound:k=>sounds.push(k)});
+ const far=hen(316,-285);far.speed=0;
+ advance(10);
+ assert.equal(s.shots.length,0);assert.equal(p.hp,p.max);
+ assert.ok(ctx.CKWatch.mechanism(p).angle<-.65);
+ const left=hen(-177,125);hen(330,0);
+ advance(1);
+ assert.equal(s.shots.length,1);
+ const shot=s.shots[0],aim=ctx.CKWatch.mechanism(p);
+ assert.equal(shot.enemy,left.id);assert.equal(sounds.filter(k=>k==='blob').length,1);
+ assert.equal(aim.angle,Math.atan2(148,-177));
+ assert.equal(aim.angle,ctx.CKWatch.mechanism(shot).angle);
+ assert.ok(Math.abs(Math.hypot(shot.x-p.x,shot.y-p.y+23)-395/60)<1e-6);
+ assert.equal('angle' in p,false);assert.equal('angle' in shot,false);
+ const saved=aim.angle;
+ p.cd=0;s.hens.length=0;advance(3);
+ assert.equal(aim.angle,saved);assert.equal(aim.age,3/60);
+});
+test('last charges and broken timber finish animating without blocking or firing again',()=>{
+ for(const kind of ['cannon','trap','wall']){
+  const {p,hen,g,s,advance}=rehearsal(kind);
+  p.hp=1;p.fuel=0;
+  hen(kind==='cannon'?175:28);advance(1);
+  assert.equal(p.hp,0);assert.ok(ctx.CKWatch.props(g).includes(p));
+  assert.equal(ctx.CKWatch.mechanism(p).age,0);
+  const cd=p.cd;
+  advance(35);
+  assert.equal(p.cd,cd);assert.ok(!ctx.CKWatch.props(g).includes(p));
+  s.phase='build';assert.ok(ctx.CKWatch.props(g).includes(p));
+ }
+});
+test('a launched pie settles independently of cooldown in the workshop break',()=>{
+ const {p,s,hen,advance}=rehearsal('trap');
+ hen(44);advance(1);s.phase='build';s.time=12;
+ const cd=p.cd;
+ advance(60);
+ assert.ok(ctx.CKWatch.mechanism(p).age>.9);
+ assert.equal(p.cd,cd);
+});
+
+test('all 24 headings match the fired barrel and reduced motion holds the carriage still',()=>{
+ const watch=ctx.CKWatch,plate=watch.workshop;
+ const cells=[];
+ const c={save(){},restore(){},translate(){},scale(){},fillRect(){},
+  createRadialGradient(){return {addColorStop(){}}},
+  drawImage(img,x,y,w,h){assert.equal(img,plate);assert.equal(w,320);assert.equal(h,320);cells.push(x/w+y/h*8);}
+ };
+ try{
+  plate.naturalWidth=2560;plate.naturalHeight=2560;
+  for(let i=0;i<24;i++){
+   const {g,s,p,hen,advance}=rehearsal('cannon');
+   p.fuel=0;
+   const a=i*Math.PI/12;
+   hen(180*Math.cos(a),180*Math.sin(a)-23);
+   advance(1);assert.equal(s.shots.length,1);
+   cells.length=0;
+   watch.paintProp(c,g,p,1);
+   watch.paintProp(c,g,p,0);
+   watch.paintShots(c,g,true);
+   assert.deepEqual(cells,[24+i,i,56]);
+   advance(10);watch.paintProp(c,g,p,1.2);
+   assert.equal(cells.at(-1),i);
+  }
+ }finally{delete plate.naturalWidth;delete plate.naturalHeight;}
+});

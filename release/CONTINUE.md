@@ -34,6 +34,7 @@ Keep the entire Windows folder together. A plain browser can open index.html. Us
 node qa/online-recovery-browser.cjs build/retry --drop-pad
 node qa/keyboard-route.cjs build/story --packaged --moments --truce --spoon
 node qa/venue-review.cjs build/watch --packaged --two-bakers
+node qa/venue-review.cjs build/workshop --packaged --workshop
 node qa/venue-review.cjs build/films --packaged --inserts
 node qa/venue-review.cjs build/films-cpu --packaged --inserts --software
 node qa/venue-review.cjs build/restore --packaged --context-loss --restore-stage

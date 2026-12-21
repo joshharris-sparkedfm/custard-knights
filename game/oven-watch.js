@@ -5,6 +5,19 @@ const rules=root.CKHorde,art=new Image();art.src='game/oven-watch.webp';
 const cap=(x,a,b)=>Math.min(b,Math.max(a,x)),distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const lanes=[240,440,640],colour='#ffdc88',cream='#ffefdb',rose='#ff9583';
 const waveTargets=s=>s.boss?[s.boss,...s.hens]:s.hens;
+// Presentation state is deliberately separate from cooldowns, save data
+// and the seeded hatch stream. A stoke must not reset the last animation.
+const movement=new WeakMap();
+function mechanics(p){
+ if(!movement.has(p))movement.set(p,{age:Infinity,angle:0});
+ return movement.get(p);
+}
+function turnTo(gun,p,target,dt){
+ const angle=Math.atan2(target.y-p.y+23,target.x-p.x);
+ if(!dt){gun.angle=angle;return;}
+ const d=angle-gun.angle;
+ gun.angle+=cap(Math.atan2(Math.sin(d),Math.cos(d)),-dt*9,dt*9);
+}
 function reset(g,seed=Math.floor(Math.random()*4294967296)){
  const s=g.horde=rules.create({x:206,y:440},[
   {x:510,y:240,kind:'wall'},{x:510,y:640,kind:'wall'},
@@ -131,6 +144,7 @@ function install(api){
    const price=rules.quote(s,site);
    if(!price){message(s,'Already at full strength');return}
    if(!rules.build(s,site)){message(s,'Need '+price.cost+' wood for '+price.name);return}
+   movement.delete(site);
    e.work=(e.work||0)+1;
    api.sound('clang');api.spark(site.x,site.y);api.float(site.x,site.y-46,'−'+price.cost+' wood',cream);return;
   }
@@ -174,6 +188,7 @@ function install(api){
  function strike(g,b,target,amount,boss){
   const s=g.horde;
   if(target.kind){
+   mechanics(target).age=0;
    target.hp=Math.max(0,target.hp-amount);api.sound('clang');api.spark(target.x,target.y-14);
    if(target.kind==='wall'&&target.fuel>0){
     target.fuel=target.hp?target.fuel-1:0;hit(s,b,2);api.spark(b.x,b.y);
@@ -263,6 +278,7 @@ function install(api){
  }
  function step(g,dt){
   const s=g.horde;
+  for(const p of s.sites)mechanics(p).age+=dt;
   s.show=Math.max(0,s.show-dt);s.heat=Math.max(0,(s.heat||0)-dt);
   if(s.phase==='attack'){
    hen(s,rules.sideHatch(s),1158);
@@ -270,9 +286,19 @@ function install(api){
    const foes=waveTargets(s);
    for(const p of s.sites){
     if(!p.hp||p.kind==='wall')continue;
-    p.cd=Math.max(0,p.cd-dt);if(p.cd)continue;
-    const nearby=foes.filter(b=>b.hp>0&&distance(b,p)<(p.kind==='trap'?74:400)).sort((a,b)=>distance(p,a)-distance(p,b));
+    p.cd=Math.max(0,p.cd-dt);
+    const trap=p.kind==='trap',pose=mechanics(p);
+    if(trap&&p.cd)continue;
+    // Track before the bird enters range. The original nearest target
+    // and 400-pixel firing limit remain authoritative, even behind us.
+    const nearby=foes.filter(b=>b.hp>0&&distance(b,p)<(trap?74:520)).sort((a,b)=>distance(p,a)-distance(p,b));
     if(!nearby.length)continue;
+    if(!trap){
+     if(pose.age>.18)turnTo(pose,p,nearby[0],dt);
+     if(p.cd||distance(nearby[0],p)>=400)continue;
+     turnTo(pose,p,nearby[0],0);
+    }
+    pose.age=0;
     const hot=p.fuel>0;
     if(hot)p.fuel--;
     if(p.kind==='trap'){
@@ -283,7 +309,9 @@ function install(api){
      });p.cd=1.4;
      api.spark(p.x,p.y);api.sound('boom');
     }else{
-     s.shots.push({x:p.x,y:p.y-23,enemy:nearby[0].id,life:1.7,hot});p.cd=1.65;
+     const shot={x:p.x,y:p.y-23,enemy:nearby[0].id,life:1.7,hot};
+     movement.set(shot,{x:p.x,y:p.y,angle:pose.angle});
+     s.shots.push(shot);p.cd=1.65;api.sound('blob');
     }
     p.hp--;
    }
@@ -338,7 +366,7 @@ function install(api){
  }
  return {step,swing,bot};
 }
-root.CKWatch={install,reset,waveTargets,art,lanes,pack,unpack,resume,read,remember,clear};
+root.CKWatch={install,reset,waveTargets,mechanism:p=>movement.get(p),art,lanes,pack,unpack,resume,read,remember,clear};
 })(globalThis);
 
 (function(root){
@@ -385,8 +413,16 @@ watch.kitchen=function(g,t){
 };
 watch.props=function(g){
  const s=g.horde;
- return [s.oven,...s.sites,...(s.phase==='build'?[s.bell,...rules.recipes(s)]:[])].filter(o=>o.hp||s.phase==='build');
+ return [s.oven,...s.sites,...(s.phase==='build'?[s.bell,...rules.recipes(s)]:[])].filter(o=>o.hp||s.phase==='build'||(watch.mechanism(o)?.age??Infinity)<.55);
 };
+const workshop=watch.workshop=new Image();workshop.src='game/oven-workshop.webp';
+const pitch=.53,step=Math.PI/12,origin=.5+Math.sqrt(1-pitch*pitch)/5;
+function facing(angle){return (Math.round(angle/step)%24+24)%24;}
+function model(c,i,x,y,w){
+ if(workshop.naturalWidth!==2560||workshop.naturalHeight!==2560)return false;
+ c.drawImage(workshop,i%8*320,Math.floor(i/8)*320,320,320,x-w*.5,y-w*origin,w,w);
+ return true;
+}
 const books=new Image();books.src='game/recipes.webp';
 const kits=new Image();kits.src='game/joinery.webp';
 const hatches=new Image();hatches.src='game/hatches.webp';
@@ -477,25 +513,36 @@ watch.paintProp=function(c,g,p,t=0){
   root.CKTournamentArt.piece(c,0,x,y-30,82,Math.sin(g.clock*3)*.1);
   c.restore();return;
  }
- const oven=p.kind==='oven',w=oven?166:p.kind==='wall'?133:106;
- if(!p.hp&&!oven&&kits.naturalWidth){
+ const oven=p.kind==='oven',wall=p.kind==='wall',trap=p.kind==='trap';
+ const pose=watch.mechanism(p),age=pose?.age??Infinity,spent=!oven&&!p.hp;
+ const finishing=spent&&s.phase!=='build'&&age<.55;
+ if(spent&&!finishing&&kits.naturalWidth){
   const i={wall:0,trap:1,cannon:2}[p.kind];
   c.drawImage(kits,512*(i%2),512*Math.floor(i/2),512,512,x-51,y-68,102,102);
- }else prop(c,({wall:1,trap:2,cannon:3,oven:0})[p.kind],x,y,w);
- if(p.fuel>0){
+  c.restore();return;
+ }
+ if(finishing)c.globalAlpha=Math.min(1,(.55-age)/.28);
+ const w=oven?196:wall?153:trap?124:136;
+ const rock=wall&&t&&age<.22?Math.sin(age*32)*(1-age/.22)*-7:0;
+ const cell=oven?(s.heat>0&&t?55:54):
+  wall?(spent?62:p.hp/p.max<=.34?50:p.hp/p.max<=.67?49:48):
+  trap?(t&&age<.18?52:spent?63:t&&age<.48?53:51):
+  facing(pose?.angle||0)+(t&&age<.133?24:0);
+ if(!model(c,cell,x+rock,y,w)){
+  prop(c,({wall:1,trap:2,cannon:3,oven:0})[p.kind],x,y,oven?166:wall?133:106);
+ }
+ if(p.fuel>0&&!spent){
   c.save();c.globalCompositeOperation='screen';
   const glow=c.createRadialGradient(x,y-20,4,x,y-20,65);
   glow.addColorStop(0,'#ff6409ae');glow.addColorStop(1,'#ff791000');
   c.fillStyle=glow;c.fillRect(x-72,y-92,144,144);
-  c.strokeStyle='#ffebb6';c.lineCap='round';c.lineWidth=3;
   for(let k=0;k<p.fuel;k++){
-   const xx=x+(k-(p.fuel-1)*.5)*13,yy=y-55,d=6*Math.sin(t*4+k);
-   c.beginPath();c.moveTo(xx,yy);c.bezierCurveTo(xx-6,yy-10,xx+10,yy-11,xx+d,yy-23);c.stroke();
+   const xx=x+(k-(p.fuel-1)*.5)*13,yy=y-(trap?44:66);
+   model(c,58+(Math.floor(t*10)+k)%4,xx,yy,52);
   }
   c.restore();
  }
- if(oven&&s.heat>0){c.globalAlpha=s.heat*2;prop(c,0,x+4,y,166);c.globalAlpha=1}
- if(p.hp&&p.hp<p.max)meter(c,x-30,y-4,60,p.hp/p.max,p.hp/p.max<.34?rose:gold);
+ if(p.hp&&p.hp<p.max)meter(c,x-30,y+14,60,p.hp/p.max,p.hp/p.max<.34?rose:gold);
  c.restore();
 };
 // Draw prices after the cast. Reserve space for the banner, oven, crew
@@ -596,5 +643,21 @@ watch.hud=function(c,g){
  }
  c.restore();
 };
-watch.paintShots=function(c,g){for(const b of g.horde.shots)root.CKTournamentArt.piece(c,7,b.x,b.y,b.hot?54:34,g.clock*6)};
+watch.paintShots=function(c,g,motion=true){
+ for(const b of g.horde.shots){
+  let x=b.x,y=b.y;
+  const launch=watch.mechanism(b);
+  if(launch&&motion){
+   // Project the fired barrel from Blender's trunnion. Ease the visible
+   // bun onto the unchanged simulation trajectory over the first 160 ms.
+   const a=facing(launch.angle)*step;
+   const turn=Math.atan2(-Math.sin(a)/pitch,Math.cos(a));
+   const u=Math.max(0,1-(1.7-b.life)/.16);
+   x+=(launch.x+45*Math.cos(turn)-x)*u*u;
+   y+=(launch.y-39-45*pitch*Math.sin(turn)-y)*u*u;
+  }
+  if(!model(c,b.hot?57:56,x,y+(b.hot?14:10),b.hot?85:59))
+   root.CKTournamentArt.piece(c,7,x,y,b.hot?54:34,motion?g.clock*6:0);
+ }
+};
 })(globalThis);

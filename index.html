@@ -3787,6 +3787,9 @@ function draw(){
  // Keep the vignette in the scenery pass so corner spawns retain their colours.
  const vg=ctx.createRadialGradient(W/2,OY+(H-OY)/2,260,W/2,OY+(H-OY)/2,820*T/40); vg.addColorStop(0,'rgba(14,6,28,0)'); vg.addColorStop(1,'rgba(14,6,28,.58)'); ctx.fillStyle=vg; ctx.fillRect(0,OY,W,H-OY);
  // walls, crates and knights row by row so things stand behind walls properly
+ const benches=G.horde?CKWatch.props(G):[];
+ // A pie press is a floor hazard. Keep hen feet and defenders above it.
+ for(const p of benches)if(p.kind==='trap')CKWatch.paintProp(ctx,G,p,SET.flash&&SET.shake?G.clock:0);
  const cast=G.ents.filter(e=>!e.dead);
  const kitchen=G.horde?CKWatch.kitchen(G,SET.flash&&SET.shake?G.clock:0):[];
  cast.push(...kitchen);
@@ -3799,7 +3802,7 @@ function draw(){
  const bakedInterior=fieldState&&['bridge','stirling'].includes(fieldState.active);
  const rows=Array.from({length:ROWS},()=>[]);
  for(const e of G.ents) if(!e.dead) rows[clamp(trow(e.y),0,ROWS-1)].push(e);
- if(G.horde)for(const b of [...kitchen,...flock,...CKWatch.props(G)])rows[clamp(trow(b.y),0,ROWS-1)].push(b);
+ if(G.horde)for(const b of [...kitchen,...flock,...benches])if(b.kind!=='trap')rows[clamp(trow(b.y),0,ROWS-1)].push(b);
  for(let r=0;r<ROWS;r++){
   if(!fieldState?.framed&&!G.quietStory&&!(G.campaign&&['banquet','puddings'].includes(ADVENTURE?.campaign.run?.node.id))){
    // The service yard and bridge use modelled abutments. Keep the outer walls
@@ -3811,7 +3814,7 @@ function draw(){
   for(let c=0;c<COLS;c++) if(G.grid[r][c]==='x') drawCrate(c,r);
   const list=rows[r]; if(list.length>1) list.sort((a,b)=>a.y-b.y); for(const e of list){if(G.horde&&e.kind)CKWatch.paintProp(ctx,G,e,SET.flash&&SET.shake?G.clock:0);else if(G.horde&&e.chick)CKWatch.paintEnemy(ctx,G,e,drawFlockChicken,SET.flash&&!!SET.shake);else drawKnight(e);}
  }
- if(G.horde){CKWatch.paintShots(ctx,G);CKWatch.paintOffers(ctx,G);}
+ if(G.horde){CKWatch.paintShots(ctx,G,!!SET.flash&&!!SET.shake);CKWatch.paintOffers(ctx,G);}
  if(G.campaign&&ADVENTURE)ADVENTURE.drawForeground(ctx);
  for(const b of G.bees) drawBees(b); for(const c of G.flock) drawFlockChicken(c);
  for(const p of G.proj){
@@ -4033,7 +4036,7 @@ function advanceFrame(now){
 /* ---------- UI ---------- */
 const $=id=>document.getElementById(id);
 /* Local observations contain only bounded enums and opaque local tokens. */
-const gameVersion='0.3.0-beta.97';
+const gameVersion='0.3.0-beta.98';
 let productEvents=null,productJoin=null;
 try{productEvents=window.CKProductEvents?.create({build:gameVersion,qa:new URLSearchParams(location.search).has('qa')});}catch(_){}
 const productRounds=new Map(),productIds=new Map();

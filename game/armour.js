@@ -1169,6 +1169,9 @@ function poseActor(e,t,mount,options){
    // The instructor's bow is scripted. Keep it out of pickup inventory.
    let actor=e.campaignRole==='archer'?{...e,wpn:{kind:'bow'}}:!e.wpn&&e.fired&&kit.parts['held_'+e.fired]&&t>=e.firedAt&&t-e.firedAt<.22&&!(e.swing>0)
     ?{...e,wpn:{kind:e.fired}}:e;
+   // Draw the equipped blade without dropping the pickup or changing
+   // the reload clock. Remote knights use the same authoritative swing.
+   if(actor.wpn&&actor.swing>0&&actor.swingKind==='stab')actor={...actor,wpn:null,fired:null};
    if(actor.wpn?.kind==='bow'&&actor.fired==='bow'&&t>=actor.firedAt&&t-actor.firedAt<.22)actor={...actor,reloading:true};
    if(actor.wpn?.kind==='crossbow'&&actor.fired&&t>=actor.firedAt){
     const interval=actor.fireSpan||(actor.fired==='crossbow'?root.CKWeapons.crossbowCycle(actor.wpn.lvl):0);

@@ -64,9 +64,9 @@ test('hall samples held buttons by controller index before dispatching fresh pre
 
 test('losing focus cancels local charge and the queued follow-up while a guest keeps control',()=>{
  const c=inputFixture();
- const active=()=>({atkWas:true,holdT:.62,charge:.36,atkBuf:.3,dashBuf:.1,swing:.14});
+ const active=()=>({atkWas:true,landingBlade:true,holdT:.62,charge:.36,atkBuf:.3,dashBuf:.1,swing:.14});
  const mine=active(),guest=active();c.G={ents:[mine,guest]};c.isMine=p=>p===mine;
  c.clearArenaInput();
  assert.deepEqual(guest,active());
- assert.deepEqual(mine,{atkWas:false,holdT:0,charge:0,atkBuf:0,dashBuf:0,swing:.14});
+ assert.deepEqual(mine,{atkWas:false,landingBlade:false,holdT:0,charge:0,atkBuf:0,dashBuf:0,swing:.14});
 });

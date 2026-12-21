@@ -1103,6 +1103,9 @@ let ws;chrome.stderr?.on('data',d=>diagnostics+=d);process.on('exit',()=>chrome.
  if(process.argv.includes('--shield-drive')){
   await require('./shield-drive.cjs')({OUT,errors,run,snap,software});ws.close();chrome.kill();return;
  }
+ if(process.argv.includes('--landing')){
+  await require('./landing.cjs')({OUT,run,snap,errors,sleep,send});ws.close();chrome.kill();return;
+ }
  if(process.argv.includes('--plates')){
   await require('./plates.cjs')({OUT,run,snap,errors,sleep,send});ws.close();chrome.kill();return;
  }

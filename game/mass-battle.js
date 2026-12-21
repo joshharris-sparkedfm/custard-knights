@@ -21,6 +21,17 @@
       if (!(p.cutLanded && p.combo > 0)) return .2;
       return Math.max(.2, Math.min(cooldown, swords.light.hitCd) + 1 / 60);
     },
+    // A fresh press commits one blade strike. The trigger is spent until
+    // release, even if a stun, guard or cooldown prevents the strike.
+    landingBlade(p, press, held, dash, landed, cancel) {
+      if (!held) p.waitForTrigger = false;
+      if (cancel || !(dash || landed)) p.landingBlade = false;
+      else if (press) {
+        p.landingBlade = true;
+        p.waitForTrigger = true;
+      }
+      return p.landingBlade && landed && !dash;
+    },
     // Spend the last hit at windup. A missed swing therefore breaks the
     // chain. Only the first damaging contact can prime the next swing.
     beginCut(p, kind, now) {
@@ -152,6 +163,7 @@
     p.heavyBuffer = p.attackCd = p.bashCd = p.thrust = p.buffer = p.guardLock = p.charge = p.dashBuffer = 0;
     p.combo = p.cutStep = 0;
     p.stamina = 100; p.stun = 0; p.protection = 2.5; p.attack = null; p._skillAfter = null;
+    p.triggerDown = p.waitForTrigger = p.landingBlade = false;
     p.guarding = false; p.dashing = false; p.dashTime = 0; p.dashCooldown = 0;
     p.abilityCooldown = 0; p.guardTime = 0; p.aiTimer = 0; p._ai = {}; p._aiTarget = null; p._intent = null;
   }
@@ -348,6 +360,7 @@
     combat.beginCut(p, kind, now);
     const spec = SWINGS[kind];
     p.protection = p.buffer = p.heavyBuffer = p.charge = p.thrust = 0;
+    p.landingBlade = false;
     p.guarding = false;
     p.attackCd = spec.cd || 0;
     if (kind === 'bash') p.bashCd = combat.bashCooldown;
@@ -446,6 +459,7 @@
     let x = clamp(number(raw.moveX, 0), -1, 1), y = clamp(number(raw.moveY, 0), -1, 1);
     const len = Math.hypot(x, y); if (len > 1) { x /= len; y /= len; }
     return { moveX: x, moveY: y, aimX: clamp(number(raw.aimX, 0), -1, 1), aimY: clamp(number(raw.aimY, 0), -1, 1),
+      triggerDown: raw.triggerDown === true, triggerRestarted:raw.triggerRestarted===true,
       charging: raw.charging === true, attack: raw.attack === true, heavy: raw.heavy === true, guard: raw.guard === true, dash: raw.dash === true,
       ability: raw.ability === true, role: Object.hasOwn(ROLES, raw.role) ? raw.role : null };
   }
@@ -646,7 +660,13 @@
     p.stun = Math.max(0, p.stun - dt); p.protection = Math.max(0, p.protection - dt);
     p.dashCooldown = Math.max(0, p.dashCooldown - dt * (s.bell.owner===p.team ? 1.5 : 1)); p.abilityCooldown = Math.max(0, p.abilityCooldown - dt);
     for (const timer of ['attackCd','guardLock','bashCd','thrust','buffer','dashBuffer','heavyBuffer']) p[timer] = Math.max(0,p[timer]-dt);
+    const ranger = p.role === 'ranger' && !p.bot;
+    const press = input.attack && (!p.triggerDown || input.triggerRestarted);
+    if (input.triggerRestarted) input.triggerRestarted = false;
+    p.triggerDown = !!(input.attack || input.triggerDown);
     if (p.stun > 0) {
+      p.thrust = 0; p.landingBlade = false;
+      if (ranger) p.waitForTrigger = p.triggerDown;
       p.combo = 0; p.guarding = p.dashing = false; p.dashTime = p.buffer = p.heavyBuffer = p.charge = p.dashBuffer = 0; p.attack = null;
       p.vx *= 1-6*dt; p.vy *= 1-6*dt;
       p.x = clamp(p.x+p.vx*dt,30,s.world.width-30); p.y = clamp(p.y+p.vy*dt,30,s.world.height-30);
@@ -685,7 +705,10 @@
     else if (input.heavy) p.heavyBuffer = .2;
     // A guard cancels a queued cut or arrow even during recovery. A new
     // attack with a raised shield still goes straight to the bash below.
-    if (input.guard || p._abilityRequested || input.ability) p.buffer=0;
+    const interrupted = input.guard || p._abilityRequested || input.ability;
+    const stab = ranger && combat.landingBlade(p, press, p.triggerDown, p.dashing,
+      p.thrust > 0, interrupted);
+    if (interrupted || ranger && (p.landingBlade || p.waitForTrigger)) p.buffer=0;
     else if (input.attack) p.buffer=p.role==='ranger'||p.bot||p.dashing ? .2 : combat.followUp(p,p.attackCd);
     else if (p.dashing) p.buffer=Math.min(.2,p.buffer);
     const ready = !p.attack && p.attackCd<=1e-7 && !p.guarding && !p.dashing && !p._abilityRequested;
@@ -693,7 +716,8 @@
     p.charge = input.charging && ready ? Math.min(1,p.charge+dt) : 0;
     if (input.attack && p.guarding && !p.bashCd && !p._abilityRequested) startAttack(p,s.elapsed,'bash');
     else if (ready && p.heavyBuffer) startAttack(p,s.elapsed,'heavy',held);
-    else if (ready && p.buffer && !p.charge) startAttack(p,s.elapsed,p.thrust ? 'stab' : p.role==='ranger' ? 'arrow' : 'light');
+    else if (ready && stab) startAttack(p,s.elapsed,'stab');
+    else if (ready && p.buffer && !p.charge) startAttack(p,s.elapsed,p.thrust && !ranger ? 'stab' : p.role==='ranger' ? 'arrow' : 'light');
     p.x = clamp(p.x+p.vx*dt,30,s.world.width-30); p.y = clamp(p.y+p.vy*dt,30,s.world.height-30);
   }
   function arrowContacts(s, shot) {

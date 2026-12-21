@@ -777,3 +777,66 @@ test('an early follow-up is a single tap and respects guard, stagger and misses'
   assert.deepEqual(starts,action==='double'?[0,25]:[0],action);
  }
 });
+
+test('a deliberate landing thrust draws one blade in every field with local or sparse input',()=>{
+ const {queue,consume}=require('../server/battle-input.cjs');
+ for(const mode of ['brawl','siege','ctf'])for(const cadence of [1,3])for(const press of [0,6,12,21]){
+  const {s,a,b}=fixture(mode);a.role='ranger';b.alive=false;
+  const sample=require('../game/controls.js').swordInput(),pending=new Map(),attacks=[];
+  for(let tick=0;tick<80;tick++){
+   const old=a.attack;
+   const cmd={aimX:1,dash:tick===0,attack:tick>=press&&tick<69};
+   if(cadence>1&&tick%cadence===0)queue(pending,a.id,sample.sample(cmd,s.elapsed,a));
+   battle.step(s,1/60,cadence===1?{[a.id]:sample.sample(cmd,s.elapsed,a)}:consume(pending));
+   if(a.attack&&a.attack!==old)attacks.push([a.attack.kind,tick]);
+   if(press<20)assert.equal(s.projectiles.length,0);
+  }
+  if(press<20)assert.deepEqual(attacks,[['stab',Math.max(9,press)]]);
+  else assert.equal(attacks[0][0],'arrow');
+ }
+});
+test('an archer holding fire across a dash resumes arrows without drawing a blade',()=>{
+ const {queue,consume}=require('../server/battle-input.cjs');
+ for(const cadence of [1,2,3,4]){
+  const {s,a,b}=fixture();a.role='ranger';b.alive=false;
+  const inputs=new Map(),actions=[];
+  for(let tick=0;tick<91;tick++){
+   const old=a.attack,cmd={attack:true,aimX:1,dash:tick===44||tick===45&&cadence===3};
+   if(tick%cadence===0)queue(inputs,a.id,cmd);
+   battle.step(s,1/60,consume(inputs));
+   if(a.attack&&a.attack!==old)actions.push(a.attack.kind);
+  }
+  assert.deepEqual(actions,['arrow','arrow']);
+ }
+});
+test('a fresh press after a thrust fires again, but stun and guard cancel a waiting stab',()=>{
+ for(const stop of ['release','stun','guard','bash','skill']){
+  const {s,a,b}=fixture('siege');a.role='ranger';b.alive=false;
+  const starts=[];
+  for(let tick=0;tick<58;tick++){
+   if(stop==='stun'&&tick===5)a.stun=.15;
+   const old=a.attack;
+   const cmd={aimX:1,dash:tick===0,attack:tick===2||tick===43&&stop==='release'||tick===12&&stop==='bash',
+    guard:tick===5&&stop==='guard'||tick===12&&stop==='bash',ability:tick===10&&stop==='skill'};
+   if(stop==='bash'||stop==='skill')cmd.attack=tick===12&&stop==='bash'||tick===10&&stop==='skill';
+   battle.step(s,1/60,{[a.id]:cmd});
+   if(a.attack&&old!==a.attack)starts.push(a.attack.kind);
+  }
+  assert.deepEqual(starts,stop==='release'?['stab','arrow']:stop==='bash'?['bash']:[],stop);
+  if(stop==='skill')assert.ok(a.abilityCooldown>0);
+ }
+});
+
+test('a release and a new tap delivered together during the dodge count once',()=>{
+ const {queue,consume}=require('../server/battle-input.cjs');
+ const {s,a,b}=fixture('ctf');b.alive=false;a.role='ranger';
+ const inputs=new Map(),starts=[];
+ for(let tick=0;tick<90;tick+=2){
+  const prior=a.attack;
+  if(tick===48)queue(inputs,a.id,{attack:false});
+  queue(inputs,a.id,{attack:true,aimX:1,dash:tick===44});
+  battle.step(s,1/30,consume(inputs));
+  if(a.attack&&a.attack!==prior)starts.push(a.attack.kind);
+ }
+ assert.deepEqual(starts,['arrow','stab']);
+});

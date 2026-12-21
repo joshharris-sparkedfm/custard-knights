@@ -4,6 +4,14 @@ Start in the hall. The red book opens Story. The projector opens Films, where yo
 
 ![The current Windows hall](../docs/hall-111.webp)
 
+## Save the last bolt
+
+With a crossbow, dash towards another knight and tap Swing as you close the gap. You draw your own blade for one thrust on landing. Check the gold ammo marks. You should have exactly as many bolts as before the attack. Try it once during a reload. Release Swing, then press again to fire when ready.
+
+[Compare the same tap on Windows](../docs/landing.webp)
+
+Try the Ranger in Faction Front. First hold Swing to shoot, then dash without lifting your finger. You should resume shooting when you land. Now let go and dash again, tapping Swing during the dodge. Face your target for the stab. To counter a player doing this, raise your shield just as they land.
+
 ## Find your player number
 
 Try Last Knight Standing with two players. Pick up a crossbow and hold Block beside a friend. Look for the lives, ammunition and guard on separate rows. In Red vs Blue, run four knights into the top corner. Follow your number as the group moves below the scoreboard.

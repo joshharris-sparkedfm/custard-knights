@@ -28,16 +28,19 @@ module.exports=async({send,run,snap,sleep,errors})=>{
    const s=CKMassBattle.create({teamSize:4,mode:'ctf'});
    CKMassBattle.join(s,{id:'other',name:'Visitor'});CKMassBattle.join(s,{id:'local-test',name:'Host'});
    window.line=CKMassBattle.snapshot(s);
+   const me=s.players.find(p=>p.humanId==='local-test');
+   if(me.service){me.service.returns=2;me.service.escort=37;s.status='finished';window.reportRows=CKMassBattle.serviceRows(s);}
    peer.receive({type:'snapshot',state:line});
   };
-  window.whistle=()=>{
+  window.whistle=test=>{
    line.status='finished';line.winner='custardia';line.finishReason='flags';line.scores.custardia=3;
-   peer.receive({type:'snapshot',state:line});peer.sent.length=0;
+   const service=test==='confirmed'?window.reportRows:test==='quiet'?[['bad']]:undefined;
+   peer.receive({type:'snapshot',state:line,service});peer.sent.length=0;
   };
  })()`);
  for(const test of ['immediate','confirmed','quiet']){
   await run('joinTest()');await sleep(400);
-  await run("whistle();"+(test==='immediate'?"peer.drop();":"")+"0");
+  await run("whistle("+JSON.stringify(test)+");"+(test==='immediate'?"peer.drop();":"")+"0");
   await sleep(700);
   if(test==='confirmed')await run("peer.receive({type:'rating',ranked:true,room:'test',eligible:true,changes:{before:1000,after:991,delta:-9}});peer.drop();0");
   if(test==='quiet')await sleep(6200);
@@ -45,6 +48,7 @@ module.exports=async({send,run,snap,sleep,errors})=>{
   const row=await run(`(()=>{
    const text=modal.textContent,c=modal.querySelector('.ck-battle-card'),r=c.getBoundingClientRect();
    return {fits:r.top>=0&&r.bottom<=innerHeight&&c.scrollHeight<=c.clientHeight+1,late:text.includes('host has not reported'),result:!!modal.querySelector('.ck-triumph'),inputs:peer.sent.filter(x=>x==='input').length,
+    service:modal.querySelector('.ck-triumph .ck-service')?.textContent,
     saved:text.includes('Rating saved'),pending:text.includes('Rating result unconfirmed'),
     interrupted:text.includes('Connection interrupted'),winner:modal.querySelector('h2')?.textContent,
     score:modal.querySelector('.ck-verdict')?.textContent,side:line.players.find(e=>e.humanId==='local-test').team};
@@ -52,6 +56,7 @@ module.exports=async({send,run,snap,sleep,errors})=>{
   console.log(test,JSON.stringify(row));await snap(test);
   if(!old){
    assert.ok(row.result&&!row.interrupted&&row.fits,JSON.stringify(row));
+   assert.equal(row.service,test==='confirmed'?'2 flags returned  ·  37s escorting':undefined);
    assert.equal(row.inputs,0);assert.equal(row.winner,'Angel Delight wins');
    assert.equal(row.saved,test==='confirmed');
    assert.equal(row.pending,test==='immediate');

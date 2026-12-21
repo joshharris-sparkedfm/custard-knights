@@ -347,3 +347,25 @@ test('appearance uses separate metadata and does not leak to a replacement bot',
  assert.equal(Wire.validate(frame.state),true);
  a.close();c.close();
 });
+
+test('service arrives on the final delta, a legacy result and a resync after the scorer leaves',async t=>{
+ const {app,url}=await start(t),a=await connect(url),b=await connect(url);
+ const wa=await join(a,{room:'report',wire:1});
+ const first=await a.read(m=>m.type==='snapshot');
+ assert.ok(!Object.hasOwn(first,'service'));
+ const wb=await join(b,{room:'report'}),room=app.rooms.get(wa.room);
+ const knight=room.state.players.find(p=>p.humanId===wb.sessionId);
+ knight.service.healing=28;
+ room.state.status='finished';room.state.winner=knight.team;
+ const terminal=await a.read(m=>m.type==='delta'&&m.service);
+ const legacy=await b.read(m=>m.type==='snapshot'&&m.state.status==='finished');
+ assert.deepEqual(legacy.service,terminal.service);
+ assert.equal(require('../game/mass-battle.js').readService(legacy.state,legacy.service).get(knight.id).healing,28);
+ b.close();
+ for(let i=0;i<50&&!knight.bot;i++)await delay(20);
+ assert.ok(knight.bot);assert.equal(knight.service.healing,0);
+ a.send({type:'resync'});
+ const recovery=await a.read(m=>m.type==='snapshot'&&m.state.status==='finished');
+ assert.deepEqual(recovery.service,terminal.service);
+ assert.equal(recovery.state.players.find(p=>p.id===knight.id).humanId,wb.sessionId);
+});

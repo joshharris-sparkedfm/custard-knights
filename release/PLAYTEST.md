@@ -4,6 +4,14 @@ Start in the hall. The red book opens Story. The projector opens Films, where yo
 
 ![The current Windows hall](../docs/hall-111.webp)
 
+## See what won the match
+
+In Castle siege, pick Engineer and use your skill near your damaged keep while it still has supplies. Look for HP repaired at the salute. Open Full scoreboard to see each player's contribution. A Support knight can finish with zero knockouts and still have healed allies, returned the flag and escorted its carrier.
+
+The two highlights beneath your score come from the full list. Square time counts while you stand inside a square your side owns. Escort time counts while you are close enough to protect the carrier. Healing yourself and damage beyond a keep’s remaining health do not count. These stats leave XP and pennants unchanged.
+
+![The same Engineer victory before and after. The right side shows repairs and damage to the enemy keep.](../docs/front-service.webp)
+
 ## Protect a teammate
 
 Face an incoming light cut and hold Guard. If the blade meets your shield first, it stops there. In Faction Front, look for gold sparks and the attacker rocking back. Raise the shield just before contact for a blue spark and a chance to strike back. In Siege you can do this at your gate. An enemy can still break through with a heavy cut or walk around your shield.

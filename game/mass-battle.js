@@ -79,6 +79,28 @@
   // The front edge of each Blender terrace sits 222 units from the edge.
   // Leave a fighter's 14-unit radius between their feet and the masonry.
   const sideline=236;
+  // Match-only service, independent of score, rewards and ladder points.
+  // Freeze the same slot order as the final snapshot for a compact optional
+  // result message. Never include these counters in live combat frames.
+  const deeds=['repairs','siege','captures','returns','escort','square','healing','bells','parries'];
+  function freshService(){return Object.fromEntries(deeds.map(k=>[k,0]));}
+  function serviceRows(s){
+    if(s?.status!=='finished')return;
+    return s.players.map(p=>[p.id,...deeds.map(k=>{
+      const n=p.service[k];
+      return k==='escort'||k==='square'?Math.floor(n+1e-7):Math.round(n);
+    })]);
+  }
+  function readService(s,rows){
+    const out=new Map();
+    if(s.status!=='finished'||!Array.isArray(rows)||rows.length!==s.players.length||rows.length>100)return out;
+    for(const [i,row] of rows.entries()){
+      if(!Array.isArray(row)||row.length!==deeds.length+1||row[0]!==s.players[i].id||
+         !row.slice(1).every(n=>Number.isSafeInteger(n)&&n>=0&&n<=1000000))return new Map();
+      out.set(row[0],Object.fromEntries(deeds.map((k,j)=>[k,row[j+1]])));
+    }
+    return out;
+  }
   function spawn(s, p) {
     const spec = ROLES[p.role];
     // Reserve the keep silhouette, its nameplate and the space over the gate.
@@ -148,7 +170,7 @@
       for (let slot = 0; slot < size; slot++) {
         const p = { id: (team === 'custardia' ? 'c-' : 'r-') + slot, slot, team,
           humanId: null, name: team === 'custardia' ? 'Custard ' + (slot + 1) : 'Rice ' + (slot + 1),
-          bot: true, role: roleFor(slot), visor: 'closed', rating: s._baseBotRating, kills: 0, deaths: 0, score: 0 };
+          bot: true, role: roleFor(slot), visor: 'closed', rating: s._baseBotRating, kills: 0, deaths: 0, score: 0, service: freshService() };
         spawn(s, p); s.players.push(p);
       }
     }
@@ -185,7 +207,7 @@
       available.find(q => q.team === team) || available[0];
     dropFlag(s, p); s.projectiles = s.projectiles.filter(shot => shot.owner !== p.id); p.bot = false; p.humanId = person.id;
     p.name = String(person.name || 'Knight').replace(/[\x00-\x1f\x7f<>]/g, '').slice(0, 24) || 'Knight';
-    p.rating = rating; p.kills = 0; p.deaths = 0; p.score = 0; p.visor = person.visor === 'open' ? 'open' : 'closed';
+    p.rating = rating; p.service = freshService(); p.kills = 0; p.deaths = 0; p.score = 0; p.visor = person.visor === 'open' ? 'open' : 'closed';
     if (Object.hasOwn(ROLES, person.role)) p.role = person.role;
     spawn(s, p); balanceBots(s);
     return { ok: true, id: person.id, team: p.team, slot: p.id };
@@ -194,7 +216,7 @@
     const p = s.players.find(p => p.humanId === id);
     if (!p) return false;
     dropFlag(s, p); s.projectiles = s.projectiles.filter(shot => shot.owner !== p.id); p.bot = true; p.humanId = null; p.name = (p.team === 'custardia' ? 'Custard ' : 'Rice ') + (p.slot + 1);
-    p.role = roleFor(p.slot); p.visor = 'closed'; p.kills = 0; p.deaths = 0; p.score = 0;
+    p.role = roleFor(p.slot); p.visor = 'closed'; p.service = freshService(); p.kills = 0; p.deaths = 0; p.score = 0;
     spawn(s, p); balanceBots(s); return true;
   }
   function effect(s, kind, x, y, radius, team, life) {
@@ -231,6 +253,7 @@
         const angle = Math.atan2(attacker.y-target.y,attacker.x-target.x);
         attacker.vx=Math.cos(angle)*260;attacker.vy=Math.sin(angle)*260;
         attacker.stun = Math.max(attacker.stun, .5); attacker.attack = null;
+        target.service.parries++;
         target.stamina = Math.min(100, target.stamina + 50 / combat.guard); effect(s, 'parry', target.x+16*Math.cos(angle), target.y+16*Math.sin(angle), 40, target.team); return false;
       }
       if (sword) {
@@ -273,6 +296,7 @@
     if (s.mode !== 'siege' || c.team === p.team || c.hp <= 0) return;
     amount *= s.control.owner === p.team ? 1.3 : 1;
     if(s.teamSize===4)amount*=.77;
+    p.service.siege+=Math.min(c.hp,amount);
     c.hp = Math.max(0, c.hp - amount); p.score += Math.round(amount);
     effect(s, 'siege', c.x, c.y, c.radius, p.team);
   }
@@ -353,10 +377,10 @@
     if (p.role === 'engineer') {
       projectile(s, p, 'bomb', false);
       const home = castle(s, p.team);
-      if (dist2(p, home) < 240 ** 2 && s.mode === 'siege') { const restored = Math.max(0,Math.min(55,home.supplies,home.maxHp-home.hp)); home.hp += restored; home.supplies-=restored; p.score += Math.round(restored * .5); effect(s, 'repair', home.x, home.y, 110, p.team, .7); }
+      if (dist2(p, home) < 240 ** 2 && s.mode === 'siege') { const restored = Math.max(0,Math.min(55,home.supplies,home.maxHp-home.hp)); home.hp += restored; home.supplies-=restored; p.service.repairs+=restored; p.score += Math.round(restored * .5); effect(s, 'repair', home.x, home.y, 110, p.team, .7); }
     }
     if (p.role === 'support') {
-      for (const q of s.players) if (q.alive && q.team === p.team && dist2(p, q) < 180 ** 2) { const restored = Math.min(32, q.maxHp - q.hp); q.hp += restored; if (q !== p) p.score += Math.round(restored * .5); }
+      for (const q of s.players) if (q.alive && q.team === p.team && dist2(p, q) < 180 ** 2) { const restored = Math.min(32, q.maxHp - q.hp); q.hp += restored; if (q !== p) {p.service.healing+=restored; p.score += Math.round(restored * .5);} }
       effect(s, 'heal', p.x, p.y, 180, p.team, .7);
     }
     if (p.role === 'vanguard') {
@@ -646,6 +670,7 @@
     }
     for (const q of contacts) {
       if (!shot.returned && q.protection <= 0 && q.guardTime < combat.parry && blocks(q, shot, true)) {
+        q.service.parries++;
         effect(s, 'parry', q.x-16*Math.cos(shot.angle), q.y-16*Math.sin(shot.angle), 40, q.team);
         // A piercing hit already queued this tick still belongs to the shooter.
         // Replace the flight in its slot, keeping its ID, remaining life and hits.
@@ -705,7 +730,7 @@
     for(const p of s.players){
       if(p.team!==b.owner||!p.alive)continue;
       p.hp=Math.min(p.maxHp,p.hp+18);
-      if(dist2(p,b)<=b.radius*b.radius)p.score+=50;
+      if(dist2(p,b)<=b.radius*b.radius){p.score+=50;p.service.bells++;}
     }
     if(s.mode==='siege'){
       const keep=castle(s,b.owner);
@@ -725,6 +750,9 @@
     if (control.progress >= 1) control.owner = 'custardia';
     else if (control.progress <= -1) control.owner = 'rice';
     else if (control.owner === 'custardia' && control.progress < .01 || control.owner === 'rice' && control.progress > -.01) control.owner = null;
+    if(control.owner)for(const p of s.players){
+      if(p.alive&&p.team===control.owner&&dist2(p,control)<=control.radius**2)p.service.square+=dt;
+    }
     if (s.mode === 'brawl' && control.owner) {
       control.tick += dt; if (control.tick >= 5) { control.tick -= 5; s.scores[control.owner]++; }
     } else if(s.mode==='siege'&&control.owner){
@@ -754,6 +782,7 @@
       if (f.carrier) {
         const p = s.players.find(p => p.id === f.carrier);
         if (!p || !p.alive) { f.carrier = null; f.dropped = true; f.returnTimer = 20; continue; }
+        for(const q of s.players)if(q!==p&&q.alive&&q.team===p.team&&dist2(p,q)<=160**2)q.service.escort+=dt;
         f.x = p.x; f.y = p.y;
         const home = flag(s, p.team);
         if ((p.x - home.homeX) ** 2 + (p.y - home.homeY) ** 2 < 65 ** 2) {
@@ -766,13 +795,13 @@
         const nearby = s.players.filter(p => p.alive && dist2(p, f) < 43 ** 2);
         // A defender touching a dropped flag wins a simultaneous recovery/pickup.
         const defender = nearby.find(p => p.team === f.team);
-        if (f.dropped && defender) { defender.score += 75; resetFlag(f); }
+        if (f.dropped && defender) { defender.score += 75; defender.service.returns++; resetFlag(f); }
         else { const p = nearby.find(p => p.team !== f.team); if (p) { f.carrier = p.id; f.dropped = false; f.returnTimer = 0; p.protection = 0; p.dashCooldown=0; } }
       }
     }
     if(returning&&!returning.home.carrier&&!returning.home.dropped){
       const {p,f}=returning;
-      s.scores[p.team]++;p.score+=500;
+      s.scores[p.team]++;p.score+=500;p.service.captures++;
       effect(s,'capture',p.x,p.y,100,p.team,1);resetFlag(f);
     }
   }
@@ -890,5 +919,5 @@
       get missed() { return missed; }
     };
   }
-  return Object.freeze({ inputClock, combat, respawnSeconds, houses, matchup, fields, terrain, escorted, deliveryInterval, create, join, leave, step, snapshot, difficulties: DIFFICULTIES, roles: Object.freeze(ROLES), swings: Object.freeze(SWINGS) });
+  return Object.freeze({ inputClock, combat, serviceRows, readService, respawnSeconds, houses, matchup, fields, terrain, escorted, deliveryInterval, create, join, leave, step, snapshot, difficulties: DIFFICULTIES, roles: Object.freeze(ROLES), swings: Object.freeze(SWINGS) });
 });

@@ -66,3 +66,35 @@ def cushion():
   orb((.685*sin(a),.685*cos(a),-.373),(.058,.058,.064),'gold')
 group('cushion',cushion)
 
+
+# A shared bread socket for the whole bridge loaf and its saved half.
+# The face of the cut is cream crumb, with tiny toasted air pockets.
+def bread_piece(cut):
+ rings=[(0,1),(.081,.986),(.17,.917),(.253,.78),(.321,.579),(.368,.323),(.392,.046)]
+ if not cut:rings=[(-x,r) for x,r in rings[:0:-1]]+rings
+ offset=-.147 if cut else 0
+ count=28
+ points=[];faces=[]
+ for x,r in rings:
+  for k in range(count):
+   a=k*2*pi/count
+   points.append((x+offset,.245*r*cos(a),.226*r*sin(a)))
+ for i in range(len(rings)-1):
+  for k in range(count):
+   low=i*count+k
+   nxt=i*count+(k+1)%count
+   faces.append((low,nxt,nxt+count,low+count))
+ faces.append(tuple(range(len(points)-count,len(points))))
+ faces.append(tuple(reversed(range(count))))
+ mesh=bpy.data.meshes.new('Crust')
+ mesh.from_pydata(points,[],faces);mesh.update()
+ ob=bpy.data.objects.new('Crust',mesh);sc.collection.objects.link(ob)
+ socket(finish(ob,M['bread']),12)
+ if cut:
+  orb((offset-.003,0,0),(.018,.229,.202),'cream',12)
+  for y,z,r in [(-.102,.07,.017),(.054,-.132,.012),(.143,.03,.012),(.06,.095,.021),(-.11,-.05,.023),(-.028,.118,.012),(.041,-.041,.014)]:
+   orb((offset-.021,y,z),(.004,r,.81*r),'bread',12)
+ for x in ([.09,.216] if cut else [-.205,-.067,.067,.205]):
+  orb((offset+x,-.048,.215-.32*x*x),(.023,.106,.025),'cream',12).rotation_euler.z=-.325
+group('wholeBun',lambda:bread_piece(False))
+group('halfBun',lambda:bread_piece(True))

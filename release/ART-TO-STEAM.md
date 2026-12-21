@@ -1,6 +1,6 @@
 # Custard Knights • Windows production and launch brief
 
-21 December 2026 | Sparked FM Ltd | 0.3.0-beta.93 | PRIVATE PLAYTEST · STEAM HOLD
+21 December 2026 | Sparked FM Ltd | 0.3.0-beta.94 | PRIVATE PLAYTEST · STEAM HOLD
 This is the working record. The October beta.5 handoff describes an earlier export.
 
 ## Continue the current build
@@ -2248,3 +2248,15 @@ Beta 93 passed 562 tests and an isolated [Windows restart](../build/Steam-reunio
 The separate Beta 88 stability run passed 50 real minutes in Electron. It finished 61 matches across all 48 Quick Brawl arena and rule combinations and sampled 89,940 frames. No recorded browser errors, context losses, stalled frames or voice budget violations. The largest recorded frame gap was 100.1 ms. This older muted run does not resolve the intermittent crash. Repeat on a later build. No real pads, WAN or Steam signoff.
 
 Next address the four five-second inserts. The packaged rehearsal shows flat character cut-ins in the middle of otherwise dimensional scenes. Compare the Golden Spoon theft, the bridge meal, the doorstep and the last place at supper in both Story and Watch cinematics. Preserve the old films as fallbacks and the existing music, captions, seek controls and reduced-motion views.
+
+## Loop 309 - Moonlight at the bakery
+
+[The four cuts before and after, Beta 93 on the left](../docs/four-films.webp). Watch cinematics and Story now use one live sequence for the Golden Spoon theft, Mabel’s winter crossing, the doorstep and the empty seat. Built two Blender sets and baked the whole and sliced rolls separately. Both hands follow the Spoon during the lift. On review the first bridge pass had Bran arrive with the bread himself, which reversed Mabel’s kindness. Now she steps forward with one roll and leaves it on his tray. The hooded guest later sets down a cut half, lets go, checks the door and leaves.
+
+Kept the music and subtitle timings. Opus flagged a load dependency on all three large image sheets for each film. The theatre prepares just the live backdrops when available. The old cut remains available if the cast or a backdrop fails. Story skips the hidden scene beneath the full-frame insert.
+
+## Loop 310 - Verify the film player and both renderers
+
+Beta 94 passed 564 tests, Windows package verification and isolated restart from the relocated [Moonlight build](../build/Steam-reunion/Moonlight/Custard%20Knights.exe). In both WebGL and software the four inserts drew no old film pages at any of the paired Story and Watch samples. Repeated seeks matched, reduced motion held, simulated missing page decodes did not block the live scenes, disabling the rig restored all four old films, and the final tab won a rapid switch. Rehearsed all 22 story sequences on both paths, checked 24 control layouts and passed 35 browser transition checks. The local [silent 20-second review](../build/Steam-reunion/Moonlight-94.mp4) uses 480 actual player frames sampled at 24 fps. It measures poses, not playback speed.
+
+Next examine renderer recovery across a battle, the theatre and the return to a menu. The longer isolated run on Beta 93 is still collecting evidence. The intermittent crash, real controllers, WAN sessions and Steam release remain open.

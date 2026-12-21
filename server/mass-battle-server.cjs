@@ -115,13 +115,19 @@ function createBattleServer(options = {}) {
     room.lastPauseStatus = key;
     for (const c of connections) if (c.room === room.id) send(c.ws, status);
   }
+  // Keep the lineup and its deeds together even if a player leaves
+  // between the whistle and another client's request for a full frame.
+  function sealResult(room) {
+    room.finalSnapshot = Battle.snapshot(room.state);
+    room.service = Battle.serviceRows(room.state);
+  }
   function expireGrace(room, now = performance.now()) {
     const first = firstMissing(room);
     if (!first || room.state.status === 'finished' || now < first.expiresAt) return false;
     room.state.status = 'finished';
     room.state.winner = first.team === 'custardia' ? 'rice' : 'custardia';
     room.state.finishReason = 'forfeit';
-    room.finalSnapshot = Battle.snapshot(room.state);
+    sealResult(room);
     pauseStatus(room, true);
     recordRanked(room, 'forfeit');
     return true;
@@ -193,8 +199,8 @@ function createBattleServer(options = {}) {
     send(c.ws, { type: 'welcome', protocol: 1, houses: room.houses || ['custardia','rice'], wire: c.wire ? 1 : 0, snapshotHz, sessionId: c.session.id, resumeToken: c.session.token, room: room.id, mode: room.mode, teamSize: room.teamSize, playerId: result.id || c.session.id, slot: result.slot, team: result.team, ranked: !!room.ranked, rankingLabel: room.ranked ? 'Private test ladder' : 'Unranked — anonymous session', ...(profile ? { profile } : {}) });
     if (c.wire) {
       const full = room.encoder.full() || room.encoder.encode(Battle.snapshot(room.state));
-      send(c.ws, { ...full, room: room.id, ...counts(room), ...wardrobe(room) });
-    } else send(c.ws, { type: 'snapshot', room: room.id, state: Battle.snapshot(room.state), ...counts(room), ...wardrobe(room) });
+      send(c.ws, { ...full, room: room.id, ...counts(room), ...wardrobe(room), service: room.service });
+    } else send(c.ws, { type: 'snapshot', room: room.id, state: Battle.snapshot(room.state), ...counts(room), ...wardrobe(room), service: room.service });
   }
   function recordRanked(room, reason, retry = false) {
     if (room.recorded || room.persistencePending || (room.terminal && !retry)) return;
@@ -341,7 +347,7 @@ function createBattleServer(options = {}) {
     // Advance the shared wire baseline for existing clients before giving the
     // returning client a full, current frame; this avoids a stale paused view.
     const frame = room.encoder.encode(Battle.snapshot(room.state));
-    for (const other of connections) if (other !== c && other.room === room.id && other.wire) send(other.ws, { ...frame, room: room.id, ...counts(room), ...wardrobe(room) });
+    for (const other of connections) if (other !== c && other.room === room.id && other.wire) send(other.ws, { ...frame, room: room.id, ...counts(room), ...wardrobe(room), service: room.service });
     welcome(c, room, { id: c.session.id, slot: participant.slot, team: participant.team }, profile);
     pauseStatus(room, true);
   }
@@ -491,7 +497,7 @@ function createBattleServer(options = {}) {
       if (c.lastResyncAt !== undefined && now - c.lastResyncAt < 500) return;
       c.lastResyncAt = now;
       const full = room.encoder.full() || room.encoder.encode(room.finalSnapshot || Battle.snapshot(room.state));
-      send(c.ws, { ...full, room: room.id, ...counts(room), ...wardrobe(room) }); return;
+      send(c.ws, { ...full, room: room.id, ...counts(room), ...wardrobe(room), service: room.service }); return;
     }
     if (msg.type === 'leaderboard') return leaderboard(c, msg);
     if (msg.type === 'ping') { send(c.ws, { type: 'pong', time: Date.now() }); return; }
@@ -518,7 +524,7 @@ function createBattleServer(options = {}) {
       if (room.ranked) {
         expireGrace(room, now);
         pauseStatus(room);
-        if (room.state.status === 'finished' && !room.terminal) { room.finalSnapshot = Battle.snapshot(room.state); recordRanked(room, room.state.finishReason || 'completed'); }
+        if (room.state.status === 'finished' && !room.terminal) { sealResult(room); recordRanked(room, room.state.finishReason || 'completed'); }
         if (!present.length) { if (room.recorded && now - room.lastActive > idleMs) rooms.delete(room.id); continue; }
       } else if (!present.length) { if (now - room.lastActive > idleMs) rooms.delete(room.id); continue; }
       room.lastActive = now;
@@ -527,7 +533,7 @@ function createBattleServer(options = {}) {
         if (!room.ranked || !room.missing.size) Battle.step(room.state, dt, playerCommands.consume(room.inputs));
       }
       if (room.state.status === 'finished' && !room.recorded) {
-        room.finalSnapshot = Battle.snapshot(room.state);
+        sealResult(room);
         if (room.ranked) recordRanked(room, 'completed');
         else {
         room.recorded = true;
@@ -553,6 +559,12 @@ function createBattleServer(options = {}) {
           room.looksDirty=false;
         } else if(room.ridersDirty) summary.riders=Array.from(room.riders);
         room.ridersDirty=false;
+        // The first terminal frame carries the report, even on a delta.
+        // Later full frames and explicit resyncs can recover a missed result.
+        if (room.service && (!room.sentService || frame.type === 'snapshot')) {
+          summary.service = room.service;
+          room.sentService = true;
+        }
         const payload = JSON.stringify({ ...frame, room: room.id, ...summary });
         const legacy = present.some(c => !c.wire) ? JSON.stringify({ type: 'snapshot', room: room.id, state, ...summary }) : null;
         metrics.maxSnapshotBytes = Math.max(metrics.maxSnapshotBytes, Buffer.byteLength(payload), legacy ? Buffer.byteLength(legacy) : 0);

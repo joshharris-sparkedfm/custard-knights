@@ -1,13 +1,13 @@
 # Custard Knights • Windows production and launch brief
 
-21 December 2026 | Sparked FM Ltd | 0.3.0-beta.118 | PRIVATE PLAYTEST · STEAM HOLD
+21 December 2026 | Sparked FM Ltd | 0.3.0-beta.119 | PRIVATE PLAYTEST · STEAM HOLD
 This is the working record. The October beta.5 handoff describes an earlier export.
 
 ## Continue the current build
 
 [Resume on another PC](CONTINUE.md) · [Playtest tour and before and after pictures](PLAYTEST.md) · [Fitting room preview](../docs/fitting-room.webp)
 
-[Overnight priorities](OVERNIGHT.md) · [Latest local Windows build](../build/night/Beta118/Custard%20Knights.exe) · [Timed return comparison](../docs/timed-return.webp)
+[Overnight priorities](OVERNIGHT.md) · [Latest local Windows build](../build/night/Beta119/Custard%20Knights.exe) · [Timed return comparison](../docs/timed-return.webp)
 
 The following archives are the previous Beta 111 baseline. On the review PC, [play the verified Windows build](../build/Steam-Gatehouse/extracted/Custard%20Knights-win32-x64/Custard%20Knights.exe), [copy the portable ZIP](../build/Steam-Gatehouse/Custard-Knights-0.3.0-beta.111-Windows.zip), [compare outfits](../build/Steam-Gatehouse/FittingRoom/index.html) or watch [Oven Watch](../build/Steam-Gatehouse/Oven-Watch-111.mp4) and [Faction Front](../build/Steam-Gatehouse/Faction-Front-111.mp4). These large local files stay outside GitHub. Extract the entire ZIP before playing.
 
@@ -2579,3 +2579,13 @@ Beta 118. [Compare the same shield contact](../docs/guard-line.webp) in the [Win
 The preserved Beta 117 dropped the second fighter from three hearts to two in one Quick Brawl seat order. On the field a second fighter lost 20 HP on a block, a later contact and a parry. Both seat orders and all three defences now preserve full health in the packaged checks on both renderers. Open and heavy cuts still deal 20 and 36 respectively to both fighters. Opus reviewed the simultaneous contact cases. Regression tests cover both sides of a shield, an earlier victim, a defended keep, two attackers exhausting or breaking one guard, and overlapping health meters.
 
 All 622 tests passed. Verified 237 packaged files, 23 tracks, isolated restart and 73 Windows copy hashes. Rechecked field inputs, shield lesson, projectile returns, graphics recovery and delayed local pairs through 50v50 Siege. The player-reported crash and external network checks remain open. Next make objective contributions clear on the Faction Front results screen without changing progression.
+
+## Loop 353 - Who brought the flag home?
+
+Beta 119. [Compare the Engineer’s salute](../docs/front-service.webp) in the [preserved Windows build](../build/night/Beta119/Custard%20Knights.exe). Faction Front now reports two personal highlights beneath the score. Expand Full scoreboard to see each knight’s flag captures and returns, escort time, time defending the square, damage to keeps, repairs, healing of allies, bell captures and parries. These figures do not grant XP, cosmetics or ladder points. An older host still displays the ordinary result.
+
+Ran the same three staged 50v50 finishes in the Beta 118 and 119 packages. The Engineer dealt the last 26 damage after repairing 55 HP. The Support knight returned a flag, escorted for two seconds and healed 30 HP. In Brawl the same role held the square for five seconds and healed 30 HP. Scores stayed at 57, 90 and 15 respectively. Verified 100 rows per mode and inspected the compact table. Tightened spacing after finding the new line caused scrolling at 800×600. Both 1280×720 and software-rendered 800×600 passed.
+
+Opus reviewed ownership and reconnect cases. The host freezes contributions alongside the final roster, outside live combat snapshots. Local sockets verified a terminal delta, a legacy snapshot and a resync after the scorer left. Also tested malformed or missing reports, forfeit, delayed local pairs through 50v50, late ladder confirmation, pennant navigation, interrupted controller polling and a failed salute render. All 625 tests passed. Verified 237 packaged files, 23 tracks, isolated restart and 73 matching files in the Windows copy.
+
+Next repeat Siege, results, controller changes and Oven Watch in one running process. The intermittent player crash, physical controllers, outside networks and store approvals remain open.

@@ -454,6 +454,7 @@
       if(kit)player.appearance=kit;
       else if(Object.hasOwn(player,'appearance'))delete player.appearance;
      }
+     if(incoming.status==='finished')service=Core.readService(incoming,data.service);
      resyncRequested=false;snap=incoming;
      if(snap.status==='finished'){rankedPause=null;renderRankedPause();}lastPacket=performance.now();if(!pauseBanner.hidden&&!rankedPause)renderRankedPause();if(connectionPhase==='welcome'){connectionPhase='battle';canReconnect=false;clearConnectionTimers();onlineBtn.disabled=false;cancelBtn.hidden=true;enterBattle();}}
     else if(data.type==='ranked_pause'){if(!ranked||data.room!==roomName||snap&&snap.status==='finished'||!['welcome','battle'].includes(connectionPhase)||typeof data.paused!=='boolean')return;rankedPause={paused:data.paused,missing:Math.max(1,Number(data.missingCount)||1),until:performance.now()+(data.paused?Math.max(0,Number(data.remainingSeconds)||0)*1000:4000)};resetInput();renderRankedPause();}
@@ -517,6 +518,23 @@
    }
    ceremony.last=now;canvas.hidden=false;canvas.parentElement.classList.add('present');
   }
+  let service=new Map();
+  function showService(parent,player,limit){
+   const d=service.get(player.id);
+   if(!d)return;
+   const items=[];
+   function count(n,one,many){if(n)items.push(n+' '+(n===1?one:many));}
+   if(d.repairs)items.push(d.repairs+' HP repaired');
+   if(d.siege)items.push(d.siege+' siege damage');
+   count(d.captures,'flag captured','flags captured');
+   count(d.returns,'flag returned','flags returned');
+   if(d.escort)items.push(d.escort+'s escorting');
+   if(d.square)items.push(d.square+'s on the square');
+   if(d.healing)items.push(d.healing+' HP healed');
+   count(d.bells,'bell taken','bells taken');
+   count(d.parries,'parry','parries');
+   if(items.length)parent.appendChild(el('div',items.slice(0,limit).join('  ·  '),'ck-service'));
+  }
   function trophy(card){
    const me=localPlayer(),winner=TEAM[snap.winner],own=TEAM[me?.team];
    card.dataset.result=winner?.id||'draw';
@@ -561,7 +579,9 @@
     const feats=el('strong','You · '+own.short+' · '+(me.kills||0)+' KO · '+(me.score||0)+' points');
     const banners=el('div',null,'ck-standards');
     houseStandards(banners,own.id);
-    notes.append(feats,banners);
+    notes.appendChild(feats);
+    showService(notes,me,2);
+    notes.appendChild(banners);
     if(career){
      const banner=career.banner(honours,own.id);
      const title=award?.honour?'Earned '+award.honour:banner.next?banner.won.length+'/3 house pennants':banner.title;
@@ -583,6 +603,7 @@
   function showModal(kind){if(!snap)return;
    saluteUntil=kind==='result'?performance.now()+700:0;
    resetInput();leaderboardBox=ratingBox=pauseSummary=null;modalKind=kind;modal.hidden=false;modal.replaceChildren();const card=el('div',null,'ck-battle-card');modal.appendChild(card);const finished=snap.status==='finished';const title=kind==='controller'?'Battle paused':kind==='score'?'Battle scoreboard':kind==='connection'?'Connection interrupted':finished?(snap.winner==='draw'?'An honourable draw':(TEAM[snap.winner]||{name:'The victors'}).name+' wins'):'Battle menu';card.appendChild(el('h2',title));modal.setAttribute('aria-label',title);
+   if(finished&&!online)service=Core.readService(snap,Core.serviceRows(state));
    if(finished&&kind==='result')trophy(card);
    if(finished&&award)card.appendChild(el('p',award.line+(stored?'':' · Session only'),'ck-battle-help'));
    if(kind==='controller'){
@@ -594,7 +615,11 @@
    }
    else card.appendChild(el('p',online?(ranked?'The private ladder pauses during reconnect grace and resumes when everyone returns.':'The online battle continues while this menu is open.'):'Bot practice is paused while this menu is open.','ck-battle-help'));
    let results;
-   if(kind==='score'||finished){if(!finished||!ranked)card.appendChild(el('p',online?(ranked?'Private test ladder · the server confirms rating eligibility when the battle ends.':'This battle’s scores. Casual online play is unranked; no competitive rating is awarded.'):'Bot practice · these scores do not affect online rankings.','ck-battle-help'));const wrap=el('div',null,'ck-battle-table-wrap'),table=el('table',null,'ck-battle-table'),head=el('thead'),tr=el('tr');['Knight','Faction','Role','K / D','Score'].forEach(t=>tr.appendChild(el('th',t)));head.appendChild(tr);table.appendChild(head);const body=el('tbody');[...snap.players].sort((a,b)=>(b.score||0)-(a.score||0)).forEach(p=>{const row=el('tr');row.dataset.local=String(p===localPlayer());const faction=TEAM[p.team]||TEAM.custardia;[`${p.bot?faction.short+' '+(1+Number(String(p.id).split('-').pop())):p.name||p.id}${p.bot?' · bot':' · player'}`,faction.icon+' '+faction.name,(ROLES[p.role]||[p.role])[0],`${p.kills||0} / ${p.deaths||0}`,String(p.score||0)].forEach(s=>row.appendChild(el('td',s)));body.appendChild(row);});table.appendChild(body);wrap.appendChild(table);
+   if(kind==='score'||finished){if(!finished||!ranked)card.appendChild(el('p',online?(ranked?'Private test ladder · the server confirms rating eligibility when the battle ends.':'This battle’s scores. Casual online play is unranked; no competitive rating is awarded.'):'Bot practice · these scores do not affect online rankings.','ck-battle-help'));const wrap=el('div',null,'ck-battle-table-wrap'),table=el('table',null,'ck-battle-table'),head=el('thead'),tr=el('tr');['Knight','Faction','Role','K / D','Score'].forEach(t=>tr.appendChild(el('th',t)));head.appendChild(tr);table.appendChild(head);const body=el('tbody');[...snap.players].sort((a,b)=>(b.score||0)-(a.score||0)).forEach(p=>{const row=el('tr');row.dataset.local=String(p===localPlayer());const faction=TEAM[p.team]||TEAM.custardia;[`${p.bot?faction.short+' '+(1+Number(String(p.id).split('-').pop())):p.name||p.id}${p.bot?' · bot':' · player'}`,faction.icon+' '+faction.name,(ROLES[p.role]||[p.role])[0],`${p.kills||0} / ${p.deaths||0}`,String(p.score||0)].forEach(s=>row.appendChild(el('td',s)));
+     if(finished)showService(row.firstElementChild,p);
+     body.appendChild(row);
+    });
+    table.appendChild(body);wrap.appendChild(table);
     if(finished&&kind==='result'){
      results=el('details',null,'ck-result-table');
      results.append(el('summary',online?'Full scoreboard and server records':'Full scoreboard'),wrap);card.appendChild(results);

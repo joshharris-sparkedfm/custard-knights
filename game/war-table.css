@@ -232,3 +232,16 @@
  background-image:url(kit-samples.webp);background-size:800% 1000%;background-position:0 var(--helm,0%);background-repeat:no-repeat
 }
 .house-pick button[data-house]::before{align-self:center}
+
+.ck-service{color:#ffdb86;font:800 15px/1.23 Nunito,sans-serif}
+.ck-triumph .ck-service{margin:4px 0 0;padding-left:9px;border-left:3px solid #e4a54b}
+.ck-battle-table .ck-service{margin-top:4px;font-size:13px;white-space:normal;text-align:left}
+@media(max-height:680px),(max-width:740px){
+ .ck-triumph .ck-service{font-size:13px}
+}
+@media(max-height:680px){
+ .ck-battle .ck-battle-modal [data-result] .ck-battle-actions{margin-top:11px}
+ .ck-battle .ck-battle-modal [data-result] .ck-triumph{padding-block:6px}
+ .ck-battle .ck-battle-modal [data-result] .ck-result-table summary{padding:6px 0}
+ .ck-battle .ck-battle-modal [data-result] .ck-battle-help{margin:4px 0}
+}

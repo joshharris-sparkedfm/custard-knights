@@ -119,6 +119,7 @@ test('disconnect freezes human slots then records one eligible forfeit for the o
   assert.equal(room.state.players.filter(p => p.bot).length, 0);
   const result = await clients[1].read('rating');
   assert.equal(result.eligible, true); assert.equal(room.state.finishReason, 'forfeit'); assert.ok(result.changes);
+  assert.deepEqual(room.service.map(row=>row[0]),room.finalSnapshot.players.map(p=>p.id));
   assert.notEqual(room.state.winner, welcomes[0].team);
   assert.equal(store.records[0].participants.length, 8);
   for (const c of clients.slice(1)) c.ws.close();

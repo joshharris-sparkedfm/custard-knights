@@ -310,6 +310,7 @@ test('a timed shield aims the arrow with its remaining flight budget and a compa
   battle.step(s, 1 / 60, { [b.id]: { guard: true, aimX: -1, aimY: 1 } });
   const [arrow] = s.projectiles;
   assert.equal(b.hp, b.maxHp);
+  assert.equal(b.service.parries,1);
   assert.equal(arrow.angle, 3 * Math.PI / 4);
   assert.equal(arrow.owner, b.id);
   assert.equal(arrow.team, b.team);
@@ -389,6 +390,7 @@ test('CTF requires own flag home, captures score, and victory freezes simulation
     }
     battle.step(s, 1 / 60); assert.equal(s.scores.custardia, capture + 1);
   }
+  assert.equal(a.service.captures,3);
   assert.equal(s.winner, 'custardia'); assert.equal(s.finishReason, 'flags');
   const elapsed = s.elapsed; seconds(s, 1); assert.equal(s.elapsed, elapsed);
 });
@@ -642,4 +644,41 @@ test('two simultaneous cuts see the same guard even if one breaks it',()=>{
   assert.ok(b.guardLock>0);
   assert.equal(s.effects.filter(e=>e.kind==='block').length,breaker==='heavy'?1:2);
  }
+});
+
+test('service credits actual HP restored to allies and keeps, no self-healing or overkill',()=>{
+ const {s,a,b}=fixture('siege'),ally=s.players[1];
+ Object.assign(ally,{alive:true,x:970,y:870,hp:ally.maxHp-17});
+ a.role='support';a.hp-=5;
+ battle.step(s,1/60,{[a.id]:{ability:true}});
+ assert.equal(a.service.healing,17);assert.equal(a.hp,a.maxHp);
+ const home=s.castles[0],away=s.castles[1];
+ home.hp-=30;home.supplies=7;
+ a.role='engineer';a.abilityCooldown=0;a.x=home.x+165;
+ battle.step(s,1/60,{[a.id]:{ability:true}});
+ assert.equal(a.service.repairs,7);
+ away.hp=4;a.x=away.x-165;
+ seconds(s,.3,{[a.id]:{heavy:true,aimX:1}});
+ assert.equal(a.service.siege,4);assert.equal(b.service.siege,0);
+ const end=battle.snapshot(s),rows=battle.serviceRows(s);
+ assert.equal(battle.readService(end,rows).get(a.id).siege,4);
+ assert.ok(!Object.hasOwn(end.players[0],'service'));
+ for(const bad of [null,[],rows.slice().reverse(),...[-1,'1',null,1e8,Infinity,1.9].map(v=>[[a.id,v,...rows[0].slice(2)],...rows.slice(1)])]){
+  assert.equal(battle.readService(end,bad).size,0);
+ }
+});
+test('only living escorts within guard range earn time, and their counters survive respawn but never a change of seat',()=>{
+ const {s,a}=fixture('ctf'),helper=s.players[1];
+ Object.assign(helper,{alive:true,x:890,y:900});
+ s.flags[1].carrier=a.id;
+ seconds(s,1);helper.x=740;seconds(s,1);
+ assert.ok(Math.abs(helper.service.escort-1)<1e-6);
+ assert.equal(a.service.escort,0);
+ helper.alive=false;helper.respawn=.05;seconds(s,.2);
+ assert.ok(helper.alive&&helper.service.escort>.9);
+ assert.equal(battle.serviceRows(s),undefined);
+ battle.leave(s,helper.id);assert.equal(helper.service.escort,0);
+ helper.service.bells=1;
+ const join=battle.join(s,{id:'arrival',team:helper.team});
+ assert.equal(join.slot,helper.id);assert.equal(helper.service.bells,0);
 });

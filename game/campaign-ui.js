@@ -203,7 +203,14 @@
     if(s.complete&&(doc.activeElement===pause||doc.activeElement===row.children?.[2]))finish.focus();
     status.textContent=s.complete?'Scene complete. Choose '+endLabel.toLowerCase()+' when you are ready.':s.paused?'Scene paused.':'Animated story · subtitles on';}
    function frame(stamp){s.raf=0;if(scene!==s||story.e.hidden||doc.hidden||s.paused||s.complete){s.last=null;return;}if(s.last!==null)s.time=Math.min(total,s.time+Math.max(0,Math.min(.1,(stamp-s.last)/1000)));s.last=stamp;paint();if(!s.complete)s.schedule();}
-   s.schedule=()=>{if(scene===s&&!s.raf&&!s.paused&&!s.complete&&!doc.hidden&&!story.e.hidden)s.raf=view.requestAnimationFrame(frame);};
+   let missing=false;
+   s.schedule=()=>{if(scene===s&&!missing&&!s.raf&&!s.paused&&!s.complete&&!doc.hidden&&!story.e.hidden)s.raf=view.requestAnimationFrame(frame);};
+   canvas.oncontextlost=()=>{missing=true;if(scene===s)cancelSceneFrame();};
+   canvas.oncontextrestored=()=>{
+    missing=false;
+    if(scene!==s||story.e.hidden)return;
+    paint();s.schedule();
+   };
    seek.oninput=()=>{if(scene!==s)return;cancelSceneFrame();s.time=Math.max(0,Math.min(total,Number(seek.value)||0));paint();s.schedule();};
    show(story);paint();s.schedule();
   }

@@ -25,12 +25,13 @@ function uiHarness(){
  }
  const doc={hidden:false,createElement:tag=>new Element(tag),createElementNS:(_,tag)=>new Element(tag),querySelector:()=>null,getElementById:()=>null,addEventListener(){},removeEventListener(){},defaultView:{requestAnimationFrame:()=>1,cancelAnimationFrame(){}}};doc.head=new Element('head');doc.body=new Element('body');
  const campaign=C.create({storage:null});campaign.restore({results:Object.fromEntries(C.nodes.map(n=>[n.id,{spoons:[true,true,true]}]))});const launches=[],presented=[];
- const root={CKCampaign:C,CKStoryScenes:{...S,render:()=>true}};vm.runInNewContext(fs.readFileSync(require.resolve('../game/campaign-ui.js'),'utf8'),{globalThis:root});
+ const paints=[];
+ const root={CKCampaign:C,CKStoryScenes:{...S,render:(canvas,t)=>{paints.push(t);return true;}}};vm.runInNewContext(fs.readFileSync(require.resolve('../game/campaign-ui.js'),'utf8'),{globalThis:root});
  const ui=root.CKCampaignUI.mount({campaign,document:doc,start:(...args)=>launches.push(args),startFinale:()=>launches.push(['rind',false,true]),interactLabel:()=> 'Q',aftermath:()=>launches.push(['aftermath']),homecoming:()=>launches.push(['homecoming']),replayHomecoming:()=>launches.push(['replay-homecoming']),resultPresented:(r,panel,unlocks)=>presented.push({r,panel,unlocks})});
  const find=(predicate,node=doc.body)=>predicate(node)?node:node.children.map(e=>find(predicate,e)).find(Boolean);
  const button=text=>{const b=find(e=>e.tag==='button'&&e.textContent===text);assert.ok(b,'Button exists: '+text);return b;};
  const canvas=()=>find(e=>e.tag==='canvas'&&!find(p=>p.id==='campaignStory').hidden);
- return {ui,find,button,canvas,launches,campaign,presented};
+ return {ui,find,button,canvas,launches,campaign,presented,paints};
 }
 test('unchanged encounters retain full authored outro and next briefing on default Continue',()=>{
  for(const [id,next] of [['bridge','stirling'],['stirling','steve'],['steve','rind']]){
@@ -131,4 +132,19 @@ test('the visible receipt follows the defended cook, the outcome and the next cr
  h.button('Skip story').onclick();
  assert.equal(JSON.stringify(h.campaign.save),before);
  assert.equal(h.launches.length,0);
+});
+
+test('a restored story repaints at the pause point and ignores detached scenes',()=>{
+ const h=uiHarness();h.ui.brief('banquet',false);
+ const shot=h.canvas();
+ h.button('Pause scene').onclick();
+ const slider=h.find(e=>e.tag==='input'&&e.type==='range');
+ slider.value='16.8';slider.oninput();
+ assert.equal(shot.dataset.playback,'paused');
+ h.paints.length=0;shot.oncontextlost();shot.oncontextrestored();
+ assert.deepEqual(h.paints,[16.8]);assert.equal(shot.dataset.playback,'paused');
+ h.ui.brief('guard',false);h.paints.length=0;
+ shot.oncontextlost();shot.oncontextrestored();
+ assert.deepEqual(h.paints,[]);assert.equal(h.canvas().dataset.scene,'guard');
+ assert.deepEqual(h.launches,[]);
 });

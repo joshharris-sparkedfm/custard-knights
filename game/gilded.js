@@ -13,6 +13,8 @@ const colours={
 const keys=Object.keys(root.CKGuildKit),meshes={},cache=new Map();
 const S=114,tw=S*3,th=S*4,columns=4;
 let gl,program,buf,failed=false,bakes=0,reason='',gpuCanvas;
+let terrainChanged=()=>{};
+function onTerrainChange(fn){terrainChanged=fn;}
 const canvas=(w,h)=>{const a=document.createElement('canvas');a.width=w;a.height=h;return a;};
 function unpack(key){
  if(!meshes[key]){
@@ -65,7 +67,7 @@ function init(){
    if(root.location?.protocol==='custard:')console.info('CK_CONTEXT scenery lost');
   });
   gpuCanvas.addEventListener('webglcontextrestored',()=>{
-   program=null;buf=null;lastKey=null;failed=false;reason='';cache.clear();
+   program=null;buf=null;lastKey=null;failed=false;reason='';cache.clear();terrainChanged();
    if(root.location?.protocol==='custard:')console.info('CK_CONTEXT scenery restored');
   });
  }
@@ -131,7 +133,9 @@ function software(c,pal){
 }
 function atlas(theme){
  theme=colours[theme]?theme:'grass';
- if(cache.has(theme))return cache.get(theme);
+ const old=cache.get(theme);
+ if(old&&!old.getContext('2d').isContextLost?.())return old;
+ if(old)cache.delete(theme);
  const pal=colours[theme].split(' ').flatMap(h=>[0,2,4].map(i=>parseInt(h.slice(i,i+2),16)/255));
  const a=canvas(columns*tw,Math.ceil(keys.length/columns)*th),c=a.getContext('2d');
  if(!failed)try{gpu(c,pal);}catch(e){failed=true;reason=String(e.message);}
@@ -142,6 +146,13 @@ function atlas(theme){
  for(const [x,y] of [[-3,0],[3,0],[0,-2],[0,4]])c.drawImage(ink,x,y);
  c.globalCompositeOperation='source-over';
  if(cache.size>=3)cache.delete(cache.keys().next().value);
+ // A restored 2D canvas retains its dimensions but loses the atlas.
+ // Ignore late signals from a surface already replaced for this theme.
+ const expire=()=>{
+  if(cache.get(theme)!==a)return;
+  cache.delete(theme);terrainChanged();
+ };
+ a.oncontextlost=expire;a.oncontextrestored=expire;
  cache.set(theme,a);bakes++;return a;
 }
 function model(c,theme,key,x,y,w,h=w){
@@ -183,7 +194,11 @@ let banner,lastKey='',draws=0;
 function standard(c,key,x,y,size,time){
  const tick=Math.floor(time*12),id=key+' '+tick;
  if(!time||failed||!program||gl.isContextLost())return model(c,key,'standard',x,y,size);
- if(!banner)banner=canvas(168,224);
+ if(!banner){
+  banner=canvas(168,224);
+  banner.oncontextlost=banner.oncontextrestored=()=>{lastKey=null};
+ }
+ if(banner.getContext('2d').isContextLost?.())return model(c,key,'standard',x,y,size);
  if(id!==lastKey){
   const pal=(colours[key]||colours.grass).split(' ').flatMap(h=>[0,2,4].map(i=>parseInt(h.slice(i,i+2),16)/255));
   const w=banner.width,h=banner.height,b=banner.getContext('2d'),{data}=unpack('standard');
@@ -200,5 +215,5 @@ function standard(c,key,x,y,size,time){
  }
  c.drawImage(banner,x-size*1.5,y-2.98*size,size*3,size*4);
 }
-root.CKGilded={model,wall,skyline,glow,standard,stats:()=>({renderer:failed?'software':program?'webgl2':'cold',reason,bakes,draws,models:keys.length,atlases:cache.size})};
+root.CKGilded={model,wall,skyline,glow,standard,onTerrainChange,stats:()=>({renderer:failed?'software':program?'webgl2':'cold',reason,bakes,draws,models:keys.length,atlases:cache.size})};
 })(window);

@@ -1,6 +1,6 @@
 # Custard Knights • Windows production and launch brief
 
-21 December 2026 | Sparked FM Ltd | 0.3.0-beta.94 | PRIVATE PLAYTEST · STEAM HOLD
+21 December 2026 | Sparked FM Ltd | 0.3.0-beta.95 | PRIVATE PLAYTEST · STEAM HOLD
 This is the working record. The October beta.5 handoff describes an earlier export.
 
 ## Continue the current build
@@ -2260,3 +2260,15 @@ Kept the music and subtitle timings. Opus flagged a load dependency on all three
 Beta 94 passed 564 tests, Windows package verification and isolated restart from the relocated [Moonlight build](../build/Steam-reunion/Moonlight/Custard%20Knights.exe). In both WebGL and software the four inserts drew no old film pages at any of the paired Story and Watch samples. Repeated seeks matched, reduced motion held, simulated missing page decodes did not block the live scenes, disabling the rig restored all four old films, and the final tab won a rapid switch. Rehearsed all 22 story sequences on both paths, checked 24 control layouts and passed 35 browser transition checks. The local [silent 20-second review](../build/Steam-reunion/Moonlight-94.mp4) uses 480 actual player frames sampled at 24 fps. It measures poses, not playback speed.
 
 Next examine renderer recovery across a battle, the theatre and the return to a menu. The longer isolated run on Beta 93 is still collecting evidence. The intermittent crash, real controllers, WAN sessions and Steam release remain open.
+
+## Loop 311 - Bring the lights back after a graphics reset
+
+[After the same simulated 2D reset in each build, Beta 94 left and Beta 95 right](../docs/restore-stage.webp). Reproduced a blank bridge, supper, paused theft and completed story frame by resetting each canvas backing store and sending lost and restored events. Timelines and captions survived even though the pictures disappeared. Opus independently identified the same failure mode on the scenery cache. The still and moving standards dropped from 8,383 and 7,674 opaque samples respectively to zero.
+
+Theatre and Story now hold the clock during loss and repaint at the current playhead on restoration. Closed scenes stay closed. The hall skips swaps from unavailable back buffers. Scenery invalidates the affected atlas and the terrain derived from it. A stale restoration cannot discard a newer atlas. Moving banners invalidate their frame key as well.
+
+## Loop 312 - Cross the hall, theatre and full Siege during recovery
+
+Beta 95 passed 566 tests, package verification, [isolated Windows restart](../build/Steam-reunion/Relight/Custard%20Knights.exe), 35 story transitions, both film suites and six alternating WebGL resets. The packaged --restore-stage check also dropped both WebGL contexts at once via the browser extension. It used CPU art in the hall and bridge, restored WebGL for supper, went back through Story, repeated the loss in a local 50 vs 50 Siege and returned to Quick Brawl. Two contexts before and after, 100 players throughout Siege. All six 2D recovery samples matched their original pixels and playback states. The comparison copies each sample to a separate canvas so reading pixels does not change the game renderer.
+
+This recreates a blank display, not a confirmed process crash. The Beta 93 soak is still running. Next investigate a separate risk from the Opus review. A single failed draw can leave the cast on software indefinitely even when the WebGL context is still live. Inject one transient error in an isolated test and verify bounded recovery, including persistent failure. Real hardware resets, internet play, physical controllers and Steam release remain open.

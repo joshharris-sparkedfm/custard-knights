@@ -1106,6 +1106,9 @@ let ws;chrome.stderr?.on('data',d=>diagnostics+=d);process.on('exit',()=>chrome.
  if(process.argv.includes('--kindling')){
   await require('./kindling.cjs')({OUT,errors,run,snap,software});ws.close();chrome.kill();return;
  }
+ if(process.argv.includes('--bomb-return')){
+  await require('./bomb-return.cjs')({run,snap,errors,software});ws.close();chrome.kill();return;
+ }
  if(process.argv.includes('--riposte')){
   await require('./riposte.cjs')({run,snap,errors,software});ws.close();chrome.kill();return;
  }

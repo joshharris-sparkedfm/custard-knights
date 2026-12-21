@@ -214,3 +214,16 @@ test('a ready and then spent counter survives field deltas and rejects impossibl
   }
  }
 });
+
+test('a returned bomb gains and loses height on the same stream as ordinary ground shots',()=>{
+  const s=Battle.create({teamSize:4}),enc=Wire.createEncoder(),dec=Wire.createDecoder();
+  const bomb={id:1,team:'rice',x:400,y:650,angle:0,radius:9,kind:'bomb'};
+  const arrow={...bomb,id:2,kind:'arrow',radius:5};
+  for(const z of [undefined,21,37,0,null]){
+    const f=Battle.snapshot(s);
+    f.projectiles=z===null?[arrow]:[z===undefined?bomb:{...bomb,team:'custardia',z},arrow];
+    assert.deepEqual(dec.apply(copy(enc.encode(f))).projectiles,f.projectiles);
+  }
+  for(const bad of [{...arrow,z:1},{...bomb,z:-1},{...bomb,z:39},{...bomb,z:NaN}])
+    assert.equal(Wire.validate({...Battle.snapshot(s),projectiles:[bad]}),false);
+});

@@ -210,6 +210,32 @@ app.whenReady().then(async()=>{
  })()`);
  console.log('guest shield break',jitter.shield);
  if(!process.argv.includes('--record-only'))assert.deepEqual(jitter.shield,[1,.8,.8,3,false,1,1.5,0,76]);
+ // A late ground frame must not flatten a rising bomb, and an air frame
+ // received after detonation must not bring it back.
+ const volley=await host(`(()=>{
+  const g=CK.G(),[b,a]=g.ents;
+  Object.assign(a,{dead:false,x:300,y:420,face:0,stun:0,slip:0,fx:{},falling:0,dashT:0,vx:0,vy:0,aiming:true});
+  b.x=540;b.y=420;g.hitstop=0;g.ts=1;g.countdown=0;
+  const shot={x:348,y:420,tx:348,ty:420,z:0,t:.62,fl:.55,fuse:.6,lvl:0,owner:b};
+  g.bombs=[shot];CK.startSwing(a,'bash');a.swing=.09;
+  const ground=CK.netFrame();CK.doHit(a,.09);CK.adv(5);
+  const air=CK.netFrame();CK.adv(30);
+  return JSON.stringify([ground,air,CK.netFrame()]);
+ })()`);
+ await wait(65);
+ jitter.volley=await guest(`(()=>{
+  const g=CK.G(),[ground,air,spent]=${volley};
+  CK.clientRecv(ground);CK.clientRecv(air);CK.draw();
+  const count=g.parts.length,z=g.bombs[0].z,x=g.bombs[0].x;
+  CK.clientRecv(air);CK.clientRecv(ground);
+  const once=count===g.parts.length;
+  g.ts=1;CK.clientTick(.04);
+  const up=g.bombs[0].z>z&&g.bombs[0].x>x&&g.bombs[0].z<=38;
+  CK.clientRecv(spent);CK.clientRecv(air);
+  return [air.fx.filter(f=>f[0]==='sfx'&&f[1][0]==='volley').length,once,z>0,up,g.bombs.length];
+ })()`);
+ console.log('guest returned bomb',jitter.volley);
+ if(!process.argv.includes('--record-only'))assert.deepEqual(jitter.volley,[1,true,true,true,0]);
  // Simulate independent delivery jitter and loss. The timeline uses virtual
  // 50ms steps so the assertions don't depend on a busy graphics driver's fps.
  const frames=[],controls=[];

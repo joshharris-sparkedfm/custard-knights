@@ -4,6 +4,14 @@ Start in the hall. The red book opens Story. The projector opens Films, where yo
 
 ![The current Windows hall](../docs/hall-111.webp)
 
+## Send a bomb back
+
+Try a two-player Courtyard brawl. Stand down the carpet from each other with a clear path between you. Have the second knight lob a bomb just short of the first. Face it, hold Block and tap Swing as it lands. Listen for the metal knock and follow the shadow. The fuse keeps burning. Bash late or into the fountain and you may still catch the blast.
+
+In Faction Front, time the same move as an Engineer bomb approaches. Any role can do it. You can only send a bomb back once. Keep dashing clear of meteors.
+
+![Same two knights and throw. Above, the bomb explodes under the first knight in Beta 135. Below, it flies back and hits the thrower in Beta 136.](../docs/bomb-return.webp)
+
 ## Give your knights a post
 
 Start Oven Watch with two or three local players. Finish building, then both stand near the bottom trap as the timer runs out. Watch the helpers run to the upper and middle gates. They raise their swords once they’re in position if the coast is clear. Try guarding the top and bottom instead. One knight takes the middle and the spare can reinforce a busy lane.

@@ -1,13 +1,13 @@
 # Custard Knights • Windows production and launch brief
 
-21 December 2026 | Sparked FM Ltd | 0.3.0-beta.135 | PRIVATE PLAYTEST · STEAM HOLD
+21 December 2026 | Sparked FM Ltd | 0.3.0-beta.136 | PRIVATE PLAYTEST · STEAM HOLD
 This is the working record. The October beta.5 handoff describes an earlier export.
 
 ## Continue the current build
 
 [Resume on another PC](CONTINUE.md) · [Playtest tour and before and after pictures](PLAYTEST.md) · [Fitting room preview](../docs/fitting-room.webp)
 
-[Overnight priorities](OVERNIGHT.md) · [Latest local Windows build](../build/night/Beta135/Custard%20Knights.exe) · [Timed return comparison](../docs/timed-return.webp)
+[Overnight priorities](OVERNIGHT.md) · [Latest local Windows build](../build/night/Beta136/Custard%20Knights.exe) · [Timed return comparison](../docs/timed-return.webp)
 
 The following archives are the previous Beta 111 baseline. On the review PC, [play the verified Windows build](../build/Steam-Gatehouse/extracted/Custard%20Knights-win32-x64/Custard%20Knights.exe), [copy the portable ZIP](../build/Steam-Gatehouse/Custard-Knights-0.3.0-beta.111-Windows.zip), [compare outfits](../build/Steam-Gatehouse/FittingRoom/index.html) or watch [Oven Watch](../build/Steam-Gatehouse/Oven-Watch-111.mp4) and [Faction Front](../build/Steam-Gatehouse/Faction-Front-111.mp4). These large local files stay outside GitHub. Extract the entire ZIP before playing.
 
@@ -2759,3 +2759,12 @@ The first three probes include model preparation and drawing. The last isolates 
 - **Coverage.** With seed 136, the old opening directions left avoidable gaps in 4 of 9 two-player and 13 of 27 three-player layouts. The new plan left zero avoidable gaps across those layouts and their reversed rosters. If three humans stack at one gate, the single spare can only cover one of the other two. Checked all three solo positions. In seven staged starts per renderer, the actual knights reached the expected posts at normal speed. The manual bell, changing crews, breach defence, fifth waves and respawn cases passed.
 - **Balance.** Compared 24 scripted runs per build over the same six seeds. The split crew kept 36/36 throughout. The alternative recipe crew now finished all six with a full oven. With one builder the worst finish improved from 8 to 24 and the mean from 27 to 29.8. Recorded human-seat deaths changed from 35 to 31 for split crews, 49 to 47 for alternative recipes and 59 to 62 for one builder. Without building, all six reached wave 15 and lost. That challenge recorded 90 deaths against 73 before. Human difficulty and late-wave pressure still need review.
 - **Windows.** 686 tests passed. Verified 237 packaged files, 23 tracks, isolated restart, simulated hang recovery and 73 preserved file hashes. Both local peer suites passed. Rechecked co-op saves, cover, hen collisions, ripostes and a keyboard Story route with film skips through the return to Angel Delight. Archive SHA-256 `f328c45d01b11834066a54f82cf93e4494e1b67485bba99bc6c67565ae376ed2`. Next try a deliberate shield response to live bombs. The original crash, physical controllers, external network, lower-end machines and Steam gates remain open.
+
+## Loop 370 - Send the bomb back with your shield
+
+[Play Beta 136](../build/night/Beta136/Custard%20Knights.exe) · [Compare the same throw](../docs/bomb-return.webp) · [Try the move](PLAYTEST.md#send-a-bomb-back)
+
+- **Decision.** Block and tap Swing toward a landed Bomb Bag shot or an approaching Engineer bomb. A shield can redirect it once. Contact order breaks simultaneous ties. Credit changes hands, the fuse keeps burning and walls shorten the flight. The existing Blender bomb rises above its shadow with a metal strike and shield sparks. No extra button, ammunition, riposte cost or target circle.
+- **Matched Windows comparison.** In Courtyard, Beta 135 left the defender with one heart and the thrower with three. Beta 136 left the defender with three and the thrower with two. In a staged duel on a 100-slot Siege field the same input reversed the 33 damage. Both rendering paths passed. Covered late hits, the central fountain, rear and airborne throws, guarding alone, cooldown, friendly and own shots, meteors and a loaded crossbow. All four roles earned the knockout across all three field modes in simulation.
+- **Peers.** A delayed local Brawl guest saw one return cue, predicted the rising arc and rejected ground and flight frames after newer state arrived. The field codec carried mixed arrow and bomb heights. Local Brawl, CTF and Siege pairs passed with simulated delay. Use matching builds on both ends. External timing remains untested.
+- **Build.** 690 tests passed. Verified 237 packaged files, 23 tracks, isolated saves, restart, simulated hang recovery and 73 archived files. Rechecked shield impacts, ripostes, hen collisions, two scripted bakers through wave 15, landing attacks and the eight-encounter Story route with skips through the return to Angel Delight. Archive SHA-256 `c7ef3ac49686f14a19924f67ab89f5b4663d51a9e5d1f9ecdcf87bdd5f1a404c`. Next teach the return through optional practice. The intermittent crash, real controllers, lower-end hardware, external play and Steam approvals remain open.

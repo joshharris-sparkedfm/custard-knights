@@ -191,3 +191,36 @@
 .ck-battle .ck-battle-modal [data-result] .ck-battle-rating p{margin:2px 0}
 .ck-battle .ck-battle-modal [data-result] .ck-battle-rating strong{color:#ffdc9e}
 .ck-battle .ck-battle-modal [data-result] .ck-battle-notice:empty{display:none}
+
+/* Local armour in the muster. Keep the carved tokens for a lost renderer. */
+.ck-battle .ck-muster[data-pick=role]{display:block}
+.ck-battle .ck-muster[data-pick=role] .ck-muster-label{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.ck-battle .ck-muster[data-pick=role] button{padding:1px 0 5px;gap:0;font-size:clamp(13px,1.68vh,17px)}
+.ck-battle .ck-muster[data-pick=role] button.ck-fitted{position:relative;background:radial-gradient(ellipse at 50% 40%,#85525766,transparent 70%),linear-gradient(#301d32,#1d1325)}
+.ck-battle .ck-muster[data-pick=role] button.ck-fitted[aria-checked=true]{background:radial-gradient(ellipse at 50% 37%,#ab6658,transparent 70%),linear-gradient(#653748,#38213c)}
+.ck-battle .ck-muster[data-pick=role] button.ck-fitted::before{position:absolute;bottom:39%;right:4%;width:clamp(19px,3.15vh,38px);z-index:1}
+.ck-battle .ck-muster[data-pick=role] img{width:clamp(62px,9vh,102px);max-width:100%;aspect-ratio:1;filter:drop-shadow(0 2px 2px #120716ad)}
+.ck-battle .ck-muster[data-pick=role] small{font-size:clamp(11px,1.4vh,14px);color:#ecc18e;font-weight:800;margin-top:2px}
+.ck-battle .ck-muster-kit .ck-battle-role{font-weight:800;color:#ffe1aa}
+.ck-battle .ck-muster [data-piece=custardia],.ck-battle .ck-front-pair [data-house=custardia]{--helm:0%}
+.ck-battle .ck-muster [data-piece=rice],.ck-battle .ck-front-pair [data-house=rice]{--helm:66.6667%}
+.ck-battle .ck-muster [data-piece=angel],.ck-battle .ck-front-pair [data-house=angel]{--helm:88.8889%}
+.ck-battle .ck-muster :is([data-piece=custardia],[data-piece=rice],[data-piece=angel])::before,.ck-battle .ck-front-pair [data-house]::before{background:url(kit-samples.webp) 0 var(--helm)/800% 1000%;align-self:center}
+@media(max-height:690px) and (min-width:741px){
+ .ck-battle .ck-muster[data-pick=role] img{width:50px}
+ .ck-battle .ck-battle-setup .ck-battle-grid .ck-battle-card{gap:5px;padding:9px}
+ .ck-battle .ck-muster-kit{gap:4px}
+ .ck-battle .ck-muster button{min-height:29px}
+}
+
+@media(max-height:550px) and (min-width:741px){
+ .ck-battle .ck-front-map{width:min(100%,57vh)}
+ .ck-battle .ck-muster[data-pick=mode] button::before{width:28px}
+ .ck-battle .ck-front-heading h1{font-size:30px}
+ .ck-front-heading .ck-front-record>div:last-child{display:none}
+ .ck-battle .ck-muster-kit .ck-battle-role{padding:3px 5px;font-size:12px}
+ .ck-battle .ck-battle-setup .ck-battle-card .ck-battle-actions button{padding:5px 3px;font-size:15px}
+}
+@media(max-width:410px){
+ .ck-battle .ck-muster[data-pick=role] button.ck-fitted::before{width:17px;bottom:34%}
+}

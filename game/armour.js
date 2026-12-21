@@ -1197,13 +1197,13 @@ const retained=[];
 // slot reserved, so a player's arrival cannot shift cached crowd poses.
 // Four couch seats fit beside the separate 258px software boss tile.
 const cpuSeat=176,gpuSeat=320;
-function partyCells(actors,options,used,side){
- if(!options.world||used+side+4>1440)return null;
+function partyCells(actors,options,used,side,height=1440){
+ if(!options.world||used+side+4>height)return null;
  let cells;
  for(const e of actors){
   if(e.droppedHelm||e.broodBoss||!(options.local?options.local(e):e.human))continue;
   cells??=new Map();
-  cells.set(e,{x:2+cells.size*(side+4),y:1440-side-2,side});
+  cells.set(e,{x:2+cells.size*(side+4),y:height-side-2,side});
   if(cells.size===4)break;
  }
  return cells;
@@ -1225,14 +1225,16 @@ function software(actors,clock,detail,options){
   const portrait=detail&&actors.some(e=>e.scenery?e.scale>72:!e.stageHeight||e.stageHeight>165);
   const side=Math.min(portrait?512:detail?336:100,Math.floor(1440/Math.ceil(Math.sqrt(actors.length))));
   if(!side)return false;
-  const columns=Math.floor(1536/side);
+  const small=!detail&&actors.length<18&&!actors.some(e=>e.broodBoss);
+  const target=cpu.surface?cpu.surface(small):cpu.sheet;
+  const columns=Math.floor(target.width/side);
   // A boss can be more than twice a knight's height. Pack an extra
   // slot at the bottom right, clear of any reused crowd tiles. Leave
   // a transparent border so filtering never pulls in an old portrait.
   const below=Math.ceil(actors.length/columns)*side;
   const large=!detail&&below+258<=cpu.sheet.height?actors.find(e=>e.broodBoss):null;
-  const party=!detail&&partyCells(actors,options,below,cpuSeat);
-  if(party)cpu.sheet.getContext('2d').clearRect(0,1440-cpuSeat-4,party.size*(cpuSeat+4),cpuSeat+4);
+  const party=!detail&&partyCells(actors,options,below,cpuSeat,target.height);
+  if(party&&target===cpu.sheet)cpu.sheet.getContext('2d').clearRect(0,1440-cpuSeat-4,party.size*(cpuSeat+4),cpuSeat+4);
   if(large)cpu.sheet.getContext('2d').clearRect(cpu.sheet.width-258,cpu.sheet.height-258,258,258);
   const canReuse=!detail&&actors.length>=18&&actors.length<=100&&side===100;
   if(!canReuse)retained.length=0;
@@ -1261,7 +1263,7 @@ function software(actors,clock,detail,options){
    }
    const shade=e.chef!=null?staff[e.chef].skin:e.house==='angel'?'#ff76a9':e.house==='rice'?'#85d3ff':e.factionSpriteCache?'#c53326':e.color;
    cpu.paint(e,stack,skin,joints,detail,x,y,size,shade,detail||e.broodBoss?0:hero?320:actors.length>28?715:365,lamp,!!hero);
-   const frame={sheet:cpu.sheet,x,y,side:size,ride:!!skin.ride,wide:skin.wide};
+   const frame={sheet:target,x,y,side:size,ride:!!skin.ride,wide:skin.wide};
    frames.set(e,frame);
    if(canReuse)retained[i]=safe?{frame,key,time:clock,face:e.face}:null;
   }

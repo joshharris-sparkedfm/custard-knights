@@ -1,13 +1,13 @@
 # Custard Knights • Windows production and launch brief
 
-21 December 2026 | Sparked FM Ltd | 0.3.0-beta.129 | PRIVATE PLAYTEST · STEAM HOLD
+21 December 2026 | Sparked FM Ltd | 0.3.0-beta.130 | PRIVATE PLAYTEST · STEAM HOLD
 This is the working record. The October beta.5 handoff describes an earlier export.
 
 ## Continue the current build
 
 [Resume on another PC](CONTINUE.md) · [Playtest tour and before and after pictures](PLAYTEST.md) · [Fitting room preview](../docs/fitting-room.webp)
 
-[Overnight priorities](OVERNIGHT.md) · [Latest local Windows build](../build/night/Beta129/Custard%20Knights.exe) · [Timed return comparison](../docs/timed-return.webp)
+[Overnight priorities](OVERNIGHT.md) · [Latest local Windows build](../build/night/Beta130/Custard%20Knights.exe) · [Timed return comparison](../docs/timed-return.webp)
 
 The following archives are the previous Beta 111 baseline. On the review PC, [play the verified Windows build](../build/Steam-Gatehouse/extracted/Custard%20Knights-win32-x64/Custard%20Knights.exe), [copy the portable ZIP](../build/Steam-Gatehouse/Custard-Knights-0.3.0-beta.111-Windows.zip), [compare outfits](../build/Steam-Gatehouse/FittingRoom/index.html) or watch [Oven Watch](../build/Steam-Gatehouse/Oven-Watch-111.mp4) and [Faction Front](../build/Steam-Gatehouse/Faction-Front-111.mp4). These large local files stay outside GitHub. Extract the entire ZIP before playing.
 
@@ -2693,3 +2693,20 @@ The wave 15 playthrough showed Motherclukka hiding P1 completely. [Compare three
 - **Cost.** Run `node qa/venue-review.cjs build/budget --packaged --armour-budget`, then repeat with `--software`. In an eight-fighter batch the median software draw time rose from 10.4 to 11.2 ms for a solo player and from 10.5 to 14.6 ms for four local players. The 100-fighter probe measured 25.0 and 23.3 ms respectively in the old and new builds, with 594 passive frame reuses in both. These short samples include the posed cast, exclude most of the scene and read pixels only once at the end. They cannot establish in-game frame rates. Repeated readback caused severe artificial stalls on the WebGL benchmark. No readbacks were added to play.
 - **Wardrobe.** Updated the inspection harness for mixed sizes. The 54 wardrobe views and 48 uniform views covered 1,182,720 combinations per view. Verified the source hashes and all 120,637,440 automated 64-pixel depth composites with zero missing heads, hidden weapons, cropped or invalid results. All 13,056 direct references matched. These checks sample poses and do not establish visual quality in every animated frame. Reproduce with `--packaged --wardrobe-audit` and then add `--uniform-audit`. Local matrices are in `build/night/allLooks129` and `build/night/uniform129`.
 - **Build.** 664 tests passed. Verified 237 packaged files, 23 tracks, save and restart with a fresh profile, simulated hang recovery and 73 matching Windows file hashes. Archive SHA-256 `0d3938983f208bfc5392710cb0355e52f20aa917ef28f2be8bc5e37cfd35bc05`. Next reduce the cost for software rendering with multiple seats. The original crash, external multiplayer and release approvals remain open.
+
+## Loop 364 - Faster armour on software rendering
+
+Beta 130 gives small fights a separate drawing surface of 1000 × 384 pixels. A four-player party keeps every 176-pixel model. Bosses, portraits and crowds use the existing larger surface. The software renderer now calculates common lighting once per mesh and stops scanning a triangle row after leaving its covered span. Depth order, animation frequency and blade detail stay intact.
+
+| Windows software probe, median | Beta 129 | Beta 130 |
+| --- | ---: | ---: |
+| One local knight and seven bots, 24 frames | 11.6 ms | 8.6 ms |
+| Four local knights and four bots, 84 profiled frames | 14.8 ms | 11.3 ms |
+| 100 knights, mostly passive, 8 frames | 23.7 ms | 21.2 ms |
+| 100 active knights, 10 preparations | 88.4 ms | 75.4 ms |
+
+The first three probes include model preparation and drawing. The last isolates preparation and processed the same 3,984,140 triangles over ten frames in each build. These are short synthetic tests on one PC. A whole army acting at once remains slow without WebGL.
+
+- **Reproduce.** Run `node qa/venue-review.cjs build/party --packaged --software --armour-budget --sample-cost` and `node qa/venue-review.cjs build/army --packaged --software --raster-audit --active-raster`. The local pairs are `build/night/sample129` and `build/chapel/sampleC130`, then `build/night/active129c` and `build/chapel/activeC130`. Comparing images caught a highlight change on Steve during development. After correction, all 48 local poses and the full army matched exactly across 14,947,392 decoded RGBA bytes.
+- **Play checks.** The saddle test now reads software joint motion as well as WebGL uploads. Both mounts passed 68 positions each per renderer and all capacity checks through 128 slots. The software build passed the landing trials, two scripted defenders finished wave 15 with 36 oven health, and the Pip route returned to Brawl with Angel Delight restored. Local synthetic Brawl and Faction tests passed including delayed Siege. Cross-network and hardware play remain open.
+- **Build.** 665 tests passed. Verified 237 packaged files, 23 tracks, isolated save and restart, and all 73 files in the preserved Windows copy. Archive SHA-256 `b23d24cbb4888fcb6887fb6b05365faf0670093b791d4572fd7e197b5db9d0a2`. Next investigate a consequence for the optional Biscuit Test on Steve’s ride. The intermittent crash and Steam gates remain open.

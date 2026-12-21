@@ -5,6 +5,7 @@ function boot(){
  const context=vm.createContext({window,atob,Date:clock,document:{createElement:()=>({
    addEventListener:(name,fn)=>events[name]=fn,
    getContext:type=>type==='2d'?{
+    clearRect(){},
     createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),
     putImageData:({data})=>{
      if(fault.fail)throw Error('simulated surface fault');
@@ -95,4 +96,31 @@ test('software close-ups shade the rim without spreading coverage or enlarging t
  const actors=Array.from({length:18},(_,i)=>({id:i,house:'rice',face:1,color:'#57a4db',x:i*41,y:153}));
  assert.ok(rig.prepare(actors,1,false,opts));
  assert.ok(edges.slice(3).every(e=>e.w===100&&e.partial===0));
+});
+
+test('small fights keep four full detail seats across boss, portrait and army transitions',()=>{
+ const {rig,tiles}=boot(),opts={scene:'bog',world:{width:1280,height:720},mounted:e=>e.ride||'',winner:()=>false};
+ const actors=Array.from({length:18},(_,i)=>({id:i,human:i<4?i+1:0,face:.2*i,color:'#57a4db',
+  house:['rice','custardia','angel'][i%3],x:i*41,y:153,ride:i===1?'pony':'',waterDepth:i===3?.7:0}));
+ function check(list,detail,w,h){
+  const start=tiles.length,boxes=[];
+  assert.ok(rig.prepare(list,2,detail,opts),rig.stats().cpuFault);
+  for(const e of list){
+   assert.ok(rig.draw({drawImage(sheet,x,y,s,t){
+    assert.deepEqual([sheet.width,sheet.height],[w,h]);
+    assert.equal(s,t);assert.equal(s,detail?512:e.broodBoss?256:e.human?176:100);
+    assert.ok(x>=0&&y>=0&&x+s<=w&&y+t<=h);
+    for(const box of boxes)assert.ok(x+s<=box.x||box.x+box.s<=x||y+t<=box.y||box.y+box.s<=y);
+    boxes.push({x,y,s});
+   }},e,22,false));
+  }
+  assert.equal(boxes.length,list.length);
+  return tiles.slice(start,start+4);
+ }
+ const small=actors.slice(0,17);
+ const first=check(small,false,1000,384);
+ assert.deepEqual(check(actors,false,1536,1440),first);
+ check([actors[1]],true,1536,1440);
+ assert.deepEqual(check([...actors.slice(0,4),{id:22,broodBoss:true,face:1,color:'#fdaa31'}],false,1536,1440),first);
+ assert.deepEqual(check(small,false,1000,384),first);
 });

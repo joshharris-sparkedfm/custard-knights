@@ -580,6 +580,9 @@ let ws;chrome.stderr?.on('data',d=>diagnostics+=d);process.on('exit',()=>chrome.
   if(errors.length)throw Error(errors.join(', '));console.log(row.length,'combat shots');
   ws.close();chrome.kill();return;
  }
+ if(process.argv.includes('--bakers')){
+  await require('./bakers.cjs')({send,run,snap,sleep,errors});ws.close();chrome.kill();return;
+ }
  if(process.argv.includes('--stalls')){
   await run(`(()=>{CK.toMenu();const a=CK.adventure;for(const k of CKCampaign.nodes)a.campaign.save.results[k.id]={spoons:[true,false,false],attempts:1};a.launch('puddings',false);CK.freeze(true);return CKChapterArt.ready('bakery').then(()=>true)})()`);
   for(const width of [1280,800]){

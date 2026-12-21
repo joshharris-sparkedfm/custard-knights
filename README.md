@@ -1,6 +1,6 @@
 # Custard Knights
 
-**Windows playtest 0.3.0-beta.120** · [Start here on another PC](release/CONTINUE.md) · [Next work](release/CONTINUE.md#next-work) · [Verified results](release/CONTINUE.md#verified-baseline) · [Steam plan](release/ART-TO-STEAM.md)
+**Windows playtest 0.3.0-beta.121** · [Start here on another PC](release/CONTINUE.md) · [Next work](release/CONTINUE.md#next-work) · [Verified results](release/CONTINUE.md#verified-baseline) · [Steam plan](release/ART-TO-STEAM.md)
 
 Follow Custardia through eight story encounters, choose Custard Knights, Rice Pudding or Angel Delight in Quick Brawl, or defend the bakery in Oven Watch. Faction Front supports up to 50 knights on each side in local bot practice. Windows is in private testing.
 

@@ -20,3 +20,15 @@ test('two raiders leave one counter clock with the earliest impact, clear of the
  assert.equal(bars.length,1);
  assert.equal(text.at(-1),'Pip');
 });
+test('the southern counter stays clear of the raider’s health bar during recoil',()=>{
+ const q={x:460,y:620,hp:4},labels=[];
+ const r={elapsed:3.8,spill:{x:q.x,y:q.y,at:3.6},warnings:[],player:{x:140,y:420},staff:[{name:'Pip',color:'#2ec4b6'}]};
+ let x;
+ const c=new Proxy({
+  measureText:()=>({width:64}),translate:n=>x=n,fillText:t=>labels.push(t)
+ },{get:(o,k)=>o[k]||(()=>{})});
+ bakery.stationName(c,r,q,0);
+ assert.ok(x+44<505-22);assert.deepEqual(labels,['Pip · Held']);
+ r.elapsed+=1.2;bakery.stationName(c,r,q,0);
+ assert.equal(labels.length,1);
+});

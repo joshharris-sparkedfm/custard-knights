@@ -12,6 +12,10 @@ Take the highest-value unfinished item. Each pass should leave a playable build.
 4. **Faction Front.** Compare all roles with Quick Brawl using the same input sequence. Check guard, dash, charges and mounted turns in the 100-slot case. Make objective contributions clear at match end. Check bot paths, defender advantage and recovery after a missed controller poll. Recheck charge and projectile timing on a delayed local pair.
 5. **Stability, continuity and presentation.** Vary controller availability, window focus, restarts, returning from results, graphics loss and transitions between Siege, Oven Watch, story and wardrobe. Reproduce and isolate faults before changing behaviour. Review the campaign in order and compare current environments, animation and sound against the hooded scenes. Use original assets and the existing Blender sources. Preserve the choices at the bakery and return to the correct brawl house.
 
+## Through Beta 116
+
+The shield lesson, crossbow, Oven Watch breach response and wood runner have packaged checks in [loops 347–350](ART-TO-STEAM.md). Continue with Faction Front controls and team contributions. Keep the wave 10 and 15 human playtests open. The automated rehearsals use scripted seats and the same six seeds for comparison.
+
 ## Verification window
 
 From 07:20 UK freeze gameplay changes. Verify the merged source in an independent checkout. Install locked dependencies, run the full tests, package Windows, check assets and restart with an isolated profile. Verify the portable ZIP against the extracted files and retain the previous verified build. Run the highest-risk packaged checks that fit the window. Record failures or incomplete checks explicitly. Confirm both the game revision and final documentation revision against GitHub.

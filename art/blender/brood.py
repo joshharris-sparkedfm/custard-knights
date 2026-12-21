@@ -20,3 +20,23 @@ def mother():
    o=sphere('cwing'+str(sign)+'bar',(.658*sign,.015+i*.101,.826+.024*i),(.08,.142,.264),M['bread' if i%2 else 'cream'])
    center_mesh(o).rotation_euler.x=.32+i*.108
 group('bird_mother',mother)
+
+# Bundled kiln wood, carried across the body behind the runner's neck.
+def kindling():
+ def rod(x,y,z,r,length,m):
+  cyl('billet',(x,y,z),r,length,M[m],rot=(0,pi/2,0),verts=9)
+ for y,z,end in [(.146,1.352,.726),(.462,1.33,.784),(.32,1.623,.634)]:
+  rod(0,y,z,.171,end*2,'leather')
+  for s in (-1,1):
+   rod(s*end,y,z,.13,.025,'bread')
+   rod(s*(end+.018),y,z,.062,.022,'wood')
+ # Two folded teal straps around the triangular bundle. The brass seals
+ # stand proud of the silhouette seen from either outer gate.
+ for s in (-1,1):
+  x=.409*s
+  for a,b in [((-.036,1.28),(.32,1.889)),((.32,1.889),(.684,1.28)),((.684,1.28),(-.036,1.28))]:
+   v=Vector((x,*a));w=Vector((x,*b))
+   ob=cube('webbing',(v+w)*.5,(.109,.036,(w-v).length*.5+.015),M['fish'],bevel=.013)
+   center_mesh(ob).rotation_euler=(w-v).to_track_quat('Z','X').to_euler()
+  sphere('seal',(x,.32,1.875),(.116,.116,.093),M['gold'])
+group('bird_kindling',kindling)

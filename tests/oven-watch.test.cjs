@@ -407,3 +407,37 @@ test('the closest available helper turns back while other helpers hold the front
  one.dead=true;assert.deepEqual([two,three].map(dir),[-1,1]);
  leak.hp=0;assert.deepEqual([two,three].map(dir),[1,1]);
 });
+
+test('two players can hit the courier together, advance one wood and preserve the ninth kill',()=>{
+ const saves=[];
+ for(const human of [true,false]){
+  const {s,p,g,hen,advance,watch}=rehearsal('wall');
+  g.roundId='12345678-1234-4567-8901-123456789012';
+  Object.assign(s,{wave:4,completed:3,pending:0,wood:0,kills:8});
+  p.hp=0;
+  const runner=Object.assign(hen(50),{type:'runner',bundle:true,hp:2,max:2});
+  for(const e of g.ents.slice(0,2)){
+   Object.assign(e,{x:p.x,y:p.y,swingKind:'light',hitSet:[],score:0,human:human?e.id+1:0});
+   watch.swing(s,e,55,-.5,.5,1,420);
+  }
+  assert.equal(runner.hp,0);
+  assert.equal(s.wood,human?2:1);assert.equal(s.earned,human?1:0);
+  assert.equal(ctx.CKWatch.pack(g),null);
+  advance(1);
+  assert.equal(s.wave,5);assert.equal(s.wood,6);assert.equal(s.earned,5);
+  const restored=ctx.CKWatch.unpack(ctx.CKWatch.pack(g)).state;
+  assert.ok(!restored.kindling);
+  saves.push([restored.wood,restored.earned,restored.kills,restored.seed,restored.nextId]);
+ }
+ assert.deepEqual(saves[0],saves[1]);
+});
+test('a trap or cannon can beat the runner without losing the wood or blocking the next wave',()=>{
+ for(const kind of ['trap','cannon']){
+  const {s,p,hen,advance}=rehearsal(kind);
+  Object.assign(s,{wave:4,completed:3,pending:0,wood:0});
+  const bird=Object.assign(hen(50),{speed:0,type:'runner',hp:2,max:2,bundle:true});
+  advance(24);
+  assert.ok(bird.hp<=0);assert.equal(s.phase,'build');assert.equal(s.wave,5);
+  assert.equal(s.wood,5);assert.equal(s.earned,5);assert.ok(!s.kindling);
+ }
+});

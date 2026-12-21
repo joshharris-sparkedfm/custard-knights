@@ -74,12 +74,26 @@ function stokeTarget(s,e){
  if((s.boss&&near(s.boss)<155)||s.hens.some(b=>near(b)<121))return null;
  return s.sites.find(p=>p.hp>0&&p.stoked!==s.wave&&near(p)<68)||null;
 }
+// Keep resources within the range accepted by the break checkpoint.
+const WOOD_LIMIT=1000;
+function pay(s,n){
+ s.wood=Math.min(WOOD_LIMIT,s.wood+n);
+ s.earned=Math.min(WOOD_LIMIT,s.earned+n);
+}
+// The second runner carries part of the ordinary wave payment. One
+// melee interception supplies dry wood for the next stoke in this wave.
+function intercept(s,b,e){
+ if(s.phase!=='attack'||s.wave%5!==4||s.kindling||!b.bundle||!e.human||e.dead||s.wood>=WOOD_LIMIT)return false;
+ b.bundle=false;s.kindling='dry';pay(s,1);
+ return true;
+}
 function stoke(s,e){
  if(e.swingKind!=='bash'||e.hitSet.length)return null;
  const p=stokeTarget(s,e);
  if(!p)return null;
  e.hitSet.push('stoke');
  p.stoked=s.wave;p.fuel=p.kind==='wall'?3:2;p.cd=0;
+ if(s.kindling==='dry'){p.fuel++;s.kindling='spent'}
  if(p.kind==='wall')p.hp=Math.min(p.max,p.hp+4);
  else p.hp=Math.max(p.hp,p.fuel); // One wood buys two usable shots even at one remaining.
  s.wood--;s.stokes=(s.stokes||0)+1;
@@ -89,9 +103,9 @@ function start(s){
  if(s.phase!=='build')return false;
  const w=wave(s.wave);
  if(recipes(s).length){
-  s.picks[s.wave]='wood';s.wood+=3;s.earned+=3;
+  s.picks[s.wave]='wood';pay(s,3);
  }
- s.phase='attack';s.time=0;s.spawnIn=0;s.pending=w.total;s.hatched=0;
+ s.phase='attack';s.kindling=null;s.time=0;s.spawnIn=0;s.pending=w.total;s.hatched=0;
  for(const p of s.sites)p.fuel=0;
  if(w.boss)s.boss={...w.boss,max:w.boss.hp,cd:2,state:'approach',timer:0};
  return true;
@@ -102,7 +116,7 @@ function peek(s,order=s.hatched||0,seed=s.seed,lanes=3){
  seed=(Math.imul(seed,1664525)+1013904223)>>>0;
  const lane=(order+(seed>>>19))%lanes;
  const type=s.wave>=4&&order%5===4?'heavy':s.wave>=3&&order%3===2?'runner':'hen';
- return {lane,type,seed};
+ return {lane,type,seed,bundle:s.wave%5===4&&order===5&&type==='runner'};
 }
 function forecast(s){
  const build=s.phase==='build',w=wave(s.wave);
@@ -112,6 +126,7 @@ function forecast(s){
  for(let j=0;j<count;j++){
   const next=peek(s,(build?0:s.hatched||0)+j,seed);
   seed=next.seed;
+  if(next.bundle)rows[next.lane].bundle=true;
   rows[next.lane].total++;rows[next.lane][next.type]++;
  }
  return rows;
@@ -137,10 +152,12 @@ function sideHatch(s){
 function hatch(s,lanes=3){
  if(s.phase!=='attack'||s.spawnIn>0||!s.pending||s.hens.length>=wave(s.wave).cap)return null;
  const w=wave(s.wave),order=s.hatched||0;
- const {seed,lane,type}=peek(s,order,s.seed,lanes);
+ const {seed,lane,type,bundle}=peek(s,order,s.seed,lanes);
  s.seed=seed;s.hatched=order+1;
  s.pending--;s.spawnIn=s.wave>=4&&order%3!==2?.21:w.interval*(s.wave>=4&&s.wave<10?1.55:s.wave>=10?1.92:1);
- return bird(s,lane,type);
+ const b=bird(s,lane,type);
+ if(bundle)b.bundle=true;
+ return b;
 }
 function bird(s,lane,type){
  const hp=type==='heavy'?3:type==='runner'?2:1;
@@ -148,7 +165,7 @@ function bird(s,lane,type){
 }
 function tick(s,dt){
  if(s.phase==='lost'||s.phase==='won')return;
- if(s.oven.hp<=0){s.oven.hp=0;s.phase='lost';return 'lost'}
+ if(s.oven.hp<=0){s.oven.hp=0;s.kindling=null;s.phase='lost';return 'lost'}
  if(s.phase==='build'){
   s.time=Math.max(0,s.time-dt);
   if(!s.time){start(s);return 'start'}
@@ -161,10 +178,10 @@ function tick(s,dt){
  for(const p of s.sites)p.fuel=0;
  if(s.wave===LAST){s.phase='won';return 'won'}
  const payout=s.wave%5===0?10:5;
- s.wood+=payout;s.earned+=payout;s.wave++;
+ pay(s,payout-(s.kindling?1:0));s.kindling=null;s.wave++;
  s.phase='build';s.time=recipes(s).length?30:20;
  return 'build';
 }
-const api={LAST,BOSSES,TYPES,RECIPES,recipes,choose,earnings,wave,create,quote,build,stokeTarget,stoke,start,peek,forecast,hatch,rally,sideHatch,tick};
+const api={LAST,WOOD_LIMIT,intercept,BOSSES,TYPES,RECIPES,recipes,choose,earnings,wave,create,quote,build,stokeTarget,stoke,start,peek,forecast,hatch,rally,sideHatch,tick};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.CKHorde=api;
 })(globalThis);

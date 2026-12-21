@@ -424,6 +424,7 @@ function outfit(e,mount){
   arr.push('bird_base',k==='rooster'?'bird_rtail':'bird_tail',k==='knight'?'bird_helm':'bird_comb');
   if(k==='custard')arr.push('bird_custard');
   if(e.broodQueen)arr.push('bird_mother');
+  if(mount==='bird'&&e.bundle)arr.push('bird_kindling');
  }
  if((e.assist!=null||e.rescue||twoHandBow(e))&&!bran)return packed(arr.filter(k=>k!=='shield'&&k!=='edging'&&!k.startsWith('emb_')));
  return packed(arr);

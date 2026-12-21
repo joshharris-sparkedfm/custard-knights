@@ -48,7 +48,11 @@ On wave 3, stand between the oven and an approaching runner. Line up a second he
 
 ![Same shield bash in Beta 114 above and Beta 115 below. The new bash knocks out the second hen.](../docs/shield-drive.webp)
 
-Rehearse this exchange with `node qa/venue-review.cjs build/drive --packaged --shield-drive`. For a shared keyboard test, use `node qa/venue-review.cjs build/bakers --packaged --two-bakers`. Add `--baker-study` to compare four build strategies over six seeds.
+Before waves **4, 9 and 14**, look for “Wood” on a gate sign. Hit the runner with the blue straps. Your team gets one of the five wood early. Once the area is clear, hold Block and tap Swing beside an unused defence. Your first stoke in that wave costs one wood and adds an extra charge. Try a wall for four burns or a cannon for three hot shots. Ignore the runner and all five wood arrive at the break.
+
+![An ordinary runner above and the new wood carrier below](../docs/wood-runner.webp)
+
+Try the empty-woodpile test with `node qa/venue-review.cjs build/runner --packaged --kindling`. Rehearse a shield collision with `node qa/venue-review.cjs build/drive --packaged --shield-drive`. For a shared keyboard test, use `node qa/venue-review.cjs build/bakers --packaged --two-bakers`. Add `--baker-study` to compare four build strategies over six seeds.
 
 Expect bosses on waves 5, 10 and 15. Time a block against the [Siege Coop](../docs/siege-coop.webp) and listen for the [side gates](../docs/side-gates.webp). Save a defender for the oven when Motherclukka calls her hens.
 

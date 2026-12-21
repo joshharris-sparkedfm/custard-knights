@@ -52,7 +52,7 @@ test('rig export contains weighted mesh geometry, valid indices and attached hel
  const context={window:{}};
  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../game/armour-kit.js'),'utf8'),context);
  const kit=context.window.CKArmourKit;
- for(const part of ['body','edging','legL','legR','left','right','shield','pantryFrame','pantryDoor','seventhChair','forged','hilt','held_bow','held_crossbow','bow_bridle','bow_quarrel','bow_string','bow_shaft','blade_spoon','blade_goldenWhisk','pony','bird_base','angel','grains','beads','bran','look','tray','roll0','roll1','roll2','winch','millwheel','crank','counter','plate','coronet']){
+ for(const part of ['body','edging','legL','legR','left','right','shield','pantryFrame','pantryDoor','seventhChair','forged','hilt','held_bow','held_crossbow','bow_bridle','bow_quarrel','bow_string','bow_shaft','blade_spoon','blade_goldenWhisk','pony','bird_base','bird_kindling','angel','grains','beads','bran','look','tray','roll0','roll1','roll2','winch','millwheel','crank','counter','plate','coronet']){
   assert.ok(kit.parts[part],part);
  }
  for(const helm of ['great','horned','sallet','barbute','crest','kettle'])for(const style of ['helm','open'])assert.ok(kit.parts[style+'_'+helm]);
@@ -61,7 +61,7 @@ test('rig export contains weighted mesh geometry, valid indices and attached hel
   assert.ok(bytes.length>0&&bytes.length%12===0,key);assert.ok(indices.length>0&&indices.length%6===0,key);
   for(let j=0;j<bytes.length;j+=12){
    const joint=bytes[j+7];
-   const flock={bird_base:[10,11,12,13,14,17],bird_mother:[10,13,14,17,18],
+   const flock={bird_kindling:[10],bird_base:[10,11,12,13,14,17],bird_mother:[10,13,14,17,18],
     bird_tail:[18],bird_rtail:[18],bird_helm:[17],bird_comb:[17],bird_custard:[17]};
    assert.ok(bytes[j+6]<kit.m.length&&(flock[key]?flock[key].includes(joint):joint<=14),key);
    if(key==='angel'||key==='grains'){

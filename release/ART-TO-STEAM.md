@@ -1,13 +1,13 @@
 # Custard Knights • Windows production and launch brief
 
-21 December 2026 | Sparked FM Ltd | 0.3.0-beta.125 | PRIVATE PLAYTEST · STEAM HOLD
+21 December 2026 | Sparked FM Ltd | 0.3.0-beta.126 | PRIVATE PLAYTEST · STEAM HOLD
 This is the working record. The October beta.5 handoff describes an earlier export.
 
 ## Continue the current build
 
 [Resume on another PC](CONTINUE.md) · [Playtest tour and before and after pictures](PLAYTEST.md) · [Fitting room preview](../docs/fitting-room.webp)
 
-[Overnight priorities](OVERNIGHT.md) · [Latest local Windows build](../build/night/Beta125/Custard%20Knights.exe) · [Timed return comparison](../docs/timed-return.webp)
+[Overnight priorities](OVERNIGHT.md) · [Latest local Windows build](../build/night/Beta126/Custard%20Knights.exe) · [Timed return comparison](../docs/timed-return.webp)
 
 The following archives are the previous Beta 111 baseline. On the review PC, [play the verified Windows build](../build/Steam-Gatehouse/extracted/Custard%20Knights-win32-x64/Custard%20Knights.exe), [copy the portable ZIP](../build/Steam-Gatehouse/Custard-Knights-0.3.0-beta.111-Windows.zip), [compare outfits](../build/Steam-Gatehouse/FittingRoom/index.html) or watch [Oven Watch](../build/Steam-Gatehouse/Oven-Watch-111.mp4) and [Faction Front](../build/Steam-Gatehouse/Faction-Front-111.mp4). These large local files stay outside GitHub. Extract the entire ZIP before playing.
 
@@ -2658,3 +2658,12 @@ Rushes now resolve in physical contact order. A human knight in the path can tim
 Ran `node qa/venue-review.cjs build/cover --packaged --cover` on both renderers, 15 scenes each. Checked eight bearings, each seat order, dash, invulnerability, a second guard, stuns, a broken wall, off-axis guards and rear shields in simulation. A separate two-seat keyboard run cleared wave 15 with 36 oven health. Across six seeds and four tactics, all 18 crews building defences won. The six crews without buildings lost on wave 14 or 15. The balance scripts never press Block. They confirm the ordinary route remains playable. Human difficulty and interception timing still need review.
 
 All 653 tests passed. Verified 237 files, 23 tracks, isolated restart and relaunch, local Brawl peers, graphics recovery and 73 Windows copy hashes. Archive SHA-256 `df99b4fb7f636fdeaa0851a30621fb96811ca4e8b592a484e21fbb503076e230`. In a crowded wave 15 capture the labels stayed readable but the boss hid one knight. Next improve visibility behind larger opponents. The original intermittent crash and Steam gates remain open.
+
+## Loop 360 - Keep sight of your knight
+
+The wave 15 playthrough showed Motherclukka hiding P1 completely. [Compare three fights on Windows](../docs/scrum.webp). Beta 126 reuses the posed armour frames of nearby fighters. Only the part of a local knight covered by a nearer fighter comes through, fading towards the boots. Both couch players keep their own pose. Invisible, falling and dropped pieces do not trigger this effect. Faction Front already draws the local knight last.
+
+- Replayed the same staged Quick Brawl, Story and two-seat Oven Watch encounters in the previous and new Windows archives. Run `node qa/venue-review.cjs build/scrum --packaged --scrum` and repeat with `--software`. Both renderers passed. The rotated overlap probe changed 1,911 pixels on WebGL and 1,828 on software, with zero outside the original silhouettes. A local knight already in front, a ghost and a distant rival produced no extra image. Over 24 warmed draws per encounter the median time to submit the final mask was 0.1 ms for one knight and 0.2 ms for two on this PC. This excludes GPU completion and the rest of the frame.
+- Two scripted defenders cleared all 15 waves with 323 kills and the oven at 36/36. Inspected the two helmets in the actual wave 15 clash. All 15 cover trials passed. Completed the Pip route and returned to Angel Delight in Quick Brawl. Checked Faction Front on foot and mounted with 100 fighters. Local simulated Brawl and Faction Front peers passed with impaired timing. Remote play remains untested.
+- All 653 tests passed. Verified the packaged Windows app, 237 files, 23 tracks, render fallback and recovery, fresh save and restart, simulated stall and real relaunch. Hashes matched for all 73 files in the preserved copy. Archive SHA-256 `7c9b0c05a30d84d2d34d774f446f9df1703ead527610e948e03ab150571302eb`.
+- Next fix the Quick Brawl health bars that can overlap the player marker when a rival grows. The original crash still needs a reproduction. The release gates in [Overnight](OVERNIGHT.md) remain open.

@@ -724,7 +724,7 @@ select{font:inherit;font-weight:800;border:3px solid var(--ink);border-radius:12
           <p><strong>Swing</strong> fires your pickup. Hold Block and tap Swing to bash without spending ammo.</p>
           <p>Grab the same weapon to improve it up to level III. You keep its level until you fall.</p>
           <p>Face your target and <strong>Block</strong> just before impact to aim a return. Hold Block to bounce shots straight back.</p>
-          <details><summary>Gear and hazards</summary>Weapon pads hand out a <strong>Bow</strong>, <strong>Bomb Bag</strong>, <strong>Custard Cannon</strong>, <strong>Crossbow</strong> or <strong>Returning Croissant</strong>. Crossbow bolts pierce a line of knights but reload slowly; croissants fly back toward their wielder and hit each enemy once per throw. A timed block also redirects arrows and cannon shots. Bullets always bounce straight back. Dash clear of bombs. Tap Swing just before a reload ends to queue a shot. Grab the same weapon again to level it up, up to level III. Levels last until defeat, even when ammo runs out or you swap weapons. Long Sword pickups also stack to III and last until defeat. Crates can hide power-ups. Watch for pits, spike traps, ice, conveyors, lava, mud, springs and portals.</details></div>
+          <details><summary>Gear and hazards</summary>Weapon pads hand out a <strong>Bow</strong>, <strong>Bomb Bag</strong>, <strong>Custard Cannon</strong>, <strong>Crossbow</strong> or <strong>Returning Croissant</strong>. Crossbow bolts pierce a line of knights but reload slowly; croissants fly back toward their wielder and hit each enemy once per throw. A timed block also redirects arrows and cannon shots. Bullets always bounce straight back. Bash a landed bomb away with Block + Swing. The fuse keeps burning, so dash clear if you’re late. Tap Swing just before a reload ends to queue a shot. Grab the same weapon again to level it up, up to level III. Levels last until defeat, even when ammo runs out or you swap weapons. Long Sword pickups also stack to III and last until defeat. Crates can hide power-ups. Watch for pits, spike traps, ice, conveyors, lava, mud, springs and portals.</details></div>
         <div class="how"><b>Surviving chaos</b>
           <p>Knockouts fill the <strong>Chaos Meter</strong>. Break crates for useful surprises.</p>
           <p>Every thirty seconds, check the arena. A chicken stampede can turn a duel around.</p>
@@ -1095,6 +1095,7 @@ function sfx(k){ netfx('sfx',arguments); if(!AC||muted||!G||G.demo)return; sfxMi
  }
  else if(k==='hit'){const n=Math.min(4,arguments[1]||0);tone(260+45*n,.12,'square',.1,90+20*n);tone(70,.14,'sine',.16,40);noise(.06,.08,600)}
  else if(k==='whiff')noise(.12,.05,900,'bandpass');
+ else if(k==='volley'){tone(480,.1,'square',.06,290);tone(1280,.22,'triangle',.1,1920,.018);noise(.055,.06,2800)}
  else if(k==='riposte'){tone(780,.11,'triangle',.12,1560);tone(1560,.19,'sine',.085,2130,.045)}
  else if(k==='parry'){tone(1800,.18,'square',.09,1200);tone(2600,.14,'triangle',.06,2000,.03);noise(.08,.06,3000)}
  else if(k==='bash'){tone(140,.16,'square',.12,60);noise(.1,.1,500,'lowpass')}
@@ -1432,7 +1433,7 @@ function giveWeapon(e,kind){
  if(lvl>1)pickupLabel(e,W0.name+(lvl===3?'   MAX':'   II'),CUST);
  else if(isMine(e)&&(G.practice||TAUGHT.has('wpn-'+kind)))pickupLabel(e,W0.name,CREAM);
  sfx('weapon'); logEv('weapon',{id:e.id,h:hb(e),kind});
- if(isMine(e)) tip('wpn-'+kind,CKWeapons.tip(kind)||(kind==='bow'?'Bow: Swing fires arrows. Grab another bow to level it up.':kind==='bombs'?'Bomb Bag: Swing lobs a bomb. Dash clear of the blast. Shields won’t stop it.':'Custard Cannon: Swing fires a blob that sends them skidding.'));
+ if(isMine(e)) tip('wpn-'+kind,CKWeapons.tip(kind)||(kind==='bow'?'Bow: Swing fires arrows. Grab another bow to level it up.':kind==='bombs'?'Swing lobs a bomb. Block + Swing bats a landed bomb away once.':'Custard Cannon: Swing fires a blob that sends them skidding.'));
 }
 
 /* ---------- combat ---------- */
@@ -1529,9 +1530,17 @@ const watchGame=CKWatch.install({
  alive,angle:angDiff,sound:sfx,music:cueMusic,blocks:blockedFrom,block:clang,parry:parryOk,damage:hurt,finish:endMatch,
  spark:(x,y)=>sparks(x,y,8,[CREAM,CUST],220),float:floater,saveBreak:CKWatch.remember
 });
+function bombWall(x,y){
+ for(const u of [-8,8])for(const v of [-8,8])if(solid(tcol(x+u),trow(y+v)))return true;
+ return false;
+}
 function doHit(a,el){
  const S=SWINGS[a.swingKind]||SWINGS.light, R=reach(a)*S.reachM*(a.swingKind==='heavy'&&a.heavyReach?COMBAT.reachBonus:1), ar=a.r*sizeMul(a), [a0,a1]=swingArc(a,el);
  if(G.horde)watchGame.swing(G.horde,a,R,a0,a1,S.dmg,S.kb);
+ if(a.swingKind==='bash')for(const b of G.bombs){
+  if(b.meteor||!b.owner||isAlly(a,b.owner)||b.t<b.fl||b.t>=b.fl+b.fuse)continue;
+  COMBAT.offerReturn(b,a,a.face,R,a0,a1-a0,bombWall);
+ }
  const contacts=[];
  const wide=a.swingKind!=='stab'&&a.swingKind!=='bash';
  for(const b of G.ents){
@@ -2058,7 +2067,18 @@ function update(dt){
   }
  }
  G.proj=G.proj.filter(p=>p.life>0);
- for(const b of G.bombs){ b.t+=dt; if(b.t<b.fl){ const k=b.t/b.fl; b.x=b.sx+(b.tx-b.sx)*k; b.y=b.sy+(b.ty-b.sy)*k; b.z=Math.sin(Math.PI*k)*110; } else { b.x=b.tx;b.y=b.ty;b.z=0; if(Math.random()<.5) G.parts.push({kind:'spark',x:b.x+4,y:b.y-32,vx:rand(-90,90),vy:rand(-140,-20),life:.25,max:.25,col:CUST,size:4}); if(b.t>=b.fl+b.fuse){ b.done=true; explode(b.x,b.y,85+b.lvl*22,b.owner,b.o||{}); } } }
+ for(const b of G.bombs){
+  if(b.bid){
+   const p=COMBAT.sendBomb(b,b.t,b.fl+b.fuse-b.t,bombWall);
+   b.owner=p;p.hitLanded=true;
+   shieldFx('parry',b.x,b.y-15,p.id+Math.floor(G.clock*60));
+   pickupLabel(p,'RETURN','#91e8ff',.73);sfx('volley');
+  }
+  b.t+=dt;
+  if(b.hop)COMBAT.flyBomb(b,b.t);
+  if(b.t<b.fl){ const k=b.t/b.fl; b.x=b.sx+(b.tx-b.sx)*k; b.y=b.sy+(b.ty-b.sy)*k; b.z=Math.sin(Math.PI*k)*110; } else {
+   if(!b.hop){b.x=b.tx;b.y=b.ty;b.z=0;}
+   if(Math.random()<.5) G.parts.push({kind:'spark',x:b.x+4,y:b.y-32-b.z,vx:rand(-90,90),vy:rand(-140,-20),life:.25,max:.25,col:CUST,size:4}); if(b.t>=b.fl+b.fuse){ b.done=true; explode(b.x,b.y,85+b.lvl*22,b.owner,b.o||{}); } } }
  G.bombs=G.bombs.filter(b=>!b.done);
  for(const d of G.decals) d.t-=dt; G.decals=G.decals.filter(d=>d.t>0);
  for(const b of G.bananas) b.t-=dt; G.bananas=G.bananas.filter(b=>b.t>0);
@@ -3926,7 +3946,7 @@ function draw(){
   if(b.meteor){
    const k=clamp(b.t/b.fl,0,1);
    warningCinders(b.tx,b.ty,30+(1-k)*30,1-k);
-  }else if(b.t>=b.fl)warningCinders(b.x,b.y,85+b.lvl*22,clamp((b.t-b.fl)/b.fuse,0,1));
+  }else if(b.t>=b.fl&&!b.z)warningCinders(b.x,b.y,85+b.lvl*22,clamp((b.t-b.fl)/b.fuse,0,1));
  }
  for(const p of G.pads) drawPadItem(p);
  for(const b of G.bananas) drawBanana(b);
@@ -4005,9 +4025,9 @@ function draw(){
   if(b.meteor){ const k=clamp(b.t/b.fl,0,1), by=b.y-b.z; ell(b.tx,b.ty,10+k*14,4+k*6,'rgba(20,10,35,.35)');
    ctx.save(); ctx.globalCompositeOperation='lighter'; const fg=ctx.createRadialGradient(b.x,by-20,2,b.x,by-20,60); fg.addColorStop(0,'rgba(255,200,80,.6)'); fg.addColorStop(1,'rgba(255,120,40,0)'); ctx.fillStyle=fg; ctx.fillRect(b.x-60,by-80,120,120); ctx.restore();
    for(let i=3;i>=1;i--) circle(b.x+Math.sin(G.clock*20+i)*3,by-i*18,16-i*3.5,`rgba(255,${140-i*20},40,${.8-i*.2})`); const mg=ctx.createRadialGradient(b.x-5,by-6,1,b.x,by,18); mg.addColorStop(0,'#FFF6C8'); mg.addColorStop(.5,CUST); mg.addColorStop(1,'#D96A1E'); circle(b.x,by,17,mg,INK,3); continue; }
-  ell(b.x,b.y+4,12,5,'rgba(20,10,35,.35)'); const onGround=b.t>=b.fl, pulse=onGround&&SET.flash&&SET.shake?1+.095*Math.sin(G.clock*9):1;
+  ell(b.x,b.y+4,12,5,'rgba(20,10,35,.35)'); const onGround=b.t>=b.fl&&!b.z, pulse=onGround&&SET.flash&&SET.shake?1+.095*Math.sin(G.clock*9):1;
   if(joinery.naturalWidth===1152){
-   if(onGround)wickSmoke(b.x+7,b.y-25,clamp((b.t-b.fl)/b.fuse,0,1));
+   if(b.t>=b.fl)wickSmoke(b.x+7,b.y-25-b.z,clamp((b.t-b.fl)/b.fuse,0,1));
    courtModel(ctx,2,7,b.x,b.y-13-b.z,44*pulse);
    litTextile(b.x+7,b.y-25-b.z,16,16,'#ff8333',onGround ? .9 : .46);continue;
   }
@@ -4225,7 +4245,7 @@ function advanceFrame(now){
 /* ---------- UI ---------- */
 const $=id=>document.getElementById(id);
 /* Local observations contain only bounded enums and opaque local tokens. */
-const gameVersion='0.3.0-beta.135';
+const gameVersion='0.3.0-beta.136';
 let productEvents=null,productJoin=null;
 try{productEvents=window.CKProductEvents?.create({build:gameVersion,qa:new URLSearchParams(location.search).has('qa')});}catch(_){}
 const productRounds=new Map(),productIds=new Map();
@@ -5388,7 +5408,7 @@ function snapshot(){
   md:G.mode==='flags'&&G.flags?{flags:G.flags.map(f=>[Math.round(f.cap*100)/100,f.own?(f.own==='red'?1:2):0,f.contested?1:0])}:G.mode==='hotpie'&&G.hot?{hot:[G.hot.holder?G.hot.holder.id:-1,r1(G.hot.t),G.hot.max]}:G.mode==='kotp'?{hill:[r1(G.hill.x),r1(G.hill.y),G.hill.r,r1(G.hill.t),G.hill.contested?1:0,G.hill.king?G.hill.king.id:-1]}:G.mode==='heist'?{pies:G.pies.map(q=>[q.team,r1(q.x),r1(q.y),q.home?1:0,q.carrier?q.carrier.id:-1])}:0,
   pk:G.pickups.map(p=>[p.x,p.y,p.kind,p.tier,r1(p.t)]),
   pr:G.proj.map(p=>[r1(p.x),r1(p.y),r1(p.vx),r1(p.vy),p.k,p.r]),
-  bo:G.bombs.map(b=>[r1(b.x),r1(b.y),r1(b.z),Math.round(b.t*100)/100,b.fl,b.fuse,b.lvl,b.meteor?1:0,r1(b.tx),r1(b.ty)]),
+  bo:G.bombs.map(b=>[r1(b.x),r1(b.y),r1(b.z),b.hop?b.t:Math.round(b.t*100)/100,b.fl,b.fuse,b.lvl,b.meteor?1:0,r1(b.tx),r1(b.ty),...(b.hop?[b.hop.start,b.hop.duration]:[])]),
   mi:G.mines.map(m=>[r1(m.x),r1(m.y),r1(m.t)]), be:G.bees.map(b=>[r1(b.x),r1(b.y),r1(b.t)]), fk:G.flock.map(c=>[r1(c.x),r1(c.y),c.vx>0?1:-1,r1(c.p)]),
   ho:G.holes.map(h=>[h.c,h.r,h.open,r1(h.t)]), mh:G.mayhem?[G.mayhem.kind,r1(G.mayhem.t),G.mayhem.max,G.mayhem.who?G.mayhem.who.id:-1,G.mayhem.dx,G.mayhem.dy]:0, ts:G.ts,
   pa:G.pads.map(p=>p.item||0),
@@ -5485,7 +5505,8 @@ function applySnap(s){
  if(s.md&&s.md.pies&&G.pies){ s.md.pies.forEach((q,i)=>{ const pie=G.pies[i]; if(!pie) return; pie.x=q[1]; pie.y=q[2]; pie.home=!!q[3]; pie.carrier=q[4]>=0?G.ents[q[4]]:null; }); }
  G.pickups=(s.pk||[]).map(p=>({x:p[0],y:p[1],kind:p[2],tier:p[3],t:p[4]}));
  G.proj=(s.pr||[]).map(p=>({x:p[0],y:p[1],vx:p[2],vy:p[3],k:p[4],r:p[5]}));
- G.bombs=(s.bo||[]).map(b=>({x:b[0],y:b[1],z:b[2],t:b[3],fl:b[4],fuse:b[5],lvl:b[6],meteor:b[7],tx:b[8],ty:b[9]}));
+ G.bombs=(s.bo||[]).map(b=>({x:b[0],y:b[1],z:b[2],t:b[3],fl:b[4],fuse:b[5],lvl:b[6],meteor:b[7],tx:b[8],ty:b[9],
+  hop:Number.isFinite(b[10])&&Number.isFinite(b[11])&&b[11]>0&&b[11]<=.341?{start:b[10],duration:b[11]}:null}));
  G.mines=(s.mi||[]).map(m=>({x:m[0],y:m[1],t:m[2],arm:0})); G.bees=(s.be||[]).map(b=>({x:b[0],y:b[1],t:b[2]})); G.flock=(s.fk||[]).map(c=>({x:c[0],y:c[1],vx:c[2]*380,vy:0,t:1,p:c[3]}));
  for(const h of G.holes) if(h.open&&G.grid[h.r]&&G.grid[h.r][h.c]==='o') G.grid[h.r][h.c]='.';
  G.holes=(s.ho||[]).map(h=>({c:h[0],r:h[1],open:h[2],t:h[3]})); for(const h of G.holes) if(h.open&&G.grid[h.r]&&G.grid[h.r][h.c]==='.') G.grid[h.r][h.c]='o';
@@ -5542,11 +5563,11 @@ function clientTick(dt,wallDt=dt){ if(G.punch>0) G.punch-=dt;
  for(const p of G.proj){p.x+=p.vx*predictionDt;p.y+=p.vy*predictionDt;}
  for(const b of G.bombs){
   if(!(predictionDt>0&&b.fl>0&&Number.isFinite(b.tx)&&Number.isFinite(b.ty)))continue;
-  const flight=b.fl-b.t;
+  const flight=(b.hop?b.hop.start+b.hop.duration:b.fl)-b.t;
   if(flight>0){
    const k=Math.min(1,predictionDt/flight);
    b.x+=(b.tx-b.x)*k;b.y+=(b.ty-b.y)*k;
-   b.z=k>=1?0:Math.sin(Math.PI*(b.t+predictionDt)/b.fl)*110;
+   b.z=k>=1?0:b.hop?Math.sin(Math.PI*(1-(flight-predictionDt)/b.hop.duration))*110*b.hop.duration:Math.sin(Math.PI*(b.t+predictionDt)/b.fl)*110;
   }
   b.t=Math.min(b.t+predictionDt,b.fl+b.fuse);
  }
@@ -5698,7 +5719,7 @@ if(window.CKMassBattle&&window.CKMassBattleUI){
   onEnter:()=>{firstFightFinish('abandoned');endRareEvent(false);clearBanner();massBattleWalk.clear();clearFactionSprites();if(NET.role)leaveOnline();paused=true;for(const k of Object.keys(keys))delete keys[k];['menu','end','pause'].forEach(id=>$(id).hidden=true);audio();cueMusic('custardia');sprLoadSet(SPR);},
   onMusic:cueMusic,
   onEffect:(effect,meta)=>{
-   const sound={hit:'hit',finish:'finish',block:'clang',parry:'parry',riposte:'riposte',guardBreak:'guard',defeat:'ko',bash:'bash',blast:'boom',heal:'potion',repair:'clang',siege:'bash',capture:'pickup'}[effect.kind];
+   const sound={hit:'hit',finish:'finish',block:'clang',parry:'parry',riposte:'riposte',volley:'volley',guardBreak:'guard',defeat:'ko',bash:'bash',blast:'boom',heal:'potion',repair:'clang',siege:'bash',capture:'pickup'}[effect.kind];
    if(!sound)return;const demo=G.demo;
    try{G.demo=false;sfx(sound,undefined,meta.volume);}finally{G.demo=demo;}
   },
@@ -5742,6 +5763,7 @@ if(window.CKMassBattle&&window.CKMassBattleUI){
    c.save();c.translate(p.x,p.y);
    c.fillStyle='#20122666';c.beginPath();c.ellipse(0,3,bomb?11:15,bomb?5:2,0,0,Math.PI*2);c.fill();
    if(bomb){
+    c.translate(0,-(p.z||0));
     courtModel(c,2,7,0,-12,43);
     const glow=c.createRadialGradient(7,-25,1,7,-25,16);
     glow.addColorStop(0,'#fff7b9');glow.addColorStop(.33,'#ff9327be');glow.addColorStop(1,'#ff642100');

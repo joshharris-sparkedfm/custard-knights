@@ -46,6 +46,7 @@
   const BASE_ATTACK = ['kind', 'phase', 'phaseProgress', 'progress', 'angle', 'elapsed', 'windup', 'active', 'recovery'];
   const CHARGE = [...BASE_ATTACK, 'releaseCharge'];
   const ATTACK = [...CHARGE, 'finish'];
+  const SHOT = ['id', 'team', 'x', 'y', 'angle', 'kind', 'radius'];
   const PACKED = {
     control: ['x', 'y', 'radius', 'progress', 'owner', 'tick'],
     bell: ['x','y','radius','lane','left','progress','owner','contested','turns'],
@@ -53,7 +54,7 @@
     scores: ['custardia', 'rice'],
     flags: ['team', 'x', 'y', 'homeX', 'homeY', 'carrier', 'dropped', 'returnTimer'],
     castles: ['team', 'x', 'y', 'radius', 'hp', 'maxHp', 'supplies'],
-    projectiles: ['id', 'team', 'x', 'y', 'angle', 'kind', 'radius'],
+    projectiles: [...SHOT,'z'],
     effects: ['id', 'kind', 'x', 'y', 'radius', 'team', 'life'],
   };
   const clone = value => JSON.parse(JSON.stringify(value));
@@ -140,6 +141,9 @@
           else if (field === 'carrier') { if (!(value[field] === null || string(value[field], 80))) return false; }
           else if (field === 'dropped') { if (typeof value[field] !== 'boolean') return false; }
           else if (field === 'kind') { if (!string(value[field], 24)) return false; }
+          else if (field==='z') {
+            if (value.z!==undefined && (value.kind!=='bomb'||!number(value.z)||value.z<0||value.z>38)) return false;
+          }
           else if(field==='supplies'){
             if(value.supplies!==undefined&&(!number(value.supplies)||value.supplies<0||value.supplies>value.maxHp))return false;
           }
@@ -160,7 +164,7 @@
     if (!PACKED[key]) return value;
     if(key==='delivery'&&value===null)return null;
     if (key === 'control' || key === 'scores'||key==='bell'||key==='delivery') return packObject(value, PACKED[key]);
-    return value.map(v => packObject(v, PACKED[key]));
+    return value.map(v => packObject(v, key==='projectiles'&&v.z===undefined?SHOT:PACKED[key]));
   }
   function unpackTop(key, value) {
     if (!PACKED[key]) return value;
@@ -168,6 +172,7 @@
     if (key === 'control' || key === 'scores'||key==='bell'||key==='delivery') return unpackObject(value, PACKED[key]);
     const max = key === 'projectiles' ? 160 : key === 'effects' ? 96 : 2;
     if (!Array.isArray(value) || value.length > max) throw Error('Invalid packed list');
+    if (key==='projectiles') return value.map(v=>unpackObject(v,Array.isArray(v)&&v.length===SHOT.length?SHOT:PACKED.projectiles));
     return value.map(v => key==='castles'&&Array.isArray(v)&&v.length===6
       ?unpackObject(v,PACKED.castles.slice(0,6)):unpackObject(v,PACKED[key],key==='castles'));
   }

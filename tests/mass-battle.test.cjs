@@ -909,3 +909,68 @@ test('a held shield denies the counter and a late answer has normal force',()=>{
  assert.ok(a.riposte>.9);assert.equal(b.hp,b.maxHp);
  seconds(s,1);assert.equal(battle.combat.takeCounter(a),false);
 });
+
+function liveBomb(s,a,b,offset=68,life=.62){
+  const shot={id:++s._nextId,owner:b.id,team:b.team,kind:'bomb',angle:Math.PI,
+    x:a.x+offset,y:a.y,speed:300,life,radius:9,damage:33,hit:[]};
+  s.projectiles.push(shot);
+  return shot;
+}
+
+test('a timed shield drives an enemy bomb back in every field with the same fuse and credit',()=>{
+  for(const mode of ['brawl','ctf','siege']) for(const role of Object.keys(battle.roles)){
+    const {s,a,b}=fixture(mode);
+    a.role=role;b.x+=150;b.hp=30;
+    const shot=liveBomb(s,a,b);
+    seconds(s,.01,{[a.id]:{guard:true,attack:true,aimX:1}});
+    seconds(s,.15);
+    assert.equal(shot.owner,a.id,mode+' '+role);
+    assert.equal(shot.team,a.team);
+    assert.equal(shot.damage,33);
+    assert.equal(shot.bid,undefined);
+    assert(shot.z>0&&shot.z<=38);
+    assert.equal(s.effects.filter(e=>e.kind==='volley').length,1);
+    assert(Math.abs(shot.life-(.62-10/60))<1e-8);
+    seconds(s,.45);
+    assert.equal(s.projectiles.length,1);
+    assert.equal(shot.z,0);
+    seconds(s,.01);
+    assert.equal(s.projectiles.length,0);
+    assert.equal(a.kills,1);assert.equal(b.kills,0);
+    assert.equal(a.hp,a.maxHp);
+  }
+});
+
+test('guard alone, a stray sword, friendly, spent and rear shots cannot claim the bomb',()=>{
+  for(const reason of ['guard','cut','friendly','spent','behind','already']){
+    const {s,a,b}=fixture();b.x=1220;
+    const shot=liveBomb(s,a,reason==='friendly'?a:b,reason==='behind'?-30:68,reason==='spent'?.035:.62);
+    if(reason==='already')shot.returned=true;
+    const original=shot.owner;
+    seconds(s,.01,{[a.id]:{guard:reason!=='cut',attack:reason!=='guard',aimX:1}});
+    seconds(s,.15);
+    assert.equal(shot.owner,original,reason);
+    assert(!s.effects.some(e=>e.kind==='volley'),reason);
+    assert(!shot.hop,reason);
+  }
+});
+
+test('shield bids are stable, respect cover, land before walls and never extend a short fuse',()=>{
+  const {offerReturn,sendBomb,flyBomb}=battle.combat;
+  const guards=[{id:'z',x:10,y:0},{id:'a',x:10,y:0}];
+  for(const order of [guards,[...guards].reverse()]){
+    const b={x:50,y:0};
+    offerReturn(b,order[0],0,48,-.5,1,x=>x>=30);
+    assert(!b.bid);
+    for(const p of order)offerReturn(b,p,0,48,-.5,1,()=>false);
+    assert.equal(sendBomb(b,4,.45,x=>x>=123).id,'a');
+    flyBomb(b,4.05);assert(b.z>0&&b.x>50);
+    flyBomb(b,4.2);assert.equal(b.x,122);assert.equal(b.z,0);
+    offerReturn(b,{id:'other',x:100,y:0},0,48,-.5,1,()=>false);
+    assert(!b.bid);
+  }
+  const b={x:50,y:0};
+  offerReturn(b,guards[0],0,48,-.5,1,()=>false);
+  sendBomb(b,0,.025,()=>false);
+  flyBomb(b,.026);assert.deepEqual([b.x,b.z],[64,0]);
+});

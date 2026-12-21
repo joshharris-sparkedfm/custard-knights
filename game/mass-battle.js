@@ -11,7 +11,7 @@
   const swords = {light:{dur:.22,arc:2.8,a0:-1.4,reachM:1,dmg:1,kb:420,cd:.55,hitCd:.36,lunge:150},heavy:{dur:.3,arc:2.8,a0:-1.4,reachM:1.15,dmg:1,kb:820,cd:.7,hitCd:.5,lunge:240,guardBreak:true},stab:{dur:.18,arc:1.2,a0:-.6,reachM:1.5,dmg:1,kb:600,cd:.55,hitCd:.4,lunge:320},bash:{dur:.18,arc:1.0,a0:-.5,reachM:1.05,dmg:0,kb:650,cd:.5,hitCd:.5,lunge:200,guardBreak:true}};
   for (const spec of Object.values(swords)) Object.freeze(spec);
   const combat = Object.freeze({
-    contact, contactOrder, swords: Object.freeze(swords), speed: 235, acceleration: 14, reach: 46,
+    contact, contactOrder, offerReturn, sendBomb, flyBomb, swords: Object.freeze(swords), speed: 235, acceleration: 14, reach: 46,
     dashSpeed: 680, dashTime: .16, dashCooldown: .95, thrust: .12,
     shield: 1, parry: .12, guard: 1.5, guardLock: .8, bashCooldown: 1.2, edge: .06,
     fullDraw: .35, reachBonus: 1.3, finishPush: 700, riposteTime: 1.5,
@@ -65,6 +65,7 @@
     support: { hp: 95, damage: 15, cooldown: 10 }
   };
   for (const role of Object.values(ROLES)) Object.assign(role,{speed:combat.speed,reach:combat.reach});
+  const bombFuse = .72;
   const SWINGS = {arrow: { windup: .26, active: .04, recovery: .50, arc: .10 }};
   for (const [kind, spec] of Object.entries(swords)) {
     SWINGS[kind] = { ...spec, windup: combat.edge, active: spec.dur - 2 * combat.edge, recovery: combat.edge };
@@ -373,7 +374,7 @@
     s.projectiles.push({ id: ++s._nextId, owner: p.id, team: p.team, kind,
       x: p.x + Math.cos(p.angle) * 25, y: p.y + Math.sin(p.angle) * 25,
       angle: p.angle, speed: bomb ? 300 : 680, radius: bomb ? 9 : 5,
-      life: bomb ? .72 : .9, damage: bomb ? 33 : powered ? 35 : 16, powered: !!powered, hit: [] });
+      life: bomb ? bombFuse : .9, damage: bomb ? 33 : powered ? 35 : 16, powered: !!powered, hit: [] });
   }
   function startAttack(p, now, kind, releaseCharge = 0) {
     combat.beginCut(p, kind, now);
@@ -406,11 +407,55 @@
     return a.entry-b.entry || a.d-b.d || Number(b.guarded)-Number(a.guarded) ||
       (a.target && b.target ? Number(a.target.id>b.target.id)-Number(a.target.id<b.target.id) : 0);
   }
+  // Both games gather shield contacts before moving the bomb. Only
+  // one shield can claim it, even if both players act on the same tick.
+  function offerReturn(b,p,angle,reach,start,swept,blocked) {
+    if (b.returned) return;
+    const dx=b.x-p.x,dy=b.y-p.y;
+    const hit=contact(dx,dy,9,reach,start,swept,0);
+    if (!hit) return;
+    const bid={...hit,target:p,angle,guarded:false};
+    if (b.bid && contactOrder(bid,b.bid)>=0) return;
+    const n=Math.ceil(hit.d/5);
+    for (let i=1;i<=n;i++) if (blocked(p.x+dx*i/n,p.y+dy*i/n)) return;
+    b.bid=bid;
+  }
+  function sendBomb(b,now,life,blocked) {
+    const {target,angle}=b.bid;
+    delete b.bid;
+    const speed=560,limit=speed*Math.min(.34,life);
+    const dx=Math.cos(angle),dy=Math.sin(angle);
+    let distance=0;
+    while (distance<limit) {
+      const next=Math.min(limit,distance+4);
+      if (blocked(b.x+dx*next,b.y+dy*next)) break;
+      distance=next;
+    }
+    b.returned=true;
+    b.angle=angle;
+    b.hop={start:now,duration:distance/speed,x:b.x,y:b.y};
+    b.tx=b.x+dx*distance;b.ty=b.y+dy*distance;
+    return target;
+  }
+  function flyBomb(b,now) {
+    const h=b.hop,k=h.duration?clamp((now-h.start)/h.duration,0,1):1;
+    b.x=h.x+(b.tx-h.x)*k;b.y=h.y+(b.ty-h.y)*k;
+    b.z=k>=1?0:Math.sin(Math.PI*k)*110*h.duration;
+  }
+  function fieldWall(s,x,y) {
+    return x<9||y<9||x>s.world.width-9||y>s.world.height-9||
+      fields[s.mode].props.some(p=>(x-p.x)**2+(y-p.y)**2<(p.r+9)**2);
+  }
   function queueCut(s,p,a,spec) {
     const charged = a.kind === 'heavy' && a.releaseCharge >= combat.fullDraw;
     const reach = combat.reach * spec.reachM * (charged ? combat.reachBonus : 1);
     const swept = combat.sweep(spec,a.progress),start=a.angle+spec.a0;
     const wide = a.kind !== 'bash' && a.kind !== 'stab';
+    if (spec===SWINGS.bash) for (const b of s.projectiles) {
+      // Never catch a shot in the tick in which it is created.
+      if (b.kind==='bomb'&&b.life>0&&b.life<bombFuse&&b.team!==p.team)
+        offerReturn(b,p,a.angle,reach,start,swept,(x,y)=>fieldWall(s,x,y));
+    }
     const contacts=[];
     for (const q of s.players) {
       if (!q.alive || q.team===p.team || q.protection>0 || q.dashTime>.06 || a.hit.includes(q.id)) continue;
@@ -767,7 +812,17 @@
   function advanceProjectiles(s, dt) {
     for (let i = 0; i < s.projectiles.length; i++) {
       const shot = s.projectiles[i];
-      shot.x += Math.cos(shot.angle) * shot.speed * dt; shot.y += Math.sin(shot.angle) * shot.speed * dt; shot.life -= dt;
+      if (shot.bid) {
+        const defender=sendBomb(shot,-shot.life,shot.life,(x,y)=>fieldWall(s,x,y));
+        shot.owner=defender.id;shot.team=defender.team;
+        effect(s,'volley',shot.x,shot.y,28,shot.team);
+      }
+      shot.life-=dt;
+      if (shot.hop) flyBomb(shot,-shot.life);
+      else {
+        shot.x+=Math.cos(shot.angle)*shot.speed*dt;
+        shot.y+=Math.sin(shot.angle)*shot.speed*dt;
+      }
       if (shot.kind === 'bomb') {
         if (shot.life <= 0) {
           for (const q of s.players) if (q.alive && q.team !== shot.team && dist2(q, shot) < 120 ** 2) damage(s, q, shot.damage, shot, true);
@@ -980,7 +1035,7 @@
           ...(p.attack.finish ? {finish:1} : {}),
           ...(p.attack.releaseCharge ? {releaseCharge:p.attack.releaseCharge} : {}) } : null })),
       flags: s.flags.map(f => ({ ...f })), castles: s.castles.map(c => ({ ...c })),
-      projectiles: s.projectiles.map(p => ({ id: p.id, team: p.team, x: p.x, y: p.y, angle: p.angle, kind: p.kind, radius: p.radius })),
+      projectiles: s.projectiles.map(p => ({ id: p.id, team: p.team, x: p.x, y: p.y, angle: p.angle, kind: p.kind, radius: p.radius, ...(p.hop?{z:Math.round(p.z)}:{}) })),
       effects: s.effects.map(e => ({ ...e })) };
   }
   // Keep deadlines on the original time grid even when a frame or timer is late.

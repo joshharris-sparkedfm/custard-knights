@@ -2,7 +2,7 @@
 (function(root){
  'use strict';
 
- const ROLES={vanguard:['Vanguard','Sword and shield. Lead the push; your ability bashes enemies in front of you.'],ranger:['Ranger','Hold Swing to fire arrows. Tap Swing during a dash to draw your blade on landing. Power shot fires a stronger arrow.'],engineer:['Engineer','Fight with your sword and throw a bomb with your ability. Break clustered defences; use your ability near your castle to repair it.'],support:['Support','Stay with your squad. Your ability heals nearby allies; your sword still matters.']};
+ const ROLES={vanguard:['Vanguard','Sword and shield. Lead the push; your ability bashes enemies in front of you.'],ranger:['Ranger','Hold Swing to fire arrows. Tap Swing during a dash to draw your blade on landing. Power shot fires a stronger arrow.'],engineer:['Engineer','Throw a bomb or repair your castle with your ability. Block + Swing bats an enemy bomb away. The fuse keeps burning.'],support:['Support','Stay with your squad. Your ability heals nearby allies; your sword still matters.']};
  const MODES={brawl:['Faction brawl','Fight as one army. Defeats and holding the central square score for your faction. Stay together and protect your support.'],ctf:['Capture the flag','Steal the enemy flag and carry it home. Your own flag must be home to score.'],siege:['Castle siege','Hold the centre for 12 seconds to launch a giant pie at their keep. Engineers spend stores to repair the keep. Ring the bell to restock. In 50v50 the charge drops to 8s after minute four.']};
  const DIFFICULTIES={easy:['Easy','Slower reactions and forgiving aim. Learn your role and find your footing.'],medium:['Medium','Balanced reactions, aim and teamwork. A fair fight for most knights.'],hard:['Hard','Faster decisions, sharper aim and stronger coordination. Protect each other.'],steve:['STEVE (insane)','Relentless decisions, sharp aim and coordinated pressure. No extra health or damage, and no faster movement or cooldowns.']};
  const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
@@ -15,7 +15,7 @@
    heard.add(e.id);
    const distance=Math.hypot(e.x-me.x,e.y-me.y);
    if(distance>=650&&e.kind!=='capture')continue;
-   const decisive=distance<=124&&(e.kind==='guardBreak'||e.kind==='parry'||e.kind==='riposte');
+   const decisive=distance<=124&&(e.kind==='guardBreak'||e.kind==='parry'||e.kind==='riposte'||e.kind==='volley');
    if(!decisive&&snap.elapsed-last<=.075)continue;
    const key=distance-(decisive?150:0);
    if(key<rank){rank=key;best={e,distance};}
@@ -1009,7 +1009,7 @@
    ctx.save();ctx.globalAlpha=.32;
    ctx.drawImage(shadows,camera.x-w/(2*k),camera.y-h/(2*k),w/k,h/k);ctx.restore();
   }
-  const shieldEffect=e=>e.kind==='block'||e.kind==='parry'||e.kind==='guardBreak';
+  const shieldEffect=e=>e.kind==='block'||e.kind==='parry'||e.kind==='guardBreak'||e.kind==='volley';
   function draw(dt){
    if(!fieldReady())return;
    bakeMap();const me=localPlayer()||lastPlayer,w=snap.world||{width:3200,height:1800},z=zoom();if(me){const t=1-Math.exp(-dt*12);camera.x+=(me.x-camera.x)*t;camera.y+=(me.y-camera.y)*t;}camera.x=clamp(camera.x,Math.min(w.width/2,viewW/2/z),Math.max(w.width/2,w.width-viewW/2/z));camera.y=clamp(camera.y,Math.min(w.height/2,viewH/2/z),Math.max(w.height/2,w.height-viewH/2/z));ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#24362d';ctx.fillRect(0,0,viewW,viewH);ctx.save();ctx.translate(viewW/2,viewH/2);ctx.scale(z,z);ctx.translate(-camera.x,-camera.y);ctx.drawImage(mapCanvas,0,0);
@@ -1107,7 +1107,7 @@
     // Two blades can meet one guard on the same tick. Show the break
     // once while preserving the block records for both contacts.
     if(e.kind==='block'&&snap.effects.some(f=>f.kind==='guardBreak'&&f.team===e.team&&f.life===e.life&&Math.hypot(e.x-f.x,e.y-f.y)<22))continue;
-    root.CKArmour?.shieldSparks?.(ctx,e.kind,e.x,e.y-20,clamp(.30-e.life,0,.30),e.id,still);
+    root.CKArmour?.shieldSparks?.(ctx,e.kind==='volley'?'parry':e.kind,e.x,e.y-20,clamp(.30-e.life,0,.30),e.id,still);
    }
    for(const {actor,bar,barY,badge,name,flag,flagBelow} of root.CKFactionArt.labels(actors,snap.players.length<=16)){
     const {p,x,top}=actor,color=TEAM[p.team].color;

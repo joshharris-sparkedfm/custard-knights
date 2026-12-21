@@ -1025,7 +1025,14 @@ function prepare(actors,clock,detail,options){
    columns=Math.floor(1536/side);rows=Math.floor(1440/side);
   }
   if(!resolution){surface.width=1536;surface.height=1440;resolution=side;}
-  gl.enable(gl.SCISSOR_TEST);const used=side*Math.min(rows,Math.ceil(actors.length/columns));gl.scissor(0,surface.height-used,columns*side,used);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniform1f(locations.pitch,detail?.225:.42);
+  // A filtered Canvas draw can sample just beyond the fractional edge of
+  // a source rectangle. Clear a narrow border too, so a smaller formation
+  // cannot pick up a line of the previous menu portrait or boss batch.
+  gl.enable(gl.SCISSOR_TEST);
+  const used=side*Math.min(rows,Math.ceil(actors.length/columns)),border=2;
+  gl.scissor(0,surface.height-used-border,columns*side+border,used+border);
+  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  gl.uniform1f(locations.pitch,detail?.225:.42);
   const field=!!options.world&&!detail;
   gl.uniform1f(locations.field,field?1:0);
   rgb(locations.skylight,sky[options.scene]||'#b8c0ff');

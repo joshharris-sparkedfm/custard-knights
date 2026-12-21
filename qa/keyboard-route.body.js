@@ -1,5 +1,5 @@
 (()=>{
- const A=CK.adventure,C=A.campaign,log=[];
+ const A=CK.adventure,C=A.campaign,log=[],rideTest={};
  const press=(x,y,attack,block,dash)=>Object.assign(CK.keys,{KeyD:x>0,KeyA:x<0,KeyS:y>0,KeyW:y<0,Space:!!attack,KeyE:!!block,ShiftLeft:!!dash});
  const stills=[];
  const reel=[];
@@ -16,7 +16,8 @@
   const dist=q=>Math.hypot(p.x-q.x,p.y-q.y);
   const walk=(q,margin=4)=>{dx=Math.abs(p.x-q.x)>margin?q.x-p.x:0;dy=Math.abs(p.y-q.y)>margin?q.y-p.y:0;};
   const go=(x,y)=>walk({x,y});
-  let t=0;
+  let t=0,eggWait=0,remount=false;
+  const rideFrames=[],eggs=[],dashes=[],dashTicks=[];
   function fight(q){
    walk(q,1);
    if(dist(q)<89){
@@ -67,9 +68,28 @@
    }else if(id==='stirling'&&phase===0)walk(r.tools);
    else if(id==='stirling'&&!enemy)walk(r.zone||r.tools);
    else if(id==='steve'&&!enemy){
-    if(!r.eggOpened)fight(r.cage);
-    else if(!p.fx.steve)walk(r.cage);
-    else walk(r.gates[r.route]||r.cage);
+    if(r.eggOpened===undefined)fight(r.cage);
+    else if(!p.fx.steve){
+     const egg=g.pickups.find(q=>q.kind==='steve');
+     if(egg&&rideTest.wait&&r.route>0&&!remount){
+      if(!eggWait)eggs.push([egg.x,egg.y,r.route,C.objective()]);
+      if(++eggWait<31){if(eggWait===27)rideFrames.push('egg');}
+      else walk(egg);
+     }else if(egg)walk(egg);
+    }else{
+     if(eggWait)remount=true;
+     if(rideTest.wait&&r.route===1&&!remount){
+      go(714,423);
+      if(p.fx.steve<=2&&!rideFrames.includes('low'))rideFrames.push('low');
+     }else{
+      const q=r.gates[r.route];walk(q);
+      const approach=r.route<2&&dist(q)<106;
+      const exit=rideTest.relay&&r.route===2&&dist(q)>150;
+      if(((rideTest.wait||rideTest.relay)&&approach||exit)&&p.dashCd<=0&&p.dashT<=0&&!dashes.includes(r.route)){
+       dash=true;dashes.push(r.route);dashTicks.push(t);
+      }
+     }
+    }
    }else if(id==='rind'){
     if(phase===3&&jamStrength==null){
      const j=r.finale.jam;jamStrength=g.crateHp[j.r*32+j.c];
@@ -86,6 +106,16 @@
     else {walk(r.finale.winch);attack=dist(r.finale.winch)<32&&r.finale.toolsReady&&r.finale.released;}
    }else if(enemy)fight(enemy);
    press(dx,dy,attack,block,dash);CK.adv(1);
+   if(id==='steve'&&rideTest.wait){
+    if(p.fx.steve&&r.route>0&&!rideFrames.includes('gate-'+r.route))rideFrames.push('gate-'+r.route);
+    const label=rideFrames.at(-1);
+    if(label&&!viewed.has('test-'+label)&&r.status==='playing'){
+     viewed.add('test-'+label);CK.draw();
+     CK.freeze(true);
+     yield {status:'ride',name:'return-'+label,tick:t,field:CKChapterArt.stats().active,house:p.house};
+     CK.freeze(false);
+    }
+   }
    if(g.campaignInterlude){
     press(0,0);CK.freeze(true);
     const read=()=>JSON.stringify([g.time,g.clock,r.elapsed,r.phaseT,p.hp,p.x,p.y,r.finale.tools.x,r.finale.hold,g.ents.map(e=>[e.x,e.y,e.hp])]);
@@ -124,6 +154,7 @@
   press(0,0);CK.freeze(true);
   const item={id,jamStrength,music,house:p.house,status:r.status,ticks:t,hp:p.hp,phase:r.phase,spoons:r.result?.spoons,reason:r.result?.reason};
   if(!['won','quiet-complete'].includes(r.status))item.trace=trace.slice(-5);
+  if(id==='steve'&&(rideTest.wait||rideTest.relay))Object.assign(item,{eggs,dashes,dashTicks,remount,refunds:r.refunds,cage:r.cage.x,gate:r.gates[0].x});
   if(id==='guard'){item.bran=C.save.bran;item.blocks=r.blocks;item.guardHP=r.guard.hp;
    if(truce&&r.status==='won'&&(!r.staged||r.guard.dead||r.guard.hp<5))throw Error('Expected a staged fight '+JSON.stringify(item));}
   if(id==='stirling'){item.whisk=C.save.whisk;item.clashes=r.clashes;
@@ -138,7 +169,7 @@
   const box=!story.hidden?story:!result.hidden?result:null;
   if(!box)return 'ready';
   const buttons=[...box.querySelectorAll('button')].filter(b=>!b.disabled&&!b.hidden);
-  if(box===result&&log.at(-1).id==='guard'&&!C.save.results.biscuit){
+  if(!rideTest.skip&&box===result&&log.at(-1).id==='guard'&&!C.save.results.biscuit){
     buttons.find(b=>b.textContent==='Story map').click();
     document.querySelectorAll('.campaign-node')[[...CKCampaign.nodes].findIndex(n=>n.id==='biscuit')].click();
     [...document.querySelectorAll('#campaignMap button')].find(b=>b.textContent==='Play encounter').click();
@@ -163,5 +194,5 @@
   if(!startButton)throw Error('No fresh start action');
   startButton.click();CK.freeze(true);
  }
- return {start,play,next,log,stills,reel};
+ return {start,play,next,log,stills,reel,rideTest};
 })()

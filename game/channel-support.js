@@ -56,11 +56,12 @@
    for(const dx of [-q.r,q.r]){
     c.save();
     if(i>r.route)c.globalAlpha*=.59;
-    stage?.prop(c,3,q.x+dx,q.y-21,43,65);
+    const lit=i<r.route,age=lit?stage?.stillTime?.(r.elapsed-(r.crossed?.[i]??0))||0:0;
+    if(!globalThis.CKFactionArt?.beacon?.(c,lit?'custardia':null,q.x+dx,q.y+8,67,age,true))
+     stage?.prop(c,3,q.x+dx,q.y-21,43,65);
     c.restore();
     if(i<r.route){
-     const elapsed=stage?.stillTime?.(r.elapsed-(r.crossed?.[i]??0))||0;
-     stage?.light?.(c,q.x+dx,q.y-20,68,.21+.24*Math.max(0,1-elapsed));
+     stage?.light?.(c,q.x+dx,q.y-20,68,.21+.24*Math.max(0,1-age));
     }
     if(i===r.route)stage?.light(c,q.x+dx,q.y-29,49,.31+.07*Math.sin((stage?.stillTime?.(r.elapsed)||0)*3));
    }
@@ -69,6 +70,16 @@
     const t=stage.stillTime(r.elapsed);
     for(const dx of [-q.r,q.r])stage.light(c,q.x+dx,q.y-24,79,.27+.09*Math.sin(t*4));
    }
+  }
+  // The biscuit itself is for Bran's boy. Only the loose crumbs fall.
+  if(r.trail&&r.egg){
+   const {x,y}=r.trail,dx=r.egg.x-x,dy=r.egg.y-y;
+   const count=Math.min(22,Math.floor(Math.hypot(dx,dy)/22));
+   for(let k=1;k<count;k++){
+    const a=k/count,px=x+dx*a+5*Math.sin(k*9),py=y+dy*a+6*Math.cos(k*4);
+    globalThis.CKTournamentArt?.piece?.(c,7,px,py,8+4*a,k*2);
+   }
+   stage?.light?.(c,r.egg.x,r.egg.y-15,69,.44);
   }
   if(!baked){box(c,1086,538,68,19,'#99744e');crumbs(c,1120,536);}
   winch(c,1130,339);line(c,1130,292,1130,230,'#e4c483',4);

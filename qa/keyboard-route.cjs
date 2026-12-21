@@ -65,10 +65,12 @@ let ws;chrome.stderr?.on('data',d=>diagnostics+=d);process.on('exit',()=>chrome.
  await run('window.pilot='+fs.readFileSync(path.join(__dirname,'keyboard-route.body.js'),'utf8')+';pilot.start()');
  const clip=process.argv.includes('--combat-film')?'clashes':process.argv.includes('--action-film');let serialFrame=0;
  const share=!process.argv.includes('--skip-bun');
+ const wait=process.argv.includes('--egg-run'),skip=process.argv.includes('--skip-test'),relay=process.argv.includes('--quick-gates');
+ await run('Object.assign(pilot.rideTest,'+JSON.stringify({wait,skip,relay})+')');
  const moments=process.argv.includes('--moments'),shots=[];
  const withFilms=process.argv.includes('--cinema'),scenes=[];
  const witness=['bran','stirling','spoon'].find(name=>process.argv.includes('--'+name));
- for(let i=0;i<11;i++){
+ for(let i=0;i<(skip?10:11);i++){
   if(clip||moments||process.argv.includes('--tableaux')){
    const stage=await run("CK.draw();CK.adventure.campaign.run?.quietKind||CK.adventure.campaign.run?.node?.id");
    if(stage){
@@ -86,6 +88,11 @@ let ws;chrome.stderr?.on('data',d=>diagnostics+=d);process.on('exit',()=>chrome.
    }
   }
   let row=await run('pilot.play('+JSON.stringify(witness)+','+moments+','+share+','+JSON.stringify(clip)+','+JSON.stringify(process.argv.includes('--pip')?'pip':'alf')+','+process.argv.includes('--truce')+','+process.argv.includes('--invite')+')');
+  while(row.status==='ride'){
+   if(row.field!=='steve'||row.house!=='custardia')throw Error('Wrong ride scene');
+   shots.push(row);if(!process.argv.includes('--no-stills'))await snap(row.name);row=await run('pilot.play()');
+  }
+  if(wait&&row.id==='steve'&&shots.filter(s=>s.status==='ride').length<4)throw Error('Missing return pictures');
   if(row.status==='handoff'){
    if(row.time!==120||row.house!=='custardia')throw Error('Unexpected rescue boundary');
    const phase=await run("document.querySelector('#campaignStory canvas').dataset.phase");
@@ -101,6 +108,13 @@ let ws;chrome.stderr?.on('data',d=>diagnostics+=d);process.on('exit',()=>chrome.
    row=await run('pilot.play()');
   }else if(row.id==='rind')throw Error('Rescue film bypassed');
   console.log(JSON.stringify(row));
+  if(relay&&row.id==='steve'&&!process.argv.includes('--record-only')&&(row.refunds!==2||row.dashes.join()!=='0,1,2'||row.remount||row.dashTicks[2]-row.dashTicks[1]>22))
+   throw Error('Missed a dash gate '+JSON.stringify(row));
+  if(wait&&row.id==='steve'&&!process.argv.includes('--record-only')){
+   const gift=!skip,egg=row.eggs[0];
+   if(row.eggs.length!==1||!row.remount||egg[0]!== (gift?row.gate:row.cage)||egg[2]!==1||
+    !egg[3].includes(gift?'Shed exit':'cage')||row.refunds!==2||row.dashes.join()!=='0,1')throw Error('Ride mismatch '+JSON.stringify(row));
+  }
   if(row.id==='rind'&&row.jamStrength!==(share?2:3))throw Error('Unexpected jam strength '+row.jamStrength);
   if(clip){
    let count=await run('pilot.reel.length');
@@ -163,12 +177,14 @@ let ws;chrome.stderr?.on('data',d=>diagnostics+=d);process.on('exit',()=>chrome.
    if(moments&&['banquet','puddings','rind'].includes(row.id)&&await run("!document.getElementById('campaignResult').hidden")){
     await sleep(230);await snap('outcome-'+row.id);
    }
-   if(process.argv.includes('--watch-range')&&['aftermath','puddings','guard','biscuit','bridge','stirling','steve'].includes(row.id)){
+   if(wait&&row.id==='stirling'||process.argv.includes('--watch-range')&&['aftermath','puddings','guard','biscuit','bridge','stirling','steve'].includes(row.id)){
     const current=await run("(()=>{const box=document.querySelector('#campaignStory:not([hidden]) canvas.campaign-theatre');return box?box.dataset.scene+'-'+box.dataset.phase:''})()");
     const sample={'puddings-intro':6.4,'puddings-consequence':4.82,'biscuit-intro':8.2,'biscuit-consequence':4.9,'bridge-intro':9.5,'stirling-intro':4.9,'stirling-outro':5.7,'steve-intro':3.84,'steve-outro':4.1}[current];
     if(sample){
      const caption=await run("(()=>{const box=document.querySelector('#campaignStory');const seek=box.querySelector('input[type=range]');seek.value="+sample+";seek.dispatchEvent(new Event('input'));return box.querySelector('.campaign-captions').textContent;})()");
-     await sleep(90);await snap(current);console.log(current,caption);
+     if(wait&&current==='steve-intro'&&!process.argv.includes('--record-only')&&caption.includes('biscuit')===skip)
+      throw Error('Wrong biscuit scene '+caption);
+     if(!process.argv.includes('--no-stills')){await sleep(90);await snap(current);}console.log(current,caption);
      scenes.push({sample,current,caption});
     }
    }
@@ -190,13 +206,14 @@ let ws;chrome.stderr?.on('data',d=>diagnostics+=d);process.on('exit',()=>chrome.
    console.log(a);
   }
  }
- if(process.argv.includes('--watch-range')&&scenes.filter(s=>s.sample).map(s=>s.current).join()!=='puddings-intro,puddings-consequence,biscuit-intro,biscuit-consequence,bridge-intro,stirling-intro,stirling-outro,steve-intro,steve-outro')throw Error('Range film order '+JSON.stringify(scenes));
+ if(process.argv.includes('--watch-range')&&scenes.filter(s=>s.sample).map(s=>s.current).join()!=='puddings-intro,puddings-consequence,'+(skip?'':'biscuit-intro,biscuit-consequence,')+'bridge-intro,stirling-intro,stirling-outro,steve-intro,steve-outro')throw Error('Range film order '+JSON.stringify(scenes));
+ if(wait&&!scenes.some(s=>s.current==='steve-intro'))throw Error('Missed the Steve introduction');
  if(withFilms){
   const last=scenes.filter(s=>s.id==='rind').map(s=>s.phase);
   if(last.join(',')!==(process.argv.includes('--invite')?'intro,finale,outro,keys,homecoming':'intro,finale,outro,homecoming'))throw Error('Film order '+last);
  }
  const result=await run('({log:pilot.log,save:CK.adventure.campaign.save})');
- if(result.log.at(-1).id!=='homecoming'||Object.values(result.save.results).filter(r=>r.spoons[0]).length!==8||Boolean(result.save.sharedBun)!==share)throw Error('Missing progress');
+ if(result.log.at(-1).id!=='homecoming'||Object.values(result.save.results).filter(r=>r.spoons[0]).length!==(skip?7:8)||!!result.save.results.biscuit===skip||Boolean(result.save.sharedBun)!==share)throw Error('Missing progress');
  const brawl=await run("CK.toMenu();CK.begin({map:'courtyard',mode:'ffa',humans:1});CK.freeze(true);CK.draw();({saved:CK.loadProfile(1).house,active:CK.G().ents.find(p=>p.human===1).house})");
  if(brawl.saved!==preferred||brawl.active!==preferred)throw Error('Brawl choice lost '+JSON.stringify(brawl));
  result.actors=await run("CKArmour.stats()");

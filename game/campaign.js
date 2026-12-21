@@ -21,7 +21,7 @@
   {id:'biscuit',title:'The Biscuit Test',region:'Optional training',map:'courtyard',at:[45,24],requires:['guard'],optional:true,objective:'Reflect three training arrows by facing the archer and blocking.',spoons:['Reflect three arrows','Reflect five arrows before leaving','Finish without being bonked'],tip:'Face the archer and release Block between shots so your guard refills. Reflections count on contact.',dialogue:['Biscuit Keeper: Optional lesson. I need three arrows back.','Recruit: Where did you lose them?','Biscuit Keeper: I haven’t fired them yet. Face me. Hold your shield up.','Recruit: That’s a biscuit!'],outro:['Biscuit Keeper: Take the big one for Bran’s boy. Tell him to eat round the pointy bits.'],limit:180},
   {id:'bridge',title:'Half a Bun',region:'Custardia',map:'frost',at:[56,53],requires:['guard'],objective:'Cross the cooling channel. Reach three dry landings, then hold the service approach for three seconds.',spoons:['Capture the far end','Cross without falling','Use a dash to cross a marked gap'],tip:'Follow the dry outer paths around the channel gaps, or dash straight across a marked gap. Gold landings save your position. Stop at the north saucer to share a bun if you like.',dialogue:['Sir Stirling: Hear the birds? I’ve worked here thirty years. First time I’ve heard them.','Recruit: Rind’s chained the wheel. How do we get across?','Sir Stirling: See the flour on the dry boards? Follow those little feet.'],outro:['Sir Stirling: I saw you pull Pip out with your bare hands.','Recruit: She stitched my sleeve up. The stitches spell Pip.'],limit:210},
   {id:'stirling',title:'The Millers’ Price',region:'Custardia',map:'courtyard',at:[68,67],requires:['bridge'],objective:'Escort the cart. Block Captain Whisk three times to win her over, or beat her. Hold the tools.',spoons:['Open the service access','Parry at least one attack','Finish without being bonked'],tip:'Walk beside the cart and stay close to move it forward. Block three swings at the striped gate to show Whisk the tools, or fight. Keep the yard clear for eight seconds.',dialogue:['Sir Stirling: My millers are trapped. I’ll take the north lane.','Recruit: Our tool cart. Why’s your shield raider guarding it?','Sir Stirling: She thinks we cut the water. Hold the tools.'],outro:['Sir Stirling: Three knocks. That’s a miller’s distress call.','Steve: BAWK!','Recruit: That’s our breakfast call. Steve?'],limit:300},
-  {id:'steve',title:'A Very Bad Horse',region:'Custardia',map:'courtyard',at:[80,44],requires:['stirling'],objective:'Free Steve, collect the golden egg, then ride three service gates to the siege-bowl winch.',spoons:['Release and ride Steve','Ride the route within 60 seconds of opening the cage','Finish without being bonked'],tip:'Swing at Steve’s cage beside the bakery scraps. Take the golden egg and ride gates 1, 2, 3 to the winch. If the ride ends, another egg appears at the cage.',dialogue:['Recruit: Bakery scraps again? Steve, you saw him tie the string.','Steve: Bawk.','Sir Stirling: Break the lock. Take the egg. Three gates to the winch.','Recruit: Has anybody taught him to stop?'],outro:['Recruit: Bran’s striped shield! Bakery scraps by the winch.','Sir Stirling: Rind got to him first.'],limit:210},
+  {id:'steve',title:'A Very Bad Horse',region:'Custardia',map:'courtyard',at:[80,44],requires:['stirling'],objective:'Free Steve, collect the golden egg, then ride three service gates to the siege-bowl winch.',spoons:['Release and ride Steve','Ride the route within 60 seconds of opening the cage','Finish without being bonked'],tip:'Break the cage and take the egg. Dash through a pair of bells to recharge your dash. Lost Steve? Look for the egg at the cage or follow the biscuit crumbs.',dialogue:['Recruit: Bakery scraps again? Steve, you saw him tie the string.','Steve: Bawk.','Sir Stirling: Break the lock. Take the egg. Three gates to the winch.','Recruit: Has anybody taught him to stop?'],outro:['Recruit: Bran’s striped shield! Bakery scraps by the winch.','Sir Stirling: Rind got to him first.'],limit:210},
   {id:'rind',title:'The Seventh Place',region:'Rice Pudding Kingdom',map:'courtyard',at:[91,65],requires:['steve'],objective:'Defeat Rind, free Bran, then clear the sluice jam and operate the winch to divert the bowl away from home.',spoons:['Defeat Rind and divert the siege bowl','Make Rind’s sweep strike one of his shield guards','Win without being bonked'],tip:'The glowing cracks mark the impact zone. Dash out, then attack while the spoon is stuck. Lure the sweep into a guard.',dialogue:['Marshal Rind: Last winter I fed the town. I buried six soldiers.','Recruit: You locked up the flour. And Bran’s boy?','Marshal Rind: I let him go. His father fed my prisoners.','Recruit: He split his last loaf with you, Rind. Give me the keys. Mum’s kept your place.'],outro:['Mabel: The cooling channel is open. The ovens are safe!','Bran’s son: Dad! I brought two.','Bran: One for me. Who gets the other?','Bran’s son: Him. On the winch side.','Recruit: Come on, Rind. We all go home.'],limit:360}
  ];
  const byId=Object.fromEntries(nodes.map(n=>[n.id,n]));
@@ -425,7 +425,10 @@
    if(id==='biscuit'){run.archer=spawn('archer',840,440,50,'Biscuit Keeper');run.archer.face=Math.PI;run.arrowT=1.5;run.exitT=null;}
    if(id==='bridge'){Channel.layout(g,id);run.bun={x:592,y:194,left:!!save.sharedBun,waiting:0};run.gates=[{x:440,y:440,r:65},{x:760,y:440,r:65},{x:1100,y:440,r:70}];run.zone={...run.gates[2],label:'Far end'};}
    if(id==='stirling'){Channel.layout(g,id);run.persuaded=cp===2&&save.checkpoint?.persuaded===true;supportPhase(Math.min(2,cp));}
-   if(id==='steve'){cage(9,8,'Steve’s cage');run.gates=[{x:580,y:300,r:65,label:'Shed exit'},{x:820,y:540,r:65,label:'Channel bend'},{x:1100,y:440,r:75,label:'Bowl winch'}];spawn('raider',680,420,2,'Cage guard');spawn('raider',980,530,2,'Cage guard');run.eggT=0;}
+   if(id==='steve'){
+    run.crumbs=!!save.results.biscuit?.spoons[0];
+    run.refunds=0;
+    cage(9,8,'Steve’s cage');run.gates=[{x:580,y:300,r:65,label:'Shed exit'},{x:820,y:540,r:65,label:'Channel bend'},{x:1100,y:440,r:75,label:'Bowl winch'}];spawn('raider',680,420,2,'Cage guard');spawn('raider',980,530,2,'Cage guard');run.eggT=0;}
    if(id==='rind'&&cp===3){run.boss=null;finale(true);}else if(id==='rind'){run.boss=spawn('marshal',800,440,8,'Marshal Rind');run.boss.r=28;run.boss.marshal=true;run.boss.blade='spoon';run.boss.kit={helm:'crest',plume:'brush',metal:'steel'};run.boss.emblem='crown';if(cp===2)rescue(true);else if(cp){run.boss.hp=4;bossPhase(1);}else bossPhase(0);}
    rebuild();if(!(id==='rind'&&(cp>=2||run.aid)))banner(n.title,n.objective);return run;
   }
@@ -452,6 +455,43 @@
    if(reward.applied&&reward.added.length&&options.onReward)options.onReward(result,settledSave);if(options.onFinish)options.onFinish(result);return result;
   }
   function attackCircle(x,y,r,source,allies=false){const g=run.g;for(const e of g.ents){if(e===source||!living(e)||distance(e,{x,y})>r+e.r||e.dashT>.06||e.inv>0||e.protect>0||e.hitLock>0)continue;if(e.human||allies){const before=e.hp;engine.hurt(e,source,1,{src:'heavy',kb:allies?650:300,dx:e.x-x,dy:e.y-y});if(!e.human&&e.hp<before)run.guardsHit++;}}}
+  function dropEgg(q){
+   // Keep one physical pickup. The rider, camera and guide use that same spot.
+   run.egg={x:q.x,y:q.y,kind:'steve',tier:4,t:0,rider:run.player.id};
+   run.g.pickups.push(run.egg);
+   run.eggT=run.route?2:0;
+  }
+  function rideTick(dt){
+   const r=run,p=r.player;
+   r.eggT-=dt;
+   if(!p.fx.steve){
+    if(r.g.pickups.some(q=>q.kind==='steve')||r.eggT>0)return;
+    // One return per attempt, only after the rider actually crossed a gate.
+    const last=r.crumbs&&r.gates[r.route-1];
+    if(last){
+     r.crumbs=false;
+     r.trail={x:p.x,y:p.y,gate:last.label};
+    }
+    dropEgg(last||r.cage);
+    return;
+   }
+   r.trail=null;
+   r.egg=null;
+   const gate=r.gates[r.route];
+   if(!gate||distance(p,gate)>=gate.r)return;
+   (r.crossed??=[])[r.route]=r.elapsed;
+   r.route++;
+   if(r.route===1)clearWarning('steve-is-free');
+   const relay=r.route<3&&p.dashT>0&&p.dashCd>0;
+   if(relay){
+    // Leave time to finish this dash and turn towards the next gate.
+    p.dashCd=Math.min(p.dashCd,p.dashT+.1);
+    r.refunds++;
+    r.relayAt=r.elapsed;
+   }
+   engine.gateBell?.(r.route,relay);
+   if(r.route===3)finish(true);
+  }
   function tick(dt){if(!run||run.status!=='playing'||!Number.isFinite(dt)||dt<=0)return;if(run.prelude){run.elapsed+=dt;quietTick(dt);return;}run.elapsed+=dt;run.phaseT+=dt;const g=run.g,p=run.player,id=run.node.id;run.warnings=run.warnings.filter(w=>(w.t-=dt)>0&&(w.actor===undefined||living(g.ents[w.actor])&&!(g.ents[w.actor].stun>0)));run.effects=run.effects.filter(f=>(f.t-=dt)>0);
    if(id==='rind'&&run.phase===2&&g.campaignRescuePaused)g.time=run.rescue.clock;else if(g.time<=0&&!run.finale?.diverting){finish(false,'Time ran out. '+run.node.tip);return;}
    if(!living(p))return;
@@ -492,7 +532,7 @@
     }
     const gate=run.gates[run.route];if(gate&&distance(p,gate)<gate.r){run.checkpoint={x:gate.x,y:gate.y};(run.crossed??=[])[run.route]=run.elapsed;run.route++;banner('CHECKPOINT '+run.route,run.route<3?'The next gold gate is ahead.':'Hold the far end for three seconds.');}if(run.route>=3){run.hold=distance(p,run.zone)<run.zone.r?run.hold+dt:0;if(run.hold>=3)finish(true);}if(p.dashT>0&&p.y>=260&&p.y<=680){for(const c of [8,16,24]){const left=c*40,right=left+40;if(!run.dashGap&&Math.abs(p.x-(left+20))<65&&(p.x<left||p.x>right))run.dashGap={c,side:p.x<left?-1:1};if(run.dashGap&&run.dashGap.c===c&&((run.dashGap.side<0&&p.x>right)||(run.dashGap.side>0&&p.x<left)))run.gapDash=true;}}else run.dashGap=null;}
    if(id==='stirling')supportTick(dt,enemies);
-   if(id==='steve'&&run.eggOpened!==undefined){run.eggT-=dt;if(!p.fx.steve&&!g.pickups.some(q=>q.kind==='steve')&&run.eggT<=0){g.pickups.push({x:run.cage.x,y:run.cage.y,kind:'steve',tier:4,t:0});run.eggT=2;}if(p.fx.steve){const gate=run.gates[run.route];if(gate&&distance(p,gate)<gate.r){(run.crossed??=[])[run.route]=run.elapsed;run.route++;if(run.route>=3)finish(true);}}}
+   if(id==='steve'&&run.eggOpened!==undefined)rideTick(dt);
    if(id==='rind'&&run.phase<2){const b=run.boss;if(run.phase===1&&!b.dead)aidTick();if(b.dead){rescue();}else if(run.phase===0&&b.hp<=4)bossPhase(1);else{b.timer-=dt;if(b.timer<=0){if(b.step==='stalk'){b.step='warn';b.target={x:p.x,y:p.y};b.timer=(save.assist?1.5:1.15)/pace();b.warnMax=b.timer;banner(run.phase?'SPOON SWEEP':'SPOON SLAM','Dash beyond the glowing cracks. Strike when the spoon sticks.',{kind:'hazard',key:'boss-tell',duration:b.timer});}else if(b.step==='warn'){clearWarning('boss-tell');attackCircle(b.target.x,b.target.y,run.phase?170:105,b,run.phase===1);run.effects.push({...b.target,r:run.phase?170:105,t:.65,max:.65,kind:'slam'});b.step='exhausted';b.timer=(save.assist?3.8:2.8)/pace();b.recoveryMax=b.timer;b.blocking=false;b.guardLock=3;banner('SPOON STUCK','His shield is down. Get in and bonk him.');}else{b.step='stalk';b.timer=2.4/pace();b.guardLock=0;b.guard=1.5;}}}}
    else if(id==='rind'&&run.phase===2)rescueTick(dt);
    else if(id==='rind'&&run.phase===3)finaleTick(dt);
@@ -584,7 +624,7 @@
    if(k==='reflect'&&data.id===p.id){run.reflects++;run.prizeAt=run.elapsed;}
    if(k==='hit'){if(data.v===p.id&&data.damage>0)run.hits++;if(data.a===p.id&&['heavy','bash'].includes(data.src))run.heavies++;}
    if(k==='crate'&&id==='rind'&&run.phase===3&&data.c===run.finale.jam.c&&data.r===run.finale.jam.r&&data.destroyed&&g.grid[data.r][data.c]==='.'&&run.finale.jammed){run.finale.jammed=false;run.finale.released=false;run.finale.held=false;g.pickups=[];banner('JAM CLEARED','Release Swing. Clear the defender, then hold Swing at the winch for four seconds.');}
-   if(k==='crate'&&run.cage&&data.c===run.cage.c&&data.r===run.cage.r&&data.destroyed){if(id==='banquet'&&!run.barricadeOpen&&g.grid[data.r][data.c]==='.'){run.barricadeOpen=true;g.pickups=g.pickups.filter(q=>distance(q,run.cage)>45);banner('PANTRY OPEN',g.ents.some(e=>!e.human&&living(e))?'Bonk the two banquet guards so the cooks can move.':'Walk near the three cooks. Stay close to lead them through.');}if(id==='steve'&&run.eggOpened===undefined){run.eggOpened=run.elapsed;g.pickups=g.pickups.filter(q=>distance(q,run.cage)>45);g.pickups.push({x:run.cage.x,y:run.cage.y,kind:'steve',tier:4,t:0});banner('STEVE IS FREE','Take the golden egg. Follow the scraps through gates 1, 2, 3 to the bowl winch.');}if(id==='rind'&&run.phase===2&&!run.rescue.freed&&g.grid[data.r][data.c]==='.'){run.rescue.freed=true;g.pickups=[];banner('BRAN IS FREE','Bran: You came back for me. Rind is taking the winch side.');}}
+   if(k==='crate'&&run.cage&&data.c===run.cage.c&&data.r===run.cage.r&&data.destroyed){if(id==='banquet'&&!run.barricadeOpen&&g.grid[data.r][data.c]==='.'){run.barricadeOpen=true;g.pickups=g.pickups.filter(q=>distance(q,run.cage)>45);banner('PANTRY OPEN',g.ents.some(e=>!e.human&&living(e))?'Bonk the two banquet guards so the cooks can move.':'Walk near the three cooks. Stay close to lead them through.');}if(id==='steve'&&run.eggOpened===undefined){run.eggOpened=run.elapsed;g.pickups=g.pickups.filter(q=>distance(q,run.cage)>45);dropEgg(run.cage);banner('STEVE IS FREE','Dash between the bells to recharge your dash.');}if(id==='rind'&&run.phase===2&&!run.rescue.freed&&g.grid[data.r][data.c]==='.'){run.rescue.freed=true;g.pickups=[];banner('BRAN IS FREE','Bran: You came back for me. Rind is taking the winch side.');}}
   }
   function objective(){if(!run)return '';if(run.homecoming?.near){
    const h=run.homecoming,s=h.near;
@@ -597,7 +637,16 @@
    if(id==='biscuit')return `${run.reflects}/3 arrows reflected${run.exitT!==null?' · Extra spoon: '+run.reflects+'/5':''}`;
    if(id==='bridge')return run.route<3?`${run.route}/3 checkpoints · ${3-run.falls} falls left`:`Far end: ${run.hold.toFixed(1)}/3s`;
    if(id==='stirling')return run.phase===0?`Advance tools: ${Math.round((run.tools.x-340)/380*100)}% · Walk beside the cart; stay close`:run.phase===1?`Tools delivered · Block ${run.clashes}/3 or defeat Captain Whisk`:run.contested?`Tools contested - clear the tools · ${run.hold.toFixed(1)}/8s`:`Hold the tools: ${run.hold.toFixed(1)}/8s`;
-   if(id==='steve')return run.eggOpened===undefined?'Swing at Steve’s cage → reach the bowl winch':!run.player.fx.steve?'Take golden egg at cage → ride to bowl winch':run.route<3?`Gate ${run.route+1}/3 · ${run.gates[run.route].label}${run.route<2?' → bowl winch':''}`:'Service route complete · Bowl winch reached';
+   if(id==='steve'){
+    if(run.eggOpened===undefined)return 'Swing at Steve’s cage → reach the bowl winch';
+    if(run.route>=3)return 'Service route complete · Bowl winch reached';
+    const left=run.player.fx.steve;
+    if(!left)return run.trail?'Steve followed the crumbs · '+run.trail.gate:'Take golden egg at cage → ride to bowl winch';
+    const leg=`Gate ${run.route+1}/3 · ${run.gates[run.route].label}`;
+    if(left<=3)return leg+' · Ride ends in '+Math.ceil(left)+'s';
+    if(run.relayAt!==undefined&&run.elapsed-run.relayAt<1.1&&run.player.dashCd<=0)return leg+' · Dash recharged';
+    return leg+(run.route<2?' → bowl winch':'');
+   }
    if(id==='rind'&&run.phase===3){const f=run.finale;return f.diverting?'Channel open · bowl diverting clear of the bakery':f.jammed?'Swing at sluice jam → open cooling channel':!f.toolsReady?'Cooks bringing tools → winch':f.contested?(f.cracked?'He’s holding the winch · clear the defender':'Winch contested · bonk the defender'):!f.released?'Release Swing, then hold at winch':`Hold Swing at winch: ${f.hold.toFixed(1)}/4s`; }
    if(id==='rind')return run.phase===2?(run.rescue.freed?'Bran is free · Rind is taking the winch side':'Cut the old pudding skin to free Bran'):`Marshal Rind: ${run.boss.hp}/8 · ${run.boss.step==='exhausted'?'SPOON STUCK — ATTACK':run.boss.step==='warn'?'DASH CLEAR OF THE CRACKS':'Bait his next swing'}`;
    return run.node.objective;
@@ -825,7 +874,7 @@
    if(run.gates){
     const riding=run.node.id==='steve',q=run.gates[run.route];
     if(riding&&!run.player.fx.steve){
-     if(run.eggOpened!==undefined)marker({...run.cage,r:35,callout:true},'#FFD23F','Take the golden egg');
+     if(run.egg)marker({...run.egg,r:35,callout:true},'#FFD23F','Take the golden egg');
     }else if(q)marker({...q,callout:true},'#FFD23F',riding?(run.route+1)+' / 3  ·  '+q.label:'Gate '+(run.route+1)+' of 3');
    }
    if(run.stands)run.stands.forEach((q,i)=>{

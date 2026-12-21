@@ -1078,7 +1078,13 @@ const MAX_AUDIO_VOICES=CKWarningMixer.MAX;
 function tone(f,d,type='square',v=.12,f2=null,delay=0){ if(!AC||muted||SET.sfx<=0||!sfxMixer.admit(sfxWarning))return; v*=sfxScale;const t=AC.currentTime+delay,o=AC.createOscillator(),g=AC.createGain(); o.type=type;o.frequency.setValueAtTime(f,t); if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d); g.gain.setValueAtTime(v,t); g.gain.exponentialRampToValueAtTime(.001,t+d); o.connect(g).connect(sfxMixer.bus); sfxMixer.track(o,[g],sfxWarning); o.start(t); o.stop(t+d+.02); }
 function noise(d,v=.1,hp=1200,type='highpass'){ if(!AC||muted||SET.sfx<=0||!sfxMixer.admit(sfxWarning))return; v*=sfxScale;const t=AC.currentTime,b=AC.createBuffer(1,Math.floor(AC.sampleRate*d),AC.sampleRate),da=b.getChannelData(0); for(let i=0;i<da.length;i++)da[i]=(Math.random()*2-1)*(1-i/da.length); const s=AC.createBufferSource();s.buffer=b; const f=AC.createBiquadFilter();f.type=type;f.frequency.value=hp; const g=AC.createGain();g.gain.value=v; s.connect(f).connect(g).connect(sfxMixer.bus); sfxMixer.track(s,[f,g],sfxWarning); s.start(t); }
 function sfx(k){ netfx('sfx',arguments); if(!AC||muted||!G||G.demo)return; sfxMixer.settings(SET.sfx,muted);if(arguments[1]==='warning'&&(paused||NET.menuOpen||warningAudioBlocked||G.over||document.hidden))return;sfxWarning=arguments[1]==='warning';sfxScale=Number.isFinite(arguments[2])?clamp(arguments[2],0,1):1;try{
- if(k==='swing'){noise(.1,.07,2500);tone(700,.08,'sine',.03,220)}
+ if(k==='gateBell'){
+  const pitch=[0,392,493.88,587.33][arguments[1]]||392;
+  tone(pitch,.64,'sine',.091);tone(pitch*2.005,.34,'sine',.038);
+  tone(pitch*2.72,.14,'sine',.022);
+  if(arguments[3])tone(pitch*1.5,.36,'sine',.055,null,.1);
+ }
+ else if(k==='swing'){noise(.1,.07,2500);tone(700,.08,'sine',.03,220)}
  else if(k==='finish'){
   tone(144,.2,'triangle',.16,52);tone(81,.21,'sine',.15,36);
   tone(1260,.19,'triangle',.055,1010,.012);tone(1870,.13,'sine',.032,1610,.02);noise(.085,.095,1300);
@@ -1379,7 +1385,7 @@ function applyPU(e,kind){
  if(explain)tip('item-'+kind,P.tip);
  if(kind==='norr'){ e.fx.norr=12; e.norrT=2.2; showBanner({title:'THE POWER OF NORR',sub:`${e.name} ate the shepherd's pie. NORRRRRRRR!`,col:'#FF7A2B',t:2.8,max:2.8},'reward','pickup:norr:'+e.id);
   feed(`${e.name==='You'?'You have':e.name+' has'} the power of Norr`); burst(e.x,e.y,60,['#FF7A2B',TOM,CUST,CREAM],460); roar(e,1); return; }
- if(kind==='steve'){ e.fx.steve=10; delete e.fx.ghost; showBanner({title:'THE POWER OF STEVE',sub:`${e.name} is riding Steve the giant cockerel!`,col:'#FFB020',t:2.8,max:2.8},'reward','pickup:steve:'+e.id);
+ if(kind==='steve'){ e.fx.steve=10; delete e.fx.ghost; if(!G.campaign)showBanner({title:'THE POWER OF STEVE',sub:`${e.name==='You'?'You are':e.name+' is'} riding Steve the giant cockerel!`,col:'#FFB020',t:2.8,max:2.8},'reward','pickup:steve:'+e.id);
   G.shake=Math.max(G.shake,16); sfx('crow'); say(e,'COCK-A-DOODLE-DOO!',2); burst(e.x,e.y,60,[CUST,'#FFB020',TOM,CREAM],460); fxRing(e.x,e.y,90,'#FFB020',.6); fxFlash(e.x,e.y-20,110,.35); feed(`${e.name==='You'?'You have':e.name+' has'} the power of Steve`);
   G.ents.forEach(o=>{ if(o!==e&&alive(o)&&!isAlly(e,o)&&Math.random()<.5) say(o,pick(['RUN!','Is that a chicken?!','Oh no, Steve','Not Steve!']),1.8); }); return; }
  if(P.t===3){ if(G.ev) endEvent(); startEvent(kind,e); return; }
@@ -1969,7 +1975,7 @@ function update(dt){
   if(e.fx.banana){ e.bananaT-=dt; if(e.bananaT<=0){e.bananaT=.45; G.bananas.push({x:e.x,y:e.y+8,t:12,owner:e,a:Math.random()*6})} }
   for(let i=G.bananas.length-1;i>=0;i--){ const b=G.bananas[i]; if((b.owner===e&&b.t>11)||e.fx.steve) continue; if(Math.hypot(b.x-e.x,b.y-(e.y+8))<rr*.7+12){ G.bananas.splice(i,1); e.slip=1.1; e.vx*=1.4; e.vy*=1.4; sfx('slip'); say(e,pick(['WHOA','Banana!!','Nooo']),1.2); } }
   // pickups & pads
-  for(let i=G.pickups.length-1;i>=0;i--){ const p=G.pickups[i]; if(Math.hypot(p.x-e.x,p.y-e.y)<rr+22){ G.pickups.splice(i,1); applyPU(e,p.kind); } }
+  for(let i=G.pickups.length-1;i>=0;i--){ const p=G.pickups[i]; if(p.rider!=null&&p.rider!==e.id)continue; if(Math.hypot(p.x-e.x,p.y-e.y)<rr+22){ G.pickups.splice(i,1); applyPU(e,p.kind); } }
   if(!isChicken(e)) for(const p of G.pads){ if(p.item&&Math.hypot(p.x-e.x,p.y-e.y)<rr+18){ giveWeapon(e,p.item); p.item=null; p.cd=rand(6,9); } }
  }
  // push apart
@@ -2047,7 +2053,7 @@ function updateMode(dt){
  if(G.demo||G.over) return; const m=G.mode;
  if(LIVES_MODES.has(m)){ const left=G.ents.filter(inPlay); if(left.length<=1) endMatch(); }
  if(m==='hotpie'&&G.hot){ const h=G.hot;
-  if(!h.holder||!alive(h.holder)||h.holder.chick){ if(h.holder&&!alive(h.holder)) h.holder=null; h.wait-=dt; if(h.wait<=0){ const pool=G.ents.filter(e=>alive(e)&&inPlay(e)); if(pool.length>1){ const e=pick(pool); e.hot=true; h.holder=e; h.max=Math.max(5,12-h.round*1.5); h.t=h.max; h.passT=G.clock; showBanner({title:'HOT PIE',sub:`${e.name} has it. ${Math.round(h.max)} seconds`,col:TOM,t:1.8,max:1.8},'hazard','hotpie:'+h.round,'alarm'); if(isMine(e)) tip('hotpie','You have the hot pie. Whack anyone to pass it before it blows.'); } } }
+  if(!h.holder||!alive(h.holder)||h.holder.chick){ if(h.holder&&!alive(h.holder)) h.holder=null; h.wait-=dt; if(h.wait<=0){ const pool=G.ents.filter(e=>alive(e)&&inPlay(e)); if(pool.length>1){ const e=pick(pool); e.hot=true; h.holder=e; h.max=Math.max(5,12-h.round*1.5); h.t=h.max; h.passT=G.clock; showBanner({title:'HOT PIE',sub:`${e.name==='You'?'You have':e.name+' has'} it. ${Math.round(h.max)} seconds`,col:TOM,t:1.8,max:1.8},'hazard','hotpie:'+h.round,'alarm'); if(isMine(e)) tip('hotpie','You have the hot pie. Whack anyone to pass it before it blows.'); } } }
   else { h.t-=dt; if(h.t<=2.5&&Math.floor(h.t*6)!==Math.floor((h.t+dt)*6)) sfx('spike');
    if(h.t<=0){ const e=h.holder; e.hot=false; h.holder=null; h.round++; h.wait=1.8; explode(e.x,e.y,130,null,{how:'was holding the hot pie',src:'hotpie'}); burst(e.x,e.y,50,[CUST,CREAM,TOM],420); G.decals.push({k:'splat',x:e.x,y:e.y+6,r:60,t:10});
     if(alive(e)){ e.hp=0; ko(e,null,'went up with the hot pie'); } } } }
@@ -4088,7 +4094,7 @@ function updateCamera(){
  const duel=me&&G.campaign&&!SET.whole&&!me.dead&&ADVENTURE?.campaign.run;
  const rideShot=duel?.node?.id==='steve',rangeShot=duel?.node?.id==='biscuit';
  const pullShot=duel?.node?.id==='banquet'&&(duel.pull||duel.phase===2&&duel.hold>0&&G.ents.every(e=>e.human||e.dead));
- const rival=pullShot?duel.zone:rideShot?(me.fx.steve?duel.gates[duel.route]:duel.cage):rangeShot?duel.archer:duel?.node?.id==='guard'?duel.guard:null;
+ const rival=pullShot?duel.zone:rideShot?(me.fx.steve?duel.gates[duel.route]:(duel.egg||duel.cage)):rangeShot?duel.archer:duel?.node?.id==='guard'?duel.guard:null;
  if(rival&&!rival.dead&&SET.shake){
   const spanX=Math.abs(me.x-rival.x),spanY=Math.abs(me.y-rival.y);
   // Keep the rider, next gate and its pointer in shot through each handoff.
@@ -4189,7 +4195,7 @@ function advanceFrame(now){
 /* ---------- UI ---------- */
 const $=id=>document.getElementById(id);
 /* Local observations contain only bounded enums and opaque local tokens. */
-const gameVersion='0.3.0-beta.130';
+const gameVersion='0.3.0-beta.131';
 let productEvents=null,productJoin=null;
 try{productEvents=window.CKProductEvents?.create({build:gameVersion,qa:new URLSearchParams(location.search).has('qa')});}catch(_){}
 const productRounds=new Map(),productIds=new Map();
@@ -5598,6 +5604,7 @@ CKTournamentArt.drawKnight=(target,p)=>{
  if(p.attack){e.swingKind='light';e.swingDur=SWINGS.light.dur;e.swing=SWINGS.light.dur*.48;}target.save();try{ctx=target;G={...oldG,clock:p.stageTime??p.walk??0,demo:true,over:false,ev:null,mode:'ffa'};target.translate(p.x,p.y-16*p.scale);target.scale(p.scale*1.03,p.scale*1.03);drawKnight(e);return !!(liveCast()&&CKArmour.has(e));}finally{target.restore();ctx=old;G=oldG;}};
 ADVENTURE=CKCampaignIntegration.connect({
  makeKnight:mkKnight,steer,hurt,redraw:drawBg,showBanner,clearBanner,drawBakeryActor,
+ gateBell:(gate,relay)=>sfx('gateBell',gate,1,relay),
  reducedMotion:()=>!SET.flash||matchMedia('(prefers-reduced-motion: reduce)').matches,
  drawSteve:CKTournamentArt.drawSteve,drawStoryKnight:CKTournamentArt.drawKnight,
  boot:map=>{firstFightFinish('abandoned');collectionUnlocks=[];cancelCup();SEATS=null;partyGo=false;clearArenaInput();const saved={...cfg};Object.assign(cfg,{players:1,map,mode:'ffa',diff:'chill',length:360,chaosPlus:false,chaosSpeed:'normal',arenaSize:'classic'});audio();menuMusic(false);newGame(false);for(const e of G.ents)if(e.human)e.house='custardia';Object.assign(cfg,saved);return G;},

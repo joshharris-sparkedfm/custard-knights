@@ -49,10 +49,15 @@
  for(const scene of Object.values(scenes))for(const beat of Object.values(scene)){Object.freeze(beat.cues);Object.freeze(beat);}for(const scene of Object.values(scenes))Object.freeze(scene);Object.freeze(scenes);
  function beat(id,phase){return scenes[id]&&scenes[id][phase]||null;}
  function duration(id,phase='intro'){const b=beat(id,phase);return b?b.duration:0;}
- function captions(id,phase='intro',time=0,shared=false,vow,supper){
+ function captions(id,phase='intro',time=0,shared=false,vow,supper,biscuit=false){
   const b=beat(id,phase);if(!b)return null;
   const t=Number.isFinite(time)?Math.max(0,time):0;
   const q=b.cues.find(c=>t>=c.start&&t<c.end)||null;
+  if(q&&id==='steve'&&phase==='intro'&&biscuit){
+   if(q.start===0)return {...q,text:'Oi! That biscuit’s for Bran’s boy. You can have the crumbs.'};
+   if(q.start===5)return {...q,speaker:'Sir Stirling',text:'Scatter a few by the bells. He’ll come back for them.'};
+   if(q.start===12)return {...q,text:'Just the crumbs, Steve. We promised.'};
+  }
   if(q&&id==='puddings'&&phase!=='intro'&&q.start===0&&supper){
    const wet=supper.dish==='soupDish';
    return {...q,speaker:supper.speaker,text:supper.speaker==='Pip'?
@@ -1073,7 +1078,7 @@
   let t=clamp(Number.isFinite(time)?time:0,0,duration(id,phase));
   // Reduced motion uses held story tableaux: actions remain legible, without
   // camera motion, repeated bobbing, flight, flashes, or screen shake.
-  if(options.reducedMotion){const active=captions(id,phase,Math.min(t,duration(id,phase)-.001),options.sharedBun,options.vow,options.supper);t=active?active.start+(active.end-active.start)*.65:t;}
+  if(options.reducedMotion){const active=captions(id,phase,Math.min(t,duration(id,phase)-.001),options.sharedBun,options.vow,options.supper,options.biscuit);t=active?active.start+(active.end-active.start)*.65:t;}
   const w=Number.isFinite(canvas.width)?canvas.width:1000,h=Number.isFinite(canvas.height)?canvas.height:560;if(w<=0||h<=0)return false;
   const scale=Math.min(w/1000,h/560),x=(w-scale*1000)/2,y=(h-scale*560)/2;
   c.save();c.setTransform(1,0,0,1,0,0);c.globalAlpha=1;c.globalCompositeOperation='source-over';c.fillStyle=INK;c.fillRect(0,0,w,h);c.translate(x,y);c.scale(scale,scale);c.beginPath();c.rect(0,0,1000,560);c.clip();
@@ -1108,7 +1113,7 @@
    }else if(id==='rind'&&phase==='intro'&&t>=7&&t<11){
     c.translate(500,280);c.scale(1.58,1.58);c.translate(-680,-335);
    }else if(!options.reducedMotion){
-    const voice=captions(id,phase,Math.min(t,duration(id,phase)-.001),options.sharedBun,options.vow,options.supper);
+    const voice=captions(id,phase,Math.min(t,duration(id,phase)-.001),options.sharedBun,options.vow,options.supper,options.biscuit);
     const push=voice?ease(t,voice.start,voice.start+1.3)*(1-ease(t,voice.end-.8,voice.end)):0;
     const focus={Mabel:650,Bran:625,'Marshal Rind':724,'Biscuit Keeper':719,Recruit:345,'Rice King':692,'Sir Stirling':391,Steve:615}[voice?.speaker]||500;
     const zoom=1+push*(id==='bridge'||id==='steve' ? .045 : .089);

@@ -148,3 +148,16 @@ test('a restored story repaints at the pause point and ignores detached scenes',
  assert.deepEqual(h.paints,[]);assert.equal(h.canvas().dataset.scene,'guard');
  assert.deepEqual(h.launches,[]);
 });
+
+test('the biscuit changes the ride conversation without changing the film cut or the direct route',()=>{
+ const line=(t,earned)=>S.captions('steve','intro',t,false,null,null,earned);
+ for(const t of [1,6,10,13]){
+  const old=line(t,false),gift=line(t,true);
+  assert.deepEqual([old.start,old.end],[gift.start,gift.end]);
+  assert.deepEqual(S.captions('steve','intro',t),old);
+ }
+ assert.match(line(1,true).text,/Bran’s boy/);
+ assert.match(line(6,true).text,/bells/);
+ assert.match(line(13,true).text,/crumbs/);
+ assert.equal(line(6,false).speaker,'Steve');
+});

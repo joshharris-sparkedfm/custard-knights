@@ -25,7 +25,7 @@ function record(directory,version,details,context){
   fs.writeFileSync(file,[...old,JSON.stringify(row),''].join('\n'));
  }catch{console.warn('Could not record the renderer failure.');}
 }
-function attach({win,app,dialog,directory,now=Date.now,reloadLimit=30000}){
+function attach({win,app,dialog,directory,now=Date.now,reloadLimit=30000,hangLimit=10000}){
  let leaving=false,pending=false,reopening=false,lastAttempt=-Infinity;
  const active=()=>!leaving&&!win.isDestroyed();
  function failedReload(){
@@ -34,7 +34,8 @@ function attach({win,app,dialog,directory,now=Date.now,reloadLimit=30000}){
   dialog.showErrorBox('Custard Knights','The main menu could not reopen. Launch the game again to load your last save.');
   win.close();
  }
- let hangTimer,abortLoad,sample,lastSample;
+ let stall,hangTimer,abortLoad,sample,lastSample,rendererExited=false;
+ const home='custard://game/index.html';
  function log(details){
   const age=now()-lastSample;
   const context=sample&&age>=0&&age<60000?{...sample,ageMs:Math.round(age)}:null;
@@ -53,26 +54,65 @@ function attach({win,app,dialog,directory,now=Date.now,reloadLimit=30000}){
  win.webContents.on('console-message',onConsole);
  win.webContents.on('did-start-loading',()=>{sample=null});
 
- function responsive(){clearTimeout(hangTimer);hangTimer=null;}
+ function responsive(){
+  clearTimeout(hangTimer);hangTimer=null;
+  stall?.abort();stall=null;
+ }
+ function unresponsive(){
+  if(stall||pending||reopening||!active())return;
+  // A recovered window, a crash or a close invalidates even a delayed
+  // native button response. No renderer code needs to run to dismiss it.
+  const {signal}=stall=new AbortController();
+  const current=()=>active()&&!signal.aborted&&!pending&&!reopening;
+  function schedule(ms){
+   hangTimer=setTimeout(ask,ms);
+   hangTimer.unref?.();
+  }
+  let reported=false;
+  async function ask(){
+   if(!current())return;
+   if(!reported){log({reason:'unresponsive',exitCode:0});reported=true;}
+   try{
+    const {response}=await dialog.showMessageBox(win,{
+     type:'warning',title:'Custard Knights',message:'The game is taking too long to respond.',
+     detail:'Keep waiting to give this match time to recover. Restarting ends the match and returns to the main menu with your last saved progress.',
+     buttons:['Keep waiting','Restart game'],defaultId:0,cancelId:0,signal
+    });
+    if(!current())return;
+    if(response===1){
+     // app.exit skips normal window close handlers. Flush first. Electron
+     // starts the replacement after this instance exits and releases its lock.
+     win.webContents.session.flushStorageData();
+     app.relaunch();
+     leaving=true;
+     app.exit(0);
+     return;
+    }
+   }catch{
+    if(current())log({reason:'restart-unavailable',exitCode:0});
+   }
+   if(current())schedule(60000);
+  }
+  schedule(hangLimit);
+ }
  function gpuExit(_event,details){
   if(active()&&details.type==='GPU'&&details.reason!=='clean-exit')
    log({reason:'gpu-'+details.reason,exitCode:details.exitCode});
  }
  app.on?.('child-process-gone',gpuExit);
- win.on('unresponsive',()=>{
-  if(hangTimer||!active())return;
-  hangTimer=setTimeout(()=>{
-   if(active())log({reason:'unresponsive',exitCode:0});
-  },10000);
-  hangTimer.unref?.();
- });
+ win.on('unresponsive',unresponsive);
  win.on('responsive',responsive);
  win.once('close',()=>{
   leaving=true;win.webContents.removeListener('console-message',onConsole);responsive();abortLoad?.();app.removeListener?.('child-process-gone',gpuExit);
  });
- win.webContents.on('render-process-gone',async(_event,details)=>{
-  if(!active()||details.reason==='clean-exit')return;
-  responsive();log(details);
+ win.webContents.on('render-process-gone',(_event,details)=>{
+  rendererExited=true;
+  responsive();
+  if(details.reason!=='clean-exit')return failed(details);
+ });
+ async function failed(details){
+  if(!active())return;
+  log(details);
   // A dead replacement may leave loadURL unresolved. Only suppress
   // duplicate events while the initial decision is still being made.
   if(reopening){failedReload();return;}
@@ -96,12 +136,20 @@ function attach({win,app,dialog,directory,now=Date.now,reloadLimit=30000}){
      reject(new Error('Menu recovery timed out'));
     },reloadLimit);
    });
-   try{await Promise.race([win.loadURL('custard://game/index.html'),deadline]);}
+   try{await Promise.race([win.loadURL(home),deadline]);}
    finally{clearTimeout(timer);abortLoad=null;}
   }catch{
    if(reopening)failedReload();
    else if(active())win.close();
   }finally{pending=false;reopening=false;}
- });
+ }
+ // A renderer exit can also reject the initial navigation. Do not let
+ // that rejection tear down the game while the recovery choice is open.
+ return {async open(){
+  try{await win.loadURL(home);}
+  catch{
+   if(!rendererExited&&active()){responsive();await failed({reason:'startup-load',exitCode:0});}
+  }
+ }};
 }
 module.exports={attach,record};

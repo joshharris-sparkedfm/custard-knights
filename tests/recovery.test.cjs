@@ -10,9 +10,9 @@ function fixture(t,options={}){
  win.webContents=new EventEmitter();win.isDestroyed=()=>false;
  win.close=()=>win.emit('close');win.loadURL=async u=>visits.push(u);
  const dialog={showMessageBox:async(w,q)=>{offers.push(q.buttons);return {response:0}},showErrorBox:(...a)=>errors.push(a)};
- recovery.attach({win,app:{getVersion:()=>'24'},dialog,directory,...options});
+ const {open}=recovery.attach({win,app:{getVersion:()=>'24'},dialog,directory,...options});
  const fail=(reason='crashed')=>win.webContents.listeners('render-process-gone')[0](null,{reason,exitCode:-1});
- return {directory,fail,win,dialog,visits,offers,errors};
+ return {directory,fail,win,dialog,visits,offers,errors,open};
 }
 test('recovery opens only the local front page and limits repeat crashes',async t=>{
  const f=fixture(t);await f.fail();await f.fail('oom');
@@ -107,4 +107,96 @@ test('a kitchen report has its wave and only recognised phase identifiers',async
  const [a,b]=fs.readFileSync(path.join(f.directory,'renderer-faults.jsonl'),'utf8').trim().split('\n').map(JSON.parse);
  assert.equal(a.context.wave,15);assert.equal(a.context.phase,'attack');
  assert.equal(a.context.scene,'bakehouse');assert.equal(b.context.phase,null);
+});
+
+function stalled(t){
+ t.mock.timers.enable({apis:['setTimeout']});
+ const events=[],questions=[];
+ const app={getVersion:()=>'124',relaunch:()=>events.push('restart'),exit:code=>events.push('exit '+code)};
+ const f=fixture(t,{app});
+ f.win.webContents.session={flushStorageData:()=>events.push('flush')};
+ f.dialog.showMessageBox=(_,options)=>new Promise(resolve=>questions.push({options,answer:response=>resolve({response})}));
+ const tick=ms=>t.mock.timers.tick(ms);
+ const hang=()=>f.win.emit('unresponsive');
+ const back=()=>f.win.emit('responsive');
+ const reasons=()=>fs.readFileSync(path.join(f.directory,'renderer-faults.jsonl'),'utf8').trim().split('\n').map(x=>JSON.parse(x).reason);
+ return {...f,events,questions,tick,hang,back,reasons};
+}
+const settle=()=>new Promise(resolve=>setImmediate(resolve));
+
+test('brief stalls are silent and a sustained hang offers waiting once per minute',async t=>{
+ const f=stalled(t);
+ f.hang();f.tick(9999);f.back();f.tick(12000);
+ assert.equal(f.questions.length,0);assert.equal(fs.existsSync(path.join(f.directory,'renderer-faults.jsonl')),false);
+ f.hang();f.hang();f.tick(12000);f.hang();f.tick(120000);
+ assert.equal(f.questions.length,1);
+ const q=f.questions[0];
+ assert.deepEqual(q.options.buttons,['Keep waiting','Restart game']);
+ assert.equal(q.options.defaultId,0);assert.equal(q.options.cancelId,0);
+ q.answer(0);await settle();f.tick(59999);assert.equal(f.questions.length,1);
+ f.tick(1);assert.equal(f.questions.length,2);assert.deepEqual(f.reasons(),['unresponsive']);
+ f.back();assert.ok(f.questions[1].options.signal.aborted);
+ f.questions[1].answer(1);await settle();f.tick(90000);
+ assert.deepEqual(f.events,[]);assert.equal(f.questions.length,2);
+});
+
+test('only a current explicit restart flushes saved data and relaunches once',async t=>{
+ const f=stalled(t);
+ f.hang();f.tick(10000);f.questions[0].answer(1);await settle();
+ f.hang();f.tick(60000);await f.fail();
+ assert.deepEqual(f.events,['flush','restart','exit 0']);
+ assert.deepEqual(f.visits,[]);assert.equal(f.questions.length,1);
+});
+
+test('a renderer exit supersedes the wait prompt and cannot trigger two restarts',async t=>{
+ const f=stalled(t);f.hang();f.tick(10000);
+ const old=f.questions[0],failure=f.fail();
+ assert.equal(old.options.signal.aborted,true);
+ old.answer(1);await settle();
+ assert.equal(f.questions.length,2);
+ f.questions[1].answer(0);await failure;f.tick(90000);
+ assert.deepEqual(f.visits,['custard://game/index.html']);assert.deepEqual(f.events,[]);
+ assert.deepEqual(f.reasons(),['unresponsive','crashed']);
+});
+
+test('closing cancels the hang prompt even when the native callback arrives late',async t=>{
+ const f=stalled(t);f.hang();f.tick(10000);f.win.close();
+ assert.ok(f.questions[0].options.signal.aborted);f.questions[0].answer(1);await settle();
+ assert.deepEqual(f.events,[]);assert.deepEqual(f.visits,[]);
+});
+
+test('startup navigation failure and renderer loss share one recovery choice in either order',async t=>{
+ for(const crashFirst of [true,false]){
+  const f=stalled(t);
+  let reject;
+  const normal=f.win.loadURL;
+  f.win.loadURL=()=>new Promise((_,fail)=>{reject=fail});
+  const starting=f.open();f.win.loadURL=normal;
+  const crash=crashFirst?f.fail():null;
+  reject(Error('cannot load'));await settle();
+  if(!crash)await f.fail();
+  f.hang();f.tick(12000);
+  assert.equal(f.questions.length,1);
+  assert.equal(f.questions[0].options.buttons[0],'Reopen main menu');
+  f.questions[0].answer(0);
+  await Promise.all([starting,crash]);
+  assert.deepEqual(f.visits,['custard://game/index.html']);
+  assert.deepEqual(f.events,[]);
+  t.mock.timers.reset();
+ }
+});
+
+test('a launch closed during startup never opens a recovery prompt',async t=>{
+ const f=fixture(t);
+ f.win.loadURL=async()=>{f.win.close();throw Error('cancel')};
+ await f.open();assert.deepEqual(f.offers,[]);
+});
+
+test('a failed save flush never triggers an exit or a restart',async t=>{
+ const f=stalled(t);
+ f.win.webContents.session.flushStorageData=()=>{throw Error('disk')};
+ f.hang();f.tick(10000);f.questions[0].answer(1);await settle();
+ assert.deepEqual(f.events,[]);
+ assert.deepEqual(f.reasons(),['unresponsive','restart-unavailable']);
+ f.tick(60000);assert.equal(f.questions.length,2);f.win.close();
 });

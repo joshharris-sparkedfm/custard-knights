@@ -5,7 +5,7 @@ function options(argv,temp) {
  if(!phase)return null;
  const value=argv.find(v=>v.startsWith('--acceptance-profile='))?.slice('--acceptance-profile='.length);
  const profile=value&&path.resolve(value),parent=profile&&path.dirname(profile);
- if(!['write','read','launcher','duplicate'].includes(phase)||!profile||path.dirname(parent)!==path.resolve(temp)||
+ if(!['write','read','launcher','duplicate','recovery'].includes(phase)||!profile||path.dirname(parent)!==path.resolve(temp)||
    !path.basename(parent).startsWith('custard-acceptance-')||path.basename(profile)!=='user-data'||
    !fs.existsSync(path.join(parent,'acceptance-profile.marker')))
   throw Error('Acceptance checks require a marked temporary profile created by tests/desktop-acceptance.cjs');
@@ -17,6 +17,39 @@ async function run({app,win,options}) {
  try {
   if(win.getTitle()!==`Custard Knights — ${app.getVersion()}`)throw Error('Desktop title does not identify the installed build');
   if(options.phase==='duplicate')throw Error('Duplicate launch acquired the same profile lock');
+  if(options.phase==='recovery'){
+   // The test runs twice under the same single-instance lock. A marker in
+   // the disposable profile prevents another restart in the second process.
+   const mark=path.join(options.profile,'recovery-started');
+   const page=win.webContents;
+   if(fs.existsSync(mark)){
+    const loaded=await page.executeJavaScript("localStorage.getItem('ck-recovery-probe')==='saved'&&CK.PROG.matches===1&&CK.loadProfile(1).cape==='burntToast'&&!document.getElementById('menu').hidden");
+    if(!loaded||!app.hasSingleInstanceLock())throw Error('Relaunch did not return to saved hall');
+    win.once('closed',()=>fs.writeFileSync(path.join(options.profile,'recovery-returned'),'ok'));
+    clearTimeout(timer);win.close();return;
+   }
+   fs.writeFileSync(mark,'pending',{flag:'wx'});
+   await page.executeJavaScript("CK.begin({map:'courtyard',mode:'ffa',humans:1});CK.adv(8);localStorage.setItem('ck-recovery-probe','saved')");
+   // Only the window events and player choices are simulated. The original
+   // and replacement processes use the real Electron session and game.
+   let count=0;
+   const dialog={
+    showMessageBox:async(_,question)=>{
+     if(question.cancelId!==0||question.defaultId!==0||question.buttons[1]!=='Restart game')throw Error('Unsafe default');
+     if(++count===1){
+      win.emit('responsive');
+      if(!question.signal.aborted)throw Error('Recovery prompt remained open');
+      setImmediate(()=>{win.emit('unresponsive');win.emit('unresponsive')});
+     }else if(count===2){
+      console.log('DESKTOP_ACCEPTANCE_PASS '+JSON.stringify({phase:'recovery',simulatedHang:true,lateResponseIgnored:true}));
+     }
+     return {response:1};
+    },
+    showErrorBox:()=>{throw Error('Unexpected recovery failure')}
+   };
+   require('./recovery.cjs').attach({app,win,dialog,directory:options.profile,hangLimit:35});
+   win.emit('unresponsive');return;
+  }
   if(options.phase==='launcher'){
    const {spawn}=require('node:child_process');
    const args=[...(!app.isPackaged?[path.resolve(__dirname,'..')]:[]),'--acceptance-phase=duplicate',`--acceptance-profile=${options.profile}`];

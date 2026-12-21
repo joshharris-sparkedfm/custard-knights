@@ -1,13 +1,13 @@
 # Custard Knights • Windows production and launch brief
 
-21 December 2026 | Sparked FM Ltd | 0.3.0-beta.123 | PRIVATE PLAYTEST · STEAM HOLD
+21 December 2026 | Sparked FM Ltd | 0.3.0-beta.124 | PRIVATE PLAYTEST · STEAM HOLD
 This is the working record. The October beta.5 handoff describes an earlier export.
 
 ## Continue the current build
 
 [Resume on another PC](CONTINUE.md) · [Playtest tour and before and after pictures](PLAYTEST.md) · [Fitting room preview](../docs/fitting-room.webp)
 
-[Overnight priorities](OVERNIGHT.md) · [Latest local Windows build](../build/night/Beta123/Custard%20Knights.exe) · [Timed return comparison](../docs/timed-return.webp)
+[Overnight priorities](OVERNIGHT.md) · [Latest local Windows build](../build/night/Beta124/Custard%20Knights.exe) · [Timed return comparison](../docs/timed-return.webp)
 
 The following archives are the previous Beta 111 baseline. On the review PC, [play the verified Windows build](../build/Steam-Gatehouse/extracted/Custard%20Knights-win32-x64/Custard%20Knights.exe), [copy the portable ZIP](../build/Steam-Gatehouse/Custard-Knights-0.3.0-beta.111-Windows.zip), [compare outfits](../build/Steam-Gatehouse/FittingRoom/index.html) or watch [Oven Watch](../build/Steam-Gatehouse/Oven-Watch-111.mp4) and [Faction Front](../build/Steam-Gatehouse/Faction-Front-111.mp4). These large local files stay outside GitHub. Extract the entire ZIP before playing.
 
@@ -2625,3 +2625,20 @@ Beta 123. [Compare the chase](../docs/tempo.webp) in [the Windows game](../build
 The first two successful light swings can each remember one early follow-up until the sword is ready. Neither recovery nor the penalty for missing changed. Raising a shield cancels the request. Tested a tap during impact freeze, a miss, a single tap, a block, an intentional heavy and a focus change. Losing focus during a charge or entering the guest menu previously fired a heavy. Both now cancel it. The two-client check also covered stale held packets and silence. The field discards pending attacks and abilities after local focus loss.
 
 Repeat with `node qa/venue-review.cjs build/chase --packaged --tempo` and add `--software` for the fallback. Both passed, as did the previous third-cut checks, both local peer suites, field controls, graphics recovery and controller handoff. Alf’s scripted route returned to Rice Pudding after all eight encounters with film skips. All 639 tests passed. Verified 237 packaged files, all 23 tracks, isolated restart and 73 matching copies. Archive SHA-256 `f70f01417eea5bab30bf0e046f5a409904973facf61e60366a3c1d88bb0d7f74`. Remaining work includes live controllers, external multiplayer, the intermittent crash and Steam sign-off. Next investigate a prolonged window hang separately from a renderer exit.
+
+## Loop 358 - A way back from a frozen window
+
+Beta 124. [Windows playtest](../build/night/Beta124/Custard%20Knights.exe). The original intermittent crash remains unconfirmed. This change covers a renderer that stops responding while the desktop process remains available. A second fix keeps a failed initial page load from closing the game during a recovery decision.
+
+| Controlled observation | Beta 123 | Beta 124 |
+| --- | --- | --- |
+| Two unresponsive events, 12 seconds elapsed | One local diagnostic, no choice | One diagnostic and one choice |
+| Still unresponsive at 132 seconds | No choice | One choice stays open. Choosing Keep waiting allows another offer after a minute |
+| Window responds while the choice is open | No choice available | The choice closes and a late restart response has no effect |
+| Explicit restart in the isolated Windows test | No restart option | Returned to the hall with one completed match, the earned cape and a storage probe |
+
+The timer starts at Electron’s [unresponsive event](https://www.electronjs.org/docs/latest/api/browser-window#event-unresponsive). The ten-second delay allows brief stalls to clear. The [native dialog](https://www.electronjs.org/docs/latest/api/dialog#dialogshowmessageboxwindow-options) defaults to waiting on Enter or Escape. Recovery, window closure or a renderer exit cancels a stale prompt. Only an explicit restart asks the [session to flush storage](https://www.electronjs.org/docs/latest/api/session#sesflushstoragedata) before [relaunching](https://www.electronjs.org/docs/latest/api/app#apprelaunchoptions). The current match cannot be restored.
+
+Repeat with `node --test tests/recovery.test.cjs` and `node tests/desktop-acceptance.cjs "dist/Custard Knights-win32-x64/Custard Knights.exe"`. The first uses virtual time. The second simulates the window signals and button choices with a short timer, then restarts the actual packaged executable under its single-instance lock. No real hang or native dialog was induced. The test uses a marked temporary profile. It also passed a normal restart and a relocated installation.
+
+All 646 tests passed. Verified 237 packaged files, 23 tracks and 73 matching copy hashes. Archive SHA-256 `cd9b00d0373c29c529bebae235ca5cbb502e927312e30b8ff69ea0b7b068fd0a`. Repeated the moving chase, 100-slot Siege, controller handoff, six Faction Front recovery cases, graphics fallback and Pip’s scripted eight encounters with film skips. Steam remains on hold. Next check co-op shield coverage against all three Oven Watch bosses.

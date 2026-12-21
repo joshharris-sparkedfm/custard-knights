@@ -7,7 +7,7 @@ const smoke=process.argv.includes('--smoke-test')||onlineSmoke||factionSmoke||!!
 app.setName('Custard Knights');
 const userData=acceptance?acceptance.profile:smoke?fs.mkdtempSync(path.join(app.getPath('temp'),'custard-smoke-')):path.join(app.getPath('appData'),'Custard Knights');
 fs.mkdirSync(userData,{recursive:true});app.setPath('userData',userData);
-const useLock=!smoke||acceptance&&['launcher','duplicate'].includes(acceptance.phase);
+const useLock=!smoke||acceptance&&['launcher','duplicate','recovery'].includes(acceptance.phase);
 const primary=!useLock||app.requestSingleInstanceLock();
 if(!primary){if(acceptance)console.log('DESKTOP_DUPLICATE_EXIT');app.quit();}
 protocol.registerSchemesAsPrivileged([{scheme:'custard',privileges:{standard:true,secure:true,supportFetchAPI:true,stream:true}}]);
@@ -23,14 +23,15 @@ app.whenReady().then(async()=>{
  if(smoke&&!onlineSmoke&&!factionSmoke)session.defaultSession.webRequest.onBeforeRequest({urls:['http://*/*','https://*/*','ws://*/*','wss://*/*']},(_details,callback)=>callback({cancel:true}));
  win=new BrowserWindow({title:`Custard Knights — ${app.getVersion()}`,width:1280,height:800,minWidth:800,minHeight:600,backgroundColor:'#201b2b',show:!smoke,autoHideMenuBar:true,icon:path.join(root,'desktop','icon.png'),
   webPreferences:{contextIsolation:true,nodeIntegration:false,sandbox:true,webSecurity:true,backgroundThrottling:false}});
- if(!smoke)require('./recovery.cjs').attach({win,app,dialog:require('electron').dialog,directory:userData});
+ const recovery=!smoke&&require('./recovery.cjs').attach({win,app,dialog:require('electron').dialog,directory:userData});
  win.webContents.setWindowOpenHandler(()=>({action:'deny'}));
  win.on('page-title-updated',event=>event.preventDefault());
  win.webContents.on('will-navigate',event=>event.preventDefault());
  win.webContents.on('will-redirect',event=>event.preventDefault());
  win.webContents.on('before-input-event',(event,input)=>{if(input.type==='keyDown'&&input.key==='F11'&&!input.isAutoRepeat){win.setFullScreen(!win.isFullScreen());event.preventDefault();}});
  win.on('close',()=>win.webContents.session.flushStorageData());
- await win.loadURL('custard://game/index.html'+(smoke?'?qa=1':''));
+ if(recovery){await recovery.open();return;}
+ await win.loadURL('custard://game/index.html?qa=1');
  if(acceptance){await require('./acceptance.cjs').run({app,win,options:acceptance});return;}
  if(factionSmoke){await require('./faction-smoke.cjs')({app,win});return;}
  if(onlineSmoke){await require('./online-smoke.cjs')({app,BrowserWindow,session,serve,host:win});return;}

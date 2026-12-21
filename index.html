@@ -1485,7 +1485,7 @@ const watchGame=CKWatch.install({
  spark:(x,y)=>sparks(x,y,8,[CREAM,CUST],220),float:floater,saveBreak:CKWatch.remember
 });
 function doHit(a,el){
- const S=SWINGS[a.swingKind]||SWINGS.light, R=reach(a)*S.reachM*(a.swingKind==='heavy'&&a.heavyReach?1.3:1), ar=a.r*sizeMul(a), [a0,a1]=swingArc(a,el);
+ const S=SWINGS[a.swingKind]||SWINGS.light, R=reach(a)*S.reachM*(a.swingKind==='heavy'&&a.heavyReach?COMBAT.reachBonus:1), ar=a.r*sizeMul(a), [a0,a1]=swingArc(a,el);
  if(G.horde)watchGame.swing(G.horde,a,R,a0,a1,S.dmg,S.kb);
  for(const b of G.ents){
   if(b===a||!alive(b)||isAlly(a,b)||a.hitSet.includes(b.id)) continue;
@@ -1898,7 +1898,7 @@ function update(dt){
    if(e.atkBuf>0&&e.dashAtkT>0&&e.swing<=0&&e.atkCd<=0){ e.atkBuf=0; startSwing(e,'stab'); }
    // held attack after the cooldown builds a charge; release it for a heavy
    else if(inp.atk&&!atkPress&&e.swing<=0&&e.atkCd<=0&&!e.blocking&&e.holdT>.35){ if(e.charge<=0){ e.charge=.001; if(e.human) sfx('charge'); } else e.charge=Math.min(1,e.charge+dt); }
-   else if(atkRelease&&e.charge>0){ e.heavyReach=e.charge>=.35; startSwing(e,'heavy'); }
+   else if(atkRelease&&e.charge>0){ e.heavyReach=e.charge>=COMBAT.fullDraw; startSwing(e,'heavy'); }
    else if(e.atkBuf>0&&!e.blocking&&e.atkCd<=0&&e.charge<=0){ e.atkBuf=0; startSwing(e,'light'); }
   }
   if(e.charge>0&&(e.blocking||e.stun>0)) e.charge=0;
@@ -2525,7 +2525,7 @@ function combatPose(e,r){
 function proceduralBlade(e){return !e.wpn&&(CKCollectionArt.isBlade(e.blade)||e.swing>0||e.charge>0);}
 function drawSword(e,r){
  if(e.swing>0&&e.swingKind==='bash')return;
- const S=SWINGS[e.swingKind]||SWINGS.light,b=combatBeat(e),R=reach(e)*(e.swing>0?S.reachM*(e.swingKind==='heavy'&&e.heavyReach?1.3:1):1);
+ const S=SWINGS[e.swingKind]||SWINGS.light,b=combatBeat(e),R=reach(e)*(e.swing>0?S.reachM*(e.swingKind==='heavy'&&e.heavyReach?COMBAT.reachBonus:1):1);
  let a=e.face+.95,extension=0,L=R*.68;
  if(e.charge>0)a=e.face-2.15;
  if(e.swing>0){
@@ -3007,7 +3007,7 @@ function drawMountedWeapon(e,r,a,SH,sc,mir){
  const distance=Math.max(.1,Math.hypot(dx,dy)),theta=Math.atan2(dy,dx),aa=Math.acos(clamp((upper*upper+distance*distance-lower*lower)/(2*upper*distance),-1,1)),candidates=[-1,1].map(bend=>({x:shoulder.x+Math.cos(theta+bend*aa)*upper,y:shoulder.y+Math.sin(theta+bend*aa)*upper})),elbow=candidates.sort((a,b)=>Math.hypot(a.x-elbowHint.x,a.y-elbowHint.y)-Math.hypot(b.x-elbowHint.x,b.y-elbowHint.y))[0];
  // One short mail arm and brown mitten replace the removed baked weapon limb.
  ctx.save();ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(shoulder.x,shoulder.y);ctx.lineTo(elbow.x,elbow.y);ctx.lineTo(hx,hy);ctx.strokeStyle=INK;ctx.lineWidth=r*.18+2;ctx.stroke();ctx.strokeStyle='#6F7890';ctx.lineWidth=r*.18;ctx.stroke();
- const R=reach(e)*(e.swing>0&&!bash?S.reachM*(b.kind==='heavy'&&e.heavyReach?1.3:1):1),L=R*.67,w=Math.max(5,r*.27);
+ const R=reach(e)*(e.swing>0&&!bash?S.reachM*(b.kind==='heavy'&&e.heavyReach?COMBAT.reachBonus:1):1),L=R*.67,w=Math.max(5,r*.27);
  ctx.save();ctx.translate(hx,hy);ctx.rotate(angle);
  if(b.active&&!bash){ctx.strokeStyle=b.kind==='heavy'?'rgba(255,210,63,.65)':'rgba(255,247,224,.65)';ctx.lineWidth=b.kind==='heavy'?r*.26:r*.13;ctx.beginPath();if(b.kind==='stab'){ctx.moveTo(L*.45,0);ctx.lineTo(L,0);}else ctx.arc(0,0,L*.9,mir?0:-.55,mir?.55:0);ctx.stroke();}
  drawBladeShape(e,r,L,w,true);ctx.fillStyle='#8A5234';ctx.strokeStyle=INK;ctx.lineWidth=1.4;ctx.beginPath();ctx.ellipse(-r*.08,0,r*.21,r*.17,0,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle='#B8784E';ctx.beginPath();ctx.ellipse(-r*.1,-r*.045,r*.1,r*.065,-.15,0,Math.PI*2);ctx.fill();ctx.restore();ctx.restore();
@@ -4095,7 +4095,7 @@ function advanceFrame(now){
 /* ---------- UI ---------- */
 const $=id=>document.getElementById(id);
 /* Local observations contain only bounded enums and opaque local tokens. */
-const gameVersion='0.3.0-beta.116';
+const gameVersion='0.3.0-beta.117';
 let productEvents=null,productJoin=null;
 try{productEvents=window.CKProductEvents?.create({build:gameVersion,qa:new URLSearchParams(location.search).has('qa')});}catch(_){}
 const productRounds=new Map(),productIds=new Map();
@@ -5526,6 +5526,7 @@ if(window.CKMassBattle&&window.CKMassBattleUI){
     cape:profile.cape||'plain',blade:profile.blade||'steel',emblem:profile.emblem||'star',
     swingKind:kind,swingDur:duration,swing:attack&&attack.kind!=='arrow'?Math.max(.001,duration-poseElapsed):0,
     blocking:!!p.guarding,dashT:p.dashing?.1:0,stun:p.stun||0,charge:p.charge||0,releaseCharge:attack?.releaseCharge||0,
+    heavyReach:attack?.kind==='heavy'&&attack.releaseCharge>=COMBAT.fullDraw,
     wpn:role==='ranger'&&(!attack||attack.kind==='arrow')?{kind:'bow',lvl:1,ammo:1}:null});
    e.regimentRole=role;e.regimentBot=!!p.bot;
    // Local and remote troops share the host's cooldown clock. A delayed

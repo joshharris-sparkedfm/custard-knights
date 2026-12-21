@@ -14,6 +14,7 @@
     swords: Object.freeze(swords), speed: 235, acceleration: 14, reach: 46,
     dashSpeed: 680, dashTime: .16, dashCooldown: .95, thrust: .12,
     shield: 1, parry: .12, guard: 1.5, guardLock: .8, bashCooldown: 1.2, edge: .06,
+    fullDraw: .35, reachBonus: 1.3,
     pace: (swing, block, charge) => (swing ? .6 : 1) * (block ? .45 : 1) * (charge ? .4 : 1),
     sweep: (spec, progress) => spec.arc * (1 - Math.pow(1 - progress, 3)),
   });
@@ -292,7 +293,8 @@
   }
   function inSweep(p, target, a, spec, radius) {
     const dx = target.x-p.x, dy = target.y-p.y, d = Math.hypot(dx,dy);
-    if (d > combat.reach * spec.reachM + radius) return false;
+    const charged = a.kind === 'heavy' && a.releaseCharge >= combat.fullDraw;
+    if (d > combat.reach * spec.reachM * (charged ? combat.reachBonus : 1) + radius) return false;
     if (a.kind !== 'bash' && a.kind !== 'stab' && d <= radius + 21) return true;
     const theta = Math.atan2(dy,dx) - a.angle - spec.a0;
     const offset = Math.atan2(Math.sin(theta), Math.cos(theta));
@@ -582,7 +584,10 @@
     // Remember it once, without shortening cooldowns or firing through a cancel.
     if (p.guarding || p.dashing || input.ability) p.heavyBuffer = 0;
     else if (input.heavy) p.heavyBuffer = .2;
-    if (input.attack && !p.guarding) p.buffer=.2;
+    // A held bow can queue a shot during recovery. Raising a shield
+    // consumes that request even if the guard starts after the animation.
+    if (p.role === 'ranger' && input.guard) p.buffer=0;
+    else if (input.attack && !p.guarding) p.buffer=.2;
     const ready = !p.attack && p.attackCd<=1e-7 && !p.guarding && !p.dashing && !p._abilityRequested;
     const held = p.charge;
     p.charge = input.charging && ready ? Math.min(1,p.charge+dt) : 0;

@@ -169,11 +169,15 @@ app.whenReady().then(async()=>{
   await a.key(go,false);await b.key('KeyE',false);await wait(()=>!pip().guarding,'block release');
   await b.key('Space',true);await wait(()=>checkPip(p=>p.hit==='light'),'light');
   await b.snap(mode+'-swing');await wait(()=>b.run("document.querySelector('.ck-battle-bottom').textContent.includes('Release Swing')"),'charged pose');assert.ok(await b.run("CK.massBattle().snapshot().players.some(p=>!p.bot&&p.name==='Pip'&&p.charge>0&&!p.attack)"),'release prompt must wait for simulation charge');
+  await wait(()=>b.run("document.querySelector('.ck-battle-bottom').textContent.includes('Full reach')"),'full draw');
+  await b.key('ShiftLeft',true);await new Promise(resolve=>setTimeout(resolve,90));await b.key('ShiftLeft',false);
+  await new Promise(resolve=>setTimeout(resolve,150));
+  assert.ok(pip().charge>=.35&&!pip().dashing&&!pip().attack,'dash tap must not cancel the draw');
   const releaseLog=[{ms:0,charge:pip().charge,cd:pip().attackCd}],releaseStart=Date.now();
   const monitor=setInterval(()=>{const p=pip();releaseLog.push({ms:Date.now()-releaseStart,attack:p.attack?.kind,charge:p.charge,cd:p.attackCd,buffer:p.heavyBuffer,stun:p.stun});},20);
   try{
    await b.key('Space',false);
-   await wait(()=>checkPip(p=>p.hit==='heavy'),'release heavy');
+   await wait(()=>a.run("CK.massBattle().snapshot().players.some(p=>!p.bot&&p.name==='Pip'&&p.attack?.kind==='heavy'&&p.attack.releaseCharge>=.35)"),'remote heavy at full reach');
   }finally{clearInterval(monitor);fs.writeFileSync(path.join(out,mode+'-release.json'),JSON.stringify(releaseLog));}
   await wait(()=>!pip().attack&&pip().attackCd<=0,'heavy cooldown');
   await b.key('ShiftLeft',true);await wait(()=>checkPip(p=>p.dash>0),'dash');await b.key('ShiftLeft',false);

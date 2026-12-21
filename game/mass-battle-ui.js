@@ -397,10 +397,11 @@
   let skillKey=null;
   function guide(pad,charged=false){
    const role=localPlayer()?.role||roleSelect.value;
-   const key=charged?'charged':(pad?'pad':'keys')+role;
+   const full=charged&&localPlayer()?.charge>=Core.combat.fullDraw;
+   const key=full?'full':charged?'charged':(pad?'pad':'keys')+role;
    if(controlHelp.dataset.device===key)return;
    controlHelp.dataset.device=key;skillKey=null;
-   if(charged){controlHelp.textContent='Release Swing for a heavy strike';return;}
+   if(charged){controlHelp.textContent=full?'Full reach · Release Swing':'Release Swing for a heavy strike';return;}
    const profile=pad?binds.pad:binds.kb;
    const shortcut=action=>controls.label(profile[action][0]).replace(/^(Left|Right) Shift$/,'Shift');
    const entries=[[shortcut('atk'),'Swing'],[shortcut('dash'),'Dash'],[shortcut('block'),'Block'],[pad?shortcut('shout'):controls.label(binds.skill),skills[role]||'Ability']];

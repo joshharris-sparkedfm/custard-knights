@@ -140,3 +140,23 @@ test('the Siege Coop ships four independent rolling wheels, a ram and jaw, both 
  }
  assert.deepEqual([...joints].sort((a,b)=>a-b),[0,1,2,3,4,5,7,10,11,12,13]);
 });
+
+test('collection cloth hardware and shield fittings share their moving supports',()=>{
+ const context={window:{}};
+ vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../game/armour-kit.js'),'utf8'),context);
+ const {m,parts}=context.window.CKArmourKit;
+ for(const [name,materials,link] of [['shield',['wood','leather','gold'],5],['cape_peg',['bread','mail','candyred'],0],['cape_butter',['custard','glaze','wood'],0]]){
+  const [v,i]=parts[name].map(s=>Buffer.from(s,'base64'));
+  assert.ok(i.length>0&&i.length/6<2400,name);
+  const seen=new Set();
+  for(let j=0;j<v.length;j+=12){
+   assert.equal(v[j+7],link,name);
+   seen.add(m[v[j+6]]);
+   if(!link){
+    // Cape meshes inherit the cloth shader joint when loaded.
+    assert.ok(v.readInt16LE(j+2)>0&&v.readInt16LE(j+4)>0,name);
+   }
+  }
+  for(const mat of materials)assert.ok(seen.has(mat),name+' lacks '+mat);
+ }
+});

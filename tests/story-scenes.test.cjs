@@ -70,3 +70,37 @@ test('Rind consequence theatre recognizes the crossing guard and shows the earne
 test('saved bakery omits the decorative golden Spoon flag while earlier bakery scenes retain it',()=>{
  const saved=canvas(),earlier=canvas();S.render(saved,1,{id:'rind',phase:'homecoming'});S.render(earlier,1,{id:'puddings',phase:'intro'});const spoonFlag=c=>c.calls.some(call=>call[0]==='translate'&&call[1]===326&&call[2]===222);assert.equal(spoonFlag(saved),false);assert.equal(spoonFlag(earlier),true);assert.equal(saved.depth(),0);assert.equal(earlier.depth(),0);assert.match(S.scenes.rind.homecoming.cues[0].text,/Open it/);
 });
+
+test('the winch reunion brings two lunches through the turn and frees both hands for rescue',()=>{
+ const rig=globalThis.CKArmour,art=globalThis.CKTournamentArt;
+ try{
+  globalThis.CKArmour={stage:()=>true};
+  globalThis.CKTournamentArt={locks:{naturalWidth:1600},crossing:{naturalWidth:1600},nightShift:{naturalWidth:1280},cook:()=>true,prop:()=>true};
+  const view=(phase,t,vow,reducedMotion=false)=>{
+   const c=canvas();
+   S.render(c,t,{id:'rind',phase,vow,reducedMotion,drawKnight:c.drawKnight});
+   assert.equal(c.depth(),0);
+   return c.poses;
+  };
+  for(const reduced of [true,false]){
+   for(const [phase,time] of [['intro',8],['finale',4.4],['outro',11.7]]){
+    const dad=view(phase,time,null,reduced).find(p=>p.guardName==='Bran'&&!p.boy);
+    assert.equal(dad.tray,false);
+   }
+   for(const t of [9.34,10.7,11.7,13.8,15.8,17.5]){
+    const cast=view('outro',t,null,reduced);
+    assert.equal(cast.filter(p=>p.rolls).length,1);
+    const child=cast.find(p=>p.boy);
+    assert.equal(child.rolls,2);
+    assert.equal(child.serve,1);
+   }
+   assert.equal(view('homecoming',18,null,reduced).find(p=>p.guardName==='Bran').rolls,3);
+   assert.equal(view('homecoming',21,'bridge',reduced).find(p=>p.boy).rolls,2);
+  }
+  const son=t=>view('outro',t).find(p=>p.boy);
+  assert.ok(son(11.7).face>2&&son(17.5).face<.2);
+  assert.ok(son(17.5).x>son(11.7).x+100&&son(17.5).offer>.95);
+  assert.ok(view('outro',17.5).find(p=>p.role==='marshal').kneel>.8);
+  assert.equal(S.captions('rind','outro',14.1).speaker,'Bran’s son');
+ }finally{globalThis.CKArmour=rig;globalThis.CKTournamentArt=art;}
+});

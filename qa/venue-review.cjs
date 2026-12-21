@@ -669,6 +669,9 @@ let ws;chrome.stderr?.on('data',d=>diagnostics+=d);process.on('exit',()=>chrome.
   if(errors.length||sets.length!==6048||sampleCount!==9||counts.hidden||counts.clipped)throw Error('Weapon audit incomplete or missing weapon');
   ws.close();chrome.kill();return;
  }
+ if(process.argv.includes('--rehearsal')){
+  await require('./rehearsal.cjs')({OUT,run,errors,software});ws.close();chrome.kill();return;
+ }
  if(process.argv.includes('--theatre-sizes')){
   const records=[];
   await run("CK.toMenu();CK.freeze(true);for(const k of CKCampaign.nodes)CK.adventure.campaign.save.results[k.id]={spoons:[true,false,false],attempts:1};0");

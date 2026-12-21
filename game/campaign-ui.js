@@ -25,7 +25,7 @@
   .campaign-theatre{display:block;box-sizing:border-box;width:100%;max-height:46vh;aspect-ratio:1000/560;object-fit:contain;background:#291c31;border:2px solid #775b70;border-radius:12px}.campaign-captions{min-height:72px;padding:10px 14px;background:#221733;border-radius:10px}.campaign-captions{border-left:5px solid var(--custard)}
   .campaign-captions[data-voice="Mabel"]{border-color:var(--pink)}
   .campaign-captions[data-voice="Pip"],.campaign-captions[data-voice="Sir Stirling"]{border-color:var(--teal)}
-  .campaign-captions[data-voice="Bran"],.campaign-captions[data-voice="Marshal Rind"]{border-color:#aacbf3}
+  .campaign-captions[data-voice="Bran"],.campaign-captions[data-voice="Bran’s son"],.campaign-captions[data-voice="Marshal Rind"]{border-color:#aacbf3}
   .campaign-captions strong{display:block;color:#FFD23F;margin-bottom:3px}.campaign-timeline{display:flex;align-items:center;gap:10px;min-width:0}.campaign-timeline input{min-width:0;flex:1;accent-color:#FFD23F}.campaign-timeline output{font-variant-numeric:tabular-nums;white-space:nowrap;font-size:13px}.campaign-scene-status{font-size:13px;color:#C9B9E6}.campaign-story-meta{font-size:13px}.campaign-story-meta .campaign-spoons{font-size:12px;margin:3px 0}.campaign-story-actions .btn:disabled{opacity:.5;cursor:default}
   @media(max-height:640px){#campaignStory .campaign-panel{gap:7px;padding:12px}.campaign-theatre{max-height:35vh}.campaign-captions{min-height:58px;font-size:14px}.campaign-story-meta .campaign-spoons{display:flex;flex-wrap:wrap;gap:0 24px}}
   #campaignMap{background:radial-gradient(ellipse at 50% 40%,#503357ce,#150e25f5)}

@@ -4032,7 +4032,7 @@ function advanceFrame(now){
 /* ---------- UI ---------- */
 const $=id=>document.getElementById(id);
 /* Local observations contain only bounded enums and opaque local tokens. */
-const gameVersion='0.3.0-beta.92';
+const gameVersion='0.3.0-beta.93';
 let productEvents=null,productJoin=null;
 try{productEvents=window.CKProductEvents?.create({build:gameVersion,qa:new URLSearchParams(location.search).has('qa')});}catch(_){}
 const productRounds=new Map(),productIds=new Map();
@@ -5324,7 +5324,7 @@ CKTournamentArt.drawKnight=(target,p)=>{
   if(CKTournamentArt.understudy(target,p))return true;
   if(CKTournamentArt.actor(target,p))return false;
  }
- const old=ctx,oldG=G;const e=mkKnight({id:42,hero:1,human:0,x:0,y:0,storyPose:true,rescue:p.rescue,ceremony:p.ceremony,lunch:p.boy,marshal:p.role==='marshal',kneel:p.kneel,assist:p.assist,crossingGuard:p.guardName==='Bran',serve:p.serve,glance:p.glance,storyGuard:p.guardLevel,color:p.boy?'#ba4e57':p.guardName==='Bran'?'#347983':p.color||CUST,plume:p.plume||CUST,...(p.role==='marshal'||p.guardName?{blade:'spoon',storyRaise:p.raise||0}:{}),kit:{helm:p.role==='rice'||p.riceKing?'riceGuard':p.role==='stirling'||p.role==='angel'?'crest':'great',plume:'feather',metal:p.role==='king'?'gold':'steel',visor:loadProfile(1).visor},...(p.role==='recruit'?knightAppearance(loadProfile(1)):{}),house:['rice','marshal'].includes(p.role)||p.guardName||p.riceKing?'rice':p.role==='pink'||p.role==='angel'?'angel':'custardia',baker:p.role==='baker',face:p.face,walk:p.walk||0,vx:p.walk?50:0,vy:0,blocking:!!p.block});
+ const old=ctx,oldG=G;const e=mkKnight({id:42,hero:1,human:0,x:0,y:0,storyPose:true,rescue:p.rescue,ceremony:p.ceremony,tray:p.tray,rolls:p.rolls,offer:p.offer,marshal:p.role==='marshal',kneel:p.kneel,assist:p.assist,crossingGuard:p.guardName==='Bran',serve:p.serve,glance:p.glance,storyGuard:p.guardLevel,color:p.boy?'#ba4e57':p.guardName==='Bran'?'#347983':p.color||CUST,plume:p.plume||CUST,...(p.role==='marshal'||p.guardName?{blade:'spoon',storyRaise:p.raise||0}:{}),kit:{helm:p.role==='rice'||p.riceKing?'riceGuard':p.role==='stirling'||p.role==='angel'?'crest':'great',plume:'feather',metal:p.role==='king'?'gold':'steel',visor:loadProfile(1).visor},...(p.role==='recruit'?knightAppearance(loadProfile(1)):{}),house:['rice','marshal'].includes(p.role)||p.guardName||p.riceKing?'rice':p.role==='pink'||p.role==='angel'?'angel':'custardia',baker:p.role==='baker',face:p.face,walk:p.walk||0,vx:p.walk?50:0,vy:0,blocking:!!p.block});
  if(p.contact){
   const units=e.r*1.28*KV*1.03*p.scale;
   e.contact={x:(p.contact.x-p.x)/units,y:(p.y+(e.r*.72*KV*1.03-16)*p.scale-p.contact.y)/units,weight:p.contact.weight};

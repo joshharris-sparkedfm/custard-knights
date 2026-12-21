@@ -22,6 +22,25 @@
   return {key,button,help:help||'Settings → Ride Bramble'};
  }
  function keyInput(profile,held,taps){const on=k=>profile[k].some(code=>!!held[code]||!!taps?.has(code));return {mx:+on('right')-on('left'),my:+on('down')-on('up'),atk:on('atk'),dash:on('dash'),block:on('block'),faceTo:null};}
+ // Poll the mapped controls before hit-stop skips a simulation tick.
+ // A tap belongs to one physical device AND one local seat. Its lifetime
+ // is the same as a keyboard tap, including pauses and client sends.
+ const combatButtons=['atk','dash','block'];
+ const padToken=(index,seat,key)=>'pad/'+index+'/'+seat+'/'+key;
+ function samplePad(pd,seat,taps,previous){
+  for(const key of combatButtons)if(pd[key]&&!previous[key])taps.add(padToken(pd.index,seat,key));
+  for(const key of combatButtons)previous[key]=!!pd[key];
+ }
+ function withPadTaps(pd,seat,taps){
+  if(!taps.size)return pd;
+  const out={...pd};
+  for(const key of combatButtons)if(taps.has(padToken(pd.index,seat,key)))out[key]=true;
+  return out;
+ }
+ function dropPad(index,taps){
+  const prefix='pad/'+index+'/';
+  for(const token of taps)if(token.startsWith(prefix))taps.delete(token);
+ }
  function padInput(profile,pressed){return Object.fromEntries(Object.keys(padDefault).map(k=>[k,profile[k].some(n=>!!pressed[n])]));}
  function names(profile,action){return profile[action].map(label).join(' / ');}
  function describe(profile,pad=false){return (pad?'Move: left stick / d-pad · Aim: right stick':`Move: ${names(profile,'up')}, ${names(profile,'left')}, ${names(profile,'down')}, ${names(profile,'right')}`)+` · Swing: ${names(profile,'atk')} · Dash: ${names(profile,'dash')} · Block: ${names(profile,'block')}`+(pad?` · Shout: ${names(profile,'shout')} · Menu: Start`:'');}
@@ -66,5 +85,5 @@
   const ready=p=>!!(armed&&p?.alive&&p.charge>0&&!p.attack&&!(p.stun>0)&&!p.dashing&&!p.guarding);
   return {sample,reset,charged:()=>armed,ready};
  }
- return Object.freeze({battleBindings,swordInput,KEY,VERSION,keys:Object.freeze(keys),buttons:Object.freeze(buttons),fresh,normalize,keyboard,conflict,label,rideBindings,keyInput,padInput,names,describe});
+ return Object.freeze({battleBindings,swordInput,KEY,VERSION,keys:Object.freeze(keys),buttons:Object.freeze(buttons),fresh,normalize,keyboard,conflict,label,rideBindings,keyInput,padInput,samplePad,withPadTaps,dropPad,names,describe});
 });

@@ -1,6 +1,6 @@
 # Custard Knights • Windows production and launch brief
 
-21 December 2026 | Sparked FM Ltd | 0.3.0-beta.105 | PRIVATE PLAYTEST · STEAM HOLD
+21 December 2026 | Sparked FM Ltd | 0.3.0-beta.106 | PRIVATE PLAYTEST · STEAM HOLD
 This is the working record. The October beta.5 handoff describes an earlier export.
 
 ## Continue the current build
@@ -2406,3 +2406,15 @@ A new check redraws each model in isolation at its actual menu transform, exclud
 Beta 105 passed 589 tests, Windows verification and [relocated restart](../build/Steam-reunion/HonourLine/Custard%20Knights.exe). A two-minute packaged title watch recorded 3,619 frames with no missing helmet samples or stalls above 250 ms. The longest frame gap was 38.4 ms on this system. The separate Beta 102 tour continues. Neither test rules out the reported intermittent crash.
 
 Next reproduce the brief controller taps Opus identified during Quick Brawl hit-stop. Compare those taps with keyboard and Faction Front. Also check whether the pad ride toggle is still blocked after releasing all buttons on match entry. Use synthetic pads and isolated saves.
+
+## Loop 332 - Keep a counterattack through the parry freeze
+
+Opus spotted a discrepancy between the two input paths. A packaged Beta 105 fixture set the 110 ms parry freeze and used the real frame poller to press and release one action before the simulation moved. Keyboard dash, swing and block all reached the next step. The synthetic gamepad lost all three. The first pad also failed to toggle Bramble after a clean match entry because the empty set of blocked buttons was still present.
+
+[Compare the poses after the same taps](../docs/parry-input.webp). These are the actual actors on a fixed test camera. Beta 106 retains mapped button presses per controller and seat until the next simulation step or client send. Held buttons still supply their normal state. Losing a controller discards only its pending presses. A pause, control change or new game clears the tap queue. Stick click now toggles the horse when the controller is ready. On both rendering paths the three inputs matched the keyboard, fired on the next step and cleared. The game cannot detect a tap entirely between hardware polls.
+
+## Loop 333 - Verify shared controls in the editor and on the field
+
+The old Chrome test still required Faction Front to ignore the solo controls. It failed on the obsolete expectation after observing the right behaviour. Replaced that check with a remapped swing on R, retirement of J and the four actions on L3, R3, Y and LB. Checked the prompts too. All 33 isolated Chrome checks passed, including the held-button pause, replacement pad and simulated guest input. Faction practice resumed correctly in Brawl, Capture the Flag and Siege. No physical pad, Steam Input or external peer was used.
+
+Beta 106 passed 591 tests, Windows package verification and [relocated restart](../build/Steam-reunion/Counter/Custard%20Knights.exe). The Beta 102 mixed stability run is still active. Next review how clearly Faction Front shows the chosen role, house and loadout before joining, especially on small screens. Keep the unresolved crash and external playtest open.

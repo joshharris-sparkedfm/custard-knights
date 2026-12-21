@@ -84,7 +84,27 @@ async function controlsCases(b){
  await b.step('Start pause and B back remain fixed after gameplay remap',async()=>{await b.button(1,9);const paused=await b.run(`!document.getElementById('pause').hidden`);await b.button(1,1);return{pass:paused&&await b.run(`document.getElementById('pause').hidden`),paused};});
  await b.step('Disconnected seat recovery preserves logical remap on replacement controller',async()=>{await b.remove(1);await b.pads([{index:0,id:'QA Alpha'},{index:2,id:'QA replacement'}]);await b.button(2,0);const seats=await b.run('CK.seats()');await b.click('#resumeBtn');await b.button(2,10,true);const states=await neutral(b);await b.button(2,10,false);return{pass:seats[0].idx===2&&states[0].atk&&!states[1].atk,seats,states};});
  await b.step('Controller gameplay prompts reflect logical Player 1 L3 and Player 2 R3 bindings',async()=>{const lines=await b.run('[CK.controlLine(1),CK.controlLine(2)]');return{pass:/Swing: L3/.test(lines[0])&&/Swing: R3/.test(lines[1]),lines};});
- await b.step('Faction Front explicitly keeps distinct fixed controls after Arena remap',async()=>{await b.pads([]);await b.run(`CK.toMenu();CK.massBattle().open()`);const text=await b.run(`document.querySelector('.ck-battle').textContent`),statement=await b.run(`document.querySelector('#settings .panel').textContent`);await b.shot('faction-fixed-controls');await b.run(`CK.massBattle().qa.startPractice({teamSize:2})`);await b.key('KeyR',true);const remapped=await b.run(`CK.massBattle().qa.readInput()`);await b.key('KeyR',false);await b.key('KeyJ',true);const fixed=await b.run(`CK.massBattle().qa.readInput()`);await b.key('KeyJ',false);await b.run(`CK.massBattle().close()`);return{pass:/J attacks/.test(text)&&/RT heavy/.test(text)&&/LT guard/.test(text)&&/Faction Front uses its separate/.test(statement)&&!remapped.attack&&fixed.attack,text,remapped,fixed,fixture:'Direct Faction setup/practice start; actual CDP keys, no battle completion claim'};});
+ await b.step('Faction Front shares solo and first controller remaps with Quick Brawl',async()=>{
+  await b.pads([{index:0,id:'Practice controller'}]);
+  await b.run("CK.toMenu();CK.massBattle().open();0");
+  const text=await b.run("document.querySelector('.ck-battle').textContent");
+  const statement=await b.run("document.querySelector('#settings .panel').textContent");
+  await b.shot('faction-shared-controls');
+  await b.run("CK.massBattle().qa.startPractice({teamSize:2});0");
+  const read=()=>b.run("CK.massBattle().qa.readInput()");
+  await b.key('KeyR',true);const remapped=await read();await b.key('KeyR',false);
+  await b.key('KeyJ',true);const fixed=await read();await b.key('KeyJ',false);
+  const actions=[];
+  for(const [button,key] of [[10,'attack'],[11,'dash'],[3,'guard'],[4,'ability']]){
+   await b.button(0,button,true);
+   const input=await read();
+   actions.push({button,key,input});
+   await b.button(0,button,false);
+  }
+  await b.run("CK.massBattle().close();0");await b.pads([]);
+  const help=/RSwing/.test(text)&&/L3 swing/.test(text)&&/R3 dash/.test(text)&&/Y block/.test(text)&&/LB ability/.test(text)&&/Faction Front uses your solo keys or first controller/.test(statement);
+  return {pass:help&&remapped.attack&&!fixed.attack&&actions.every(({input,key})=>input[key]&&['attack','dash','guard','ability'].filter(k=>input[k]).length===1),help,remapped,fixed,actions};
+ });
  await b.step('Window blur clears held remapped keyboard and requires release before action',async()=>{await b.pads([]);await launch(b,[{dev:'kb1'}]);await b.key('KeyQ',true);const before=await b.input();await b.run(`dispatchEvent(new Event('blur'));dispatchEvent(new Event('focus'))`);const after=await b.input();await b.key('KeyQ',false);await b.key('KeyQ',true);const fresh=await b.input();await b.key('KeyQ',false);return{pass:before.atk&&!after.atk&&fresh.atk,before,after,fresh,fixture:'Synthetic browser blur/focus events; actual CDP keys'};});
  await b.step('Applying while a remapped key is held suppresses it until release',async()=>{await launch(b,[{dev:'kb1'}]);await b.key('KeyQ',true);await open(b);await b.click('#controlsApply');await launch(b,[{dev:'kb1'}]);await b.key('KeyQ',true);const held=await b.input();await b.key('KeyQ',false);await b.key('KeyQ',true);const fresh=await b.input();await b.key('KeyQ',false);return{pass:!held.atk&&fresh.atk,held,fresh,fixture:'Direct relaunch isolates Apply release latch; actual held CDP keyboard'};});
  await b.step('Held remapped controller across pause Options Apply remains neutral until release',async()=>{await b.pads([{index:0,id:'Apply pad'}]);await launch(b,[{dev:'pad',idx:0}]);await b.button(0,10,true);const before=await b.input();await b.key('Escape');await b.click('#matchOptions');await b.click('#controlsOpen');await b.click('#controlsApply');await b.click('#settings [data-back]');await b.click('#resumeBtn');const held=await b.input();await b.button(0,10,false);await b.button(0,10,true);const fresh=await b.input();await b.button(0,10,false);return{pass:before.atk&&!held.atk&&fresh.atk,before,held,fresh,fixture:'Actual pause/Options/Apply/Done/Resume UI; raw remapped pad held across Apply'};});

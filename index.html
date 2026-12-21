@@ -1543,7 +1543,7 @@ const mouse={x:0,y:0,active:false,attack:false,guard:false};
 const localAim=new WeakMap(),classicPads=new WeakMap(),classicDevices=new Map(),blockedArenaPads=new Map();let pointerAimSerial=0,arenaInputSuspended=false;
 function resetMouse(){mouse.active=false;mouse.attack=false;mouse.guard=false;}
 function clearArenaInput(){arenaTaps.clear();resetMouse();for(const code of heldArenaKeys)blockedArenaKeys.add(code);for(const k of Object.keys(keys))keys[k]=false;touch.atk=touch.dash=touch.block=false;joy.mx=joy.my=0;for(let i=0;i<PADS.length;i++){const p=padState(i),blocked=blockedArenaPads.get(p.index)||new Set();if(p.buttons?.some(Boolean))blocked.add('release');else for(const k of ['atk','dash','block'])if(p[k])blocked.add(k);blockedArenaPads.set(p.index,blocked);}}
-function gameplayPad(pd,n=1){if(!pd)return null;if(pd.buttons)pd={...pd,...CKControls.padInput(CONTROLS.pads[Math.max(0,Math.min(3,n-1))],pd.buttons)};const blocked=blockedArenaPads.get(pd.index);if(!blocked)return pd;if(blocked.has('release')){if(padAtRest(pd))blocked.delete('release');return {...pd,mx:0,my:0,atk:false,dash:false,block:false,shout:false,aim:null};}const out={...pd};for(const k of blocked){if(!pd[k])blocked.delete(k);out[k]=false;}return out;}
+function gameplayPad(pd,n=1,raw=false){if(!pd)return null;if(pd.buttons)pd={...pd,...CKControls.padInput(CONTROLS.pads[Math.max(0,Math.min(3,n-1))],pd.buttons)};const blocked=blockedArenaPads.get(pd.index);if(!blocked?.size)return raw?pd:CKControls.withPadTaps(pd,n,arenaTaps);if(blocked.has('release')){if(padAtRest(pd))blocked.delete('release');return {...pd,mx:0,my:0,atk:false,dash:false,block:false,shout:false,aim:null};}const out={...pd};for(const k of blocked){if(!pd[k])blocked.delete(k);out[k]=false;}return out;}
 function classicPad(n,ent){if(!ent)return null;let st=classicDevices.get(n);if(!st){const used=new Set([...classicDevices.values()].filter(s=>s.dev==='pad').map(s=>s.idx)),preferred=PADS[n-1],gp=preferred&&!used.has(preferred.index)?preferred:PADS.find(p=>!used.has(p.index));if(gp){st=bindDevice({dev:'pad',idx:gp.index});classicDevices.set(n,st);}}if(st?.dev==='pad'){classicPads.set(ent,st.idx);return st.missing?null:padStateIdx(st.idx);}return null;}
 function mousePlayable(){return G&&!G.demo&&!G.over&&!paused&&!NET.menuOpen&&!arenaInputSuspended&&!document.hidden&&!massBattleUI?.active();}
 function mousePoint(){const r=cv.getBoundingClientRect();return {x:(mouse.x-r.left-offX)/scale,y:(mouse.y-r.top-offY)/scale};}
@@ -1606,7 +1606,7 @@ function bindDevice(st){if(st.dev==='pad'){const gp=PADS.find(p=>p.index===st.id
 function deviceSeats(){if(massBattleUI?.active())return [];if(partyOpen())return PARTY.seats.flatMap((st,i)=>st?[{st,seat:i+1}]:[]);if(SEATS&&NET.role!=='client')return SEATS.flatMap((st,i)=>st?[{st,seat:i+1}]:[]);return [...classicDevices].filter(([seat])=>NET.role==='client'?seat===1:G&&!G.demo?G.ents?.some(e=>e.human===seat&&!e.netId):classicSeatCount===cfg.players&&seat<=cfg.players).map(([seat,st])=>({st,seat}));}
 function missingDevices(){return deviceSeats().filter(({st})=>st.missing);}
 function padAtRest(pd){return !!pd&&!(pd.buttons?.some(Boolean))&&!['atk','dash','block','shout','pause','up','down','left','right','a','back'].some(k=>pd[k])&&Math.hypot(pd.mx,pd.my)<.22&&Math.hypot(pd.aimX||0,pd.aimY||0)<.22;}
-function loseDevice(idx){let changed=false;const all=[...(SEATS||[]),...PARTY.seats,...classicDevices.values()];for(const st of all)if(st?.dev==='pad'&&st.idx===idx&&!st.missing){st.missing=true;changed=true;}delete padPrev[idx];blockedArenaPads.delete(idx);recoveryArmed.delete(idx);if(changed&&missingDevices().length){if(G&&!G.demo&&!G.over&&!NET.role)setPause(true);renderDeviceRecovery();if(partyOpen())renderParty();}}
+function loseDevice(idx){let changed=false;const all=[...(SEATS||[]),...PARTY.seats,...classicDevices.values()];for(const st of all)if(st?.dev==='pad'&&st.idx===idx&&!st.missing){st.missing=true;changed=true;}delete padPrev[idx];CKControls.dropPad(idx,arenaTaps);blockedArenaPads.delete(idx);recoveryArmed.delete(idx);if(changed&&missingDevices().length){if(G&&!G.demo&&!G.over&&!NET.role)setPause(true);renderDeviceRecovery();if(partyOpen())renderParty();}}
 function reconcileDevices(){const present=new Map(PADS.map(g=>[g.index,g.id||'']));for(const [idx,id]of knownPads)if(!present.has(idx)||present.get(idx)!==id)loseDevice(idx);for(const {st}of deviceSeats())if(st.dev==='pad'&&!st.missing&&(!present.has(st.idx)||st.padId!==undefined&&st.padId!==present.get(st.idx)))loseDevice(st.idx);knownPads.clear();for(const [idx,id]of present)knownPads.set(idx,id);renderDeviceRecovery();}
 // A spare pad navigates Retry and Cancel while a room is being opened.
 // Keep the missing seat reserved until the lobby is ready or the player backs out.
@@ -4041,7 +4041,7 @@ function advanceFrame(now){
 /* ---------- UI ---------- */
 const $=id=>document.getElementById(id);
 /* Local observations contain only bounded enums and opaque local tokens. */
-const gameVersion='0.3.0-beta.105';
+const gameVersion='0.3.0-beta.106';
 let productEvents=null,productJoin=null;
 try{productEvents=window.CKProductEvents?.create({build:gameVersion,qa:new URLSearchParams(location.search).has('qa')});}catch(_){}
 const productRounds=new Map(),productIds=new Map();
@@ -4304,7 +4304,7 @@ function devLabel(d,n=1,seats=SEATS||[...classicDevices.values()]){return d.miss
 function partyJoin(d){const i=PARTY.seats.findIndex(x=>!x);if(i<0||PARTY.seats.some(x=>x&&!x.missing&&x.dev===d.dev&&(d.dev!=='pad'||x.idx===d.idx)))return false;PARTY.seats[i]=bindDevice({...d});if(SEATS){SEATS[i]={...PARTY.seats[i]};cfg.players=SEATS.filter(Boolean).length;if(cupRules)cupRules.players=cfg.players;}sfx('pickup');renderParty();return true;}
 // Keep the current button edge through release. Otherwise holding B exits
 // both seat and menu, and A on Leave joins again on the following frame.
-function partyLeave(i){if(!Number.isInteger(i)||i<0||i>=4)return false;const st=partyOpen()?PARTY.seats[i]:SEATS?.[i]||PARTY.seats[i];if(!st)return false;PARTY.seats[i]=null;if(SEATS){SEATS[i]=null;cfg.players=SEATS.filter(Boolean).length;if(cupRules)cupRules.players=cfg.players;}if(CUP){CKCup.disconnect(CUP,'local:'+(i+1));const e=G&&!G.demo&&!G.over?G.ents.find(e=>!e.netId&&e.human===i+1):null;if(e){e.human=0;e.name=e.name.slice(0,14)+' (bot)';feed('Player '+(i+1)+' left. A bot takes over.');}syncCup();}if(st.dev==='pad'){if(!partyOpen()||st.missing)delete padPrev[st.idx];blockedArenaPads.delete(st.idx);recoveryArmed.delete(st.idx);}renderDeviceRecovery();sfx('guard');renderParty();return true;}
+function partyLeave(i){if(!Number.isInteger(i)||i<0||i>=4)return false;const st=partyOpen()?PARTY.seats[i]:SEATS?.[i]||PARTY.seats[i];if(!st)return false;PARTY.seats[i]=null;if(SEATS){SEATS[i]=null;cfg.players=SEATS.filter(Boolean).length;if(cupRules)cupRules.players=cfg.players;}if(CUP){CKCup.disconnect(CUP,'local:'+(i+1));const e=G&&!G.demo&&!G.over?G.ents.find(e=>!e.netId&&e.human===i+1):null;if(e){e.human=0;e.name=e.name.slice(0,14)+' (bot)';feed('Player '+(i+1)+' left. A bot takes over.');}syncCup();}if(st.dev==='pad'){if(!partyOpen()||st.missing)delete padPrev[st.idx];CKControls.dropPad(st.idx,arenaTaps);blockedArenaPads.delete(st.idx);recoveryArmed.delete(st.idx);}renderDeviceRecovery();sfx('guard');renderParty();return true;}
 function partyLeavePad(idx){ const i=PARTY.seats.findIndex(x=>x?.dev==='pad'&&x.idx===idx); if(i>=0) partyLeave(i); }
 function partyPad(idx,e){ const i=PARTY.seats.findIndex(x=>x?.dev==='pad'&&x.idx===idx);
  if(i<0){ if(e.a||e.pause){if(partyJoin({dev:'pad',idx}))$(PARTY.watch?'partyHorde':'partyGo').focus({preventScroll:true});} else if(e.back&&!PARTY.seats.some(Boolean)) menuBack(); return; }
@@ -4913,7 +4913,7 @@ function padEdges(){
  const playing=G&&!G.demo&&!G.over;
  PADS.forEach((gp,i)=>{ const pd=padState(i); if(!pd) return; const pv=padPrev[gp.index]||(padPrev[gp.index]={});
   const rose=k=>{ const r=pd[k]&&!pv[k]; pv[k]=pd[k]; return r; };
-  if(rose('ride')&&playing&&!paused&&!NET.menuOpen&&i===0&&!blockedArenaPads.has(gp.index)&&!massBattleUI?.active())setRide(!ridingHorse);
+  if(rose('ride')&&playing&&i===0&&mousePlayable()&&!blockedArenaPads.get(gp.index)?.size&&!missingDevices().length)setRide(!ridingHorse);
   const pause=rose('pause'), sh=rose('shout'), up=rose('up'), down=rose('down'), left=rose('left'), right=rose('right'), a=rose('a'), back=rose('back');
   if(recoveryPad(gp.index,{a,left,right}))return;
   if(!playing&&!$('quickRoute').hidden&&gp.buttons){
@@ -4928,7 +4928,12 @@ function padEdges(){
   if(playing){
    if(pause){setPause(!(paused||NET.menuOpen));return;}
    if(paused||NET.menuOpen){if(up)menuNav(0,-1);if(down)menuNav(0,1);if(left)menuNav(-1,0);if(right)menuNav(1,0);if(a)menuActivate();else if(back){if(['settings','controls'].includes(visibleScreen()?.id))backScreen();else setPause(false);}return;}
-   if(!SEATS)G.ents?.filter(isMine).forEach(e=>classicPad(NET.role==='client'?1:e.human,e));const owner=SEATS?null:G.ents?.find(e=>isMine(e)&&classicPads.get(e)===gp.index),who=SEATS?SEATS.findIndex(x=>x?.dev==='pad'&&x.idx===gp.index)+1:owner?(NET.role==='client'?1:owner.human):0;const gameplay=who>0?gameplayPad(pd,who):null,mappedSh=!!gameplay?.shout&&!pv.gameplayShout;pv.gameplayShout=!!gameplay?.shout;if(mappedSh&&who>0&&!deviceSeats().find(x=>x.seat===who)?.st.missing&&!blockedArenaPads.get(gp.index)?.has('release'))shout(who,Math.floor(Math.random()*4));
+   if(!SEATS)G.ents?.filter(isMine).forEach(e=>classicPad(NET.role==='client'?1:e.human,e));const owner=SEATS?null:G.ents?.find(e=>isMine(e)&&classicPads.get(e)===gp.index),who=SEATS?SEATS.findIndex(x=>x?.dev==='pad'&&x.idx===gp.index)+1:owner?(NET.role==='client'?1:owner.human):0;const gameplay=who>0?gameplayPad(pd,who,true):null;
+   const mappedSh=!!gameplay?.shout&&!pv.gameplayShout;pv.gameplayShout=!!gameplay?.shout;
+   if(gameplay&&mousePlayable()&&!G.campaignInterlude&&!deviceSeats().find(x=>x.seat===who)?.st.missing&&!blockedArenaPads.get(gp.index)?.size){
+    CKControls.samplePad(gameplay,who,arenaTaps,pv);
+    if(mappedSh)shout(who,Math.floor(Math.random()*4));
+   }
   }
   else if(partyOpen()){ partyPad(gp.index,{a,back,pause,up,down,left,right}); }
   else { if(up) menuNav(0,-1); if(down) menuNav(0,1); if(left) menuNav(-1,0); if(right) menuNav(1,0); if(a) menuActivate(); if(back) menuBack(); }

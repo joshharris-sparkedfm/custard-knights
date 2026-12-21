@@ -1,10 +1,12 @@
 # Pick up Custard Knights on another PC
 
-**21 December 2026 · Windows 0.3.0-beta.129 · Private playtest · Steam on hold**
+**21 December 2026 · Windows 0.3.0-beta.130 · Private playtest · Steam on hold**
 
-[Play the preserved Windows copy on the review PC](../build/night/Beta129/Custard%20Knights.exe) · [Current work and launch checks](OVERNIGHT.md) · [Gameplay tour](PLAYTEST.md)
+[Play the preserved Windows copy on the review PC](../build/night/Beta130/Custard%20Knights.exe) · [Current work and launch checks](OVERNIGHT.md) · [Gameplay tour](PLAYTEST.md)
 
-**Beta 129** gives local players [sharper armour and weapons](../docs/armour-detail.webp), especially during a long thrust. A full WebGL army keeps its previous resolution. The fallback renderer also preserves the blade and cape surfaces. See the [Steam plan](ART-TO-STEAM.md) for the cost on four-player software rendering.
+**Beta 130** keeps the sharper armour while cutting software drawing time in the four-player test from 14.8 to 11.3 ms. The same 48 local poses and 100-fighter image matched pixel for pixel. See [loop 364](ART-TO-STEAM.md#loop-364---faster-armour-on-software-rendering) for the measurements and limits. The full army remains expensive on software.
+
+Beta 129 gives local players [sharper armour and weapons](../docs/armour-detail.webp), especially during a long thrust. A full WebGL army keeps its previous resolution. The fallback renderer also preserves the blade and cape surfaces. See the [Steam plan](ART-TO-STEAM.md) for the cost on four-player software rendering.
 
 Beta 128 adds a [landing thrust with any ranged pickup](../docs/landing.webp). Tap Swing during the dash or just as you land to draw your blade and save your ammunition. Holding fire from before the dash resumes shooting. In Faction Front, try the same move with the Ranger. Use the matching host version for online tests.
 

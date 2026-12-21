@@ -2,7 +2,18 @@
  const sheet=document.createElement('canvas'),ctx=sheet.getContext('2d'),S=266;
  sheet.width=S*5;sheet.height=S*4;
  const proto=WebGL2RenderingContext.prototype,orig=proto.uniformMatrix4fv;
+ const fallback=CKArmour.stats().renderer==='fallback';
+ const typed=Float32Array.prototype;
  let bones;
+ // A software draw never uploads matrices. Track the rig's mount
+ // transform writes on this isolated test page instead.
+ if(fallback){
+  const set=typed.set;
+  typed.set=function(src,offset){
+   if(this.length===19*16&&offset===160&&src.length===16)bones=this;
+   return set.call(this,src,offset);
+  };
+ }
  proto.uniformMatrix4fv=function(loc,trans,mat){
   if((mat.length===15*16||mat.length===19*16))bones=mat.slice();
   return orig.call(this,loc,trans,mat);
@@ -28,7 +39,9 @@
   e.walk=t;e.vx=speed;e.blocking=kind===1;e.charge=kind===2?.6:0;e.dashT=kind===3?.11:0;
   e.kit.helm=['great','horned','barbute'][hero];e.kit.metal='silver';
   const strike=kind===4;e.swing=strike?.21:0;
+  bones=null;
   if(!CKArmour.prepare([e],1+t,true,{mounted:()=>mount,winner:()=>win,beat:()=>({kind:'light',phase:'swing',p:.48})}))throw Error('mount render failed');
+  if(!bones)throw Error('No mount transform on '+CKArmour.stats().renderer);
   const fz=feetMin(),ground=Math.min(...fz),z=point(10)[2];
   near.push(ground);lifts.push(Math.max(...fz));
   for(const sign of [-1,1]){
@@ -62,5 +75,5 @@
    capacities.push({size,detail,visible,ready:ok?group.filter(p=>CKArmour.has(p)).length:0});
   }
   return {mount,capacities,boardGap:range(gaps),stats:CKArmour.stats(),count:near.length,ground:range(near),highestHoof:range(lifts),boots:range(boots),seats:range(seats),pixels:sheet.toDataURL().split(',')[1]};
- }finally{proto.uniformMatrix4fv=orig;}
+ }finally{proto.uniformMatrix4fv=orig;if(fallback)delete typed.set;}
 })

@@ -737,7 +737,7 @@ let ws;chrome.stderr?.on('data',d=>diagnostics+=d);process.on('exit',()=>chrome.
    const cv=document.createElement('canvas');cv.width=1500;cv.height=1500;const c=cv.getContext('2d');
    const rows=[];
    for(const n of [2,8,40,100]){
-    const ms=[],actors=people.slice(0,n);
+    const ms=[],actors=people.slice(0,n),startCPU=CKArmour.stats().cpu;
     for(let f=0;f<10;f++){
      for(const a of actors){
       a.walk=f*.19;
@@ -753,7 +753,10 @@ let ws;chrome.stderr?.on('data',d=>diagnostics+=d);process.on('exit',()=>chrome.
      ms.push(+(performance.now()-start).toFixed(2));
     }
     ms.sort((a,b)=>a-b);
-    rows.push({n,median:ms[5],max:ms[9]});
+    const endCPU=CKArmour.stats().cpu;
+    rows.push({n,median:ms[5],max:ms[9],...(endCPU?{
+     casts:endCPU.casts-(startCPU?.casts||0),triangles:endCPU.triangles-(startCPU?.triangles||0)
+    }:{})});
    }
    for(const [i,e] of people.entries()){
     c.save();c.translate(75+i%10*150,Math.floor(i/10)*150+114);
@@ -1104,7 +1107,7 @@ let ws;chrome.stderr?.on('data',d=>diagnostics+=d);process.on('exit',()=>chrome.
   await require('./shield-drive.cjs')({OUT,errors,run,snap,software});ws.close();chrome.kill();return;
  }
  if(process.argv.includes('--armour-budget')){
-  await require('./armour-budget.cjs')({OUT,run,snap,errors,sleep,software});ws.close();chrome.kill();return;
+  await require('./armour-budget.cjs')({OUT,run,snap,errors,sleep,software,send});ws.close();chrome.kill();return;
  }
  if(process.argv.includes('--landing')){
   await require('./landing.cjs')({OUT,run,snap,errors,sleep,send});ws.close();chrome.kill();return;

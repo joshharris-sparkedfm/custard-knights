@@ -17,9 +17,34 @@ function setup(){
  const rig=CKArmour;
  function cell(e){
   let box;
-  if(!rig.draw({drawImage(sheet,x,y,w,h,dx,dy,dw,dh){box={x,y,w,h,dx,dy,dw,dh};}},e,22,false))throw Error('missing rig '+e.id);
+  if(!rig.draw({drawImage(sheet,x,y,w,h,dx,dy,dw,dh){box={x,y,w,h,dx,dy,dw,dh,width:sheet.width,height:sheet.height};}},e,22,false))throw Error('missing rig '+e.id);
   return box;
  }
+ window.sampleArmour=()=>{
+  const cvs=document.createElement('canvas');cvs.width=4*176;cvs.height=12*176;
+  const c=cvs.getContext('2d');
+  const crew=Array.from({length:4},(_,i)=>({
+   ...(i%2?b:a),id:i,human:i+1,color:['#26a9ca','#ffc145','#f575ad','#309580'][i],
+   house:['custardia','rice','angel','custardia'][i],kit:{...a.kit,helm:['great','horned','sallet','kettle'][i]},
+   chickSkin:'hen',cape:i===2?'teaTowel':'plain',x:190+i*241,y:388,vx:130,waterDepth:i===2?1:0,
+   wpn:i===1?{kind:'crossbow',ammo:4,lvl:1}:null
+  }));
+  for(let k=0;k<12;k++){
+   for(const e of crew){
+    e.face=k*Math.PI/6;e.walk=.4*k;e.swingKind=k<6?'stab':'heavy';
+    e.swingDur=k<6?.18:.3;e.swing=e.wpn?0:e.swingDur*(1-k%6/6);
+    e.charge=0;e.releaseCharge=.38;
+   }
+   const ok=rig.prepare(crew,4+k/60,false,{world:{width:1280,height:720},scene:'bog',
+    mounted:e=>['','','pony','steve'][e.id],winner:()=>false,beat:CK.combatBeat});
+   if(!ok)throw Error('missing software frame');
+   for(const e of crew)rig.draw({drawImage(sheet,x,y,w,h){
+    if(w!==176||h!==176)throw Error('size');
+    c.drawImage(sheet,x,y,w,h,e.id*176,k*176,w,h);
+   }},e,22,false);
+  }
+  return cvs.toDataURL().split(',')[1];
+ };
  window.armourPose=kind=>{
   for(const e of [a,b]){
    e.swing=0;e.charge=0;e.cutStep=0;e.fx={};e.wpn=null;e.blocking=kind==='guard';
@@ -60,7 +85,7 @@ function setup(){
   const batchMs=+((performance.now()-start)/cycles).toFixed(2);
   for(const e of actors){
    const r=cell(e);
-   if(r.x<0||r.y<0||r.x+r.w>1536||r.y+r.h>1440||r.w!==r.h)throw Error('bounds');
+   if(r.x<0||r.y<0||r.x+r.w>r.width||r.y+r.h>r.height||r.w!==r.h)throw Error('bounds');
    for(const o of boxes)if(r.x<o.x+o.w&&o.x<r.x+r.w&&r.y<o.y+o.h&&o.y<r.y+r.h)throw Error('collision');
    boxes.push(r);
   }
@@ -71,7 +96,7 @@ function setup(){
  };
  return true;
 }
-module.exports=async({OUT,run,snap,errors,sleep,software})=>{
+module.exports=async({OUT,run,snap,errors,sleep,software,send})=>{
  const rows=[],poses={},record=process.argv.includes('--record-only');
  await run('('+setup+')()');await sleep(250);
  for(const name of ['guard','thrust','bow','ride']){
@@ -83,6 +108,29 @@ module.exports=async({OUT,run,snap,errors,sleep,software})=>{
   console.log(JSON.stringify(r));rows.push(r);
  }
  require('node:fs').writeFileSync(require('node:path').join(OUT,'budget.json'),JSON.stringify({poses,rows}));
+ if(process.argv.includes('--sample-cost')){
+  await send('Profiler.enable');
+  await send('Profiler.setSamplingInterval',{interval:200});
+  await send('Profiler.start');
+  const party=await run('measureArmour(8,4,"",84)');
+  const {profile}=await send('Profiler.stop');await send('Profiler.disable');
+  // Aggregate hot code only. Discard the trace, timing stream and all paths.
+  const hits={},lines={};
+  for(const n of profile.nodes){
+   const name=n.callFrame.functionName||'other';
+   hits[name]=(hits[name]||0)+(n.hitCount||0);
+   if(n.callFrame.url.endsWith('cast-raster.js'))for(const tick of n.positionTicks||[])
+    lines[tick.line]=(lines[tick.line]||0)+tick.ticks;
+  }
+  const top=o=>Object.entries(o).sort((a,b)=>b[1]-a[1]).slice(0,15);
+  const cost={party,functions:top(hits),lines:top(lines)};
+  require('node:fs').writeFileSync(require('node:path').join(OUT,'cost.json'),JSON.stringify(cost));
+  console.log(JSON.stringify(cost));
+ }
+ if(software&&process.argv.includes('--sample-cost')){
+  const png=await run('sampleArmour()');
+  require('node:fs').writeFileSync(require('node:path').join(OUT,'moving.png'),Buffer.from(png,'base64'));
+ }
  assert.deepEqual(errors,[]);
  if(record)return;
  for(const r of rows){

@@ -1,6 +1,6 @@
 # Custard Knights • Windows production and launch brief
 
-21 December 2026 | Sparked FM Ltd | 0.3.0-beta.86 | PRIVATE PLAYTEST · STEAM HOLD
+21 December 2026 | Sparked FM Ltd | 0.3.0-beta.87 | PRIVATE PLAYTEST · STEAM HOLD
 This is the working record. The October beta.5 handoff describes an earlier export.
 
 ## Continue the current build
@@ -2172,3 +2172,11 @@ The packaged grid test now saves the transparent crop and rejects even a single 
 The two GPU scans covered 63,866,880 standard and 56,770,560 company combinations across the tested views. All 13,056 comparisons with direct draws matched exactly. No missing head, hidden weapon, invalid result or cropped silhouette was flagged. The 100-person company test stayed on WebGL. Results are in build/chapel/ward86 and uniform86. These automated visibility checks complement the selected visual comparisons. They cannot judge the artistic quality of every combination in motion.
 
 The final package repeated 20,640 samples on foot, on horseback and riding Steve across 30 sheets with zero boundary pixels. All 6,048 weapon checks cleared visibility and clipping limits. The [relocated Windows build](../build/Steam-reunion/Velvet/Custard%20Knights.exe) passed the isolated launch and restart sequence. The intermittent crash and tests with physical pads and two networks remain open. Next reproduce the controller loss in offline Factions flagged by Opus and test reconnection without held actions leaking into the match.
+
+## Loop 297 - 21 December - Recover the controller in Factions
+
+Opus identified that Factions has its own input poller. Reproduced the loss in Beta 86 across Brawl, Capture the Flag and Siege. The local simulation advanced by 0.63 to 0.78 seconds during the scripted recovery window and no pause opened. [Compare the same 800 by 600 second-pad swap](../docs/faction-recovery.webp).
+
+Beta 87 pauses offline play, keeps Resume battle in focus and offers the keyboard immediately. A replacement must release its buttons and centre its sticks. A controller can reuse the same device index between animation frames. The disconnect event now covers that case. Online simulation continues and the spare controller cannot send held actions. The scoreboard stays open if it was already visible.
+
+All three packaged fixtures kept the clock still until a fresh A press. Run node qa/venue-review.cjs build/recovery --packaged --faction-recovery to repeat. All 550 tests and the separate pause browser check passed, along with the package and [relocated restart](../build/Steam-reunion/Watch/Custard%20Knights.exe). These are synthetic pads and a stubbed online connection. Next compare both human seats across complete seeded Horde runs with different building strategies.

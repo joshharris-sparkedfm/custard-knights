@@ -279,7 +279,7 @@
   function renderRankedPause(){let message='';if(rankedPause&&ranked&&connected){if(rankedPause.paused){const seconds=Math.max(0,Math.ceil((rankedPause.until-performance.now())/1000));message=`Private ladder paused · ${rankedPause.missing} player${rankedPause.missing===1?'':'s'} reconnecting · ${seconds}s grace remaining. The match resumes when everyone returns; an expired grace period forfeits the match.`;}else if(performance.now()<rankedPause.until)message='All players returned. Private ladder battle resumed.';}if(!message&&waitingForField())message='Waiting for the battlefield to catch up…';
    if(pauseBanner.textContent!==message)pauseBanner.textContent=message;pauseBanner.hidden=!message;if(pauseSummary){pauseSummary.textContent=message;pauseSummary.hidden=!message;}}
   function cancelOnline(){disconnect();online=false;state=snap=null;clearRanking();setStatus('Online search cancelled.');onlineBtn.focus();}
-  function open(){if(opened)return;describeBindings();rideHelp.textContent=mountKeys().help+' to ride or dismount.';returnFocus=doc.activeElement;const pad=Array.from(root.navigator?.getGamepads?.()||[]).find(p=>p&&p.connected&&p.mapping==='standard');padIndex=pad?pad.index:null;padPrev=pad?pad.buttons.map(b=>!!b?.pressed):[];opened=true;shell.hidden=false;setup.hidden=false;hud.hidden=bottom.hidden=objective.hidden=true;modal.hidden=true;options.onEnter&&options.onEnter();resize();last=0;raf=requestAnimationFrame(frame);resetDrawers();showPreview();startBtn.focus({preventScroll:true});setup.scrollTop=0;}
+  function open(){if(opened)return;padRemoved=awaitRest=false;padNote=null;describeBindings();rideHelp.textContent=mountKeys().help+' to ride or dismount.';returnFocus=doc.activeElement;const pad=Array.from(root.navigator?.getGamepads?.()||[]).find(p=>p&&p.connected&&p.mapping==='standard');padIndex=pad?pad.index:null;padPrev=pad?pad.buttons.map(b=>!!b?.pressed):[];opened=true;shell.hidden=false;setup.hidden=false;hud.hidden=bottom.hidden=objective.hidden=true;modal.hidden=true;options.onEnter&&options.onEnter();resize();last=0;raf=requestAnimationFrame(frame);resetDrawers();showPreview();startBtn.focus({preventScroll:true});setup.scrollTop=0;}
   function close(){accessInput.value='';if(!opened)return;opened=false;disconnect();clearRanking();cancelAnimationFrame(raf);releaseField();resetInput();state=snap=null;shell.hidden=true;modal.hidden=true;modalKind='';options.onExit&&options.onExit();if(returnFocus&&returnFocus.isConnected)returnFocus.focus();}
   function releaseField(){
    ceremony=null;root.CKFactionArt.leave?.();mapKey='';
@@ -434,10 +434,12 @@
    }
    lead.append(cast,notes);card.appendChild(lead);
   }
-  function showModal(kind){if(!snap)return;resetInput();leaderboardBox=ratingBox=pauseSummary=null;modalKind=kind;modal.hidden=false;modal.replaceChildren();const card=el('div',null,'ck-battle-card');modal.appendChild(card);const finished=snap.status==='finished';const title=kind==='score'?'Battle scoreboard':kind==='connection'?'Connection interrupted':finished?(snap.winner==='draw'?'An honourable draw':(TEAM[snap.winner]||{name:'The victors'}).name+' wins'):'Battle menu';card.appendChild(el('h2',title));modal.setAttribute('aria-label',title);
+  function showModal(kind){if(!snap)return;resetInput();leaderboardBox=ratingBox=pauseSummary=null;modalKind=kind;modal.hidden=false;modal.replaceChildren();const card=el('div',null,'ck-battle-card');modal.appendChild(card);const finished=snap.status==='finished';const title=kind==='controller'?'Battle paused':kind==='score'?'Battle scoreboard':kind==='connection'?'Connection interrupted':finished?(snap.winner==='draw'?'An honourable draw':(TEAM[snap.winner]||{name:'The victors'}).name+' wins'):'Battle menu';card.appendChild(el('h2',title));modal.setAttribute('aria-label',title);
    if(finished&&kind==='result')trophy(card);
    if(finished&&award)card.appendChild(el('p',award.line+(stored?'':' · Session only'),'ck-battle-help'));
-   if(kind==='connection')card.appendChild(el('p',disconnected||'Waiting for the server.','ck-battle-danger'));
+   if(kind==='controller'){
+    padNote=el('p','','ck-battle-notice');padNote.setAttribute('role','status');card.appendChild(padNote);
+   }else if(kind==='connection')card.appendChild(el('p',disconnected||'Waiting for the server.','ck-battle-danger'));
    else if(finished){
     if(snap.finishReason==='forfeit')card.appendChild(el('p','The battle ended by forfeit because a player did not return before their reconnect grace expired. Their faction forfeited the match.'));
     else if(online)card.appendChild(el('p','The battle is complete. Start another to change role, mode or army size.'));
@@ -458,7 +460,37 @@
   function hideModal(){modal.hidden=true;modalKind='';resetInput();canvas.focus();}
   function focusedUI(){return !setup.hidden||!modal.hidden;}
   function uiControls(box){return Array.from(box.querySelectorAll('button:not(:disabled),input:not(:disabled),select:not(:disabled),summary')).filter(n=>{const closed=n.closest('details:not([open])');return (!pieceSteps.has(n)||n.tabIndex===0)&&n.getClientRects().length&&(!closed||n.tagName==='SUMMARY'&&n.parentElement===closed);});}
-  function readPad(now){const pads=Array.from(root.navigator?.getGamepads?.()||[]).filter(p=>p&&p.connected&&p.mapping==='standard');let p=pads.find(p=>p.index===padIndex);if(!p){if(padIndex!==null)for(const code of pendingTaps)if(code.startsWith('Pad'))pendingTaps.delete(code);p=pads[0];padPrev=[];blockedPadButtons.clear();padAimActive=false;if(aimSource==='pad')aimSource='move';padIndex=p?p.index:null;}if(!p){label(controllerStatus,'Keyboard + mouse');return null;}label(controllerStatus,'Controller connected');const b=p.buttons.map(x=>!!(x&&x.pressed));
+  let padRemoved=false,awaitRest=false,padNote=null;
+  function padDeparted(event){
+   // A replacement can reuse the same index before we poll again.
+   if(opened&&event.gamepad.index===padIndex)padRemoved=true;
+  }
+  function readPad(now){
+   const pads=Array.from(root.navigator?.getGamepads?.()||[]).filter(p=>p&&p.connected&&p.mapping==='standard');
+   let p=pads.find(p=>p.index===padIndex);
+   if(!p||padRemoved){
+    const lost=padIndex!==null;
+    if(lost){
+     for(const code of pendingTaps)if(code.startsWith('Pad'))pendingTaps.delete(code);
+     blade.reset();awaitRest=true;
+    }
+    padRemoved=false;p=pads[0];padPrev=[];blockedPadButtons.clear();padAimActive=false;
+    if(aimSource==='pad')aimSource='move';
+    padIndex=p?p.index:null;
+    if(lost&&!online&&!focusedUI()&&snap?.status==='playing')showModal('controller');
+   }
+   const b=p?p.buttons.map(x=>!!x?.pressed):[];
+   if(p&&awaitRest){
+    // Swapping pads must not dismiss a dialog, move focus, or fire an attack.
+    padPrev=b;
+    awaitRest=b.some(Boolean)||p.axes.slice(0,4).some(a=>Math.abs(a)>.18);
+   }
+   if(modalKind==='controller'&&padNote){
+    label(padNote,!p?'Controller disconnected. Reconnect it or resume with the keyboard.':
+     awaitRest?'Release the buttons and centre both sticks.':'Controller ready. Press A to select.');
+   }
+   label(controllerStatus,!p?'Keyboard + mouse':awaitRest?'Release controller inputs':'Controller connected');
+   if(!p||awaitRest)return null;
    if(focusedUI()){
     if(!setup.hidden&&modal.hidden){
      const step=Number(b[5]&&!padPrev[5])-Number(b[4]&&!padPrev[4]);
@@ -519,7 +551,7 @@
   }
   function onKey(e){if(!opened)return;const typing=e.target&&['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName);if(e.type==='keyup'){keys.delete(e.code);return;}if(e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();if(!setup.hidden)dismissSetup();else if(modal.hidden)showModal('pause');else if(modalKind!=='connection'&&snap.status!=='finished')hideModal();return;}if(typing&&e.code!=='Tab')return;
    if(!focusedUI()&&e.code===mountKeys().key&&!e.ctrlKey&&!e.metaKey&&!e.altKey){if(!e.repeat)options.toggleRide?.();e.preventDefault();return;}if(e.code==='Tab'&&setup.hidden&&modal.hidden){e.preventDefault();e.stopImmediatePropagation();showModal('score');return;}if(!focusedUI()&&!e.metaKey&&!e.altKey&&binds.codes.has(e.code)){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat&&!inputSuspended&&!doc.hidden&&!disconnected)pendingTaps.add(e.code);keys.add(e.code);return;}if(e.code==='Tab'&&focusedUI()){const box=modal.hidden?setup:modal;const list=uiControls(box);const first=list[0],end=list[list.length-1];if(e.shiftKey&&doc.activeElement===first){e.preventDefault();end.focus();}else if(!e.shiftKey&&doc.activeElement===end){e.preventDefault();first.focus();}}}
-  doc.addEventListener('keydown',onKey,true);doc.addEventListener('keyup',onKey,true);root.addEventListener('blur',loseFocus);root.addEventListener('focus',regainFocus);doc.addEventListener('visibilitychange',resetInput);
+  doc.addEventListener('keydown',onKey,true);doc.addEventListener('keyup',onKey,true);root.addEventListener('gamepaddisconnected',padDeparted);root.addEventListener('blur',loseFocus);root.addEventListener('focus',regainFocus);doc.addEventListener('visibilitychange',resetInput);
   function pointerAim(e){if(focusedUI()||inputSuspended||e.pointerType==='touch')return;const r=canvas.getBoundingClientRect();pointer={x:(e.clientX-r.left)*viewW/r.width,y:(e.clientY-r.top)*viewH/r.height,active:true};pointerSerial++;}
   canvas.addEventListener('pointermove',pointerAim);canvas.addEventListener('pointerdown',e=>{if(focusedUI()||inputSuspended||doc.hidden||disconnected||rankedPause?.paused)return;pointerAim(e);canvas.focus();if(e.button===0||e.button===2)pendingTaps.add('Mouse'+e.button);if(e.button===0)mouseAttack=true;if(e.button===2)mouseGuard=true;e.preventDefault();});const releaseMouse=e=>{if(e.button===0)mouseAttack=false;if(e.button===2)mouseGuard=false;};root.addEventListener('pointerup',releaseMouse);canvas.addEventListener('pointerleave',resetPointer);canvas.addEventListener('pointercancel',resetPointer);canvas.addEventListener('contextmenu',e=>e.preventDefault());
   function resize(event){if(!opened||!snap)return;viewW=shell.clientWidth||innerWidth;viewH=shell.clientHeight||innerHeight;
@@ -923,7 +955,7 @@
    }
    ctx.restore();
   }
-  const api={open,close,active:()=>opened,snapshot:()=>snap,destroy(){close();shell.remove();doc.removeEventListener('keydown',onKey,true);doc.removeEventListener('keyup',onKey,true);root.removeEventListener('blur',loseFocus);root.removeEventListener('focus',regainFocus);doc.removeEventListener('visibilitychange',resetInput);root.removeEventListener('pointerup',releaseMouse);root.removeEventListener('resize',resize);}};
+  const api={open,close,active:()=>opened,snapshot:()=>snap,destroy(){close();shell.remove();doc.removeEventListener('keydown',onKey,true);doc.removeEventListener('keyup',onKey,true);root.removeEventListener('gamepaddisconnected',padDeparted);root.removeEventListener('blur',loseFocus);root.removeEventListener('focus',regainFocus);doc.removeEventListener('visibilitychange',resetInput);root.removeEventListener('pointerup',releaseMouse);root.removeEventListener('resize',resize);}};
   if(root.location&&/[?&]qa(?:=1)?(?:&|$)/.test(root.location.search))api.qa={captureMode(value){if(online||!state)return false;captureMode=!!value;return true;},captureStep(delta,inputs){if(online||!state||!captureMode)return false;let remaining=clamp(Number(delta)||0,0,1);while(remaining>1e-7){const dt=Math.min(remaining,1/60);Core.step(state,dt,inputs||{});remaining-=dt;}snap=Core.snapshot(state);draw(clamp(Number(delta)||0,0,1));refreshHUD();return true;},networkStats:()=>({...networkStats}),practiceState:()=>online?null:state,startPractice(config){if(!opened)open();config=config||{};if(config.mode)modeSelect.value=config.mode;if(config.teamSize)sizeSelect.value=String(config.teamSize);if(config.role)roleSelect.value=config.role;if(config.difficulty&&Object.hasOwn(DIFFICULTIES,config.difficulty))difficultySelect.value=config.difficulty;difficultySelect.onchange();modeSelect.onchange();roleSelect.onchange();startLocal();}};
   if(api.qa)Object.assign(api.qa,{readInput:()=>input(readPad(performance.now())),aimState:()=>({source:aimSource,x:aim.x,y:aim.y,padIndex,camera:{...camera},zoom:zoom(),width:viewW,height:viewH}),aimCue});
   return api;

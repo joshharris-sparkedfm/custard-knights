@@ -1145,6 +1145,10 @@ let ws;chrome.stderr?.on('data',d=>diagnostics+=d);process.on('exit',()=>chrome.
   if(errors.length||result.runs.some(n=>n!==100)||!process.argv.includes('--baseline')&&(result.tally.view||result.tally.field))throw Error('Unexpected surface reset');
   ws.close();chrome.kill();return;
  }
+ if(process.argv.includes('--faction-recovery')){
+  await require('./faction-recovery.cjs')({send,run,snap,OUT,errors});
+  ws.close();chrome.kill();return;
+ }
  if(process.argv.includes('--transitions')){
   const results=[];
   for(let i=0;i<144;i++){

@@ -140,11 +140,42 @@
     if(run.hold>=8){run.serviceOpen=true;Channel.access(run.g,true);rebuild();finish(true);}
    }
   }
-  function bossPhase(phase){clearWarning('boss-tell');run.phase=phase;run.boss.phase=phase;run.boss.step='stalk';run.boss.timer=2.4;run.boss.blocking=false;run.boss.target=null;if(phase===1){spawn('shield',800,320,2,'Shield guard');spawn('shield',800,560,2,'Shield guard');checkpoint(1);banner('THE SHIELD WALL','His wide sweep can knock his own guards down.');}}
+  // A cook can interrupt a windup but never deals damage or earns a KO.
+  function scatter(e,dx,dy,seconds){
+   const d=Math.hypot(dx,dy)||1;
+   clearTell(e);
+   Object.assign(e,{swing:0,charge:0,holdT:0,atkBuf:0,atkWas:false,blocking:false,
+    combatTimer:0,stun:Math.max(e.stun||0,seconds),vx:dx/d*300,vy:dy/d*300});
+  }
+  function spill(cook,x,y){
+   run.spill={cook,x,y,at:run.elapsed};
+  }
+  function bossPhase(phase){
+   clearWarning('boss-tell');run.phase=phase;run.boss.phase=phase;run.boss.step='stalk';
+   run.boss.timer=2.4;run.boss.blocking=false;run.boss.target=null;
+   if(phase!==1)return;
+   spawn('shield',800,320,2,'Shield guard');
+   const guard=spawn('shield',800,560,2,'Shield guard');
+   // Use the defended station recorded at victory. Replaying the errand
+   // can change the next promise without changing this result.
+   const cook=save.ovenMemory==='pip-kept'?'Pip':save.ovenMemory==='alf-kept'?'Alf':null;
+   if(cook)run.aid={cook,guard,start:run.elapsed,x:968,y:615};
+   checkpoint(1);
+   banner('THE SHIELD WALL',cook?cook+': You saved my '+(cook==='Pip'?'bucket':'flour')+'! Duck! Draw Rind’s swing into the other guard.':'His wide sweep can knock his own guards down.');
+  }
+  function aidTick(){
+   const a=run.aid;
+   if(!a||a.done||run.elapsed-a.start<1.35)return;
+   a.done=true;
+   const e=a.guard;
+   if(!living(e))return;
+   spill(a.cook,e.x,e.y);
+   if(!(e.inv>0||e.protect>0||e.dashT>.06))scatter(e,e.x-a.x,e.y-a.y,1.6);
+  }
   function clearRescueCombat(){
    const g=run.g;
    if(engine.clearBanner)engine.clearBanner();else g.banner=null;
-   run.warnings=[];run.effects=[];
+   run.warnings=[];run.effects=[];run.aid=null;run.spill=null;
    for(const h of g.holes)if(h.open&&g.grid[h.r]?.[h.c]==='o')g.grid[h.r][h.c]='.';g.holes=[];g.flows.clear();
    for(const key of ['proj','bombs','mines','bees','flock','bananas','pickups'])g[key]=[];
    g.ev=null;g.mayhem=null;g.rareEvent=null;g.shake=0;g.punch=0;
@@ -374,7 +405,7 @@
     else if(r.phase===1){r.phase=2;r.phaseT=0;r.tray.state='carried';p.carry='bakery-tray';r.speech='Mabel: Someone eats under that table. Take him a plate. Tell the king I can’t count.';}
     else if(r.steve.stolen){r.tray.state='delivered';p.carry=null;r.status='quiet-complete';r.g.over=true;options.onPrelude?.();}
     else r.speech='Mabel: One moment. Steve has his eye on those scraps.';
-   }else if(r.phase===0){r.phase=1;r.phaseT=0;r.tray.state='supplied';r.speech=r.promise==='pip'?'Pip: I’ll keep the oven cool. My barricade can take the first hit.':'Alf: I’ll save the flour. My barricade can take the first hit.';}
+   }else if(r.phase===0){r.phase=1;r.phaseT=0;r.tray.state='supplied';r.speech=r.promise==='pip'?'Pip: I’ll rig the bucket over the boards. First one through gets a bath.':'Alf: Tie the sack to the boards. They’ll be sneezing flour till Christmas.';}
    else{r.status='quiet-complete';r.g.over=true;options.onAftermath?.();}
   }
   function begin(id,g,api,resume=false,finaleReplay=false){if(finaleReplay&&(id!=='rind'||!save.results.rind?.spoons[0]))throw Error('Complete Rind before replaying the finale.');if(!unlocked(save,id))throw Error('Campaign encounter is locked: '+id);engine=api;const n=byId[id];freshArena(g,n);g.quietStory=false;grid(g);
@@ -386,7 +417,9 @@
     run.stands=[{x:410,y:440,hp:4,label:'Mabel · Vanilla'},{x:640,y:440,hp:4,label:'Alf · Chocolate'},{x:460,y:620,hp:4,label:'Pip · Strawberry'}];
     if(save.promise)run.stands[save.promise==='pip'?2:1].barricade=true;
    run.staff=run.stands.map((s,i)=>({x:s.x,y:s.y-58,name:['Mabel','Alf','Pip'][i],color:['#FF8FB1','#FFD23F','#2EC4B6'][i],station:i}));run.supplyProgress=1;
-    spawn('stand-raider',1100,520,2);spawn('stand-raider',1100,650,2);
+    spawn('stand-raider',1100,520,2);
+    const scout=spawn('stand-raider',1100,650,2);
+    if(save.promise)scout.scoutTarget=run.stands[save.promise==='pip'?2:1];
    }
    if(id==='guard'){run.guard=spawn('shield',720,440,5,crossingGuard.name);run.guard.crossingGuard=true;run.guard.color='#347983';run.guard.blade='spoon';run.guard.kit.helm='riceGuard';}
    if(id==='biscuit'){run.archer=spawn('archer',840,440,50,'Biscuit Keeper');run.archer.face=Math.PI;run.arrowT=1.5;run.exitT=null;}
@@ -394,7 +427,7 @@
    if(id==='stirling'){Channel.layout(g,id);run.persuaded=cp===2&&save.checkpoint?.persuaded===true;supportPhase(Math.min(2,cp));}
    if(id==='steve'){cage(9,8,'Steve’s cage');run.gates=[{x:580,y:300,r:65,label:'Shed exit'},{x:820,y:540,r:65,label:'Channel bend'},{x:1100,y:440,r:75,label:'Bowl winch'}];spawn('raider',680,420,2,'Cage guard');spawn('raider',980,530,2,'Cage guard');run.eggT=0;}
    if(id==='rind'&&cp===3){run.boss=null;finale(true);}else if(id==='rind'){run.boss=spawn('marshal',800,440,8,'Marshal Rind');run.boss.r=28;run.boss.marshal=true;run.boss.blade='spoon';run.boss.kit={helm:'crest',plume:'brush',metal:'steel'};run.boss.emblem='crown';if(cp===2)rescue(true);else if(cp){run.boss.hp=4;bossPhase(1);}else bossPhase(0);}
-   rebuild();if(!(id==='rind'&&cp>=2))banner(n.title,n.objective);return run;
+   rebuild();if(!(id==='rind'&&(cp>=2||run.aid)))banner(n.title,n.objective);return run;
   }
   function finish(won,reason){if(!run||run.status!=='playing'||run.prelude||won&&run.node.id==='rind'&&!(run.phase===3&&run.finale?.bowlProgress>=1))return null;const completed=run;completed.status=won?'won':'failed';completed.g.campaignRescuePaused=false;completed.g.over=true;if(engine.clearBanner)engine.clearBanner();else completed.g.banner=null;const id=completed.node.id;let bonus;
    if(id==='banquet')bonus=[completed.hits===0&&completed.falls===0,completed.elapsed<=90];
@@ -460,7 +493,7 @@
     const gate=run.gates[run.route];if(gate&&distance(p,gate)<gate.r){run.checkpoint={x:gate.x,y:gate.y};(run.crossed??=[])[run.route]=run.elapsed;run.route++;banner('CHECKPOINT '+run.route,run.route<3?'The next gold gate is ahead.':'Hold the far end for three seconds.');}if(run.route>=3){run.hold=distance(p,run.zone)<run.zone.r?run.hold+dt:0;if(run.hold>=3)finish(true);}if(p.dashT>0&&p.y>=260&&p.y<=680){for(const c of [8,16,24]){const left=c*40,right=left+40;if(!run.dashGap&&Math.abs(p.x-(left+20))<65&&(p.x<left||p.x>right))run.dashGap={c,side:p.x<left?-1:1};if(run.dashGap&&run.dashGap.c===c&&((run.dashGap.side<0&&p.x>right)||(run.dashGap.side>0&&p.x<left)))run.gapDash=true;}}else run.dashGap=null;}
    if(id==='stirling')supportTick(dt,enemies);
    if(id==='steve'&&run.eggOpened!==undefined){run.eggT-=dt;if(!p.fx.steve&&!g.pickups.some(q=>q.kind==='steve')&&run.eggT<=0){g.pickups.push({x:run.cage.x,y:run.cage.y,kind:'steve',tier:4,t:0});run.eggT=2;}if(p.fx.steve){const gate=run.gates[run.route];if(gate&&distance(p,gate)<gate.r){(run.crossed??=[])[run.route]=run.elapsed;run.route++;if(run.route>=3)finish(true);}}}
-   if(id==='rind'&&run.phase<2){const b=run.boss;if(b.dead){rescue();}else if(run.phase===0&&b.hp<=4)bossPhase(1);else{b.timer-=dt;if(b.timer<=0){if(b.step==='stalk'){b.step='warn';b.target={x:p.x,y:p.y};b.timer=(save.assist?1.5:1.15)/pace();b.warnMax=b.timer;banner(run.phase?'SPOON SWEEP':'SPOON SLAM','Dash beyond the glowing cracks. Strike when the spoon sticks.',{kind:'hazard',key:'boss-tell',duration:b.timer});}else if(b.step==='warn'){clearWarning('boss-tell');attackCircle(b.target.x,b.target.y,run.phase?170:105,b,run.phase===1);run.effects.push({...b.target,r:run.phase?170:105,t:.65,max:.65,kind:'slam'});b.step='exhausted';b.timer=(save.assist?3.8:2.8)/pace();b.recoveryMax=b.timer;b.blocking=false;b.guardLock=3;banner('SPOON STUCK','His shield is down. Get in and bonk him.');}else{b.step='stalk';b.timer=2.4/pace();b.guardLock=0;b.guard=1.5;}}}}
+   if(id==='rind'&&run.phase<2){const b=run.boss;if(run.phase===1&&!b.dead)aidTick();if(b.dead){rescue();}else if(run.phase===0&&b.hp<=4)bossPhase(1);else{b.timer-=dt;if(b.timer<=0){if(b.step==='stalk'){b.step='warn';b.target={x:p.x,y:p.y};b.timer=(save.assist?1.5:1.15)/pace();b.warnMax=b.timer;banner(run.phase?'SPOON SWEEP':'SPOON SLAM','Dash beyond the glowing cracks. Strike when the spoon sticks.',{kind:'hazard',key:'boss-tell',duration:b.timer});}else if(b.step==='warn'){clearWarning('boss-tell');attackCircle(b.target.x,b.target.y,run.phase?170:105,b,run.phase===1);run.effects.push({...b.target,r:run.phase?170:105,t:.65,max:.65,kind:'slam'});b.step='exhausted';b.timer=(save.assist?3.8:2.8)/pace();b.recoveryMax=b.timer;b.blocking=false;b.guardLock=3;banner('SPOON STUCK','His shield is down. Get in and bonk him.');}else{b.step='stalk';b.timer=2.4/pace();b.guardLock=0;b.guard=1.5;}}}}
    else if(id==='rind'&&run.phase===2)rescueTick(dt);
    else if(id==='rind'&&run.phase===3)finaleTick(dt);
   }
@@ -491,9 +524,42 @@
   function input(e,dt){if(!run||!run.g.campaign||e.human)return null;const p=run.player,role=e.campaignRole;let out=noInput();if(run.status!=='playing'||!living(p)||!living(e)){clearTell(e);return out;}if(e.stun>0){cancelStandAttack(e);clearTell(e);return out;}const angle=Math.atan2(p.y-e.y,p.x-e.x),d=distance(p,e);out.faceTo=angle;
    if(role==='archer'){return out;}
    if(role==='marshal'){if(e.step==='warn'&&e.target)out.faceTo=Math.atan2(e.target.y-e.y,e.target.x-e.x);if(e.step==='stalk'){out.block=true;if(e.guardLock<=0)e.guard=1.5;if(d>160){out.mx=Math.cos(angle)*.5;out.my=Math.sin(angle)*.5;}}return out;}
-   if(role==='stand-raider'){const s=run.stands.filter(q=>q.hp>0).sort((a,b)=>distance(e,a)-distance(e,b))[0];if(!s)return out;if(e.standTarget&&e.standTarget!==s)cancelStandAttack(e);if(distance(e,s)>60){cancelStandAttack(e);const v=engine.steer(e,s.x,s.y);out.mx=v.x;out.my=v.y;}else{if(!e.standTimer){e.standTimer=1.4/pace();e.standTarget=s;run.warnings.push({x:s.x,y:s.y,r:55,t:e.standTimer,max:e.standTimer,label:'Protect this pudding',actor:e.id});e.standWarningSerial=(e.standWarningSerial||0)+1;e.standWarningKey='stand:'+e.id+':'+e.standWarningSerial;banner('PROTECT THIS PUDDING',s.label+' stand: bonk its raider before the red warning fills.',{kind:'hazard',key:e.standWarningKey,duration:e.standTimer});}e.standTimer-=dt;if(e.standTimer<=0){const saved=s.barricade;s.barricade=false;if(!saved)s.hp--;cancelStandAttack(e);if(saved)banner('THE BARRICADE HELD',s.label.split(' · ')[0]+' is safe. The next blow will land.');else banner('PUDDING UNDER ATTACK',s.label+' stand: '+s.hp+'/4. Bonk its raider.',{kind:'objective',key:'stand-hit:'+e.id});}}if(d<90)e.combatTimer=(e.combatTimer||0)+dt*pace();
+   if(role==='stand-raider'){
+    const s=e.scoutTarget?.barricade&&e.scoutTarget.hp>0?e.scoutTarget:
+     run.stands.filter(q=>q.hp>0).sort((a,b)=>distance(e,a)-distance(e,b))[0];
+    if(!s)return out;
+    if(e.standTarget&&e.standTarget!==s)cancelStandAttack(e);
+    if(distance(e,s)>60){
+     cancelStandAttack(e);const v=engine.steer(e,s.x,s.y);out.mx=v.x;out.my=v.y;
+    }else{
+     const name=run.staff[run.stands.indexOf(s)].name;
+     if(!e.standTimer){
+      e.standTimer=1.4/pace();e.standTarget=s;
+      run.warnings.push({x:s.x,y:s.y,r:55,t:e.standTimer,max:e.standTimer,label:'Protect this pudding',actor:e.id});
+      e.standWarningSerial=(e.standWarningSerial||0)+1;e.standWarningKey='stand:'+e.id+':'+e.standWarningSerial;
+      banner('PROTECT THIS PUDDING',s.label+' stand: bonk its raider before the red warning fills.',{kind:'hazard',key:e.standWarningKey,duration:e.standTimer});
+     }
+     e.standTimer-=dt;
+     if(e.standTimer<=0){
+      cancelStandAttack(e);
+      if(s.barricade){
+       s.barricade=false;spill(name,s.x,s.y);
+       // The first blow releases the trap once, including simultaneous
+       // raiders. Clear their clocks so each needs a fresh warning.
+       for(const q of run.g.ents)if(q.campaignRole==='stand-raider'&&living(q)&&distance(q,s)<=92){
+        cancelStandAttack(q);scatter(q,q.x-s.x,q.y-s.y,1.1);
+       }
+       banner('THE BARRICADE HELD',name==='Pip'?'Pip: That bought us a moment. Get him while he’s dripping!':'Alf: Now’s your chance! They can’t see a thing.');
+       return out;
+      }
+      s.hp--;
+      banner('PUDDING UNDER ATTACK',s.label+' stand: '+s.hp+'/4. Bonk its raider.',{kind:'objective',key:'stand-hit:'+e.id});
+     }
+    }
+    if(d<90)e.combatTimer=(e.combatTimer||0)+dt*pace();
     const cycle=(e.combatTimer||0)%2.4;
-    readyCut(e,out,dt,cycle>1.1&&cycle<1.8,d<90,.7/pace());return out;}
+    readyCut(e,out,dt,cycle>1.1&&cycle<1.8,d<90,.7/pace());return out;
+   }
    const defend=role==='examiner';const shield=role==='shield';const cycle=(run.elapsed*(defend?1:pace())+e.id*.35)%(defend?2.7:3.8);
    if(shield&&cycle<2.4&&e.guardLock<=0){out.block=true;e.guard=Math.min(1.5,e.guard+dt*3);}
    const spacing=defend?70:shield?85:68;if(d>spacing){const v=engine.steer(e,p.x,p.y);out.mx=v.x*(shield?.65:.8);out.my=v.y*(shield?.65:.8);}
@@ -598,8 +664,12 @@
    if(run&&['bridge','stirling','steve','rind'].includes(run.node.id))Channel.scenery(ctx,run);if(run&&(run.prelude||['banquet','puddings'].includes(run.node.id)))globalThis.CKBakeryOpening?.scenery(ctx,run);
    if(run)globalThis.CKChapterArt?.trim(ctx,run);
   }
-  function drawForeground(ctx){if(run?.prelude)globalThis.CKBakeryOpening?.foreground(ctx,run);else if(run?.node.id==='steve')Channel.draw(ctx,run);else if(run?.node.id==='guard'&&living(run.guard))globalThis.CKBakeryOpening?.crossingShield(ctx,run.guard,false,globalThis.CKArmour?.has?.(run.guard));else if(run?.node.id==='rind'&&run.phase===3){Channel.finaleForeground(ctx,run);globalThis.CKBakeryOpening?.crossingShield(ctx,run.rescue.guard,false,globalThis.CKTournamentArt?.hasTray?.());}else if(run?.node.id==='rind'&&run.phase===2){Channel.rescueForeground(ctx,run);globalThis.CKBakeryOpening?.crossingShield(ctx,run.rescue.guard,false,globalThis.CKTournamentArt?.hasTray?.());}}
-  function draw(ctx){if(!run||!run.g.campaign)return;if(run.prelude){globalThis.CKBakeryOpening?.draw(ctx,run,engine.drawBakeryActor);return;}if(['bridge','stirling'].includes(run.node.id))Channel.draw(ctx,run);if(run.node.id==='puddings')globalThis.CKBakeryOpening?.siegeStaff(ctx,run);ctx.save();ctx.font='bold 16px Nunito, sans-serif';ctx.textAlign='center';ctx.lineWidth=4;
+  function drawForeground(ctx){
+   if(run?.spill)globalThis.CKBakeryOpening?.counter?.(ctx,run,engine.reducedMotion?.());
+   if(run?.prelude)globalThis.CKBakeryOpening?.foreground(ctx,run);else if(run?.node.id==='steve')Channel.draw(ctx,run);else if(run?.node.id==='guard'&&living(run.guard))globalThis.CKBakeryOpening?.crossingShield(ctx,run.guard,false,globalThis.CKArmour?.has?.(run.guard));else if(run?.node.id==='rind'&&run.phase===3){Channel.finaleForeground(ctx,run);globalThis.CKBakeryOpening?.crossingShield(ctx,run.rescue.guard,false,globalThis.CKTournamentArt?.hasTray?.());}else if(run?.node.id==='rind'&&run.phase===2){Channel.rescueForeground(ctx,run);globalThis.CKBakeryOpening?.crossingShield(ctx,run.rescue.guard,false,globalThis.CKTournamentArt?.hasTray?.());}}
+  function draw(ctx){if(!run||!run.g.campaign)return;if(run.prelude){globalThis.CKBakeryOpening?.draw(ctx,run,engine.drawBakeryActor);return;}if(['bridge','stirling'].includes(run.node.id))Channel.draw(ctx,run);if(run.node.id==='puddings')globalThis.CKBakeryOpening?.siegeStaff(ctx,run);
+   if(run.aid)globalThis.CKBakeryOpening?.relief?.(ctx,run,engine.reducedMotion?.());
+   ctx.save();ctx.font='bold 16px Nunito, sans-serif';ctx.textAlign='center';ctx.lineWidth=4;
    const bounded=p=>Math.max(0,Math.min(1,p||0));
    function marker(o,color,label,progress,isDanger=false){
     const r=o.r||38;

@@ -1,13 +1,13 @@
 # Custard Knights • Windows production and launch brief
 
-21 December 2026 | Sparked FM Ltd | 0.3.0-beta.120 | PRIVATE PLAYTEST · STEAM HOLD
+21 December 2026 | Sparked FM Ltd | 0.3.0-beta.121 | PRIVATE PLAYTEST · STEAM HOLD
 This is the working record. The October beta.5 handoff describes an earlier export.
 
 ## Continue the current build
 
 [Resume on another PC](CONTINUE.md) · [Playtest tour and before and after pictures](PLAYTEST.md) · [Fitting room preview](../docs/fitting-room.webp)
 
-[Overnight priorities](OVERNIGHT.md) · [Latest local Windows build](../build/night/Beta120/Custard%20Knights.exe) · [Timed return comparison](../docs/timed-return.webp)
+[Overnight priorities](OVERNIGHT.md) · [Latest local Windows build](../build/night/Beta121/Custard%20Knights.exe) · [Timed return comparison](../docs/timed-return.webp)
 
 The following archives are the previous Beta 111 baseline. On the review PC, [play the verified Windows build](../build/Steam-Gatehouse/extracted/Custard%20Knights-win32-x64/Custard%20Knights.exe), [copy the portable ZIP](../build/Steam-Gatehouse/Custard-Knights-0.3.0-beta.111-Windows.zip), [compare outfits](../build/Steam-Gatehouse/FittingRoom/index.html) or watch [Oven Watch](../build/Steam-Gatehouse/Oven-Watch-111.mp4) and [Faction Front](../build/Steam-Gatehouse/Faction-Front-111.mp4). These large local files stay outside GitHub. Extract the entire ZIP before playing.
 
@@ -2597,3 +2597,13 @@ Beta 120. [Compare the same exit](../docs/hall-return.webp) in the [Windows game
 A newly connected pad with A held no longer starts a rematch. Switching away while on the hall or field menu no longer activates the focused button. The isolated controller rehearsal checked focus, a deliberate rematch, two Oven Watch openings through the first hens, seat reclamation, forced losses and repeated returns to Siege results on both renderers. These were staged transitions with synthetic controllers. The original intermittent crash was not reproduced.
 
 All 626 tests passed. Updated the controller tour to account for the Shield returns lesson beside or below Learn by playing. Checked all three screen sizes, pennant navigation, interrupted controller polls, field controls, timed returns and delayed local pairs through 50v50 Siege. Verified 237 packaged files, 23 tracks, isolated restart and 73 matching Windows files. Next review how the bakery decisions affect play in Story. Physical devices, external networks and Steam sign-off remain open.
+
+## Loop 355 - The cook who came back
+
+Beta 121. [Compare the two encounters](../docs/bakery-promise.webp) in the [Windows game](../build/night/Beta121/Custard%20Knights.exe). Opus identified a targeting problem in The Last Oven. Both raiders headed for Alf. In a hands-off Beta 120 rehearsal Pip’s barricade took its first blow 10.6 seconds in, after both other counters fell. One opening raider now heads for the promised counter. In the same rehearsal Pip’s bucket tipped at 3.93 seconds with all three counters standing. With Alf’s trap the first hit at 3.2 seconds caught both nearby raiders. A trap interrupts their windups and buys 1.1 seconds without granting a knockout. Moved the counter labels clear of the raiders’ health bars.
+
+Keep the promised counter standing and its cook returns in The Seventh Place. Pip throws the bucket or Alf throws flour at the lower shield guard after the spawn protection expires. Both guards remain available for Rind’s sweep. The checkpoint uses the outcome of the siege, even if the player revisits the earlier errand. A lost counter keeps its homecoming dialogue. The shared bun, Bran and Whisk still affect the diversion.
+
+Two isolated keyboard runs cleared all eight encounters and returned home as Custard Knights. Checked Pip with the bun and truce on the regular renderer, and Alf without the bun on software rendering. The preferred Angel Delight and Rice Pudding houses respectively returned in Quick Brawl. Also checked abandoning Story on both renderers, simultaneous counter hits, checkpoint restarts and protected guards. These were scripted playthroughs with film skips. Human pacing review remains open.
+
+All 630 tests passed, along with 237 packaged files, 23 tracks, isolated restart and 73 matching Windows copy hashes. Next investigate whether a single sweep can grant the third-hit bonus and whether stale combos survive a pause in combat.

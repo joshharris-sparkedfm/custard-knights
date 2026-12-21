@@ -255,13 +255,16 @@
   const hits=r.warnings.filter(w=>w.actor!==undefined&&w.x===q.x&&w.y===q.y);
   const urgent=hits.length>0,active=q.hp>0;
   const close=Math.hypot(q.x-r.player.x,q.y-r.player.y)<111;
-  if(active&&q.hp===4&&!urgent&&!close&&!q.barricade)return;
+  const held=r.spill&&r.spill.x===q.x&&r.spill.y===q.y&&r.elapsed-r.spill.at<1.05;
+  if(active&&q.hp===4&&!urgent&&!close&&!q.barricade&&!held)return;
   const name=r.staff[i].name;
-  const label=urgent?'Save '+name:!active?name+' · Lost':q.barricade?name+' · Braced':name;
+  const label=urgent?'Save '+name:!active?name+' · Lost':held?name+' · Held':q.barricade?name+' · Braced':name;
   // The compact controls cover the lower edge of the yard. Put the
   // southern counter's clock in the clear strip above the grating.
   const south=q.y>570;
-  c.save();c.translate(q.x+(south?102:0),q.y+(south?-81:49));c.font='900 15px Nunito, sans-serif';
+  // Raiders approach from the right. Keep the shield and its health
+  // pips clear of the clock even as the raider recoils.
+  c.save();c.translate(q.x-(south?34:18),q.y+(south?-81:49));c.font='900 15px Nunito, sans-serif';
   c.textAlign='center';c.textBaseline='middle';
   const half=Math.max(Math.ceil(c.measureText(label).width/2)+12,42);
   c.fillStyle=urgent?'#6b1926':'#291724ef';
@@ -287,5 +290,49 @@
   for(const s of r.staff){const station=r.stands[s.station],working=station.hp>0,position=working?job(routes[s.station],r.elapsed+s.station*2):s;cook(c,{...s,...position,carry:working,walk:working?r.elapsed*9:0,clock:r.elapsed},working?'':s.name);
    if(working&&!globalThis.CKTournamentArt?.kitchenReserve?.naturalWidth&&!globalThis.CKArmour?.cook){if(s.station===2){box(position.x-13,position.y-34,26,24,'#68a8bc',8);oval(position.x,position.y-34,12,4,'#a9dce4');}else if(s.station===0)tray(c,position.x,position.y-28,false);else if(!globalThis.CKChapterArt?.prop(c,19,position.x,position.y-22,43)){box(position.x-18,position.y-33,36,25,'#e0c99d',10);text('FLOUR',position.x,position.y-18,10,ink);}}
   }c.restore();}
- return Object.freeze({layout,footprints,gardens,scenery,draw,foreground,crossingShield,siegeStaff,stationName});
+ // The same cook and parcel from the supply room return for the shield wall.
+ function relief(c,r,still){
+  const a=r.aid;
+  if(a&&r.elapsed-a.start<2.6){
+   const t=r.elapsed-a.start,u=Math.max(0,Math.min(1,(t-.72)/.63));
+   const leave=Math.max(0,t-1.6),step=Math.max(0,1-t/.68)+leave;
+   const x=a.x+step*93;
+   c.save();c.globalAlpha=Math.min(1,t*6,(2.6-t)*5);
+   globalThis.CKTournamentArt?.cook(c,a.cook,x,a.y,82,step?t*13:0,r.elapsed,
+    {carry:t<.72,show:Math.min(1,t*1.7),turn:leave ? .96 : -.96});
+   if(t>=.72&&!a.done&&!a.guard.dead){
+    const px=x-18+(a.guard.x-x+18)*u,py=a.y-54+(a.guard.y-a.y+23)*u-272*u*(1-u);
+    c.save();c.translate(px,py);c.rotate(still?0:-u*4.8);
+    globalThis.CKChapterArt?.detail?.(c,[{scenery:a.cook==='Pip'?'pail':'sack',x:0,y:0,scale:32}]);c.restore();
+   }
+   c.restore();
+  }
+ }
+ function counter(c,r,still){
+  const f=r.spill;
+  if(!f||r.elapsed-f.at>.92)return;
+  const age=r.elapsed-f.at,wet=f.cook==='Pip',t=still ? .16 : age;
+  c.save();c.translate(f.x,f.y-27);
+  // Gravity separates falling water from the lingering dust. Neither
+  // shifts the camera or draws a boundary around the impact.
+  for(let i=0;i<(wet?35:23);i++){
+   const dir=2.4*i,v=100+(i*71)%229,dx=Math.cos(dir)*v,dy=-90-(i*79)%254;
+   const height=dy*t+400*t*t;
+   if(wet&&height>31)continue;
+   const x=dx*(wet?t:Math.min(t,.36)*.8),y=wet?height:Math.sin(dir)*17-60*t;
+   c.globalAlpha=(1-age/.92)*(wet ? .95 : .55);
+   if(wet){
+    c.strokeStyle=['#78dfef','#bfeff9','#3995bf','#edfaff'][i%4];
+    c.lineCap='round';c.lineWidth=1.7+i%4;
+    c.beginPath();c.moveTo(x,y);c.lineTo(x-dx*.034,y-(dy+800*t)*.034);c.stroke();
+   }else{
+    const radius=9+i%8+22*t;
+    const cloud=c.createRadialGradient(x,y,0,x,y,radius);
+    cloud.addColorStop(0,'#fffcea');cloud.addColorStop(.48,'#ffecc9a8');cloud.addColorStop(1,'#efd3ac00');
+    c.fillStyle=cloud;c.fillRect(x-radius,y-radius,radius*2,radius*2);
+   }
+  }
+  c.restore();
+ }
+ return Object.freeze({layout,footprints,gardens,scenery,draw,foreground,crossingShield,siegeStaff,stationName,relief,counter});
 });

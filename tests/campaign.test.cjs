@@ -269,6 +269,8 @@ test('the bakery promise protects exactly the chosen cook for one blow and survi
   foe.x=stand.x;foe.y=stand.y;
   for(let i=0;i<95;i++)c.input(foe,1/60);
   assert.equal(stand.hp,4);assert.equal(stand.barricade,false);
+  assert.ok(foe.stun>0);assert.equal(c.run.spill.cook,promise==='pip'?'Pip':'Alf');
+  foe.stun=0; // The live arena, absent from this fixture, ticks down stun.
   for(let i=0;i<95;i++)c.input(foe,1/60);
   assert.equal(stand.hp,3);
  }
@@ -366,5 +368,63 @@ test('Captain Whisk is an Angel at the ovens and accepts three real blocks in th
  for(const [c,joined] of [[h,true],[ko,false]]){
   c.c.begin('rind',c.g,c.api,false,true);
   assert.equal(c.c.run.finale.whiskReady,joined);
+ }
+});
+
+test('one wave-one scout takes the promised route and a double strike springs only one trap',()=>{
+ for(const promise of ['alf','pip',undefined]){
+  const {c,g,api}=harness();
+  c.restore({...c.save,promise});c.begin('puddings',g,api);
+  const [a,b]=g.ents.slice(1),stand=c.run.stands[promise==='pip'?2:1];
+  assert.equal(b.scoutTarget,promise?stand:undefined);
+  assert.equal(a.scoutTarget,undefined);
+  for(const e of [a,b]){
+   Object.assign(e,{x:stand.x+45,y:stand.y+(e===a?-22:22)});
+   c.input(e,.01);
+  }
+  assert.equal(c.run.warnings.length,2);
+  c.input(a,1.42);c.input(b,1.42);
+  assert.equal(stand.hp,promise?4:2);
+  assert.equal(c.run.warnings.length,0);
+  if(promise){
+   for(const e of [a,b]){
+    assert.ok(e.stun>0&&e.vx>0&&!e.standTimer);
+    assert.equal(e.hp,2);assert.equal(e.swing,0);
+   }
+   assert.ok(!stand.barricade);
+  }
+  a.dead=b.dead=true;c.tick(.02);
+  assert.equal(c.run.wave,2);assert.ok(g.ents.slice(3).every(e=>!e.scoutTarget));
+ }
+});
+test('the cook whose supplies survived interrupts one shield guard once, also on checkpoint restart',()=>{
+ for(const memory of ['alf-kept','pip-kept','alf-lost','pip-lost',undefined])for(const resume of [false,true]){
+  const {c,g,api}=harness('rind'),cook=memory==='alf-kept'?'Alf':memory==='pip-kept'?'Pip':null;
+  c.restore({...c.save,promise:cook==='Alf'?'pip':'alf',ovenMemory:memory,checkpoint:resume?{id:'rind',phase:1}:null});
+  c.begin('rind',g,api,resume);const r=c.run;
+  if(!resume){r.boss.hp=4;c.tick(.02);}
+  const [high,low]=g.ents.slice(2);
+  assert.equal(r.phase,1);assert.equal(r.aid?.cook||null,cook);
+  c.tick(1.24);assert.equal(low.stun,0);
+  Object.assign(low,{protect:0,inv:0,blocking:true,campaignTell:true});
+  c.tick(.15);assert.equal(high.stun,0);assert.equal(low.hp,2);
+  assert.equal(r.guardsHit,0);assert.equal(low.stun>0,!!cook);
+  if(cook){
+   assert.equal(low.blocking,false);assert.equal(low.campaignTell,false);
+   assert.equal(r.spill.cook,cook);assert.ok(g.banner.sub.includes(cook),JSON.stringify({cook,resume,b:g.banner}));
+  }
+  low.stun=0;c.tick(.5);assert.equal(low.stun,0);
+  r.boss.dead=true;c.tick(.02);
+  assert.equal(r.phase,2);assert.ok(!r.spill&&!r.aid);
+ }
+});
+test('a defeated, dashing or protected guard cannot take a second hit from the cooks',()=>{
+ for(const field of ['dead','protect','inv','dashT']){
+  const {c,g,api}=harness();c.restore({...c.save,ovenMemory:'pip-kept'});
+  c.begin('rind',g,api);c.run.boss.hp=4;c.tick(.01);
+  const e=c.run.aid.guard;
+  Object.assign(e,{protect:0,inv:0,[field]:1});c.tick(1.4);
+  assert.equal(e.stun,0);assert.equal(e.hp,2);
+  e[field]=0;c.tick(.4);assert.equal(e.stun,0);
  }
 });

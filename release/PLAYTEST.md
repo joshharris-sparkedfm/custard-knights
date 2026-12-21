@@ -4,6 +4,19 @@ Start in the hall. The red book opens Story. The projector opens Films, where yo
 
 ![The current Windows hall](../docs/hall-111.webp)
 
+## Keep a promise in the bakery
+
+After the banquet, help Alf with the flour or Pip with the water. Their barricade takes one blow. When the sack bursts or the bucket tips, nearby raiders stumble. Use that moment to protect the other cooks. You can still win with a single station standing.
+
+<details>
+<summary>What changes later in Story</summary>
+
+Keep your chosen station standing through both waves and watch the lower platform during Rind’s shield wall. The cook you helped comes back with supplies and can interrupt one guard. Draw Rind’s sweep into the other. A lost station still changes the meal back home.
+
+![Before on the left and after on the right. Alf stops two raiders with flour and Pip throws her bucket from the lower platform.](../docs/bakery-promise.webp)
+
+</details>
+
 ## Switch between battles with a controller
 
 On the Siege results screen, reconnect a controller, release the buttons and centre both sticks. Choose Back to main menu. Faction Front should have a gold outline in the hall. Open Quick Brawl and choose Oven Watch. If a local seat was already reserved, reclaim it with a separate press. Try the same route after switching windows.

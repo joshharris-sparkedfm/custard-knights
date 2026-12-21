@@ -22,12 +22,15 @@ module.exports=async function({run,snap,errors,OUT}){
    const data=await run(`(()=>{
     const profiles=${JSON.stringify(expected)};
     profiles.forEach((house,i)=>CK.saveProfile(i+1,{...CK.loadProfile(i+1),house}));
-    CK.begin({map:'courtyard',mode:'${mode}',humans:3});CK.freeze(true);CK.adv(35);CK.draw();
+    CK.begin({map:'courtyard',mode:'${mode}',humans:3});CK.freeze(true);CK.adv(35);
+    const before=CKArmour.stats();CK.draw();const after=CKArmour.stats();
     const g=CK.G(),seats=g.ents.filter(p=>p.human).sort((a,b)=>a.human-b.human).map(p=>p.house);
-    return {mode:g.mode,seats,renderer:CKArmour.stats().renderer};
+    return {mode:g.mode,seats,renderer:after.renderer,cpuFault:after.cpuFault,
+     casts:after.renderer==='fallback'?(after.cpu?.casts||0)-(before.cpu?.casts||0):after.draws-before.draws};
    })()`);
    assert.equal(data.mode,mode);assert.deepEqual(data.seats,expected);
-   assert.equal(data.renderer,'webgl2');rows.push(data);
+   assert.equal(data.renderer,fallback?'fallback':'webgl2');
+   assert.ok(!data.cpuFault&&data.casts>=3,JSON.stringify(data));rows.push(data);
   }
   assert.deepEqual(errors,[]);fs.writeFileSync(path.join(OUT,'seats.json'),JSON.stringify({rows,errors},null,2));
   console.log('seat checks',rows.length);return;

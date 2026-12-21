@@ -1,6 +1,6 @@
 # Custard Knights • Windows production and launch brief
 
-21 December 2026 | Sparked FM Ltd | 0.3.0-beta.95 | PRIVATE PLAYTEST · STEAM HOLD
+21 December 2026 | Sparked FM Ltd | 0.3.0-beta.96 | PRIVATE PLAYTEST · STEAM HOLD
 This is the working record. The October beta.5 handoff describes an earlier export.
 
 ## Continue the current build
@@ -2272,3 +2272,17 @@ Theatre and Story now hold the clock during loss and repaint at the current play
 Beta 95 passed 566 tests, package verification, [isolated Windows restart](../build/Steam-reunion/Relight/Custard%20Knights.exe), 35 story transitions, both film suites and six alternating WebGL resets. The packaged --restore-stage check also dropped both WebGL contexts at once via the browser extension. It used CPU art in the hall and bridge, restored WebGL for supper, went back through Story, repeated the loss in a local 50 vs 50 Siege and returned to Quick Brawl. Two contexts before and after, 100 players throughout Siege. All six 2D recovery samples matched their original pixels and playback states. The comparison copies each sample to a separate canvas so reading pixels does not change the game renderer.
 
 This recreates a blank display, not a confirmed process crash. The Beta 93 soak is still running. Next investigate a separate risk from the Opus review. A single failed draw can leave the cast on software indefinitely even when the WebGL context is still live. Inject one transient error in an isolated test and verify bounded recovery, including persistent failure. Real hardware resets, internet play, physical controllers and Steam release remain open.
+
+## Loop 313 - Recover the live cast after a failed draw
+
+[One second after a synthetic error, Beta 95 left, Beta 96 right](../docs/restore-cast.webp). Reproduced the problem in the isolated Windows build. After one injected allocation error the old cast stayed on software through every later draw. The context was alive, so there was no restoration signal to wait for. The software renderer kept the guest visible but the Spoon, eyes and hood lost definition.
+
+After a failed submission the renderer now frees the suspect outfit buffers, renders the same actors on CPU and tries WebGL again after one second. Further failed attempts wait four and sixteen more seconds. It stays on software after three failed attempts. A device restoration resets that limit. The new batch checks include the first frame after restoration and newly uploaded outfits. Ordinary cached draws keep their periodic check. The game never repeats input or simulation during these retries.
+
+## Loop 314 - Pressure tests and player seats
+
+Opus caught two gaps in the first pass. A failed draw can leave more than one error pending, and the first mesh upload after a real restoration can fail as well. Clear pending errors with a bounded loop. Release a partially uploaded vertex buffer and program before trying that upload again. Shader failures and missing WebGL remain on software.
+
+Beta 96 passed 570 tests, Windows package verification and [relocated restart](../build/Steam-reunion/Reprise/Custard%20Knights.exe). The packaged retry trial uses a stepped clock and synthetic error codes without exhausting host memory. The first successful probe restored the original 64,793 covered samples without a shader rebuild. Persistent errors stopped after three probes. A real WebGL extension reset followed by one injected upload failure recovered on a fresh program. Repeated the six alternating losses and the 100-player Siege recovery trial. The player-seat test had hardcoded WebGL even in software mode. It now also checks that characters were drawn. All three house rotations passed across eight brawl modes on each path.
+
+Next reduce the visible quality gap in software close-ups. Compare the hood, food crests, eyes, gloves and weapons under the same light. Check performance and retain the large battle budget. The Beta 93 stability run remains independent. An injected driver error does not identify the reported intermittent crash. WAN, physical controllers and Steam checks remain open.

@@ -428,3 +428,47 @@ test('a defeated, dashing or protected guard cannot take a second hit from the c
   e[field]=0;c.tick(.4);assert.equal(e.stun,0);
  }
 });
+
+test('the Biscuit Keeper earns one return to the last ridden gate per attempt',()=>{
+ for(const reached of [1,2])for(const trial of ['skipped','lost','won']){
+  const h=harness('steve'),s=unlockedSave();
+  if(trial==='skipped')delete s.results.biscuit;
+  if(trial==='lost')s.results.biscuit.spoons=[false,false,false];
+  h.c.restore(s);h.c.begin('steve',h.g,h.api);
+  const r=h.c.run,p=h.p,ride=q=>{p.x=q.x;p.y=q.y;h.tick(.1);};
+  openPantry(h);
+  assert.equal(r.egg.rider,0);assert.equal(r.egg.x,r.cage.x);
+  // Run out before the first gate. Keep the crumbs for later.
+  h.g.pickups=[];p.fx.steve=2;h.tick(.1);assert.match(h.c.objective(),/Ride ends in 2s/);
+  delete p.fx.steve;h.tick(.1);assert.equal(r.egg.x,r.cage.x);
+  h.g.pickups=[];p.fx.steve=10;
+  r.gates.slice(0,reached).forEach(ride);
+  delete p.fx.steve;p.x=736;p.y=415;h.tick(.2);
+  const where=trial==='won'?r.gates[reached-1]:r.cage;
+  assert.equal(r.route,reached);assert.equal(h.g.pickups.length,1);
+  assert.equal(r.egg,h.g.pickups[0]);assert.deepEqual([r.egg.x,r.egg.y],[where.x,where.y]);
+  assert.ok(h.c.objective().includes(trial==='won'?where.label:'cage'));
+  h.tick(5);assert.equal(h.g.pickups.length,1);
+  h.g.pickups=[];p.fx.steve=10;ride(where);
+  assert.equal(r.trail,null);assert.equal(r.route,reached);
+  delete p.fx.steve;h.tick(2.1);assert.equal(r.egg.x,r.cage.x);
+  h.tick(60);h.g.pickups=[];p.fx.steve=10;r.gates.slice(reached).forEach(ride);
+  assert.equal(h.finished.length,1);assert.deepEqual(h.finished[0].spoons,[true,false,true]);
+  h.c.begin('steve',h.g,h.api,true);
+  assert.equal(h.c.run.crumbs,trial==='won');assert.equal(h.c.run.route,0);
+  assert.equal(h.c.run.eggOpened,undefined);assert.equal(p.fx.steve,undefined);
+ }
+});
+test('a mounted dash through the bells shortens recovery once and cannot skip the turn',()=>{
+ const h=harness('steve'),calls=[],r=h.c.run;
+ h.api.gateBell=(...args)=>calls.push(args);
+ openPantry(h);h.g.pickups=[];
+ const cross=i=>{h.p.x=r.gates[i].x;h.p.y=r.gates[i].y;h.tick(.016);};
+ h.p.dashT=.1;h.p.dashCd=.88;cross(0);assert.equal(h.p.dashCd,.88);
+ h.p.fx.steve=10;cross(1);assert.equal(h.p.dashCd,.88);
+ cross(0);assert.equal(h.p.dashCd,.2);assert.equal(h.p.dashT,.1);
+ h.p.dashCd=.85;cross(0);assert.equal(h.p.dashCd,.85);
+ h.p.dashT=0;cross(1);assert.equal(h.p.dashCd,.85);
+ h.p.dashT=.08;cross(2);assert.equal(h.p.dashCd,.85);
+ assert.deepEqual(calls,[[1,true],[2,false],[3,false]]);assert.equal(r.refunds,1);
+});

@@ -89,7 +89,7 @@
    biscuit:['The Biscuit Test','The keeper will teach you to turn an arrow back on its owner. The biscuit was meant to be your reward. Now it’s the target.'],
    bridge:['Half a Bun','A small, wet footprint on the bridge. Someone has walked this whole way barefoot. You still have one bun.'],
    stirling:['The Millers’ Price','Sir Stirling has orders to burn his own mill. He’s brought you a cart full of tools. Keep it moving.'],
-   steve:['A Very Bad Horse','The last three gates are barred to soldiers. Steve is a chicken. The paperwork is impeccable.'],
+   steve:['A Very Bad Horse','The gates are barred to soldiers. Steve is a chicken. Dash through the bells to recharge your dash.'],
    rind:['The Seventh Place','Bran is behind bars. Rind has the keys. In the sluice, a small pair of hands is holding back a river.']
   };
   const plates={banquet:'place',puddings:'stage-bakery',guard:'great-hall',biscuit:'field-biscuit',bridge:'crossing',stirling:'field-stirling',steve:'field-steve',rind:'stage-locks'};
@@ -187,7 +187,7 @@
    story.p.appendChild(title);
    story.e.style?.setProperty?.('--film',"url('game/chapter-"+id+".webp')");
    const serial=presentationSerial;let used=false;const proceed=()=>{if(used||serial!==presentationSerial)return;used=true;stopScene();done();};
-   const supper=C.supper(campaign.save),scenes=root.CKStoryScenes,total=scenes&&scenes.duration(id,phase);
+   const biscuit=!!campaign.save.results.biscuit?.spoons[0],supper=C.supper(campaign.save),scenes=root.CKStoryScenes,total=scenes&&scenes.duration(id,phase);
    if(!total){const line=el('p',lines[0]||'','campaign-dialogue');story.p.appendChild(line);const row=el('div',undefined,'campaign-story-actions');const advance=button(lines.length>1?'Next line':endLabel,()=>{dialogueIndex++;if(dialogueIndex>=lines.length){proceed();return;}line.textContent=lines[dialogueIndex];advance.textContent=dialogueIndex===lines.length-1?endLabel:'Next line';});row.appendChild(advance);row.appendChild(button('Skip story',proceed));story.p.appendChild(row);story.p.appendChild(button('Back to map',()=>open(selected),true));show(story);return;}
    const canvas=el('canvas',undefined,'campaign-theatre');canvas.width=1000;canvas.height=560;canvas.setAttribute('role','img');canvas.setAttribute('aria-label',C.byId[id].title+' · '+(phase==='outro'?'aftermath':phase==='disruption'?'banquet disruption':phase==='consequence'?'consequence':phase==='finale'?'sluice approach':phase==='homecoming'?'saved bakery':phase==='keys'?'The flour keys':'opening scene'));canvas.dataset.scene=id;canvas.dataset.phase=phase;story.p.appendChild(canvas);
    const captions=el('div',undefined,'campaign-captions'),speaker=el('strong'),subtitle=el('span');captions.setAttribute('aria-live','polite');captions.setAttribute('aria-atomic','true');captions.append(speaker,subtitle);story.p.appendChild(captions);
@@ -198,7 +198,7 @@
    const replay=button('Replay scene',()=>{if(scene!==s)return;cancelSceneFrame();s.time=0;s.paused=false;s.complete=false;paint();s.schedule();});
    row.append(pause,replay,button('Skip story',proceed),finish);story.p.appendChild(row);story.p.appendChild(button('Back to map',()=>open(selected),true));
    const clock=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
-   function paint(){if(scene!==s)return;score(s.time);scenes.render(canvas,s.time,{id,phase,vow,supper,sharedBun:!!campaign.save.sharedBun,drawKnight:options.drawStoryKnight,drawSteve:options.drawSteve,reducedMotion:options.reducedMotion?.()});const cue=scenes.captions(id,phase,Math.min(s.time,total-.001),campaign.save.sharedBun,vow,supper);if(cue&&(subtitle.textContent!==cue.text||speaker.textContent!==cue.speaker)){captions.dataset.voice=cue.speaker;speaker.textContent=cue.speaker;subtitle.textContent=cue.text;}s.complete=s.time>=total;seek.value=String(s.time);seek.setAttribute('aria-valuetext',clock(s.time)+' of '+clock(total));time.value=clock(s.time)+' / '+clock(total);
+   function paint(){if(scene!==s)return;score(s.time);scenes.render(canvas,s.time,{id,phase,vow,supper,biscuit,sharedBun:!!campaign.save.sharedBun,drawKnight:options.drawStoryKnight,drawSteve:options.drawSteve,reducedMotion:options.reducedMotion?.()});const cue=scenes.captions(id,phase,Math.min(s.time,total-.001),campaign.save.sharedBun,vow,supper,biscuit);if(cue&&(subtitle.textContent!==cue.text||speaker.textContent!==cue.speaker)){captions.dataset.voice=cue.speaker;speaker.textContent=cue.speaker;subtitle.textContent=cue.text;}s.complete=s.time>=total;seek.value=String(s.time);seek.setAttribute('aria-valuetext',clock(s.time)+' of '+clock(total));time.value=clock(s.time)+' / '+clock(total);
     seek.style?.setProperty?.('--played',(100*s.time/total).toFixed(2)+'%');canvas.dataset.time=s.time.toFixed(3);canvas.dataset.playback=s.complete?'complete':s.paused?'paused':'playing';finish.disabled=!s.complete;pause.disabled=s.complete;pause.textContent=s.paused?'Resume scene':'Pause scene';
     if(s.complete&&(doc.activeElement===pause||doc.activeElement===row.children?.[2]))finish.focus();
     status.textContent=s.complete?'Scene complete. Choose '+endLabel.toLowerCase()+' when you are ready.':s.paused?'Scene paused.':'Animated story · subtitles on';}
@@ -247,7 +247,7 @@
     banquet:'Pip is safe. The king has taken your name off tomorrow’s honours list.',
     puddings:(C.supper(campaign.save)?.result||'The ovens held.')+' The receipt for thirty sacks bears Rind’s seal.',
     guard:campaign.save.bran==='staged'?'The sentries bought the act. Bran will take the sluice guard off your hands.':campaign.save.bran==='hurt'?'Bran left you the crossing. His shoulder is hurt. You’ll have to face the sluice guard.':'Bran left you the crossing. He’s gone back for his son.',
-    biscuit:'Three arrows returned. One biscuit, slightly perforated.',
+    biscuit:'One biscuit for Bran’s boy. If Steve gets away, the crumbs will bring him back to your last gate once.',
     bridge:campaign.save.sharedBun?'A small hand reached through the railings for your bun.':'The mill is silent. You can hear the tapping from here.',
     stirling:campaign.save.whisk==='joined'?'Stirling tore up the order. Captain Whisk will get the tools to the winch ahead of you.':campaign.save.whisk==='beaten'?'Stirling tore up the order. Whisk has gone. The cooks must bring the tools.':'The millers have their tools. The mill still stands.',
     steve:'You found Bran’s shield. A trail of crumbs leads down to the lock.',

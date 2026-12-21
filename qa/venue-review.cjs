@@ -1106,6 +1106,40 @@ let ws;chrome.stderr?.on('data',d=>diagnostics+=d);process.on('exit',()=>chrome.
  if(process.argv.includes('--shield-drive')){
   await require('./shield-drive.cjs')({OUT,errors,run,snap,software});ws.close();chrome.kill();return;
  }
+ if(process.argv.includes('--egg-guard')){
+  // A raider stands on each egg before the recruit reaches it.
+  const legs=await run(`(()=>{
+   CK.toMenu();CK.freeze(true);
+   const A=CK.adventure,C=A.campaign,save=CKCampaign.normalize({});
+   for(const n of CKCampaign.nodes)if(!['steve','rind'].includes(n.id))
+    save.results[n.id]={spoons:[true,false,false],attempts:1,best:60,assisted:false};
+   C.restore(save);A.launch('steve',false);
+   const g=CK.G(),r=C.run,p=r.player,guard=g.ents[1],legs=[];
+   function place(e,q){Object.assign(e,{x:q.x,y:q.y,vx:0,vy:0,stun:0,inv:1});}
+   function step(){CK.freeze(false);CK.adv(1);CK.freeze(true);}
+   place(p,{x:r.cage.x-54,y:r.cage.y});p.face=0;
+   for(let i=0;i<3;i++){p.atkCd=p.swing=p.hitLock=0;CK.startSwing(p,'light');CK.doHit(p,.12);}
+   for(const point of [r.cage,r.gates[1],r.cage]){
+    const egg=g.pickups.find(e=>e.kind==='steve');
+    if(!egg||egg.x!==point.x||egg.y!==point.y)throw Error('Egg missing at '+point.label);
+    place(guard,egg);step();
+    if(guard.fx.steve||!g.pickups.includes(egg))throw Error('Raider stole the egg');
+    place(guard,{x:1020,y:240});place(p,egg);step();
+    if(!p.fx.steve||g.pickups.includes(egg))throw Error('Recruit missed egg');
+    legs.push([r.route,egg.x,egg.y]);
+    if(!r.route)for(const q of r.gates.slice(0,2)){place(p,q);step();}
+    if(r.route!==2)throw Error('Route reset');
+    if(legs.length<3){
+     place(p,{x:700,y:400});p.fx.steve=.001;
+     for(let i=0;i<125&&!g.pickups.length;i++)step();
+    }
+   }
+   return legs;
+  })()`);
+  console.log(JSON.stringify(legs));
+  if(errors.length)throw Error(JSON.stringify(errors));
+  ws.close();chrome.kill();return;
+ }
  if(process.argv.includes('--armour-budget')){
   await require('./armour-budget.cjs')({OUT,run,snap,errors,sleep,software,send});ws.close();chrome.kill();return;
  }

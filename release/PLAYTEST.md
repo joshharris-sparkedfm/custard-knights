@@ -4,6 +4,14 @@ Start in the hall. The red book opens Story. The projector opens Films, where yo
 
 ![The current Windows hall](../docs/hall-111.webp)
 
+## Beat Steve to the biscuit
+
+After the duel with Bran, open the Story map and finish The Biscuit Test. When you reach A Very Bad Horse, listen for three different bell notes. Dash through the first pair and turn towards the wooden bridge. Dash through the second pair and try another dash as soon as you straighten up towards the winch.
+
+On a second run, cross the first gate, then wait for Steve to leave. The gift is still for Bran’s boy. The crumbs bring Steve back once. A second lost ride sends you back to the cage. Your gates stay checked and the clock keeps running.
+
+![The same missed ride in the Windows builds. Above, the egg returns to the cage. Below, Steve has followed the crumbs back to the bells.](../docs/biscuit-run.webp)
+
 ## Check the edge of the blade
 
 [Compare the same pose in two Windows builds](../docs/armour-detail.webp). Try a two-player brawl with a Custardia knight and a Rice Pudding rival. Look at the visor, dessert, edge of the cape and sword tip as you turn, guard and dash. Check the feet as the blade reaches out. A long attack should leave the knight standing at the same height.

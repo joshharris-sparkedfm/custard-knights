@@ -1,13 +1,13 @@
 # Custard Knights • Windows production and launch brief
 
-21 December 2026 | Sparked FM Ltd | 0.3.0-beta.130 | PRIVATE PLAYTEST · STEAM HOLD
+21 December 2026 | Sparked FM Ltd | 0.3.0-beta.131 | PRIVATE PLAYTEST · STEAM HOLD
 This is the working record. The October beta.5 handoff describes an earlier export.
 
 ## Continue the current build
 
 [Resume on another PC](CONTINUE.md) · [Playtest tour and before and after pictures](PLAYTEST.md) · [Fitting room preview](../docs/fitting-room.webp)
 
-[Overnight priorities](OVERNIGHT.md) · [Latest local Windows build](../build/night/Beta130/Custard%20Knights.exe) · [Timed return comparison](../docs/timed-return.webp)
+[Overnight priorities](OVERNIGHT.md) · [Latest local Windows build](../build/night/Beta131/Custard%20Knights.exe) · [Timed return comparison](../docs/timed-return.webp)
 
 The following archives are the previous Beta 111 baseline. On the review PC, [play the verified Windows build](../build/Steam-Gatehouse/extracted/Custard%20Knights-win32-x64/Custard%20Knights.exe), [copy the portable ZIP](../build/Steam-Gatehouse/Custard-Knights-0.3.0-beta.111-Windows.zip), [compare outfits](../build/Steam-Gatehouse/FittingRoom/index.html) or watch [Oven Watch](../build/Steam-Gatehouse/Oven-Watch-111.mp4) and [Faction Front](../build/Steam-Gatehouse/Faction-Front-111.mp4). These large local files stay outside GitHub. Extract the entire ZIP before playing.
 
@@ -2710,3 +2710,12 @@ The first three probes include model preparation and drawing. The last isolates 
 - **Reproduce.** Run `node qa/venue-review.cjs build/party --packaged --software --armour-budget --sample-cost` and `node qa/venue-review.cjs build/army --packaged --software --raster-audit --active-raster`. The local pairs are `build/night/sample129` and `build/chapel/sampleC130`, then `build/night/active129c` and `build/chapel/activeC130`. Comparing images caught a highlight change on Steve during development. After correction, all 48 local poses and the full army matched exactly across 14,947,392 decoded RGBA bytes.
 - **Play checks.** The saddle test now reads software joint motion as well as WebGL uploads. Both mounts passed 68 positions each per renderer and all capacity checks through 128 slots. The software build passed the landing trials, two scripted defenders finished wave 15 with 36 oven health, and the Pip route returned to Brawl with Angel Delight restored. Local synthetic Brawl and Faction tests passed including delayed Siege. Cross-network and hardware play remain open.
 - **Build.** 665 tests passed. Verified 237 packaged files, 23 tracks, isolated save and restart, and all 73 files in the preserved Windows copy. Archive SHA-256 `b23d24cbb4888fcb6887fb6b05365faf0670093b791d4572fd7e197b5db9d0a2`. Next investigate a consequence for the optional Biscuit Test on Steve’s ride. The intermittent crash and Steam gates remain open.
+
+## Loop 365 - Steve follows the crumbs
+
+[Compare the same missed ride in Beta 130 and Beta 131](../docs/biscuit-run.webp). The recruit now has a reason to visit the Biscuit Keeper. Winning the optional encounter changes the conversation before the ride. The biscuit is still for Bran’s boy, but the crumbs bring Steve back to the most recent gate once per attempt. The camera, objective and pointer follow the actual egg. Cage guards can no longer take it. Skipping the lesson preserves the original route.
+
+- **Handling.** The service gates now use the Faction Front bell models. The bells light up and play ascending notes. Dashing through the first or second gate shortens recovery to the rest of the dash plus one tenth of a second. It never interrupts a dash or changes its speed. The keyboard pilot crossed both gates in a dash, turned and dashed again 17 simulation ticks after the second press. All three spoons awarded. The clock still starts when the cage breaks. The objective warns when Steve has three seconds left.
+- **Playthroughs.** The same pilot deliberately waited for the ride to expire after gate one. From the start of this encounter, the old build needed 1,160 ticks and the new one took 1,099, just over a second saved at 60 Hz. The direct route still took 1,160 ticks. Both routes reached homecoming and restored the chosen Angel Delight or Rice Pudding house in Brawl. A separate staged check put a raider directly on each egg. The recruit collected all three in order at the cage, second gate and cage again. No personal saves or live peers were used.
+- **Repeat.** Run `node qa/keyboard-route.cjs build/crumbs --packaged --egg-run --pip --truce`. Repeat with `--egg-run --skip-test --skip-bun --rice --software` instead of the last three options. Use `--quick-gates` alone after `--packaged` for the uninterrupted ride. Run `node qa/venue-review.cjs build/guard --packaged --egg-guard` for the contested pickup. Local evidence is in `build/night/gift131`, `skip131` and `relay131`.
+- **Verification.** 668 tests passed. Windows package verified with 237 files and 23 tracks. Isolated restart and all 73 preserved file hashes passed. Archive SHA-256 `a0a09aa025a4dfea6add90f13170ed8b18bb5f1b8c2cb5c1060f2d53df86ed2a`. The landing test and local paired Brawl, CTF and Siege passed. Next compare weapon contact and response between modes. Listening review, the intermittent crash, lower-spec hardware, real controllers, cross-network play and Steam approval remain open.

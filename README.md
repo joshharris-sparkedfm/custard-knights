@@ -1,12 +1,12 @@
 # Custard Knights
 
-**Windows playtest 0.3.0-beta.111** · [Resume on another PC](release/CONTINUE.md) · [Steam plan](release/ART-TO-STEAM.md)
+**Windows playtest 0.3.0-beta.111** · [Start here on another PC](release/CONTINUE.md) · [Next work](release/CONTINUE.md#next-work) · [Verified results](release/CONTINUE.md#verified-baseline) · [Steam plan](release/ART-TO-STEAM.md)
 
 Follow Custardia through eight story encounters, choose Custard Knights, Rice Pudding or Angel Delight in Quick Brawl, or defend the bakery in Oven Watch. Faction Front supports up to 50 knights on each side in local bot practice. Windows is in private testing.
 
 ![The hall and three playable houses](docs/hall-111.webp)
 
-[See the changes and try them in game](release/PLAYTEST.md) · [Development plan](BUILD-PLAN.md) · [October release archive](release/STEAM-HANDOFF.md)
+[See the changes and try them in game](release/PLAYTEST.md) · [October design plan](BUILD-PLAN.md) · [October release archive](release/STEAM-HANDOFF.md)
 
 ## Play
 
@@ -20,6 +20,7 @@ For the older playtest kit, see the [archived instructions](release/playtest/REA
 
 ## What's in it
 
+- **Oven Watch** brings local co-op to the bakery. Share wood, build defences and face bosses on waves 5, 10 and 15. [See how to play](release/PLAYTEST.md#keep-the-oven-alight).
 - **Faction Front (preview):** Brawl, Capture the Flag and Siege at 4v4, 20v20 or 50v50 total slots, with bot fill and four tactical roles. Bot practice works offline. Online faction rooms need a separate server; no public hosted service is included. An optional [private test ladder](release/PRIVATE-LADDER.md) now provides host-issued identities, persistent ratings and human-only skill queues. Steam authentication and public competitive acceptance remain unfinished.
 - **The Great Pudding War:** eight authored story encounters, optional spoon goals, checkpoints, assistance, Steve rescue and a two-phase boss.
 - **Custard Cup:** three linked rounds, arena votes, ready-up and event-backed awards. Solo scores all eight knights across the Cup. Couch and online Cups count human players only.

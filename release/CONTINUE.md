@@ -1,6 +1,52 @@
-# Custard Knights on another PC
+# Pick up Custard Knights on another PC
+
+**21 December 2026 · Windows 0.3.0-beta.111 · Private playtest · Steam on hold**
+
+Start on `main`. [PR 75](https://github.com/joshharris-sparkedfm/custard-knights/pull/75) contains the [game revision used for the Windows ZIP](https://github.com/joshharris-sparkedfm/custard-knights/commit/9edbb4a9d8d8dbd12ccaca2160ecbe5d98972124). [PR 76](https://github.com/joshharris-sparkedfm/custard-knights/pull/76) adds the fitting room tools and verification record at `8940744`. Both are merged. The timed work session ended at 12:50 UK. No automatic work is pending from that session.
+
+[Install and run](#windows) · [Move a save](#bring-progress-to-a-new-pc) · [Before and after pictures](PLAYTEST.md) · [Test results](#verified-baseline) · [Next work](#next-work) · [Steam plan](ART-TO-STEAM.md)
+
+## Next work
+
+1. **Reproduce the intermittent crash.** Start with an isolated profile on a lower-spec Windows PC and real controllers. Play Siege, reconnect a controller on the results screen, return to the hall and enter Oven Watch. Repeat in reverse order. Record the revision, hardware, last action, any error reference, whether the music continues and whether the window recovers. Keep diagnostics private. The portrait and graphics recovery fixes passed targeted tests. The original crash is still open.
+2. **Check multiplayer away from loopback.** First repeat the [local timing tests](#repeat-the-local-multiplayer-timing-tests). For the remote pass, arrange two authorised players on different networks and an agreed test host. Compare holds, heavy releases, mount state, rejoining and the results screen on both clients. Record latency and any disagreements. The [server notes](MASS-BATTLE-SERVER.md) describe the implementation. No public game server is supplied.
+3. **Review the game with people.** Watch first-time players defend waves 10 and 15 before changing difficulty. Compare the hooded scenes, combat silhouettes, weapons and mount transitions against the [visual tour](PLAYTEST.md). Check pet and colour combinations in motion. Listen through all 23 tracks, transitions and loops. Review the [music sources](music/source-provenance.json) and art rights before store sign-off.
+4. **Keep the release private.** Signing, store review and final acceptance remain open. The Steam App ID and Windows depot ID are deferred. Leave upload files pending. Keep credentials, saves, raw logs and generated review folders out of Git.
+
+### Brief for the next development session
+
+> Read this handoff and the latest entries in ART-TO-STEAM.md, starting with loops 340–342. Check the current main branch and the working tree before editing. Start with the unresolved crash and capture a repeatable case before claiming a fix. Preserve the story, controls and house rules below. Work in isolated saves. For each change, record before and after evidence, run the relevant packaged checks and the test suite, then update the Steam plan with results, limits and the next step. Merge tested project changes to main and verify the remote revision. Leave Steam uploads pending.
+
+## Verified baseline
+
+| Area | Evidence from Beta 111 | Limits |
+| --- | --- | --- |
+| Windows | Independent checkout, 594 tests passed, 236 packaged source files, 23 tracks, all 73 extracted files verified, save and restart passed | Run again on different hardware |
+| Story | Two scripted completions of eight encounters, including one with full film playback, followed by restored Angel Delight in Quick Brawl | Human story and pacing review open |
+| Oven Watch | Two local scripted players finished 15 waves with 13 builds and 34 repairs | New-player balance open |
+| Multiplayer | Two local clients with simulated delay, bot fill and reconnects in 4v4, 20v20 and 50v50, plus 26 recovery and 33 remap checks | No internet match or physical pad sign-off |
+| Wardrobe | 107,520 equipment selections × three houses × three riding states × two angles. All 1,935,360 samples passed area and boundary checks | Selected images inspected by eye. Fixed house colours. [Rebuild the gallery](#inspect-every-suit-across-the-three-houses) |
+
+## Game rules and source map
+
+- **Story** follows the Custard Knights of Custardia. The other houses remain playable in fights. Preserve the selected brawl house after the campaign. See [campaign logic](../game/campaign.js), [cinema](../game/cinema.js) and the [optional ending](PLAYTEST.md#return-to-custardia).
+- **Quick Brawl and Faction Front** share the core combat inputs. Keep Swing, guard, dash and charged attacks consistent without adding hit-zone overlays. A knight starts on foot and can mount during play. See [controls](../game/controls.js), [battle rules](../game/mass-battle.js), [battle UI](../game/mass-battle-ui.js) and [server](../server/mass-battle-server.cjs).
+- **Oven Watch** uses shared wood, building and repairs. Keep a boss on every fifth wave. See [wave rules](../game/horde.js) and [the oven](../game/oven-watch.js).
+- **Art** uses custard, rice with jam and pink Angel Delight on the respective helmets. Keep the same characters, equipment and materials in menus, matches and films. See [armour](../game/armour.js), [Blender sources and models](../art/blender), [menu miniatures](../art/blender/doorways.py) and [comparison pictures](PLAYTEST.md).
+- **Desktop** starts in [main.cjs](../desktop/main.cjs). See [renderer recovery](../desktop/recovery.cjs), [the package script](../scripts/package.cjs) and [the review harness](../qa/venue-review.cjs).
+
+## What travels with the repository
 
 The source, compiled game art, local soundtrack, desktop shell, tests, Blender scripts and gameplay data are versioned together. The game needs no cloud generation service to run. A checkout has no personal progress, Steam credentials, installed dependencies or previous test output. Old links under build refer to local evidence. Regenerate results in a fresh directory.
+
+The original review PC keeps two optional archives under `build/Steam-Gatehouse/`. These are local files. A fresh clone can build a playable copy and regenerate the fitting room without either ZIP. The edited videos are separate from the game. See the [committed comparison pictures](PLAYTEST.md) from any computer.
+
+| Original archive | Contents | Bytes |
+| --- | --- | ---: |
+| `Custard-Knights-0.3.0-beta.111-Windows.zip` | Extract the entire folder and run Custard Knights.exe | 873,126,565 |
+| `Custard-Knights-111-Visual-Review.zip` | Extract and read Start here.txt. Includes the fitting room, 14 pictures, two Beta 111 gameplay clips and a Beta 102 story excerpt with ending spoilers | 2,899,165,692 |
+
+For a copied ZIP, run `Get-FileHash -Algorithm SHA256 -LiteralPath 'path-to-the-zip'` in PowerShell and compare the result with the [original checksums](beta111-sha256.txt). The checksums identify these exact archives. A new build can have different packaging metadata.
 
 ## Windows
 
@@ -14,6 +60,8 @@ npm.cmd test
 npm.cmd start
 ```
 
+For an existing checkout, check `git status --short --branch` first. Keep any local work safe. On a clean main branch run `git pull --ff-only origin main` and repeat the npm steps above. Use `git rev-parse HEAD` to record the revision under test.
+
 Close the game before packaging. Electron's installer and the first packaging run may need internet access to obtain dependencies.
 
 ```powershell
@@ -26,7 +74,7 @@ Keep the entire Windows folder together. A plain browser can open index.html. Us
 
 ## Bring progress to a new PC
 
-On the first PC open Wardrobe, scroll down to the collection and choose **Export progress backup**. Move the JSON privately to the other PC and choose **Import progress backup** in the same panel. Keep the backup outside the checkout. The backup includes story progress, coins, earned items and the four outfits. Settings and the current Cup are local to that device.
+On the first PC open Wardrobe, scroll down to the collection and choose **Export progress backup**. Move the JSON privately to the other PC and choose **Import progress backup** in the same panel. Keep the backup outside the checkout. The backup includes story progress, coins, earned items and up to four player profiles. The collection has three saved outfit presets. Settings and the current Cup are local to that device.
 
 ## What to check first
 

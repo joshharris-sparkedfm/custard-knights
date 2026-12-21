@@ -1,3 +1,5 @@
+> **Historical record.** Use the [current handoff](CONTINUE.md) for the latest verified build, setup, remaining work and playtest status. Dates, build links and work schedules below belong to this earlier review.
+
 # Custard Knights | Windows private playtest
 
 **Beta 83 · Embers · 18 December 2026 · Private playtest**

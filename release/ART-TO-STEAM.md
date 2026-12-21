@@ -2494,3 +2494,9 @@ The extracted Windows archive rendered 107,520 equipment combinations per house 
 Only representative images were inspected by eye. A blocked detail inside the silhouette can pass the automated test. Some crests override the plume. Pets, free colour choices and every animation frame are outside this count. The fitting room is separate from the Windows ZIP. No game files changed after the verified package.
 
 **Next playtest.** On a second, lower-spec Windows PC, try the portable build with real pads. Disconnect and reconnect at the results screen, return to the hall, switch between Siege and Horde and note the last action if the crash recurs. Then test with an authorised player on a separate network. Preserve local diagnostics privately. Keep Steam on hold pending these checks, music and art sign-off, signing, store review and the deferred upload configuration.
+
+## Loop 343 - Resume development from GitHub
+
+The [current handoff](CONTINUE.md) links the verified Beta 111 game revision, reproducible checks, source files, design decisions and [next playtest](CONTINUE.md#next-work). The original review PC also holds the optional visual review ZIP. All 2,040 entries passed the archive integrity check. It contains the gallery, three clips and 14 pictures. Use the [recorded checksums](beta111-sha256.txt) to verify copies of either archive. A checkout includes the gallery tools and comparison pictures. The ZIPs remain separate.
+
+Both working copies matched GitHub after PR 76. The clean checkout passed 594 tests, the package check and the gallery navigation check after the merge. The packaged portrait failure and graphics context recovery checks passed. The original intermittent crash remains open. This handoff changes documentation only. The next test is a controller reconnect followed by a Siege to Horde transition on a second Windows PC.

@@ -1,6 +1,6 @@
 # Custard Knights • Windows production and launch brief
 
-21 December 2026 | Sparked FM Ltd | 0.3.0-beta.89 | PRIVATE PLAYTEST · STEAM HOLD
+21 December 2026 | Sparked FM Ltd | 0.3.0-beta.90 | PRIVATE PLAYTEST · STEAM HOLD
 This is the working record. The October beta.5 handoff describes an earlier export.
 
 ## Continue the current build
@@ -2200,3 +2200,15 @@ The ordinary full two-seat runs matched on WebGL and software at 545.5 simulated
 Reproduced three issues raised in the second Opus review. A nearly spent cannon or trap can now deliver both paid charges. A broken wall goes cold. Hot iron defeating the boss no longer instructs players to attack a defeated bird. A peck at the oven still applies damage without erasing a charge warning. Three focused tests failed on the prior code and passed after the changes.
 
 All 555 tests passed. Both keyboards reached the end of wave 15 in the packaged game and the Factions recovery checks stayed green. Verified [Beta 89 on Windows](../build/Steam-reunion/Iron/Custard%20Knights.exe) through a fresh start and restart. The separate Beta 88 soak is still running against its own archive. Leave it in place until 09:23 UK and check build/chapel/soak88/soak-status.json. Next review the three Factions maps in Blender, starting with the repeated stalls and empty stands in Brawl, then check the changes at normal combat zoom. The three finished scene sources are under build/orchard/finish on the review PC. See art/blender/lantern_front.py for the lighting pass.
+
+## Loop 301 - 21 December - Dress the roads and shallows
+
+[Blender comparison, old at left](../docs/markets.webp). Worked from the three lit Cycles scenes. Bramley Fair now has woven gold stitching, shop crests, laden counters, lanterns and broken cobbles. The ford has grain sacks and shallows on either bank. The Twin Locks has iron drains, firebox fittings and a greener current. Both kinds of bridge carry brass fasteners and timber braces. Switched the matching full fields and previews together. The first Siege pass hit an unused moss material that Blender had dropped. The script now restores it before baking.
+
+Opus flagged the banks and bridge traffic. Wading is an existing slower route. The dry strip and submerged foot shader already follow the simulation. Added surface glints in front of immersed boots and hooves so still frames also show the waterline. Next check the crew at combat zoom and stress switching between these plates.
+
+## Loop 302 - Keep the cooks out of the fight
+
+[Three in-game views](../docs/markets-live.webp). Mabel, Alf and Pip tend the stands, mills and braziers with the articulated campaign rigs. They share the shadow pass with the armies, use spare space in the current character sheet and never enter a player slot. Tested 120 poses per scene against the collision footprints. The bell images use staged positions for comparison after a simulated march.
+
+Beta 90 passed 557 tests, 18 rapid field switches, three controller-loss cases and isolated restart from the [Windows copy](../build/Steam-reunion/Fair/Custard%20Knights.exe). WebGL and software both loaded the three correct plates and moved the selected knight in 8, 40 and 100 combatant matches. The Beta 88 soak continues separately in build/chapel/soak88 until about 09:23 UK. Next check the abrupt rooftop changes and avoid the gallery across the river, then review combat readability where instructions overlap the melee. No WAN, physical pad or Steam signoff.

@@ -650,6 +650,39 @@
  }
  // Follow the presented feet and hooves, including interpolated network
  // motion. A blocked movement command must not keep marching on the spot.
+ // Place the kitchen crew on existing scenery, out of the traversable lanes.
+ // These are ordinary Blender poses, with no player slots or collision bodies.
+ const errands={
+  brawl:[[0,850,646,'custardDish'],[1,612,1152,'sack'],[2,2350,646,'soupDish']],
+  ctf:[[1,1340,594,'sack'],[2,1860,1206,'pail'],[0,2350,584,'orders']],
+  siege:[[2,1340,631,'pail'],[1,1860,1169,'sack'],[0,612,1169,'orders']]
+ };
+ function attendants(mode,t,camera,hw,hh){
+  const people=[];
+  for(const [chef,x,y,parcel] of errands[mode]||[]){
+   if(Math.abs(x-camera.x)>hw+69||Math.abs(y-camera.y)>hh+86)continue;
+   const phase=t*(.93+chef*.09)+chef*1.7,step=Math.sin(phase);
+   const px=22*step,py=mode==='siege'?37:43;
+   people.push({chef,x:x+px,y:y+py,parcel,fx:{},size:chef===0?14:15,
+    color:['#d04c73','#fbb335','#16b9ad'][chef],
+    stride:px/7.1,turn:.87*Math.tanh(3*Math.cos(phase)),cling:.07*(1+step)});
+  }
+  return people;
+ }
+ // Small broken highlights on the surface in front of the immersed boots.
+ // Wet edges still read at rest or with motion disabled.
+ function foam(c,depth,t,mounted){
+  if(!depth)return;
+  const k=mounted?1.39:1;
+  c.save();c.scale(k,.72*k);c.globalAlpha=.72*depth;
+  for(let i=0;i<3;i++){
+   const x=(i-1)*13+2*Math.sin(t*3+2*i),y=8+(i%2)*3+Math.cos(4*t+i);
+   c.fillStyle=i===1?'#ecfff8':'#a8e8de';
+   c.beginPath();c.moveTo(x-7,y);c.quadraticCurveTo(x-1,y-2,x+8,y+1);
+   c.quadraticCurveTo(x,y+3,x-7,y);c.fill();
+  }
+  c.restore();
+ }
  function waterDepth(field,x,y){
   if(!field?.rivers.length)return 0;
   let depth=0;
@@ -688,5 +721,5 @@
   const fired=since>=0&&since<.22?'bow':null;
   return {time,x,y,walk,fired,firedAt:fired?time-since:0};
  }
- const api={bastions,rally,beacon,waterDepth,wake,locomotion,landscape,available,leave,previews,uniform,district:frontage,mantle,keep,drawBack,field,overview,life,supper,labels,flagTask,siegeTask};root.CKFactionArt=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
+ const api={bastions,rally,beacon,waterDepth,wake,attendants,foam,locomotion,landscape,available,leave,previews,uniform,district:frontage,mantle,keep,drawBack,field,overview,life,supper,labels,flagTask,siegeTask};root.CKFactionArt=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

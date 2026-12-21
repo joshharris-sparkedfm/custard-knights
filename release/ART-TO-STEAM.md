@@ -1,9 +1,13 @@
 # Custard Knights • Windows production and launch brief
 
-18 December 2026 | Sparked FM Ltd | Source d1306c3 plus local work | 0.3.0-beta.83 | PRIVATE PLAYTEST · STEAM HOLD
+21 December 2026 | Sparked FM Ltd | 0.3.0-beta.84 | PRIVATE PLAYTEST · STEAM HOLD
 This is the working record. The October beta.5 handoff describes an earlier export.
 
-## Review Embers
+## Continue the current build
+
+See [the checkout guide](CONTINUE.md). Beta 84 integrates the community branch, preserves the 3D cast and fixes the controller and lobby conflict. Build and test locally from the lockfile. Earlier gallery and download links point into the original review machine.
+
+## Review Embers (Beta 83 reference)
 
 [Play on this PC](../build/Steam-chapel/extracted/Custard%20Knights-win32-x64/Custard%20Knights.exe) · [Windows ZIP](../build/Steam-chapel/Custard-Knights-0.3.0-beta.83-Windows.zip) · [One-minute film](../build/Steam-chapel/Embers-Tour.mp4) · [341 comparisons](../build/Steam-chapel/index.html) · [Offline review ZIP](../build/Steam-chapel/Custard-Knights-Review-83.zip)
 
@@ -2142,3 +2146,7 @@ Launched the gameplay harness directly against the extracted Windows resources. 
 A missing second controller used to hide Try again and capture the next button press. Opus reviewed the failure image, the code and the revision. The connection screen now retains the missing seat and keeps A and B available to retry or cancel. On admission the recovery card joins the scrollable lobby. A held through admission must be released before it can claim the seat. Keyboard recovery returns focus to the room.
 
 The isolated browser test with --drop-pad passed at 800 by 600 and 800 by 500. It also checked the admitted room at 390 by 844. Separate connected-pad and offline couch runs passed. These tests use synthetic devices and a fake peer. Real WAN and physical hardware remain open. Next merge the earlier community art history, verify a fresh checkout and build the private Windows candidate.
+
+## Loop 292 - Merge the community history
+
+Kept the authored chapter and live character system, integrated the community bake tools, added the community fallback module and restored visible garden collision bounds. Movement speed follows actual escort travel. Retained the detailed knight atlas set. Combined both lobby and kitchen regression tests. All 545 tests passed. The 230-file Windows runtime matched the source. The packaged truce route reached homecoming and returned to Angel Delight. The plain file capture hit Chrome canvas restrictions, so the route ran against packaged assets. Next verify the pushed tree with a fresh checkout.

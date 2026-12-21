@@ -1,0 +1,43 @@
+# Custard Knights on another PC
+
+The source, compiled game art, local soundtrack, desktop shell, tests, Blender scripts and gameplay data are versioned together. The game needs no cloud generation service to run. A checkout has no personal progress, Steam credentials, installed dependencies or previous test output. Old links under build refer to local evidence. Regenerate results in a fresh directory.
+
+## Windows
+
+Install Git and Node.js 24 with npm. Use PowerShell in the folder where you want the project.
+
+```powershell
+git clone https://github.com/joshharris-sparkedfm/custard-knights.git
+Set-Location custard-knights
+npm.cmd ci
+npm.cmd test
+npm.cmd start
+```
+
+Close the game before packaging. Electron's installer and the first packaging run may need internet access to obtain dependencies.
+
+```powershell
+npm.cmd run package:win
+node tests/desktop-package.cjs
+node tests/desktop-acceptance.cjs "dist/Custard Knights-win32-x64/Custard Knights.exe"
+```
+
+Keep the entire Windows folder together. A plain browser can open index.html. Use the packaged harness for canvas capture because local file security can block canvas export.
+
+## What to check first
+
+- Try Quick Brawl with Rice Pudding or Angel Delight. Story follows Custardia and restores your brawl choice afterwards.
+- Try Play with Friends, then Horde. Join using F and J. Spend shared wood between waves and fight bosses on waves 5, 10 and 15.
+- With Chrome installed, run the simulated online recovery check. The script uses a temporary profile and fake peers by default. Do not use the live option for an offline test.
+
+```powershell
+node qa/online-recovery-browser.cjs build/retry --drop-pad
+node qa/keyboard-route.cjs build/story --packaged --moments --truce --spoon
+node qa/venue-review.cjs build/watch --packaged --two-bakers
+```
+
+The community scenery and actor hooks are retained as fallback assets. The main chapter uses the lit Blender set and live cast. The planter collision bounds are shared. The existing detailed actor atlases take priority over the older community walk sheets. Blender source experiments can need local intermediates for rebaking. Shipped art is already present.
+
+## Release checks still open
+
+Try real gamepads, independent networks, a lower-spec Windows PC and the reported intermittent crash. Review store, content and signing requirements before launch. Steam upload files are deferred. See [the live plan](ART-TO-STEAM.md).

@@ -1,8 +1,9 @@
 /* FE08 scenery and authored footprints. No save, rewards, or combat rules. */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.CKBakeryOpening=api;})(typeof globalThis!=='undefined'?globalThis:this,()=>{
  'use strict';
- const footprints=[{c:3,r:2,w:10,h:5},{c:20,r:3,w:7,h:5},{c:14,r:10,w:3,h:1}];
- function layout(g,kind){const solids=['opening','homecoming'].includes(kind)?footprints:[...footprints,{c:27,r:3,w:4,h:5}];for(const b of solids)for(let r=b.r;r<b.r+b.h;r++)for(let c=b.c;c<b.c+b.w;c++)g.grid[r][c]='#';}
+ // The community fallback owns the shared walkable map and visible planter bounds.
+ const community=typeof module==='object'&&module.exports?require('./bakery-community.js'):globalThis.CKBakeryCommunity;
+ const {footprints,gardens,layout}=community;
  const ink='#34253e',cream='#fff2cf';
  let fittings;
  function fixture(c,part,x,y){
@@ -90,42 +91,9 @@
    text('SERVICE LANE →',1100,700,19,'#2ec4b6');c.restore();return;
   }
   const baked=stage?.field?.(c,'bakery'),art=globalThis.CKTournamentArt;
-  if(!baked){
-  c.fillStyle='#718367';c.fillRect(0,80,1280,720);stage?.ground(c,'garden');c.fillStyle='#bfa782';c.fillRect(40,440,1200,155);c.fillRect(425,345,115,320);
-  // Solid perimeter tiles are visible hedges and low walls, never invisible edges.
-  box(0,80,1280,40,'#496b53',5);box(0,760,1280,40,'#496b53',5);box(0,120,40,640,'#496b53',5);box(1240,120,40,640,'#496b53',5);
-  for(let y=456;y<589;y+=35)for(let x=54;x<1220;x+=48){c.strokeStyle='#a48d70';c.lineWidth=2;c.beginPath();c.roundRect(x+(y%2)*9,y,40,26,6);c.stroke();}
-  for(let j=0;j<12;j++){
-   stage?.prop(c,j%4===0?4:15,92+100*j,733+Math.cos(j*3)*11,54,37);
-  }
-  for(let i=0;i<26;i++){
-   const x=30+i*48;
-   art?.model?.(c,i%5===2?2:3,x,131,91,75);
-   if(i%2===0)art?.model?.(c,2,x,805,89,61);
-  }
-  for(const x of [140,209,385,471,820,1018])stage?.prop(c,4,x,358,76,38);
-  for(const x of [84,1196]){
-   stage?.prop(c,3,x,422,62,95);
-   stage?.light(c,x,400,71,.29+.05*Math.cos(r.elapsed*3+x));
-  }
-  // Bakery footprint: cells c3..12/r2..6, exactly x120..520/y160..360.
-  if(!art?.model?.(c,5,320,369,488,279)){
-  box(120,160,400,200,'#e7c394',8);box(270,272,68,88,'#754843');box(296,304,16,56,'#523847');
-  c.beginPath();c.moveTo(111,187);c.lineTo(320,134);c.lineTo(529,187);c.closePath();c.fillStyle='#965662';c.strokeStyle=ink;c.lineWidth=4;c.fill();c.stroke();
-  for(const x of [150,372]){box(x,230,96,75,'#694a45');box(x+7,237,82,51,'#eabf7a');oval(x+23,281,17,8,'#bd864d');oval(x+60,278,18,9,'#e8d398');c.strokeStyle='#4e4148';c.beginPath();c.moveTo(x+48,234);c.lineTo(x+48,294);c.stroke();}
-  for(let i=0;i<10;i++)box(120+i*40,312,40,18,i%2?cream:'#b7646b',2);
-  }
-  box(163,236,314,35,'#442b42',8);text('MABEL’S BAKERY',320,261,22);for(const x of [183,457])art?.stamp?.(c,x,253,28);
-
-  // Steve enclosure footprint: c20..26/r3..7. The gate is decorative;
-  // players reach every delivery objective through the clear southern lane.
-  box(800,200,280,200,'#829270',7);
-  for(let i=0;i<4;i++){
-   stage?.prop(c,5,835+i*70,378,84,66);
-   stage?.prop(c,4,835+i*70,215,84,52);
-  }
-  art?.model?.(c,10,859,310,123);art?.model?.(c,7,1035,282,82);
-  }else{
+  if(!baked){c.restore();community.scenery(c,r);return;}
+  community.gardenTrees(c);
+  {
    if(!stage.framed())for(let i=0;i<26;i++)art?.model?.(c,3,30+i*48,127,91,67);
    for(const x of [205,431])stage.light(c,x,312,69,.23+.035*Math.sin(stage.stillTime(r.elapsed)*3+x));
    const t=stage.stillTime(r.elapsed);
@@ -141,7 +109,6 @@
    }
    c.restore();
   }
-  if(!baked)text('STEVE · SCRAPS ONLY',940,186,16);
   if(r.node.id==='puddings'&&r.stands){
    if(!supplies(c,r))r.stands.forEach((q,i)=>{
     if(!q.hp)return;
@@ -164,16 +131,20 @@
    if(r.node.id==='puddings'){
     if(!fixture(c,'blocked',634,592)&&!stage?.detail?.(c,[{scenery:'grating',x:634,y:592,scale:64}])){
     box(535,579,200,27,'#688a91',6);oval(578,591,37,14,'#b6a775');for(let i=0;i<5;i++){c.strokeStyle='#756b54';c.lineWidth=3;c.beginPath();c.moveTo(552+i*13,581);c.lineTo(561+i*13,602);c.stroke();}}
-    if(!baked){box(77,504,292,31,'#443846',5);text('BOWL → OVENS · CHANNEL BLOCKED',223,525,14,'#ffe28a');
+    if(!baked){
+   if(community){c.restore();community.scenery(c,r);return;}box(77,504,292,31,'#443846',5);text('BOWL → OVENS · CHANNEL BLOCKED',223,525,14,'#ffe28a');
     box(545,613,198,27,'#443846',5);text('COOLING ROUTE →',644,632,15,'#a9dce4');}}
 
   }
   if(r.quietKind==='homecoming'){if(!fixture(c,'flow',655,402)){box(545,390,220,24,'#688a91',5);c.strokeStyle='#a9dce4';c.lineWidth=8;c.beginPath();c.moveTo(555,402);c.lineTo(755,402);c.stroke();}c.strokeStyle=cream;c.lineWidth=2;
   for(let j=0;j<5;j++){const x=555+(j*39+(stage?.stillTime?.(r.elapsed)||0)*24)%185;c.beginPath();c.moveTo(x,400+j%3);c.lineTo(x+12,399+j%3);c.stroke();}
-  if(!baked){text('COOLING WATER FLOWING',655,444,13,'#a9dce4');text('OVENS OPEN',320,392,17,'#ffe28a');}}
+  if(!baked){
+   if(community){c.restore();community.scenery(c,r);return;}text('COOLING WATER FLOWING',655,444,13,'#a9dce4');text('OVENS OPEN',320,392,17,'#ffe28a');}}
   c.restore();
  }
- function draw(c,r){c.save();const {box,oval,text}=tools(c);
+ function draw(c,r,drawActor){
+  if(!globalThis.CKTournamentArt)return community.draw(c,r,drawActor);
+  c.save();const {box,oval,text}=tools(c);
   if(r.quietKind==='opening'){
    if(r.phase<2)tray(c,620,475);
    // The scrap leaves the pile, travels in Steve's beak, then disappears.
@@ -297,5 +268,5 @@
   for(const s of r.staff){const station=r.stands[s.station],working=station.hp>0,position=working?job(routes[s.station],r.elapsed+s.station*2):s;cook(c,{...s,...position,carry:working,walk:working?r.elapsed*9:0,clock:r.elapsed},working?'':s.name);
    if(working&&!globalThis.CKTournamentArt?.kitchenReserve?.naturalWidth&&!globalThis.CKArmour?.cook){if(s.station===2){box(position.x-13,position.y-34,26,24,'#68a8bc',8);oval(position.x,position.y-34,12,4,'#a9dce4');}else if(s.station===0)tray(c,position.x,position.y-28,false);else if(!globalThis.CKChapterArt?.prop(c,19,position.x,position.y-22,43)){box(position.x-18,position.y-33,36,25,'#e0c99d',10);text('FLOUR',position.x,position.y-18,10,ink);}}
   }c.restore();}
- return Object.freeze({layout,footprints,scenery,draw,foreground,crossingShield,siegeStaff,stationName});
+ return Object.freeze({layout,footprints,gardens,scenery,draw,foreground,crossingShield,siegeStaff,stationName});
 });

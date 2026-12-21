@@ -233,6 +233,7 @@
    if(run.phase===0){if(!run.barricadeOpen||enemies.length)return;run.phase=1;run.phaseT=0;banner('GET THE COOKS OUT','Walk near Mabel, Alf and Pip. Stay close as they head through the pantry.');}
    if(run.phase===1){
     for(const s of run.staff){
+     s.renderSpeed=0;
      if(s.rescued)continue;
      const near=distance(s,run.player);if(near<150)s.following=true;
      s.waiting=!s.following||near>230;
@@ -241,7 +242,7 @@
      // and prevent a following cook cutting a corner through the wall.
      const leader=run.staff[run.staff.indexOf(s)-1];
      let remaining=dt*100;if(leader&&!leader.rescued&&leader.following)remaining=Math.min(remaining,Math.max(0,distance(s,leader)-75));
-     while(remaining>0&&!s.rescued){const target=run.escortRoute[s.route],d=distance(s,target),step=Math.min(remaining,d);if(d>0){s.x+=(target.x-s.x)/d*step;s.y+=(target.y-s.y)/d*step;s.walk+=step*.07;}remaining-=step;if(d<=step){s.route++;if(s.route===run.escortRoute.length){s.rescued=true;s.waiting=false;[s.x,s.y]=[[923,342],[994,342],[1170,496]][run.staff.indexOf(s)];}}else break;}
+     let travelled=0;while(remaining>0&&!s.rescued){const target=run.escortRoute[s.route],d=distance(s,target),step=Math.min(remaining,d);if(d>0){s.face=Math.atan2(target.y-s.y,target.x-s.x);s.x+=(target.x-s.x)/d*step;s.y+=(target.y-s.y)/d*step;s.walk+=step*.07;travelled+=step;}remaining-=step;if(d<=step){s.route++;if(s.route===run.escortRoute.length){s.rescued=true;s.waiting=false;[s.x,s.y]=[[923,342],[994,342],[1170,496]][run.staff.indexOf(s)];}}else break;}s.renderSpeed=s.rescued?0:dt>0?travelled/dt:0;
     }
     if(run.staff.every(s=>s.rescued)){run.phase=2;run.phaseT=0;run.hold=0;spawn('raider',820,250,2,'Pantry reinforcement');spawn('raider',820,590,2,'Pantry reinforcement');banner('HOLD THE PANTRY','Two more guards! Bonk them and defend the gold markers for six seconds.');}
    }else if(run.phase===2){
@@ -575,7 +576,7 @@
    if(run)globalThis.CKChapterArt?.trim(ctx,run);
   }
   function drawForeground(ctx){if(run?.prelude)globalThis.CKBakeryOpening?.foreground(ctx,run);else if(run?.node.id==='steve')Channel.draw(ctx,run);else if(run?.node.id==='guard'&&living(run.guard))globalThis.CKBakeryOpening?.crossingShield(ctx,run.guard,false,globalThis.CKArmour?.has?.(run.guard));else if(run?.node.id==='rind'&&run.phase===3){Channel.finaleForeground(ctx,run);globalThis.CKBakeryOpening?.crossingShield(ctx,run.rescue.guard,false,globalThis.CKTournamentArt?.hasTray?.());}else if(run?.node.id==='rind'&&run.phase===2){Channel.rescueForeground(ctx,run);globalThis.CKBakeryOpening?.crossingShield(ctx,run.rescue.guard,false,globalThis.CKTournamentArt?.hasTray?.());}}
-  function draw(ctx){if(!run||!run.g.campaign)return;if(run.prelude){globalThis.CKBakeryOpening?.draw(ctx,run);return;}if(['bridge','stirling'].includes(run.node.id))Channel.draw(ctx,run);if(run.node.id==='puddings')globalThis.CKBakeryOpening?.siegeStaff(ctx,run);ctx.save();ctx.font='bold 16px Nunito, sans-serif';ctx.textAlign='center';ctx.lineWidth=4;
+  function draw(ctx){if(!run||!run.g.campaign)return;if(run.prelude){globalThis.CKBakeryOpening?.draw(ctx,run,engine.drawBakeryActor);return;}if(['bridge','stirling'].includes(run.node.id))Channel.draw(ctx,run);if(run.node.id==='puddings')globalThis.CKBakeryOpening?.siegeStaff(ctx,run);ctx.save();ctx.font='bold 16px Nunito, sans-serif';ctx.textAlign='center';ctx.lineWidth=4;
    const bounded=p=>Math.max(0,Math.min(1,p||0));
    function marker(o,color,label,progress,isDanger=false){
     const r=o.r||38;

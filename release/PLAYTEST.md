@@ -111,6 +111,14 @@ Try the empty-woodpile test with `node qa/venue-review.cjs build/runner --packag
 
 Expect bosses on waves 5, 10 and 15. Time a block against the [Siege Coop](../docs/siege-coop.webp) and listen for the [side gates](../docs/side-gates.webp). Save a defender for the oven when Motherclukka calls her hens.
 
+### Catch the charge for a friend
+
+When Sergeant Peck or Motherclukka lines up a charge, step between the boss and your teammate. Face the boss and tap Block just before contact. In a shared keyboard game, P1 uses H and P2 uses L. Look for “P2 covered P1” and a two-second opening to strike together.
+
+On wave 10, watch the Siege Coop raise its ram. Step into the line between the ram and its target. A timed block can even save the oven or a barricade. Holding the shield too early only protects you. Keep watching the side gates during the counterattack.
+
+![Three staged boss attacks. P1 takes damage before the fix. In the second row P2 catches the attack and both knights keep all three hearts.](../docs/cover.webp)
+
 ## Return to Custardia
 
 Story always follows the Custard Knights. The other houses remain available in brawls. Compare the [bakery staging](../docs/orchard85.webp), [four rebuilt scenes](../docs/four-films.webp) and [Bran's reunion](../docs/two-lunches.webp).

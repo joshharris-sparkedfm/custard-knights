@@ -1,13 +1,13 @@
 # Custard Knights • Windows production and launch brief
 
-21 December 2026 | Sparked FM Ltd | 0.3.0-beta.124 | PRIVATE PLAYTEST · STEAM HOLD
+21 December 2026 | Sparked FM Ltd | 0.3.0-beta.125 | PRIVATE PLAYTEST · STEAM HOLD
 This is the working record. The October beta.5 handoff describes an earlier export.
 
 ## Continue the current build
 
 [Resume on another PC](CONTINUE.md) · [Playtest tour and before and after pictures](PLAYTEST.md) · [Fitting room preview](../docs/fitting-room.webp)
 
-[Overnight priorities](OVERNIGHT.md) · [Latest local Windows build](../build/night/Beta124/Custard%20Knights.exe) · [Timed return comparison](../docs/timed-return.webp)
+[Overnight priorities](OVERNIGHT.md) · [Latest local Windows build](../build/night/Beta125/Custard%20Knights.exe) · [Timed return comparison](../docs/timed-return.webp)
 
 The following archives are the previous Beta 111 baseline. On the review PC, [play the verified Windows build](../build/Steam-Gatehouse/extracted/Custard%20Knights-win32-x64/Custard%20Knights.exe), [copy the portable ZIP](../build/Steam-Gatehouse/Custard-Knights-0.3.0-beta.111-Windows.zip), [compare outfits](../build/Steam-Gatehouse/FittingRoom/index.html) or watch [Oven Watch](../build/Steam-Gatehouse/Oven-Watch-111.mp4) and [Faction Front](../build/Steam-Gatehouse/Faction-Front-111.mp4). These large local files stay outside GitHub. Extract the entire ZIP before playing.
 
@@ -2642,3 +2642,19 @@ The timer starts at Electron’s [unresponsive event](https://www.electronjs.org
 Repeat with `node --test tests/recovery.test.cjs` and `node tests/desktop-acceptance.cjs "dist/Custard Knights-win32-x64/Custard Knights.exe"`. The first uses virtual time. The second simulates the window signals and button choices with a short timer, then restarts the actual packaged executable under its single-instance lock. No real hang or native dialog was induced. The test uses a marked temporary profile. It also passed a normal restart and a relocated installation.
 
 All 646 tests passed. Verified 237 packaged files, 23 tracks and 73 matching copy hashes. Archive SHA-256 `cd9b00d0373c29c529bebae235ca5cbb502e927312e30b8ff69ea0b7b068fd0a`. Repeated the moving chase, 100-slot Siege, controller handoff, six Faction Front recovery cases, graphics fallback and Pip’s scripted eight encounters with film skips. Steam remains on hold. Next check co-op shield coverage against all three Oven Watch bosses.
+
+## Loop 359 - Catch a charge for a teammate
+
+Beta 125. [Compare the same three attacks](../docs/cover.webp) in the [Windows game](../build/night/Beta125/Custard%20Knights.exe). [Valve’s co-op design talk](https://cdn.fastly.steamstatic.com/apps/valve/2009/GDC2009_ReplayableCooperativeGameDesign_Left4Dead.pdf) prompted a review of rescues in Oven Watch. In Beta 124, reversing the keyboard seats changed whether a successful parry protected the second knight. A guardian could step in front of the Siege Coop and the ram would still hit its original target.
+
+Rushes now resolve in physical contact order. A human knight in the path can time Block to save a teammate. The same move can stop a committed ram aimed at a barricade or the oven. The usual Block button, 120 ms parry window and two-second stun all stay the same. A late shield still takes the ordinary guard cost on a rush. Missing a target or losing a wall cannot trigger a free counter. The existing ribbon calls the rescue. When players stand together their seat numbers, health and guard bars share a row clear of the helmets.
+
+| Staged keyboard encounter | Beta 124 | Beta 125 |
+| --- | --- | --- |
+| P2 parries in front of P1 on waves 5, 10 and 15 | P1 had one heart in each case | P1 kept three hearts in both seat orders |
+| P2 covers the barricade or oven on wave 10 | Four damage | Zero damage |
+| Early block against the same ram | Four damage to the structure | Four damage to the structure |
+
+Ran `node qa/venue-review.cjs build/cover --packaged --cover` on both renderers, 15 scenes each. Checked eight bearings, each seat order, dash, invulnerability, a second guard, stuns, a broken wall, off-axis guards and rear shields in simulation. A separate two-seat keyboard run cleared wave 15 with 36 oven health. Across six seeds and four tactics, all 18 crews building defences won. The six crews without buildings lost on wave 14 or 15. The balance scripts never press Block. They confirm the ordinary route remains playable. Human difficulty and interception timing still need review.
+
+All 653 tests passed. Verified 237 files, 23 tracks, isolated restart and relaunch, local Brawl peers, graphics recovery and 73 Windows copy hashes. Archive SHA-256 `df99b4fb7f636fdeaa0851a30621fb96811ca4e8b592a484e21fbb503076e230`. In a crowded wave 15 capture the labels stayed readable but the boss hid one knight. Next improve visibility behind larger opponents. The original intermittent crash and Steam gates remain open.

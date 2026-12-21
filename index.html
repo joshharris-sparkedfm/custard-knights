@@ -4030,7 +4030,7 @@ function advanceFrame(now){
 /* ---------- UI ---------- */
 const $=id=>document.getElementById(id);
 /* Local observations contain only bounded enums and opaque local tokens. */
-const gameVersion='0.3.0-beta.84';
+const gameVersion='0.3.0-beta.85';
 let productEvents=null,productJoin=null;
 try{productEvents=window.CKProductEvents?.create({build:gameVersion,qa:new URLSearchParams(location.search).has('qa')});}catch(_){}
 const productRounds=new Map(),productIds=new Map();
@@ -5285,8 +5285,11 @@ CKTournamentArt.drawSteve=(target,x,y,time,scale,moving,action={})=>{
    ctx=target;G={clock:time};target.translate(x,y-22*scale);target.scale(scale,scale);
    if(liveCast()){
     const bird=mkKnight({id:107,face:action.face??.34,peck:action.peck,flutter:action.flutter,storyPose:true,walk:moving?time*8:0,vx:moving?146:0,chickSkin:'rooster',color:CUST});
-    if(CKArmour.prepare([bird],time,true,{mounted:()=> 'bird',winner:()=>false})){
-     CKArmour.draw(target,bird,50,false);return;
+    const beak=action.carry?{pitch:.225}:null;
+    if(CKArmour.prepare([bird],time,true,{mounted:()=> 'bird',winner:()=>false,beak})){
+     CKArmour.draw(target,bird,50,false);
+     if(beak)return {x:x+scale*64*beak.x,y:y+scale*(14+64*beak.y)};
+     return;
     }
    }
    drawSteve({walk:time*8,color:loadProfile(1).color},41,1,moving);

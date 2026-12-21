@@ -92,7 +92,7 @@
   }
   const baked=stage?.field?.(c,'bakery'),art=globalThis.CKTournamentArt;
   if(!baked){c.restore();community.scenery(c,r);return;}
-  community.gardenTrees(c);
+  // Both solid planters and their contact shadows are part of the baked field.
   {
    if(!stage.framed())for(let i=0;i<26;i++)art?.model?.(c,3,30+i*48,127,91,67);
    for(const x of [205,431])stage.light(c,x,312,69,.23+.035*Math.sin(stage.stillTime(r.elapsed)*3+x));
@@ -114,12 +114,11 @@
     if(!q.hp)return;
     stage?.prop?.(c,16+i,q.x,q.y-6,74)||art?.feast?.(c,1,q.x,q.y-9,69);
    });
-  }else if(!baked||!stage.detail(c,[{scenery:'counter',x:620,y:480,scale:35,color:'#a93454'}])){
+  }else if(!stage.detail(c,[{scenery:'counter',x:620,y:480,scale:35,color:'#a93454'}])){
    if(!art?.feast?.(c,3,620,499,143,125))box(560,480,120,40,'#916c50',6);
   }
-  if(!baked&&r.node.id!=='puddings'&&r.quietKind!=='aftermath'){text(r.quietKind==='opening'?'DELIVERY TABLE':r.quietKind==='homecoming'?'FRESH BREAD':'COOKS’ SUPPLIES',r.quietKind==='homecoming'?590:620,565,17);}
-  if(!baked||r.quietKind==='opening'&&r.phase===2||r.quietKind==='aftermath'&&r.phase){
-  box(1060,419,150,32,'#615141',5);text(r.quietKind==='opening'?'BANQUET →':r.quietKind==='homecoming'?'HOME SAFE':r.node.id==='puddings'?'SERVICE →':'PUDDINGS →',1135,442,18);
+  if(r.quietKind==='opening'&&r.phase===2||r.quietKind==='aftermath'&&r.phase){
+   box(1060,419,150,32,'#615141',5);text(r.quietKind==='opening'?'BANQUET \u2192':'PUDDINGS \u2192',1135,442,18);
   for(let j=0;j<7;j++){
    c.save();c.translate(736+58*j,558);c.rotate(Math.PI/4);c.fillStyle='#96583ea1';c.fillRect(-5,-5,10,10);c.fillStyle='#ffe4a2';c.fillRect(-3,-3,6,6);c.restore();
   }
@@ -131,15 +130,11 @@
    if(r.node.id==='puddings'){
     if(!fixture(c,'blocked',634,592)&&!stage?.detail?.(c,[{scenery:'grating',x:634,y:592,scale:64}])){
     box(535,579,200,27,'#688a91',6);oval(578,591,37,14,'#b6a775');for(let i=0;i<5;i++){c.strokeStyle='#756b54';c.lineWidth=3;c.beginPath();c.moveTo(552+i*13,581);c.lineTo(561+i*13,602);c.stroke();}}
-    if(!baked){
-   if(community){c.restore();community.scenery(c,r);return;}box(77,504,292,31,'#443846',5);text('BOWL → OVENS · CHANNEL BLOCKED',223,525,14,'#ffe28a');
-    box(545,613,198,27,'#443846',5);text('COOLING ROUTE →',644,632,15,'#a9dce4');}}
-
+   }
   }
   if(r.quietKind==='homecoming'){if(!fixture(c,'flow',655,402)){box(545,390,220,24,'#688a91',5);c.strokeStyle='#a9dce4';c.lineWidth=8;c.beginPath();c.moveTo(555,402);c.lineTo(755,402);c.stroke();}c.strokeStyle=cream;c.lineWidth=2;
   for(let j=0;j<5;j++){const x=555+(j*39+(stage?.stillTime?.(r.elapsed)||0)*24)%185;c.beginPath();c.moveTo(x,400+j%3);c.lineTo(x+12,399+j%3);c.stroke();}
-  if(!baked){
-   if(community){c.restore();community.scenery(c,r);return;}text('COOLING WATER FLOWING',655,444,13,'#a9dce4');text('OVENS OPEN',320,392,17,'#ffe28a');}}
+  }
   c.restore();
  }
  function draw(c,r,drawActor){
@@ -147,16 +142,32 @@
   c.save();const {box,oval,text}=tools(c);
   if(r.quietKind==='opening'){
    if(r.phase<2)tray(c,620,475);
-   // The scrap leaves the pile, travels in Steve's beak, then disappears.
-   const t=r.steve.theft,reach=Math.min(1,t/.8),back=Math.max(0,Math.min(1,(t-1.2)/1.2)),headX=970+45*reach-45*back;
-   oval(943,338,50,17,ink+'44');
-   if(globalThis.CKTournamentArt?.drawSteve){
-    globalThis.CKTournamentArt.drawSteve(c,940+45*(reach-back),341+8*reach,r.elapsed,.59,t>0&&t<2.4);
+   // Steve darts in, shuts his beak on the roll, then takes it back to the coop.
+   const t=r.steve.theft;
+   const smooth=(a,b)=>{const u=Math.min(1,Math.max(0,(t-a)/(b-a)));return u*u*(3-2*u)};
+   const reach=smooth(.04,.69),back=smooth(1.14,2.33),lift=smooth(.84,1.12);
+   const peck=smooth(.52,.79)*(1-lift),gulp=smooth(1.69,2.1);
+   const still=globalThis.CKTournamentArt.stillScenery?.();
+   const x=940+49*(reach-back),y=341-7*reach+7*back;
+   const headX=x+30;
+   let tip;
+   oval(x,y+6,41,11,ink+'44');
+   if(globalThis.CKTournamentArt.drawSteve){
+    const wings=still?0:Math.sin(Math.PI*smooth(.8,1.39));
+    const moving=!still&&(t>.05&&t<.66||t>1.19&&t<2.31);
+    tip=globalThis.CKTournamentArt.drawSteve(c,x,y,r.elapsed,.59,moving,
+     {face:.34,peck,flutter:wings,carry:t>=.76&&t<2.1});
    }else{
    oval(938,311,47,35,cream);oval(headX,278+8*reach,22,24,cream);oval(headX-8,253+8*reach,9,11,'#c95664');oval(headX+5,253+8*reach,7,10,'#c95664');oval(headX+6,273+8*reach,3,4,ink);
    c.beginPath();c.moveTo(headX+17,281+8*reach);c.lineTo(headX+35,289+8*reach);c.lineTo(headX+16,296+8*reach);c.closePath();c.fillStyle='#edb55d';c.fill();
    }
-   if(t<2.1)globalThis.CKTournamentArt?.piece?.(c,7,t<.85?1040:headX+33,t<.85?315:294+8*reach,37);oval(1051,326,5,3,'#e8b86d');text(t>=1.6?'Steve · stolen bun!':'Scraps',1040,350,13);
+   if(t<2.1){
+    const bite=smooth(.76,.84),size=36*(1-gulp);
+    const bx=(tip?.x??headX+5)+size*.29,by=(tip?.y??y-34)+size*.09;
+    globalThis.CKTournamentArt.piece?.(c,7,1040+(bx-1040)*bite,318+(by-318)*bite,size);
+   }
+   oval(1051,326,5,3,'#e8b86d');
+   text(t>=1.6?'Steve · stolen bun!':'Scraps',1040,350,13);
    const m={...r.mabel,clock:r.elapsed};if(r.steve.stolen){const d=Math.min(1,Math.max(0,(r.phaseT-1.6)/4));m.walk=d>0&&d<1?r.elapsed*11:0;m.x+=d*550;m.y=424+Math.min(1,d*5)*132;}cook(c,m,Math.hypot(m.x-r.player.x,m.y-r.player.y)<113?'':dName(r,m));
   }else if(r.quietKind==='homecoming'){homecoming(c,r);
   }else{

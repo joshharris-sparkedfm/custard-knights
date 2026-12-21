@@ -938,6 +938,14 @@ function poseActor(e,t,mount,options){
    if(actor.droppedHelm||actor.visitor||actor.chef!=null||actor.scenery)skin.pull=-1;
    const entry=outfit(actor,mount);
    if(e.droppedHelm)tumble(e,t);else if(e.visitor)visitorPose(e,t);else if(e.chef!=null)cookPose(e,t);else if(e.scenery)stagePose(e);else animate(actor,t,mount,options.winner(e),e.swing>0?options.beat(e):null);
+   // The opening's bun uses the tip of Blender mesh cbeak on head joint 17.
+   // Project the joint before drawing another actor reuses the pose buffer.
+   if(mount==='bird'&&options.beak){
+    const j=17*16,tip=i=>joints[j+12+i]-.93*joints[j+4+i]+1.2*joints[j+8+i];
+    const pitch=options.beak.pitch;
+    options.beak.x=tip(0);
+    options.beak.y=-(pitch*tip(1)+Math.sqrt(1-pitch*pitch)*tip(2));
+   }
    return entry;
 }
 let cpu=null,cpuFault='',cpuBatch=0,reuses=0,retryAfter=0;

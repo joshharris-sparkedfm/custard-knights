@@ -105,6 +105,62 @@ def scene_steve():
    drum('straw',x-63+42*j,y,14,20,28);drum('bronze',x-63+42*j,y,17,20.5,5)
   lantern(x+76,y,1,1.17)
 
+def cider_bed(x,y,d,scale):
+ # The outer curb measures exactly two cells, with either one or two rows.
+ # Bake its shadow with the field. Live actors are drawn above the canopy.
+ for m,z,w,depth,h in [('leather',2,80,d,5),('brick',7,77,d-3,9),
+                        ('brass',12,80,d,3),('clay',14,77,d-3,3),
+                        ('oak',15,69,d-10,2)]:
+  slab(m,x,y,z,w,depth,h,1.4)
+ for dx in [-35,35]:
+  for dy in [5-d/2,d/2-5]:
+   drum('brass',x+dx,y+dy,16,3.3,3)
+ for i in range(4):
+  slab('peach' if i%2 else 'clay',x-28+i*18.6,y+d/2-1,7,17,2,7,.8)
+ for dx in [-26,-13,13,26]:
+  for side in (-1,1):
+   yy=y+side*(d/2-10)
+   for a in [-.54,.54]:
+    geom('leaf' if a<0 else 'sage','ball',x+dx+4*a,yy,20,6,14,9,rz=a)
+   if side>0:ball('cream',x+dx,yy,24,4,5,5)
+ drum('oak',x,y,34,5.6,41)
+ for side in [-1,1]:
+  geom('wood','ring',x+7*side,y,49,7,8,36,ry=.56*side)
+ for j in range(12):
+  a=2.4*j
+  u=x+cos(a)*(10+1.7*j)*scale;v=y+sin(a)*(7+.7*j)*scale
+  z=86-j*2.4
+  leaf=ball(['leaf','sage','grass','moss'][j%4],u,v,z,35*scale,34*scale,30*scale)
+  leaf.rotation_euler.z=a
+  for k in [-1,1]:
+   geom('leaf' if k==1 else 'sage','ball',u+9*k,v+5,z+10,8,16,7,rz=a+k)
+  if j%3:
+   ball('jam' if j%4 else 'sun',u+2,v+10,z+7,11,11,12)
+   ball('glint',u,v+12,z+12,2.4,2.4,2)
+   geom('tips','ball',u+5,v+10,z+14,4,8,3,rz=-.67)
+def herb_beds():
+ # The open south lane is walkable. No timber edging or upright lamps.
+ rng=random.Random(556)
+ for x in (225,729,1016):
+  for j in range(3):
+   for k in range(-6,7):
+    if rng.random()<.23:continue
+    u=x+k*18+rng.uniform(-4,4);y=676+j*19+rng.uniform(-6,6)
+    ball('moss',u,y,0,29,19,2)
+    for d in (-1,0,1):
+     geom(['grass','sage','leaf'][d], 'ball',u+d*4,y,2.5,6,15,5,rz=d*.78+rng.uniform(-.34,.34))
+    if rng.random()<.26:ball('yellow' if j==1 else 'bud',u,y,5,4,4,4)
+def flour_trail():
+ # Three-toed flour tracks wind from the tray to the pen.
+ for j in range(9):
+  t=j/8;a=.79*cos(t*pi/2)
+  x=619+t*162;y=424-81*sin(t*pi/2)+(-1 if j%2 else 1)*6
+  for d in (-1,0,1):
+   b=a+d*.66
+   geom('linen','ball',x+3*cos(b),y-3*T*sin(b),5.05,7.7,2.6,.8,rz=b)
+  if j%2:
+   ball('bread',x-8,y-6,6,5.5,5,4)
+   ball('straw',x-10,y+3,5,3.7,4,3)
 def scene_bakery():
  bakery()
  # Threshold and the back wicket meet in a cobbled apron, laid in arcs.
@@ -131,22 +187,10 @@ def scene_bakery():
    geom('teal','box',x+20*s,303,185,53,36,11,2,ry=.55*s)
    slab('gilt',x+20*s,318,185,53,5,5).rotation_euler.y=.55*s
  sweet(320,342,160,2.25)
- for x in [387,547]:
-  slab('wood',x,752,20,26,23,41)
-  slab('gold',x,752,39,31,27,7)
-  lantern(x,752,41,.97)
- for x in [237,731,1020]:
-  for j in range(2):
-   y=690+j*32
-   slab('oak',x,y,4,231,32,8,1.7)
-   slab('wood',x,y,9,226,29,4,1)
-   for k in range(-5,6):
-    u=x+k*20+random.uniform(-3,3)
-    for d in (-1,1):
-     a=ball(['jade','sage','leaf'][(k+j)%3],u+d*4,y+3*d,13,12,26,12);a.rotation_euler.z=d*random.uniform(.32,1.29)
-    ball(random.choice(['sun','bread','jam','bud']),u,y,16,11,11,12)
-    ball('tips',u,y,22,6,6,3)
-  for d in (-1,1):lantern(x+118*d,705,1,.67)
+ # The delivery lane stays clear for combat and carries the oven spill.
+ light(586,458,83,32,(1,.59,.29),53)
+ light(633,289,107,14,(1,.64,.29),31)
+ herb_beds()
  # Footprints remain unchanged. A low paved connection to the chicken pen.
  for j in range(12):
   x=585+j*18.6;y=443-99*sin(j*pi/21)
@@ -157,10 +201,10 @@ def scene_bakery():
   for d in [-1,1]:
    u=x-22*sin(a)*d;v=y-T*22*cos(a)*d
    slab('clay',u,v,2.61,w,6,5,1.25,a)
- for j in range(4):
-  a=pi*j/3
-  orchard_tree(690+66*cos(a),202+29*sin(a),.79)
- for x in [91,552,1174]:orchard_tree(x,259,.98)
+ flour_trail()
+ cider_bed(640,300,40,.93)
+ cider_bed(1200,720,80,.87)
+ for x in [91,550,744,1174]:orchard_tree(x,201,.82)
 
 def cookie(x,y,z,r,jam=False):
  for h,m,ratio in [(0,'clay',1),(5,'straw',.98),(10,'bread',.88),(13,'hay',.82)]:

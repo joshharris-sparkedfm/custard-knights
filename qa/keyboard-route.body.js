@@ -103,7 +103,8 @@
    }
    if(record&&r.status==='playing'){
     // Draw what the pilot reached. Never teleport, spawn, or force the next phase.
-    const note=id==='stirling'&&r.phase===2&&r.phaseT>.49&&r.phaseT<3?'paper-'+Math.floor(r.phaseT):id==='guard'&&r.blocks?'clash-'+r.blocks:id==='banquet'&&r.phase===3&&r.hold>.1?'grip-'+Math.floor(r.hold*2):
+    const note=id==='opening'&&r.phase===2&&r.steve.theft>.08?'theft-'+Math.min(12,Math.round(r.steve.theft*5)):
+     id==='stirling'&&r.phase===2&&r.phaseT>.49&&r.phaseT<3?'paper-'+Math.floor(r.phaseT):id==='guard'&&r.blocks?'clash-'+r.blocks:id==='banquet'&&r.phase===3&&r.hold>.1?'grip-'+Math.floor(r.hold*2):
      id==='banquet'&&r.phase===2&&r.hold>4?'defended':
      id==='puddings'&&r.warnings.some(w=>w.t<w.max*.84)?'warning':
      id==='puddings'&&r.wave===2?'rivals':id==='steve'&&p.fx.steve?'ride-'+r.route:

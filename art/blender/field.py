@@ -126,10 +126,13 @@ def country_edge(kind):
  rng=random.getstate();random.seed(86)
  for x in range(58,1230,43):
   if kind=='bakery' and abs(x-470)<55:continue
-  if x%5:hedge(x,752,.9)
+  if x%5 and not (kind=='bakery' and sc.get('pilgrimage') and x>=1150):hedge(x,752,.9)
   if kind!='biscuit' and (kind!='steve' or x>480):hedge(x,146,.95)
  for x in [72,1208]:
-  for y in [182,717]:orchard_tree(x,y,1.28)
+  for y in [182,717]:
+   # The bakery's lower-right solid has its own miniature orchard planter.
+   if kind=='bakery' and sc.get('pilgrimage') and x==1208 and y==717:continue
+   orchard_tree(x,y,1.28)
   for y in [238,275,654,613]:hedge(x,y,1.13)
   if kind=='steve':
    for y in [319,591]:orchard_tree(x,y,.86)

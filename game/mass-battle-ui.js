@@ -37,7 +37,7 @@
   let aimSource='move',pointerSerial=0,seenPointerSerial=0,padAimX=0,padAimY=0,padAimActive=false,padIndex=null,inputSuspended=false;const blockedPadButtons=new Set();
   let modeSelect,sizeSelect,roleSelect,difficultySelect,nameInput,urlInput,roomInput,playlistSelect,accessInput,cancelBtn,playlistHelp,modeText,roleText,status,startBtn,onlineBtn,roomName='';
   let connectionPhase='idle',connectionTimer=0,queueTimer=0,queuePacketAt=0,ranked=false,playerProfile=null,profileNotice='',ratingResult=null,ratingBox=null,activeMode='',activeTeamSize=0,leaderboardLoaded=false;
-  let serverLeaderboard=[],leaderboardBox=null;
+  let serverLeaderboard=[],leaderboardBox=null,lateRecords=false;
   let reconnectConfig=null,canReconnect=false,rankedPause=null,pauseSummary=null;
   let productRound=null,productAttempt=null;
   const mountKeys=()=>options.rideBindings?.()||{key:'KeyR',button:10,help:'R or left stick click'};
@@ -283,7 +283,7 @@
   const pendingTaps=new Set(),held=code=>keys.has(code)||pendingTaps.has(code);
   function resetInput(){blade.reset();pendingTaps.clear();keys.clear();resetPointer();const p=Array.from(root.navigator?.getGamepads?.()||[]).find(p=>p&&p.index===padIndex);for(let i=0;i<16;i++)if(p?.buttons[i]?.pressed)blockedPadButtons.add(i);}
   function loseFocus(){inputSuspended=true;resetInput();}function regainFocus(){inputSuspended=false;}
-  function clearRanking(){ranked=false;playerProfile=null;profileNotice='';ratingResult=null;serverLeaderboard=[];leaderboardLoaded=false;ratingBox=null;leaderboardBox=null;reconnectConfig=null;canReconnect=false;rankedPause=null;pauseSummary=null;pauseBanner.hidden=true;}
+  function clearRanking(){lateRecords=false;ranked=false;playerProfile=null;profileNotice='';ratingResult=null;serverLeaderboard=[];leaderboardLoaded=false;ratingBox=null;leaderboardBox=null;reconnectConfig=null;canReconnect=false;rankedPause=null;pauseSummary=null;pauseBanner.hidden=true;}
   function clearConnectionTimers(){clearTimeout(connectionTimer);clearInterval(queueTimer);connectionTimer=queueTimer=0;}
   function disconnect(deliberate=true){finishProductJoin('join_failed','cancelled');epoch++;clearConnectionTimers();connectionPhase='idle';if(deliberate){reconnectConfig=null;canReconnect=false;}rankedPause=null;pauseBanner.hidden=true;if(cancelBtn)cancelBtn.hidden=true;if(onlineBtn)onlineBtn.disabled=false;if(socket){const old=socket;socket=null;old.onopen=old.onmessage=old.onclose=old.onerror=null;try{if(deliberate&&old.readyState===1)old.send(JSON.stringify({type:'leave'}));}catch(_){}try{old.close();}catch(_){}}connected=false;}
   function transmit(packet){
@@ -291,7 +291,13 @@
    try{socket.send(JSON.stringify(packet));return true;}
    catch(_){connectionLost('Could not send to the battle server. Check your connection and try again.',true);return false;}
   }
-  function connectionLost(message,recoverable){finishProductJoin('join_failed','network');const retry=!!(recoverable&&ranked&&reconnectConfig&&snap&&snap.status==='playing');disconnect(!recoverable);canReconnect=retry;setStatus(message,true);if(setup.hidden){disconnected=message;resetInput();showModal('connection');}}
+  function connectionLost(message,recoverable){
+   // A terminal snapshot remains the result even if the host closes
+   // before our next frame. Keep any confirmed rating and scoreboard.
+   if(online&&snap?.status==='finished'&&connectionPhase==='battle'){
+    disconnect();resetInput();renderRating();renderLeaderboard();return;
+   }
+   finishProductJoin('join_failed','network');const retry=!!(recoverable&&ranked&&reconnectConfig&&snap&&snap.status==='playing');disconnect(!recoverable);canReconnect=retry;setStatus(message,true);if(setup.hidden){disconnected=message;resetInput();showModal('connection');}}
   function renderRankedPause(){let message='';if(rankedPause&&ranked&&connected){if(rankedPause.paused){const seconds=Math.max(0,Math.ceil((rankedPause.until-performance.now())/1000));message=`Private ladder paused · ${rankedPause.missing} player${rankedPause.missing===1?'':'s'} reconnecting · ${seconds}s grace remaining. The match resumes when everyone returns; an expired grace period forfeits the match.`;}else if(performance.now()<rankedPause.until)message='All players returned. Private ladder battle resumed.';}if(!message&&waitingForField())message='Waiting for the battlefield to catch up…';
    if(pauseBanner.textContent!==message)pauseBanner.textContent=message;pauseBanner.hidden=!message;if(pauseSummary){pauseSummary.textContent=message;pauseSummary.hidden=!message;}}
   function cancelOnline(){disconnect();online=false;state=snap=null;clearRanking();setStatus('Online search cancelled.');onlineBtn.focus();}
@@ -351,7 +357,8 @@
     if(data.type==='queue'){if(recovery){fail('Your previous battle is no longer available to reconnect. Choose another battle.');return;}if(!wantsRanked||data.ranked!==true||!['connecting','queued'].includes(connectionPhase)||data.mode!==activeMode||data.teamSize!==activeTeamSize)return;clearTimeout(connectionTimer);connectionPhase='queued';queuePacketAt=performance.now();cancelBtn.textContent='Cancel search';const waiting=Math.max(0,Number(data.waiting)||0),required=Math.max(2,Number(data.required)||activeTeamSize*2);setStatus(`Private test ladder · ${waiting} / ${required} players ready · ${MODES[activeMode][0]} · ${activeTeamSize} vs ${activeTeamSize}. Waiting for full human teams…`);if(!queueTimer)queueTimer=setInterval(()=>{if(attempt!==epoch)return;if(performance.now()-queuePacketAt>20000){fail('The ladder queue stopped responding. Try joining again.');return;}if(ws.readyState===1)transmit({type:'ping'});},5000);}
     else if(data.type==='pong'){if(connectionPhase==='queued')queuePacketAt=performance.now();}
     else if(data.type==='welcome'){if(!['connecting','queued'].includes(connectionPhase))return;factions(data.houses?.[0],data.houses?.[1]);if(data.protocol!==1){fail('This server uses a different battle protocol. Update the game and server together.');return;}if(wantsRanked&&data.ranked!==true){fail('This server did not confirm a private ladder match. Ask your host to enable the private test ladder.');return;}if(recovery&&(data.room!==recovery.room||(data.sessionId||data.playerId)!==localId)){fail('The server could not restore your reserved battle. Choose another battle.');return;}clearConnectionTimers();connectionPhase='welcome';connected=true;sendClock.reset(performance.now());ranked=data.ranked===true;playerProfile=ranked&&data.profile?data.profile:null;localId=data.sessionId||data.playerId;roomName=data.room||'';if(ranked&&reconnectConfig)reconnectConfig.room=roomName;lastPacket=performance.now();setStatus('Connected. Waiting for the battlefield…');connectionTimer=setTimeout(()=>{if(attempt===epoch&&connectionPhase==='welcome')fail('The server did not send a battlefield. Try joining again.',!!recovery);},12000);}
-    else if(data.type==='snapshot'||data.type==='delta'){if(!['welcome','battle'].includes(connectionPhase))return;let incoming=null;try{incoming=decoder?decoder.apply(data):data.type==='snapshot'?data.state:null;}catch(_){}if(!incoming&&data.type==='delta'){wireActive=!!decoder&&data.wire===1;requestSnapshot(performance.now());return;}if(!validSnapshot(incoming)){fail('The server sent an incompatible battlefield. Update the game and server together.');return;}if(data.type==='snapshot'){
+    else if(data.type==='snapshot'||data.type==='delta'){
+     if(!['welcome','battle'].includes(connectionPhase)||snap?.status==='finished')return;let incoming=null;try{incoming=decoder?decoder.apply(data):data.type==='snapshot'?data.state:null;}catch(_){}if(!incoming&&data.type==='delta'){wireActive=!!decoder&&data.wire===1;requestSnapshot(performance.now());return;}if(!validSnapshot(incoming)){fail('The server sent an incompatible battlefield. Update the game and server together.');return;}if(data.type==='snapshot'){
       wireActive=!!decoder&&data.wire===1;networkStats.full++;
      }else networkStats.delta++;
      if(resyncRequested||performance.now()-lastPacket>900)drawCache.clear();
@@ -386,26 +393,39 @@
   }
   const networkStats={full:0,delta:0,resync:0};const drawCache=new Map(),heardEffects=new Set();let effectSoundAt=-1;
   function profileText(profile){const matches=Number(profile.matches)||0;return `${Number(profile.rating)||0} rating${profile.provisional?' · provisional':''} · ${matches} ${matches===1?'match':'matches'} · ${Number(profile.wins)||0} W / ${Number(profile.losses)||0} L / ${Number(profile.draws)||0} D`;}
-  function renderRating(){if(!ratingBox)return;ratingBox.replaceChildren(el('h3','Your private ladder record'),el('p',`${MODES[activeMode][0]} · ${activeTeamSize} vs ${activeTeamSize}`,'ck-battle-help'));if(playerProfile)ratingBox.appendChild(el('p',profileText(playerProfile),'ck-battle-profile'));else ratingBox.appendChild(el('p',profileNotice||(ratingResult&&ratingResult.eligible===true?'Your updated profile is temporarily unavailable. The saved rating result is shown below.':'Your host has not supplied a rating profile.'),'ck-battle-help'));if(ratingResult){const change=ratingResult.changes||ratingResult;if(ratingResult.eligible===true&&['before','after','delta'].every(k=>Number.isFinite(change[k])))ratingBox.appendChild(el('p',`Rating saved: ${change.before} → ${change.after} (${change.delta>=0?'+':''}${change.delta}).`,'ck-battle-notice'));else ratingBox.appendChild(el('p',`No rating awarded: ${({participant_left:'A player left before the match ended.',participant_disconnected:'A player disconnected before the match ended.',credential_revoked:'A player’s access key was revoked.',server_shutdown:'The host shut down before the match ended.',match_removed:'The match ended without a completed result.'}[ratingResult.reason]||ratingResult.reason||'This match was not eligible.')}`,'ck-battle-notice'));}else if(snap&&snap.status==='finished')ratingBox.appendChild(el('p',connected&&!disconnected?'Waiting for the server to confirm the rating result…':'Rating result unconfirmed: the connection closed before confirmation.','ck-battle-help'));}
+  function renderRating(){if(!ratingBox)return;
+   if(modalKind==='result')ratingBox.replaceChildren(el('strong','Private ladder'));
+   else ratingBox.replaceChildren(el('h3','Your private ladder record'),el('p',`${MODES[activeMode][0]} · ${activeTeamSize} vs ${activeTeamSize}`,'ck-battle-help'));
+   if(playerProfile)ratingBox.appendChild(el('p',profileText(playerProfile),'ck-battle-profile'));else if(modalKind!=='result'||profileNotice)ratingBox.appendChild(el('p',profileNotice||(ratingResult&&ratingResult.eligible===true?'Your updated profile is temporarily unavailable. The saved rating result is shown below.':'Your host has not supplied a rating profile.'),'ck-battle-help'));if(ratingResult){const change=ratingResult.changes||ratingResult;if(ratingResult.eligible===true&&['before','after','delta'].every(k=>Number.isFinite(change[k])))ratingBox.appendChild(el('p',`Rating saved: ${change.before} → ${change.after} (${change.delta>=0?'+':''}${change.delta}).`,'ck-battle-notice'));else ratingBox.appendChild(el('p',`No rating awarded: ${({participant_left:'A player left before the match ended.',participant_disconnected:'A player disconnected before the match ended.',credential_revoked:'A player’s access key was revoked.',server_shutdown:'The host shut down before the match ended.',match_removed:'The match ended without a completed result.'}[ratingResult.reason]||ratingResult.reason||'This match was not eligible.')}`,'ck-battle-notice'));}else if(snap&&snap.status==='finished')ratingBox.appendChild(el('p',connected&&!disconnected?(lateRecords?'Rating unconfirmed · The host has not reported the result yet.':'Waiting for the server to confirm the rating result…'):'Rating result unconfirmed: the connection closed before confirmation.','ck-battle-help'));}
   function requestLeaderboard(){if(socket&&socket.readyState===1)transmit({type:'leaderboard',ranked,mode:activeMode,teamSize:activeTeamSize});}
-  function renderLeaderboard(){if(!leaderboardBox)return;leaderboardBox.replaceChildren(el('h3',ranked?'Private test ladder':'Server session results · unranked'),el('p',ranked?`${MODES[activeMode][0]} · ${activeTeamSize} vs ${activeTeamSize} · Records on this host only. Provisional ratings need more completed matches.`:'Temporary server records, not a competitive ladder. Bot-filled matches count participation only.','ck-battle-help'));if(!leaderboardLoaded){leaderboardBox.appendChild(el('p','Loading server records…','ck-battle-help'));return;}if(!serverLeaderboard.length){leaderboardBox.appendChild(el('p',ranked?'No completed private ladder matches in this playlist yet.':'No completed session results on this server yet.','ck-battle-help'));return;}for(const e of serverLeaderboard.slice(0,12))leaderboardBox.appendChild(el('p',ranked?`${e.name||'Knight'} · ${profileText(e)}`:`${e.name||'Knight'} · ${Number(e.matches)||0} matches · ${Number(e.wins)||0} all-human wins · ${Number(e.score)||0} score`,'ck-battle-help'));}
+  function renderLeaderboard(){if(!leaderboardBox)return;leaderboardBox.replaceChildren(el('h3',ranked?'Private test ladder':'Server session results · unranked'),el('p',ranked?`${MODES[activeMode][0]} · ${activeTeamSize} vs ${activeTeamSize} · Records on this host only. Provisional ratings need more completed matches.`:'Temporary server records, not a competitive ladder. Bot-filled matches count participation only.','ck-battle-help'));if(!leaderboardLoaded){leaderboardBox.appendChild(el('p',connected?(lateRecords?'The host has not returned these records yet.':'Loading server records…'):'Server records unavailable offline.','ck-battle-help'));return;}if(!serverLeaderboard.length){leaderboardBox.appendChild(el('p',ranked?'No completed private ladder matches in this playlist yet.':'No completed session results on this server yet.','ck-battle-help'));return;}for(const e of serverLeaderboard.slice(0,12))leaderboardBox.appendChild(el('p',ranked?`${e.name||'Knight'} · ${profileText(e)}`:`${e.name||'Knight'} · ${Number(e.matches)||0} matches · ${Number(e.wins)||0} all-human wins · ${Number(e.score)||0} score`,'ck-battle-help'));}
   function backToSetup(){releaseField();options.onMusic?.('custardia');disconnect();clearRanking();state=snap=null;setup.hidden=false;modal.hidden=true;modalKind='';hud.hidden=bottom.hidden=objective.hidden=true;resetInput();setStatus('');resetDrawers();showPreview();startBtn.focus({preventScroll:true});setup.scrollTop=0;}
   function localPlayer(){if(!snap)return null;return snap.players.find(p=>p.humanId===localId||p.id===localId)||null;}
   let ceremony=null;
   function salute(now){
    if(!ceremony||modal.hidden||modalKind!=='result'||!ceremony.canvas.isConnected)return;
    const quiet=typeof options.reducedFlash==='function'?options.reducedFlash():options.reducedFlash;
-   const {canvas,cast,guard}=ceremony;
+   const {canvas,cast,guard,pair}=ceremony;
    if(now-ceremony.last<50||quiet&&ceremony.last>0)return;
-   const t=quiet?1.4:(now-ceremony.start)/1000;
-   for(let i=0;i<cast.length;i++)cast[i].face=1.44+(i===1?-.44:i===2?.44:0)+.13*Math.sin(t*1.5+i);
-   const rig=root.CKArmour;
-   if(!rig?.prepare(cast,t,true,{mounted:()=>'',winner:e=>e===cast[0]}))return;
-   const c=canvas.getContext('2d');
+   const t=quiet?1.4:ceremony.start==null?0:(now-ceremony.start)/1000;
+   const ease=x=>{const u=clamp(x,0,1);return u*u*(3-2*u)};
+   for(const [i,e] of cast.entries()){
+    if(pair){
+     const delay=i?.18:0,turn=ease((t-.12)/.47);
+     const bow=ease((t-.5-delay)/.56)*(1-ease((t-1.61-delay)/.74));
+     e.face=Math.PI/2+(i?1:-1)*(.29+.43*turn+.036*Math.sin(2*t));
+     e.bowRespect=e.honour?0:bow;
+    }else e.face=1.44+(i===1?-.44:i===2?.44:0)+.13*Math.sin(t*1.5+i);
+   }
+   const rig=root.CKArmour,c=canvas.getContext('2d');
+   if(!c||c.isContextLost?.()||!rig?.prepare(cast,t,true,{mounted:()=>'',winner:e=>e.honour}))return;
+   if(!cast.every(e=>rig.has(e)))return;
+   if(ceremony.start==null)ceremony.start=now;
    c.clearRect(0,0,720,540);
    for(let i=cast.length-1;i>=0;i--){
-    const x=i===0?360:i===1?172:548,y=i===0?449:409;
-    const r=i?58:guard?82:88;
+    const x=pair?(i?510:210):i===0?360:i===1?172:548;
+    const y=pair?450:i===0?449:409;
+    const r=pair?(cast[i].honour?78:72):i?58:guard?82:88;
     c.save();c.translate(x,y);
     const soft=c.createRadialGradient(0,0,1,0,0,r*1.78);
     soft.addColorStop(0,'#13091ee0');soft.addColorStop(1,'#190b2000');
@@ -421,24 +441,36 @@
    const cast=el('div',null,'ck-triumph-crest');
    cast.dataset.house=winner?.id||'draw';
    ceremony=null;
-   if(winner&&me?.team===snap.winner&&options.makeActor&&root.CKArmour){
-    const guard=career?.banner(honours,winner.id)?.won.length===3;
+   if(me&&own&&options.makeActor&&root.CKArmour){
+    const won=me.team===snap.winner;
+    const guard=won&&career?.banner(honours,own.id)?.won.length===3;
+    const opponent=snap.players.filter(p=>p.team!==me.team&&TEAM[p.team])
+      .sort((a,b)=>b.score-a.score||b.kills-a.kills)[0];
+    const pair=!won&&!!opponent;
     const canvas=el('canvas');canvas.width=720;canvas.height=540;canvas.hidden=true;
-    canvas.setAttribute('aria-label',winner.name+(guard?' with the honour guard':' victory salute'));
-    cast.appendChild(canvas);
-    const members=[me];
+    const members=pair?[me,opponent]:[me];
     if(guard)members.push(...snap.players.filter(p=>p!==me&&p.team===me.team).slice(0,2));
     const models=members.map((p,i)=>{
-     const actor=options.makeActor({...p,local:!i,teamColor:winner.color,house:winner.id,elapsed:0,role:'vanguard',
+     const side=TEAM[p.team],honour=p.team===snap.winner&&(!won||i===0);
+     const actor=options.makeActor({...p,local:p===me,teamColor:side.color,house:side.id,elapsed:0,
       vx:0,vy:0,angle:1.4,riding:false,dashing:false,guarding:false,charge:0,attack:null,stun:0});
-     return {...actor,walk:0,fx:{},wpn:null,hero:1,regimentBot:false,honour:!i,pose:!i?'salute':'idle'};
+     return {...actor,walk:0,fx:{},wpn:null,fired:null,hero:1,regimentBot:false,honour,ceremony:pair&&!honour};
     });
-    ceremony={canvas,cast:models,guard,start:performance.now(),last:-Infinity};
+    const label=won?own.name+(guard?' with the honour guard':' victory salute'):
+     winner?own.name+' bow to '+winner.name:own.name+' and '+TEAM[opponent?.team]?.name+' exchange bows';
+    canvas.setAttribute('aria-label',label);
+    canvas.addEventListener('contextrestored',()=>{
+     if(ceremony?.canvas===canvas)ceremony.last=-Infinity;
+    });
+    cast.appendChild(canvas);
+    ceremony={canvas,cast:models,guard,pair,start:null,last:-Infinity};
    }
    const notes=el('div'),line=el('div',(MODES[snap.mode]?.[0]||'Battle')+'   ·   '+(snap.players.length/2)+' v '+(snap.players.length/2),'ck-triumph-mode');
    notes.appendChild(line);
+   const verdict=career?.verdict(snap,TEAM);
+   if(verdict)notes.appendChild(el('div',verdict,'ck-verdict'));
    if(me&&own){
-    const feats=el('strong',own.name+'   ·   '+(me.kills||0)+' KO   ·   '+(me.score||0)+' points');
+    const feats=el('strong','You · '+own.short+' · '+(me.kills||0)+' KO · '+(me.score||0)+' points');
     const banners=el('div',null,'ck-standards');
     houseStandards(banners,own.id);
     notes.append(feats,banners);
@@ -470,17 +502,18 @@
    }else if(kind==='connection')card.appendChild(el('p',disconnected||'Waiting for the server.','ck-battle-danger'));
    else if(finished){
     if(snap.finishReason==='forfeit')card.appendChild(el('p','The battle ended by forfeit because a player did not return before their reconnect grace expired. Their faction forfeited the match.'));
-    else if(online)card.appendChild(el('p','The battle is complete. Start another to change role, mode or army size.'));
+    else if(online&&kind!=='result')card.appendChild(el('p','The battle is complete. Start another to change role, mode or army size.'));
    }
    else card.appendChild(el('p',online?(ranked?'The private ladder pauses during reconnect grace and resumes when everyone returns.':'The online battle continues while this menu is open.'):'Bot practice is paused while this menu is open.','ck-battle-help'));
-   if(kind==='score'||finished){card.appendChild(el('p',online?(ranked?'Private test ladder · the server confirms rating eligibility when the battle ends.':'This battle’s scores. Casual online play is unranked; no competitive rating is awarded.'):'Bot practice · these scores do not affect online rankings.','ck-battle-help'));const wrap=el('div',null,'ck-battle-table-wrap'),table=el('table',null,'ck-battle-table'),head=el('thead'),tr=el('tr');['Knight','Faction','Role','K / D','Score'].forEach(t=>tr.appendChild(el('th',t)));head.appendChild(tr);table.appendChild(head);const body=el('tbody');[...snap.players].sort((a,b)=>(b.score||0)-(a.score||0)).forEach(p=>{const row=el('tr');row.dataset.local=String(p===localPlayer());const faction=TEAM[p.team]||TEAM.custardia;[`${p.bot?faction.short+' '+(1+Number(String(p.id).split('-').pop())):p.name||p.id}${p.bot?' · bot':' · player'}`,faction.icon+' '+faction.name,(ROLES[p.role]||[p.role])[0],`${p.kills||0} / ${p.deaths||0}`,String(p.score||0)].forEach(s=>row.appendChild(el('td',s)));body.appendChild(row);});table.appendChild(body);wrap.appendChild(table);
+   let results;
+   if(kind==='score'||finished){if(!finished||!ranked)card.appendChild(el('p',online?(ranked?'Private test ladder · the server confirms rating eligibility when the battle ends.':'This battle’s scores. Casual online play is unranked; no competitive rating is awarded.'):'Bot practice · these scores do not affect online rankings.','ck-battle-help'));const wrap=el('div',null,'ck-battle-table-wrap'),table=el('table',null,'ck-battle-table'),head=el('thead'),tr=el('tr');['Knight','Faction','Role','K / D','Score'].forEach(t=>tr.appendChild(el('th',t)));head.appendChild(tr);table.appendChild(head);const body=el('tbody');[...snap.players].sort((a,b)=>(b.score||0)-(a.score||0)).forEach(p=>{const row=el('tr');row.dataset.local=String(p===localPlayer());const faction=TEAM[p.team]||TEAM.custardia;[`${p.bot?faction.short+' '+(1+Number(String(p.id).split('-').pop())):p.name||p.id}${p.bot?' · bot':' · player'}`,faction.icon+' '+faction.name,(ROLES[p.role]||[p.role])[0],`${p.kills||0} / ${p.deaths||0}`,String(p.score||0)].forEach(s=>row.appendChild(el('td',s)));body.appendChild(row);});table.appendChild(body);wrap.appendChild(table);
     if(finished&&kind==='result'){
-     const results=el('details',null,'ck-result-table');
-     results.append(el('summary','Full scoreboard'),wrap);card.appendChild(results);
+     results=el('details',null,'ck-result-table');
+     results.append(el('summary',online?'Full scoreboard and server records':'Full scoreboard'),wrap);card.appendChild(results);
     }else card.appendChild(wrap);
    }
    if(online&&ranked){pauseSummary=el('p',null,'ck-battle-notice');pauseSummary.setAttribute('aria-live','polite');card.appendChild(pauseSummary);renderRankedPause();ratingBox=el('section',null,'ck-battle-rating');ratingBox.setAttribute('aria-live','polite');card.appendChild(ratingBox);renderRating();}
-   if(online&&(kind==='score'||finished)){leaderboardBox=el('section',null,'ck-battle-ladder');card.appendChild(leaderboardBox);renderLeaderboard();requestLeaderboard();}
+   if(online&&(kind==='score'||finished)){leaderboardBox=el('section',null,'ck-battle-ladder');(results||card).appendChild(leaderboardBox);renderLeaderboard();requestLeaderboard();}
    if(kind==='pause'||kind==='score')card.appendChild(el('p',sessionLine(),'ck-battle-help'));
    if(kind==='pause')card.append(el('p',MODES[snap.mode||modeSelect.value][1]),el('p','Hold the supper bell for 4 seconds. Your army heals, dashes recharge faster and a squad follows the lit road for 12 seconds.','ck-battle-help'),el('p',binds.keyboardHelp+' / '+binds.padHelp+'. Hold Swing and release after recovery for a heavy.','ck-battle-help'));
    const actions=el('div',null,'ck-battle-actions');if(kind==='connection'&&!finished&&canReconnect&&reconnectConfig){const retry=button('Reconnect to battle',()=>startOnline(true),true);retry.disabled=connectionPhase==='connecting'||connectionPhase==='welcome';actions.appendChild(retry);card.appendChild(el('p','Reconnect with your private key to reclaim your reserved knight before the host’s grace period expires.','ck-battle-help'));}if(!finished&&kind!=='connection')actions.appendChild(button('Resume battle',hideModal,true));if(finished&&!online&&kind==='result'){
@@ -631,9 +664,15 @@
   root.addEventListener('resize',resize);function zoom(){return viewW<800?.72:viewW<1120?.82:.9;}
   const paintFrame=root.CKRenderer.frameGuard('front',()=>{ctx.reset?.();mapCanvas.getContext('2d')?.reset?.();mapKey='';});
   const frame=root.CKRenderer.protectLoop('front',advanceFrame);
-  function advanceFrame(now){if(!opened)return;const dt=Math.min(.1,last?(now-last)/1000:0);last=now;const pad=readPad(now);if(captureMode&&!online){raf=requestAnimationFrame(frame);return;}if(snap){let cmd=input(pad);if(!online&&state&&modal.hidden){acc=Math.min(acc+dt,.12);while(acc>=1/60){productAction(cmd,pad);Core.step(state,1/60,{[localId]:blade.sample(cmd,state.elapsed,state.players.find(p=>p.humanId===localId))});acc-=1/60;if(pendingTaps.size){pendingTaps.clear();if(acc>=1/60)cmd=input(pad);}}snap=Core.snapshot(state);}else if(online&&socket&&socket.readyState===1&&connected&&sendClock.due(now)){if(transmit({type:'input',seq:++seq,ride:!!options.isRiding?.(),...blade.sample(cmd,now/1000,localPlayer())})){pendingTaps.clear();productAction(cmd,pad);}}if(waitingForField()&&now-lastPacket<6000)requestSnapshot(now);if(online&&connected&&now-lastPacket>6000&&!disconnected){connectionLost('The server has stopped sending updates. Reconnect to try restoring your battle.',true);}dispatchEffects();if(!paintFrame(()=>{
+  function advanceFrame(now){if(!opened)return;const dt=Math.min(.1,last?(now-last)/1000:0);last=now;const pad=readPad(now);if(captureMode&&!online){raf=requestAnimationFrame(frame);return;}if(snap){let cmd=input(pad);if(!online&&state&&modal.hidden){acc=Math.min(acc+dt,.12);while(acc>=1/60){productAction(cmd,pad);Core.step(state,1/60,{[localId]:blade.sample(cmd,state.elapsed,state.players.find(p=>p.humanId===localId))});acc-=1/60;if(pendingTaps.size){pendingTaps.clear();if(acc>=1/60)cmd=input(pad);}}snap=Core.snapshot(state);}else if(online&&snap.status==='playing'&&socket&&socket.readyState===1&&connected&&sendClock.due(now)){if(transmit({type:'input',seq:++seq,ride:!!options.isRiding?.(),...blade.sample(cmd,now/1000,localPlayer())})){pendingTaps.clear();productAction(cmd,pad);}}if(waitingForField()&&now-lastPacket<6000)requestSnapshot(now);if(online&&connected&&now-lastPacket>6000&&!disconnected){
+      if(snap.status==='playing')connectionLost('The server has stopped sending updates. Reconnect to try restoring your battle.',true);
+      else if(!lateRecords){
+       // Private hosts can confirm a rating after the simulation stops.
+       lateRecords=true;renderRating();renderLeaderboard();
+      }
+     }dispatchEffects();if(!paintFrame(()=>{
      // Keep the final battlefield on the existing surface. Only the
-     // winners need a new pose while the results card is open.
+     // podium actors need a new pose while the results card is open.
      if(snap.status!=='finished'||!endedShown||modal.hidden||!mapKey)draw(dt);
      salute(now);
     }))return;if(now-hudAt>160){refreshHUD();hudAt=now;}if(snap.status==='finished'&&!endedShown){endedShown=true;options.onMusic?.(houseCue(snap.winner,true));finishProductRound();showModal('result');}}raf=requestAnimationFrame(frame);}

@@ -176,3 +176,18 @@
  .ck-triumph-next{font-size:13px}
  .ck-front-heading .ck-front-record{padding-left:6px}
 }
+
+/* Keep the team outcome separate from personal feats. */
+.ck-verdict{font:400 clamp(18px,2.65vh,25px)/1.14 'Lilita One',sans-serif;color:#fff0cd;margin:4px 0 8px}
+.ck-triumph strong{font:800 14px/1.25 Nunito,sans-serif;color:#ebc6b2}
+.ck-triumph .ck-standards{margin:8px 0}
+@media(max-height:680px),(max-width:740px){
+ .ck-triumph .ck-standards span{width:26px}
+ .ck-verdict{font-size:17px}
+ .ck-triumph strong{font-size:13px}
+}
+
+.ck-battle .ck-battle-modal [data-result] .ck-battle-rating{margin:2px 0;padding:7px 0;border-top:1px solid #aa705459;font:800 14px/1.25 Nunito,sans-serif}
+.ck-battle .ck-battle-modal [data-result] .ck-battle-rating p{margin:2px 0}
+.ck-battle .ck-battle-modal [data-result] .ck-battle-rating strong{color:#ffdc9e}
+.ck-battle .ck-battle-modal [data-result] .ck-battle-notice:empty{display:none}

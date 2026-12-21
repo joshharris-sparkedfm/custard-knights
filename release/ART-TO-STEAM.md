@@ -1,6 +1,6 @@
 # Custard Knights • Windows production and launch brief
 
-21 December 2026 | Sparked FM Ltd | 0.3.0-beta.100 | PRIVATE PLAYTEST · STEAM HOLD
+21 December 2026 | Sparked FM Ltd | 0.3.0-beta.101 | PRIVATE PLAYTEST · STEAM HOLD
 This is the working record. The October beta.5 handoff describes an earlier export.
 
 ## Continue the current build
@@ -2340,3 +2340,19 @@ The new --pennant-tour ran nine complete 4 vs 4 games on Easy through the packag
 The separate --pennant-path stages results to repeat key and pad tests. A fresh profile survived the immediate tap, repeat, held Space and controller attempts, then replayed the same field before advancing to both other fields and earning all three pennants. Verified at 1280 by 720 on WebGL and 800 by 600 in software. Checked the 390-pixel layout, honour guard, 18 switches, controller recovery, all 24 house and win combinations and XP boundaries. Passed 582 tests, package verification and [relocated Windows restart](../build/Steam-reunion/Standards/Custard%20Knights.exe).
 
 Next review the loss and draw ceremonies. A real loss still swaps from the live knights to a cropped static portrait. Preserve the clear distinction between the winning side and the local player's contribution. The separate Beta 93 crash soak is ongoing. Physical controllers, WAN timing, intermittent crash sign-off and Steam upload remain open.
+
+## Loop 323 - A bow for the other side
+
+[Staged loss and draw in Beta 100 on the left and Beta 101 on the right](../docs/parley.webp). The losing knight lowers their sword hand and bows to the other house's leading knight. At a draw the two turn inwards and bow in sequence. The existing Blender rigs move from the hips, neck and shoulder. The time starts when the cast renders. Reduced flash holds the bow. Local victories still get the salute and any earned honour guard. Static artwork remains available when neither renderer can prepare a cast.
+
+The panel now separates team scores from personal points. Siege shows exact keep HP including a one-point win, then points for the time-limit tiebreak. Displayed houses follow the actual team assignment. The staged --parley checks covered a loss, draw, a close Siege, a fallen castle, tied HP, reduced flash and a forced renderer fallback on WebGL at 1280 by 720 and software at 800 by 600. Replayed the next-pennant route and Rice Pudding honour guard.
+
+## Loop 324 - Keep results when the host falls silent
+
+Opus flagged a possible disconnect race. [Reproduced in a packaged synthetic ranked game, Beta 100 left and Beta 101 right](../docs/after-whistle.webp). Six seconds after a final packet, the old client showed a connection error over the result. It sent another 181 input packets into the simulated socket. An early close after a saved rating also replaced the podium.
+
+The client now stops sending input at the terminal snapshot and ignores later stale gameplay packets. It keeps confirmed ratings, marks missing confirmations and accepts a late confirmation and server records while connected. The full table and server records expand together. Both renderers passed immediate close, confirmed close and a silent host followed by late records. Zero post-finish input packets in all six runs. No external peers connected. This leaves real network timing and physical controller tests open.
+
+Beta 101 passed 584 tests, package verification and [relocated Windows restart](../build/Steam-reunion/Parley/Custard%20Knights.exe). The independent Beta 93 soak reached 100 matches and was still running. Continue investigating the intermittent crash. Steam uploads remain deferred.
+
+Next play the Custardia campaign through its final chapter. Review whether the bridge decision and the first shared lunch have consequences that players see in the ending. Preserve both rival houses and the existing campaign save format.

@@ -41,7 +41,24 @@
   return {data:d,xp,honour:honour?(d.honours[house].length===3?titles[house]:modes[snap.mode]+' pennant'):null,line:'+'+xp+' XP  ·  30 served'+(bonus?' + '+bonus+(won?' victory':' draw'):'')+(first?' + 25 new seal':'')+
     (before.name!==after.name?'  ·  Promoted to '+after.name:'  ·  '+after.goal)};
  }
- const api={read,badge,finish,banner};
+ // Keep raw HP here. Rounded HUD percentages can hide a one-point win.
+ function verdict(s,team){
+  if(s?.status!=='finished')return '';
+  if(s.finishReason==='forfeit')return 'Won by forfeit';
+  const a=team.custardia.short,b=team.rice.short;
+  const pair=(x,y)=>a+' '+x+'  –  '+y+' '+b;
+  const points=()=>pair(s.scores.custardia,s.scores.rice);
+  if(s.mode==='siege'){
+   const hp=id=>s.castles?.find(c=>c.team===id)?.hp;
+   const left=hp('custardia'),right=hp('rice');
+   if(!Number.isFinite(left)||!Number.isFinite(right))return '';
+   if(s.finishReason==='time'&&left===right&&s.scores.custardia!==s.scores.rice)
+    return 'Keeps tied · '+left+' HP each · Points · '+points();
+   return 'Keep HP · '+pair(left,right);
+  }
+  return (s.mode==='ctf'?'Flags':'Points')+' · '+points();
+ }
+ const api={read,badge,finish,banner,verdict};
  if(typeof module!=='undefined'&&module.exports)module.exports=api;
  else root.CKCareer=api;
 })(globalThis);

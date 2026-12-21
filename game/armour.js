@@ -620,7 +620,9 @@ function animate(e,t,mount,win,beat){
  const posting=ride?travel*((bird?.064:.044)*sin(gait*2-.37)+.072*loose):0;
  const rebound=loose*(travel*(.018+.044*sin(gait*2-.95))-.061*hit);
  const press=(pulse-.49*coil)*(ride?.55:1);
- const torso=times(rootM,pose(.024*phase,-.085*drive+.075*kick-.131*press,.014*idle-.045*drive-.061*coil+rebound,.13*drive+.158*press+posting-.085*kick+.28*kneel-.17*lift+.39*throwThrough+.09*speed+.24*rush-.18*hit+.11*guard,-phase*.055+.042*idle,phase*.115+spin*.54+shoulder-.47*saddleCut-.29*press-draw*.56-(instructor?.48+.36*aimDraw:0)));
+ // A truce bends from the hips while both boots remain planted.
+ const respect=e.bowRespect||0;
+ const torso=times(rootM,pose(.024*phase,-.085*drive+.075*kick-.131*press,.014*idle-.045*drive-.061*coil+rebound,.13*drive+.158*press+posting-.085*kick+.28*kneel+.36*respect-.17*lift+.39*throwThrough+.09*speed+.24*rush-.18*hit+.11*guard,-phase*.055+.042*idle,phase*.115+spin*.54+shoulder-.47*saddleCut-.29*press-draw*.56-(instructor?.48+.36*aimDraw:0)));
  joints.set(torso);
  for(const sign of [-1,1]){
   let leg;
@@ -704,7 +706,7 @@ function animate(e,t,mount,win,beat){
   if(e.crossingGuard)arm.set(reach);else left.set(reach);
  }
  if(e.ceremony){
-  const hand=pivot(torso,-.50,0,1,-1.69+.2*kneel,.29,.79);
+  const hand=pivot(torso,-.50,0,1,-1.69+.2*kneel+.32*respect,.29,.79);
   arm.set(hand);
  }
  joints.set(arm,48);joints.set(left,64);
@@ -808,7 +810,7 @@ function animate(e,t,mount,win,beat){
   joints.set(times(offered,pose(0,0,-.25*reach)),64);
  }
  joints.set(item,96);
- const head=pivot(torso,0,0,1.18,.14*kneel+.025*idle+.05*step-.17*hit+.09*draw,-.027*idle,-.39*spin-.76*shoulder-.063*phase-(e.crossingGuard&&!e.storyPose?.44*cos(e.face):0)+(instructor?.44+.33*aimDraw:0)+(e.glance||0));
+ const head=pivot(torso,0,0,1.18,.14*kneel+.27*respect+.025*idle+.05*step-.17*hit+.09*draw,-.027*idle,-.39*spin-.76*shoulder-.063*phase-(e.crossingGuard&&!e.storyPose?.44*cos(e.face):0)+(instructor?.44+.33*aimDraw:0)+(e.glance||0));
  if(e.crossingGuard){
   const blink=Math.max(0,1-Math.abs((t+.39)%3.17-1.61)*11);
   const eyes=pose(0,0,1.625*blink*.93);

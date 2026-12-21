@@ -34,6 +34,8 @@ Keep the entire Windows folder together. A plain browser can open index.html. Us
 node qa/online-recovery-browser.cjs build/retry --drop-pad
 node qa/keyboard-route.cjs build/story --packaged --moments --truce --spoon
 node qa/venue-review.cjs build/watch --packaged --two-bakers
+node qa/venue-review.cjs build/films --packaged --inserts
+node qa/venue-review.cjs build/films-cpu --packaged --inserts --software
 ```
 
 The community scenery and actor hooks are retained as fallback assets. The main chapter uses the lit Blender set and live cast. The planter collision bounds are shared. The existing detailed actor atlases take priority over the older community walk sheets. Blender source experiments can need local intermediates for rebaking. Shipped art is already present.

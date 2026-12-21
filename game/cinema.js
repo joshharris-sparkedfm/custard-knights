@@ -39,7 +39,7 @@
    if(clip.film){
     const c=canvas.getContext('2d');
     c.save();c.scale(.96,540/560);
-    art.closeup(c,still?(clip.film===art.supper ? .29 : .62):progress,clip.film);
+    art.closeup(c,progress,clip.film,still);
     c.restore();
     line.textContent=clip.film===art.return?(t<2.5?'Pip  ·  You gave him a whole bun.':'Recruit  ·  He saved my half.'):clip.film===art.halfway?(t<2.5?'Bran  ·  She came halfway.':'Bran  ·  I kept the tray. Rind got half the bread.'):clip.film===art.supper?(t<2.5?'Pip  ·  Even the thief?':'Mabel  ·  Nobody eats under the table here.'):'Recruit  ·  The pudding skin stole the Golden Spoon!';
    }else{
@@ -66,7 +66,13 @@
    line.textContent='Preparing the scene…';node('cinemaTime').textContent='';
    canvas.getContext('2d').clearRect(0,0,canvas.width,canvas.height);
    try{
-    await Promise.all((clip.film||[...art.theft,...art.supper,...art.halfway,...art.return,art.company,art.inlays,art.lantern,art.props,art.cast,art.valley,art.court]).map(page=>page.decode()));
+    if(clip.film)await art.prepareFilm(clip.film);
+    else{
+     const pages=[art.company,art.inlays,art.lantern,art.props,art.cast,art.valley,art.court];
+     const film=clip.id==='banquet'&&clip.phase!=='outro'?art.theft:
+      clip.id==='guard'&&clip.phase!=='intro'?art.halfway:clip.phase==='homecoming'?art.supper:null;
+     await Promise.all([...pages.map(page=>page.decode()),film&&art.prepareFilm(film)]);
+    }
     if(serial!==generation)return;
     ready=true;seek.disabled=toggle.disabled=false;currentMusic=undefined;run(!still);
    }catch(e){if(serial===generation)line.textContent='The film could not load. Check the game files and try again.';}

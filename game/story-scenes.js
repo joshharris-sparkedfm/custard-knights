@@ -969,6 +969,78 @@
   }
 
  }
+ // All four five-second close-ups use the battle cast. Seeking computes
+ // a pose directly so neither playback order nor a prior shot can leak in.
+ function insert(c,kind,t){
+  const {PI}=Math;
+  const art=globalThis.CKTournamentArt,rig=globalThis.CKArmour;
+  if(!rig?.liveRig?.()||!art?.drawKnight)return false;
+  const plate={theft:art.dais,halfway:art.winter,return:art.doorstep,supper:art.nightShift}[kind];
+  if(!plate?.complete||!plate.naturalWidth)return false;
+  if(kind==='supper'&&!(art.supperTable?.complete&&art.supperTable.naturalWidth))return false;
+  const actor=(x,y,h,opts)=>{
+   shadow(c,x,y,h*.34);
+   return rig.visitor(c,x,y,h,{...opts,t});
+  };
+  const baker=(name,x,y,h,stride,task)=>{
+   shadow(c,x,y,h*.29);
+   return rig.cook(c,name,x,y,h,stride,t,task);
+  };
+  c.save();
+  try{
+   c.beginPath();c.rect(0,0,1000,560);c.clip();
+   const push=ease(t,0,3.9)*(1-ease(t,4.03,5));
+   const z=1+push*(kind==='supper'?.047:.077);
+   c.translate(500*(1-z),319*(1-z));c.scale(z,z);
+   c.drawImage(plate,0,0,1000,560);
+   if(kind==='theft'){
+    const lift=ease(t,.61,2.33),listen=ease(t,2.14,2.88),turn=ease(t,3.44,4.84);
+    const x=627+53*lift-52*turn,y=438;
+    shadow(c,412,489,132);
+    if(!rig.stage(c,[{scenery:'cushion',x:412,y:400,scale:153,color:'#a62144',storyPose:true}]))return false;
+    const look=-.39+.95*listen-.41*turn;
+    return actor(x,y,317,{turn:-.57+.29*lift+1.2*turn,load:'spoon',reach:1-.81*lift-.19*turn,
+     crouch:.86*(1-lift)+.14*Math.sin(PI*turn),look,walk:turn*PI*2,
+     spoonFrom:{x:458,y:378,weight:1-lift}});
+   }
+   if(kind==='halfway'){
+    const step=ease(t,.12,1.98),offer=ease(t,.65,2.53),receive=ease(t,2.13,3.28),part=ease(t,3.39,4.91);
+    // Mabel brings the bread. Keep the same roll on screen from her
+    // first step to Bran carrying it back across the bridge.
+    const x=682-59*step+88*part,mx=245+74*step;
+    const setDown=ease(t,1.88,2.77),free=ease(t,2.71,3.48);
+    const gift={x:mx+119+33*offer,y:346-46*offer+23*setDown-6*(1-Math.cos(step*8*PI))};
+    if(!baker('Mabel',mx,471,396,step*PI*4,{turn:.97+.07*step-.25*part,
+     cling:(.66+.34*offer)*(1-.96*free),loaf:{...gift,weight:1-free}}))return false;
+    const bran={x,y:459,role:'rice',guardName:'Bran',scale:4.53,stageTime:t,face:2.72-.34*part,
+     walk:step<1?step*PI*4:part*PI*2,serve:1,rolls:1,rollFrom:{...gift,weight:1-setDown},offer:offer-.37*part,kneel:.29*receive,glance:-.42*receive+.54*part};
+    shadow(c,x,459,113);
+    return !!art.drawKnight(c,bran);
+   }
+   if(kind==='return'){
+    const arrive=ease(t,0,1.89),down=ease(t,1.47,2.61),away=ease(t,2.82,3.51);
+    const leave=ease(t,3.92,5),turn=ease(t,3.43,4.32);
+    const x=653+175*(1-arrive)+455*leave;
+    const y=451,h=312;
+    const from={x:497,y:439,weight:down*(1-away)};
+    shadow(c,497,478,113);
+    if(!rig.stage(c,[{scenery:'saucer',x:497,y:468,scale:79,storyPose:true}]))return false;
+    if(!actor(x,y,h,{turn:-.96+1.98*turn,load:t<2.61?'bun':'',half:true,
+     takeFrom:t<3.51?from:null,walk:(arrive*4+leave*7)*PI,look:-.48*down+.84*away,
+     reach:from.weight,crouch:from.weight+.35*ease(t,2.95,3.15)*(1-ease(t,3.15,3.35))}))return false;
+    return t<2.61||rig.stage(c,[{scenery:'halfBun',x:497,y:439,scale:h*1.18/2.585,turn:.93,storyPose:true}]);
+   }
+   // Pip makes room. The guest rises behind the empty setting, then
+   // Mabel moves beside him. Hold the last pose for the following line.
+   const rise=ease(t,.37,2.92),settle=ease(t,2.54,4.58);
+   if(!baker('Mabel',106+111*settle,429,379,settle*PI*2,{turn:.85-.27*settle,cling:.72*settle}))return false;
+   if(!baker('Pip',741+46*rise,398,291,0,{turn:-.46-.53*rise,cling:.49*(1-settle)}))return false;
+   if(!actor(503,675-221*rise,383,{turn:.54-.86*settle,look:.36-.82*settle,
+    crouch:.49-.35*rise+.31*settle,load:'bun'}))return false;
+   c.drawImage(art.supperTable,0,24,1000,560);
+   return true;
+  }finally{c.restore();}
+ }
  function render(canvas,time=0,options={}){
   if(!canvas||typeof canvas.getContext!=='function')return false;const c=canvas.getContext('2d');if(!c)return false;
   const id=scenes[options.id]?options.id:'banquet',phase=beat(id,options.phase||'intro')?options.phase||'intro':'intro';
@@ -980,47 +1052,47 @@
   const scale=Math.min(w/1000,h/560),x=(w-scale*1000)/2,y=(h-scale*560)/2;
   c.save();c.setTransform(1,0,0,1,0,0);c.globalAlpha=1;c.globalCompositeOperation='source-over';c.fillStyle=INK;c.fillRect(0,0,w,h);c.translate(x,y);c.scale(scale,scale);c.beginPath();c.rect(0,0,1000,560);c.clip();
   options={...options,stageTime:t};
-  // Follow the speaker with a short, eased push. Keep the dialogue UI fixed.
-  c.save();
-  // Cut in for the boy's answer. The winch stays in view as he turns
-  // to offer the other roll. Held tableaux use the same framing.
-  if(id==='rind'&&phase==='outro'&&t>=10.9&&t<15.9){
-   const pan=options.reducedMotion?(t>=13.6?1:0):ease(t,13.25,15.55);
-   c.translate(500,280);c.scale(1.64,1.64);c.translate(-655-36*pan,-367);
-  }else if(id==='rind'&&phase==='intro'&&t>=7&&t<11){
-   c.translate(500,280);c.scale(1.58,1.58);c.translate(-680,-335);
-  }else if(!options.reducedMotion){
-   const voice=captions(id,phase,Math.min(t,duration(id,phase)-.001),options.sharedBun,options.vow,options.supper);
-   const push=voice?ease(t,voice.start,voice.start+1.3)*(1-ease(t,voice.end-.8,voice.end)):0;
-   const focus={Mabel:650,Bran:625,'Marshal Rind':724,'Biscuit Keeper':719,Recruit:345,'Rice King':692,'Sir Stirling':391,Steve:615}[voice?.speaker]||500;
-   const zoom=1+push*(id==='bridge'||id==='steve' ? .045 : .089);
-   c.translate(focus*(1-zoom),316*(1-zoom));c.scale(zoom,zoom);
+  const art=globalThis.CKTournamentArt;
+  let film,progress;
+  if(id==='guard'&&(phase==='outro'||phase==='consequence')&&t>=1.5&&t<6.5){
+   film=art?.halfway;progress=(t-1.5)/5;
+  }else if(id==='banquet'&&(phase==='intro'||phase==='disruption')){
+   progress=phase==='intro'?(t-14)/5:(t-2.5)/2.5;
+   if(progress>=0&&progress<1)film=art?.theft;
+  }else if(id==='rind'&&phase==='homecoming'){
+   if(options.sharedBun&&t>=3&&t<8){film=art?.return;progress=(t-3)/5;}
+   if(t>=24.5&&t<29.5){film=art?.supper;progress=(t-24.5)/5;}
   }
-  if(phase==='homecoming')homecomingScene(c,t,options);else if(phase==='finale')sluiceScene(c,t,options);else if(phase==='disruption'){
-   if(t>=2.5||!atTheTable(c,t))opening(c,t<2.5?5.7+t*1.06:t<5?15+(t-2.5)*1.56:20+(t-5)*1.3,options,false);
-  }else renderEncounter(c,id,t,options,phase==='outro'||phase==='consequence');
-  c.restore();
-  const memoryStart=1.5;
-  if(id==='guard'&&(phase==='outro'||phase==='consequence')&&t>=memoryStart&&t<memoryStart+5){
-   const art=globalThis.CKTournamentArt;
-   if(!art?.halfway||!art.closeup(c,options.reducedMotion ? .68 : (t-memoryStart)/5,art.halfway))
-    halfway(c,options.reducedMotion?2.5:t-memoryStart,options);
-  }
-  if(id==='banquet'&&(phase==='intro'||phase==='disruption')){
-   const progress=phase==='intro'?(t-14)/5:(t-2.5)/2.5;
-   if(progress>=0&&progress<1)globalThis.CKTournamentArt?.closeup?.(c,options.reducedMotion ? .62 : progress);
-  }
-  if(options.sharedBun&&id==='rind'&&phase==='homecoming'&&t>=3&&t<8){
-   const art=globalThis.CKTournamentArt;
-   if(art?.return)art.closeup(c,options.reducedMotion ? .68 : (t-3)/5,art.return);
-  }
-  if(id==='rind'&&phase==='homecoming'&&t>=24.5&&t<29.5){
-   const art=globalThis.CKTournamentArt;
-   art?.closeup?.(c,options.reducedMotion ? .31 : (t-24.5)/5,art.supper);
+  // A full-frame insert replaces the shot. Do not also pose and shade
+  // the entire cast underneath it on the same frame.
+  const shown=film&&art.closeup?.(c,progress,film,!!options.reducedMotion);
+  if(!shown&&id==='guard'&&phase!=='intro'&&t>=1.5&&t<6.5){
+   halfway(c,options.reducedMotion?2.5:t-1.5,options);
+  }else if(!shown){
+   // Follow the speaker with a short, eased push. Keep the dialogue UI fixed.
+   c.save();
+   // Cut in for the boy's answer. The winch stays in view as he turns
+   // to offer the other roll. Held tableaux use the same framing.
+   if(id==='rind'&&phase==='outro'&&t>=10.9&&t<15.9){
+    const pan=options.reducedMotion?(t>=13.6?1:0):ease(t,13.25,15.55);
+    c.translate(500,280);c.scale(1.64,1.64);c.translate(-655-36*pan,-367);
+   }else if(id==='rind'&&phase==='intro'&&t>=7&&t<11){
+    c.translate(500,280);c.scale(1.58,1.58);c.translate(-680,-335);
+   }else if(!options.reducedMotion){
+    const voice=captions(id,phase,Math.min(t,duration(id,phase)-.001),options.sharedBun,options.vow,options.supper);
+    const push=voice?ease(t,voice.start,voice.start+1.3)*(1-ease(t,voice.end-.8,voice.end)):0;
+    const focus={Mabel:650,Bran:625,'Marshal Rind':724,'Biscuit Keeper':719,Recruit:345,'Rice King':692,'Sir Stirling':391,Steve:615}[voice?.speaker]||500;
+    const zoom=1+push*(id==='bridge'||id==='steve' ? .045 : .089);
+    c.translate(focus*(1-zoom),316*(1-zoom));c.scale(zoom,zoom);
+   }
+   if(phase==='homecoming')homecomingScene(c,t,options);else if(phase==='finale')sluiceScene(c,t,options);else if(phase==='disruption'){
+    if(t>=2.5||!atTheTable(c,t))opening(c,t<2.5?5.7+t*1.06:t<5?15+(t-2.5)*1.56:20+(t-5)*1.3,options,false);
+   }else renderEncounter(c,id,t,options,phase==='outro'||phase==='consequence');
+   c.restore();
   }
   // Quiet proscenium edges frame the action, with no stage text to compete
   // with the accessible subtitle track in the host UI.
   const vignette=c.createLinearGradient(0,0,1000,0);vignette.addColorStop(0,'rgba(30,17,33,.3)');vignette.addColorStop(.12,'rgba(30,17,33,0)');vignette.addColorStop(.88,'rgba(30,17,33,0)');vignette.addColorStop(1,'rgba(30,17,33,.3)');c.fillStyle=vignette;c.fillRect(0,0,1000,560);c.fillStyle='rgba(30,17,33,.15)';c.fillRect(0,0,1000,9);c.restore();return true;
  }
- return Object.freeze({scenes,duration,captions,render});
+ return Object.freeze({scenes,duration,captions,insert,render});
 });

@@ -315,7 +315,7 @@ surface.addEventListener('webglcontextrestored',()=>{if(root.location?.protocol=
 // Archers stow the buckler while drawing, then bring it back for a block.
 const twoHandBow=e=>e.wpn?.kind==='bow'&&!e.blocking&&!(e.swing>0);
 function outfit(e,mount){
- if(e.visitor)return packed(['visitor',...(e.load==='bun'?['portion']:e.load==='spoon'?['blade_spoon']:[])]);
+ if(e.visitor)return packed(['visitor',...(e.load==='bun'?[e.half?'halfBun':'portion']:e.load==='spoon'?['blade_spoon']:[])]);
  if(e.chef!=null)return packed(['cook','cook'+staff[e.chef].name,...(e.parcel?[e.parcel]:[])]);
  if(e.scenery==='relic'||e.scenery==='lodged')return packed(['blade_spoon']);
  if(e.scenery==='kettle'||e.scenery==='dray')return packed(['wheels',e.scenery]);
@@ -337,6 +337,7 @@ function outfit(e,mount){
  if(e.cape&&e.cape!=='plain')arr.push('capepat_'+(e.cape==='teaTowel'?'checker':e.cape==='burntToast'?'trim':e.cape));
  if(bran){
   if(e.tray!==false)arr.push('tray');
+  if(e.rolls===1)arr.push('wholeBun');
   if(e.rolls===2)arr.push('roll0','roll2');
   if(e.rolls===3)arr.push('roll0','roll1','roll2');
  }
@@ -681,7 +682,15 @@ function animate(e,t,mount,win,beat){
  joints.set(shield,80);
  // The child arrives carrying both lunches. Every loaf rides the tray
  // in local space, including during a turn or a seek in the story player.
- if(e.rolls&&e.crossingGuard){
+ if(e.rolls===1&&e.crossingGuard){
+  const loaf=times(shield,pose(0,-.234,0,PI/2,0,0,.76));
+  if(e.rollFrom){
+   const p=e.rollFrom,up=Math.sqrt(1-.225**2);
+   loaf[12]+=(p.x-loaf[12])*p.weight;
+   loaf[14]+=(p.y-.225*loaf[13]-up*loaf[14])*p.weight/up;
+  }
+  joints.set(loaf,192);
+ }else if(e.rolls&&e.crossingGuard){
   for(let i=0;i<3;i++){
    const spacing=e.rolls===2?.185:.244;
    joints.set(times(shield,pose(0,-.204,(i-1)*spacing,0,0,0,e.rolls===2?1.15:.94)),16*(11+i));
@@ -794,6 +803,12 @@ function cookPose(e,t){
   const foot=times(root,pose(0,.244*step,.119*up,.22*up,0,0));
   joints.set(foot,s<0?16:32);
   const arm=pivot(body,s*.43,0,.91,cling?-.26-1.59*cling:parcel?-(['orders','custardDish','soupDish'].includes(parcel)?.492:.861)+.046*breath:-.77*step-.104*breath,parcel?s*.05:-s*.09,0);
+  if(e.loaf){
+   const p=e.loaf,up=Math.sqrt(1-.225**2);
+   const palm=k=>arm[k+12]+s*.529*arm[k]-.146*arm[k+4]+.56*arm[k+8];
+   arm[12]+=(p.x-.12+s*.13-palm(0))*p.weight;
+   arm[14]+=(p.y-.123+s*.037-.225*palm(1)-up*palm(2))*p.weight/up;
+  }
   joints.set(arm,s<0?48:64);
  }
  // The receipt is clamped between the mitts. Carry both hands up
@@ -826,6 +841,10 @@ function cook(c,name,x,y,h,stride=0,t=0,task={}){
  if(i<0||!kit?.parts?.cook)return false;
  const k=staff[i],e={chef:i,color:k.coat,parcel:task.dish&&kit.parts[task.dish]?task.dish:task.carry?k.parcel:'',stride:stride||0,
    show:clamp(task.show||0),cling:clamp(task.cling||0),turn:task.turn??(stride?.55:[.26,-.21,-.27][i]),storyPose:h>89};
+ if(task.loaf){
+  const p=task.loaf,u=h/2.65;
+  e.loaf={x:(p.x-x)/u,y:(y-p.y)/u,weight:clamp(p.weight)};
+ }
  if(!prepare([e],t,h>89,{mounted:()=>'',winner:()=>false}))return false;
  const f=frames.get(e),unit=h/2.65,side=unit*5.12;
  c.drawImage(f.sheet||surface,f.x,f.y,f.side,f.side,x-side/2,y-unit*3.47,side,side);
@@ -877,10 +896,25 @@ function visitorPose(e,t){
    joints.set(mitt,s<0?48:64);
   }
  }
- joints.set(parcel,192);
+ // The cut half uses its own centre as the mesh origin. Ease its
+ // rotation level as the mitts reach the saucer.
+ if(e.half){
+  const q=clamp(e.takeFrom?.weight||0);
+  const loaf=times(parcel,pose(0,-.742,.81));
+  joints.set(pose(loaf[12],loaf[13],loaf[14],0,0,turn*(1-q)+.93*q,1.18),192);
+ }else joints.set(parcel,192);
  // Both gloves and the spoon follow one grip line, including during stride.
  const handle=pose(-1.071,-.691-.149*reach,1.093+.16*reach,0,1.758-.06*phase,0,1.22);
- joints.set(times(body,times(handle,pose(0,0,0,0,0,.48))),96);
+ const spoon=times(body,times(handle,pose(0,0,0,0,0,.48)));
+ if(e.spoonFrom){
+  const p=e.spoonFrom;
+  const mid=k=>spoon[12+k]+.872*spoon[8+k];
+  const dx=(p.x-mid(0))*p.weight;
+  const dz=(p.y-.225*mid(1)-Math.sqrt(1-.225**2)*mid(2))*p.weight/Math.sqrt(1-.225**2);
+  spoon[12]+=dx;spoon[14]+=dz;
+  for(const base of [48,64]){joints[base+12]+=dx;joints[base+14]+=dz;}
+ }
+ joints.set(spoon,96);
  skin.ride=0;skin.bird=0;
  
  sendRig(t,.55*run,phase*.04,0);
@@ -888,9 +922,9 @@ function visitorPose(e,t){
 function visitor(c,x,y,h,opts={}){
  if(!kit?.parts?.visitor)return false;
  const e={visitor:true,storyPose:true,color:'#504065',turn:-.34,reach:0,crouch:0,walk:0,load:'',look:0,...opts};
- if(opts.takeFrom){
-  const {x:tx,y:ty,weight}=opts.takeFrom,u=h/2.585;
-  e.takeFrom={x:(tx-x)/u,y:(y-ty)/u,weight:clamp(weight)};
+ for(const key of ['takeFrom','spoonFrom'])if(opts[key]){
+  const {x:tx,y:ty,weight}=opts[key],u=h/2.585;
+  e[key]={x:(tx-x)/u,y:(y-ty)/u,weight:clamp(weight)};
  }
  if(!prepare([e],e.t,h>105,{mounted:()=>'',winner:()=>false}))return false;
  const f=frames.get(e),unit=h/2.585,side=unit*5.12;
@@ -906,6 +940,7 @@ function stagePose(e){
  }
  // Anchor the very tip of the same Blender shaft used in the hand.
  if(e.scenery==='tray')joints.set(base,80);
+ if(e.scenery==='halfBun')joints.set(base,192);
  if(e.scenery==='dispatch'||e.scenery==='decree')joints.set(base,224);
  if(e.scenery==='lodged'){
   // Pin the bowl to the selected floor point as the handle rocks.
@@ -918,7 +953,7 @@ function stagePose(e){
  
  sendRig(0,0,0,0);
 }
-const sceneryKeys=new Set(['lodged','stall','slats','fallen','dispatch','decree','trestle','damask','tray','coopBack','coopFront','yolkKey','bow_shaft','pantryDoor','pantryFrame','seventhChair','saucer','relic','cushion','winch','millwheel','counter','plate','dray','kettle','membrane','grating','orders','sack','pail']);
+const sceneryKeys=new Set(['halfBun','lodged','stall','slats','fallen','dispatch','decree','trestle','damask','tray','coopBack','coopFront','yolkKey','bow_shaft','pantryDoor','pantryFrame','seventhChair','saucer','relic','cushion','winch','millwheel','counter','plate','dray','kettle','membrane','grating','orders','sack','pail']);
 function stage(c,objects){
  if(objects.length>3||objects.some(o=>!sceneryKeys.has(o.scenery)))return false;
  if(!prepare(objects,0,true,{mounted:()=>'',winner:()=>false})){

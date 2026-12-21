@@ -1,6 +1,6 @@
 # Custard Knights • Windows production and launch brief
 
-21 December 2026 | Sparked FM Ltd | 0.3.0-beta.108 | PRIVATE PLAYTEST · STEAM HOLD
+21 December 2026 | Sparked FM Ltd | 0.3.0-beta.109 | PRIVATE PLAYTEST · STEAM HOLD
 This is the working record. The October beta.5 handoff describes an earlier export.
 
 ## Continue the current build
@@ -2436,3 +2436,9 @@ Reproduced the lost input when a player tapped their ability partway through a n
 [Inspect the four gestures](../docs/role-skills.webp). The top row is Beta 107. Below are 80 and 160 ms into the skills in Beta 108. These are battle actors on a fixed QA camera with cooldowns set for comparison. The shield drives forward, the Ranger releases, the Engineer follows through empty-handed after the bomb leaves and Support raises a blade. Both renderers use the simulation clock and passed five samples per role. This checks the poses and their end, with no new network messages.
 
 Beta 108 passed 593 tests, packaged Windows checks, the isolated [Longbow restart](../build/Steam-reunion/Longbow/Custard%20Knights.exe) and controller recovery in all three Faction Front modes. Next revisit the oven in the centre of the co-op defence. The old hearth burns just as brightly at one hit point as it does at full health.
+
+## Loop 336 - Mabel's hearth in the last stand
+
+[Look at the old facade on the left and the new coals and impact on the right](../docs/mabels-hearth.webp), then [compare the actual field at 11 health](../docs/oven-last-stand.webp). The new Blender bake adds an iron grate, a broken arch, a tipping chimney, fallen brick and a bakery tray. As the oven weakens the fire falls and smoke leaves the damaged flue. No health or collision values changed. A three-wood repair from 11 to 19 restores one stage. At zero health the hearth is cold. Reduced effects keep the fire and chimney still. The old workshop is a fallback.
+
+Beta 109 passed 594 tests, all 16 sheet addresses on both packaged rendering paths and the original build, stoke, boss and two-keyboard fixtures. These sample waves 5, 10 and 15 separately. [Brickwork passed the relocated Windows restart](../build/Steam-reunion/Brickwork/Custard%20Knights.exe). The source is in art/blender/mabels_hearth.py and the Windows package includes the 262,460-byte WebP. Next reproduce a portrait exception identified in review and check that a broken miniature cannot stop the Faction Front menu.

@@ -18,6 +18,13 @@ const run=(exe,phase)=>{
 };
 try{
  run(executable,'write');run(executable,'read');run(executable,'launcher');
+ run(executable,'recovery');
+ const deadline=Date.now()+30000,wait=new Int32Array(new SharedArrayBuffer(4));
+ while(!fs.existsSync(path.join(profile,'recovery-returned'))){
+  if(Date.now()>deadline)throw Error('No saved hall after restart');
+  Atomics.wait(wait,0,0,100);
+ }
+ console.log('DESKTOP_RECOVERY_PASS: simulated stall, cancelled obsolete choice, real locked relaunch and saved hall');
  if(packaged){
   const relocated=path.join(temporary,'updated-install');
   fs.cpSync(path.dirname(packaged),relocated,{recursive:true});

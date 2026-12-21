@@ -840,3 +840,38 @@ test('a release and a new tap delivered together during the dodge count once',()
  }
  assert.deepEqual(starts,['arrow','stab']);
 });
+
+test('a broken guard reaches the delayed viewer once, even on a zero-damage shove',()=>{
+ const wire=require('../game/mass-battle-wire.js');
+ for(const mode of ['ctf','brawl','siege'])for(const kind of ['heavy','bash']){
+  const {s,a,b}=fixture(mode),encode=wire.createEncoder(),decode=wire.createDecoder();
+  b.x=a.x+51;a.role='vanguard';
+  const shield={[b.id]:{guard:true,aimX:-1}};
+  seconds(s,.3,shield);
+  assert.ok(decode.apply(encode.encode(battle.snapshot(s))));
+  seconds(s,.12,{...shield,[a.id]:kind==='bash'?{attack:true,guard:true,aimX:1}:{heavy:true,aimX:1}});
+  const delta=JSON.parse(JSON.stringify(encode.encode(battle.snapshot(s))));
+  const guest=decode.apply(delta),p=guest.players.find(p=>p.id===b.id);
+  assert.ok(p.guardLock>0&&p.guardLock<=.8&&!p.guarding);
+  assert.equal(p.maxHp-p.hp,kind==='heavy'?36:0);
+  assert.deepEqual(guest.effects.map(e=>e.kind),['guardBreak']);
+  assert.equal(guest.effects[0].team,b.team);
+  assert.equal(decode.apply(delta),null);
+  const full=battle.snapshot(s);delete full.players[0].guardLock;
+  assert.equal(wire.validate(full),true);
+  for(const value of [-.1,.81,'1',NaN]){
+   full.players[0].guardLock=value;assert.equal(wire.validate(full),false);
+  }
+  seconds(s,.84);
+  assert.equal(b.guardLock,0);
+ }
+});
+
+test('only the first accepted impact breaks an exhausted guard',()=>{
+ const {s,b}=fixture();
+ b.stamina=.1;
+ const inputs={[b.id]:{guard:true,aimX:-1}};
+ seconds(s,.2,inputs);
+ assert.ok(!b.guarding&&b.guardLock>0);
+ assert.equal(s.effects.filter(e=>e.kind==='guardBreak').length,1);
+});

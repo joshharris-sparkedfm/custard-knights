@@ -4,6 +4,14 @@ Start in the hall. The red book opens Story. The projector opens Films, where yo
 
 ![The current Windows hall](../docs/hall-111.webp)
 
+## Read a shield
+
+In two-player Quick Brawl, face the other knight. Hold Block early to deflect a light attack and watch gold sparks glance sideways. Release the shield, then raise it just before the next strike. A successful parry sends blue sparks upwards. In Oven Watch try the same timing against an armoured hen.
+
+Now let the other player charge a heavy while you guard. Watch the shield fall away and the copper sparks drop. Try Block and Swing together against a shield in Faction Front. A bash should knock the guard down without taking any health.
+
+![Beta 131 above and Beta 132 below. From the left, a heavy guard break and timed parry in Brawl, then a shield bash and ordinary block in Siege.](../docs/shield-response.webp)
+
 ## Beat Steve to the biscuit
 
 After the duel with Bran, open the Story map and finish The Biscuit Test. When you reach A Very Bad Horse, listen for three different bell notes. Dash through the first pair and turn towards the wooden bridge. Dash through the second pair and try another dash as soon as you straighten up towards the winch.

@@ -1,13 +1,13 @@
 # Custard Knights • Windows production and launch brief
 
-21 December 2026 | Sparked FM Ltd | 0.3.0-beta.131 | PRIVATE PLAYTEST · STEAM HOLD
+21 December 2026 | Sparked FM Ltd | 0.3.0-beta.132 | PRIVATE PLAYTEST · STEAM HOLD
 This is the working record. The October beta.5 handoff describes an earlier export.
 
 ## Continue the current build
 
 [Resume on another PC](CONTINUE.md) · [Playtest tour and before and after pictures](PLAYTEST.md) · [Fitting room preview](../docs/fitting-room.webp)
 
-[Overnight priorities](OVERNIGHT.md) · [Latest local Windows build](../build/night/Beta131/Custard%20Knights.exe) · [Timed return comparison](../docs/timed-return.webp)
+[Overnight priorities](OVERNIGHT.md) · [Latest local Windows build](../build/night/Beta132/Custard%20Knights.exe) · [Timed return comparison](../docs/timed-return.webp)
 
 The following archives are the previous Beta 111 baseline. On the review PC, [play the verified Windows build](../build/Steam-Gatehouse/extracted/Custard%20Knights-win32-x64/Custard%20Knights.exe), [copy the portable ZIP](../build/Steam-Gatehouse/Custard-Knights-0.3.0-beta.111-Windows.zip), [compare outfits](../build/Steam-Gatehouse/FittingRoom/index.html) or watch [Oven Watch](../build/Steam-Gatehouse/Oven-Watch-111.mp4) and [Faction Front](../build/Steam-Gatehouse/Faction-Front-111.mp4). These large local files stay outside GitHub. Extract the entire ZIP before playing.
 
@@ -2719,3 +2719,11 @@ The first three probes include model preparation and drawing. The last isolates 
 - **Playthroughs.** The same pilot deliberately waited for the ride to expire after gate one. From the start of this encounter, the old build needed 1,160 ticks and the new one took 1,099, just over a second saved at 60 Hz. The direct route still took 1,160 ticks. Both routes reached homecoming and restored the chosen Angel Delight or Rice Pudding house in Brawl. A separate staged check put a raider directly on each egg. The recruit collected all three in order at the cage, second gate and cage again. No personal saves or live peers were used.
 - **Repeat.** Run `node qa/keyboard-route.cjs build/crumbs --packaged --egg-run --pip --truce`. Repeat with `--egg-run --skip-test --skip-bun --rice --software` instead of the last three options. Use `--quick-gates` alone after `--packaged` for the uninterrupted ride. Run `node qa/venue-review.cjs build/guard --packaged --egg-guard` for the contested pickup. Local evidence is in `build/night/gift131`, `skip131` and `relay131`.
 - **Verification.** 668 tests passed. Windows package verified with 237 files and 23 tracks. Isolated restart and all 73 preserved file hashes passed. Archive SHA-256 `a0a09aa025a4dfea6add90f13170ed8b18bb5f1b8c2cb5c1060f2d53df86ed2a`. The landing test and local paired Brawl, CTF and Siege passed. Next compare weapon contact and response between modes. Listening review, the intermittent crash, lower-spec hardware, real controllers, cross-network play and Steam approval remain open.
+
+## Loop 366 - Read the shield at contact
+
+[Compare Windows builds 131 and 132](../docs/shield-response.webp). In the top row the old guard text covered the fighters’ heads. The new row shows the call above their names, a lower shield after impact and separate sparks for each outcome. A held block deflects gold sideways. A timed guard sends blue sparks up. A broken guard sheds copper as the shield arm recoils, then returns to position. Both renderers use the same grip. Reduced motion fixes the spark positions while they fade.
+
+- **What changed.** In the 100-slot Siege rehearsal, a bash broke the shield silently and a heavy sent only a hit event. The host now reports a guard break, including on a zero-damage bash, and shares remaining recovery time. Use matching build versions. Nearby parries and breaks take audio priority over simultaneous stray impacts. Ordinary hen parries now get the same timed-block cue as the bosses. In Brawl and Oven Watch a hit that exhausts the guard now starts its 0.8-second lock immediately, closing a gap where releasing Block on the next tick avoided the lock. Attack damage and swing timing are unchanged.
+- **Verification.** Run `node qa/venue-review.cjs build/guard --packaged --guard-response`. Repeat with `--software --still-contact`. Each passed seven Brawl and four Siege cases. A captured delayed guest bash replayed twice and out of order produced one break effect and one descending sound command, no lost hearts and no restarted recovery. The Faction wire tests checked all three rulesets and a client without a prior recovery field. Local paired Brawl, CTF and Siege passed. Confirmed 280 staged label layouts, boss interceptions, return practice, a 15-wave co-op win and the keyboard Story route through homecoming. Sound events were checked in code. A listening review is still needed.
+- **Windows.** 673 tests passed. Verified 237 packaged files, 23 tracks, isolated restart, simulated stall recovery and 73 preserved file hashes. Archive SHA-256 `aa40a479f46f165f916c5df4e41e52df3b582879cc232beb114376f15885795c`. Next test the actual counterattack after a timed block across all three combat systems. The reported intermittent crash, physical controllers, remote play, slower hardware and approvals remain open.

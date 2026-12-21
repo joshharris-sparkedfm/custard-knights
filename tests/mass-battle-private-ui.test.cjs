@@ -258,3 +258,18 @@ test('terminal results survive stale packets and a host disconnect before the ne
   assert.doesNotMatch(h.modal.textContent,/Reconnect to battle|Connection interrupted/);
  }
 });
+
+test('nearby parries and breaks cut through noise without replaying the same effect',()=>{
+ const page={};vm.runInNewContext(source,page);
+ const choose=page.CKMassBattleUI.chooseEffect,heard=new Set(),me={x:400,y:500};
+ const frame={elapsed:4,effects:[]},add=(kind,dx)=>frame.effects.push({kind,id:frame.effects.length+1,x:400+dx,y:500});
+ add('hit',2);add('parry',91);add('guardBreak',12);
+ assert.equal(choose(frame,me,heard,2).e.kind,'guardBreak');
+ assert.equal(choose(frame,me,heard,2),null);
+ frame.elapsed+=.03;add('hit',15);add('guardBreak',410);
+ assert.equal(choose(frame,me,heard,4),null);
+ add('parry',28);assert.equal(choose(frame,me,heard,4).e.kind,'parry');
+ frame.elapsed+=.1;add('block',730);
+ assert.equal(choose(frame,me,heard,4),null);
+ add('block',210);assert.equal(choose(frame,me,heard,4).e.kind,'block');
+});

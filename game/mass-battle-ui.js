@@ -6,6 +6,26 @@
  const MODES={brawl:['Faction brawl','Fight as one army. Defeats and holding the central square score for your faction. Stay together and protect your support.'],ctf:['Capture the flag','Steal the enemy flag and carry it home. Your own flag must be home to score.'],siege:['Castle siege','Hold the centre for 12 seconds to launch a giant pie at their keep. Engineers spend stores to repair the keep. Ring the bell to restock. In 50v50 the charge drops to 8s after minute four.']};
  const DIFFICULTIES={easy:['Easy','Slower reactions and forgiving aim. Learn your role and find your footing.'],medium:['Medium','Balanced reactions, aim and teamwork. A fair fight for most knights.'],hard:['Hard','Faster decisions, sharper aim and stronger coordination. Protect each other.'],steve:['STEVE (insane)','Relentless decisions, sharp aim and coordinated pressure. No extra health or damage, and no faster movement or cooldowns.']};
  const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+ // Consume each snapshot id once, even when local sound is already busy.
+ // The nearest decisive contact takes priority over incidental crowd hits.
+ function chooseEffect(snap,me,heard,last){
+  let best=null,rank=Infinity;
+  for(const e of snap.effects||[]){
+   if(heard.has(e.id))continue;
+   heard.add(e.id);
+   const distance=Math.hypot(e.x-me.x,e.y-me.y);
+   if(distance>=650&&e.kind!=='capture')continue;
+   const decisive=distance<=124&&(e.kind==='guardBreak'||e.kind==='parry');
+   if(!decisive&&snap.elapsed-last<=.075)continue;
+   const key=distance-(decisive?150:0);
+   if(key<rank){rank=key;best={e,distance};}
+  }
+  if(heard.size>512){
+   heard.clear();
+   for(const e of snap.effects||[])heard.add(e.id);
+  }
+  return best;
+ }
  function connect(options){
   options=options||{};const doc=options.document||document,host=doc.body,Core=root.CKMassBattle;
   let TEAM={custardia:Core.houses.custardia,rice:Core.houses.rice},houseInput,rivalInput;
@@ -808,7 +828,15 @@
      if(snap.status!=='finished'||!endedShown||modal.hidden||!mapKey)draw(dt);
      ceremony?.portrait(()=>salute(now));
     }))return;if(now-hudAt>160){refreshHUD();hudAt=now;}if(snap.status==='finished'&&!endedShown){endedShown=true;options.onMusic?.(houseCue(snap.winner,true));finishProductRound();showModal('result');}}raf=requestAnimationFrame(frame);}
-  function dispatchEffects(){if(!options.onEffect||!snap||!modal.hidden)return;const me=localPlayer();if(!me)return;const effects=(snap.effects||[]).filter(e=>!heardEffects.has(e.id)).map(e=>({e,distance:Math.hypot(e.x-me.x,e.y-me.y)})).sort((a,b)=>a.distance-b.distance);for(const {e,distance} of effects){heardEffects.add(e.id);if((distance<650||e.kind==='capture')&&snap.elapsed-effectSoundAt>.075){effectSoundAt=snap.elapsed;options.onEffect(e,{distance,localPlayer:me,volume:clamp(1-distance/800,.12,.8)});}}if(heardEffects.size>512){const current=new Set((snap.effects||[]).map(e=>e.id));heardEffects.clear();for(const id of current)heardEffects.add(id);}}
+  function dispatchEffects(){
+   if(!options.onEffect||!snap||!modal.hidden)return;
+   const me=localPlayer();if(!me)return;
+   const hit=chooseEffect(snap,me,heardEffects,effectSoundAt);
+   if(hit){
+    effectSoundAt=snap.elapsed;
+    options.onEffect(hit.e,{distance:hit.distance,localPlayer:me,volume:clamp(1-hit.distance/800,.12,.8)});
+   }
+  }
   // Keep these nodes alive across frames. Updating the clock must not
   // rebuild the whole score panel or invalidate controls in the same frame.
   const a=el('span',null,'ck-custardia'),b=el('span',null,'ck-rice');
@@ -876,7 +904,7 @@
     const low=me.alive&&me.hp<=me.maxHp*.25;
     hpBar.classList.toggle('critical',low);
     label(health,me.alive?(low?'Low · ':'')+Math.ceil(me.hp)+' / '+me.maxHp+' health':house.name);
-    label(guard,me.alive?Math.round(me.stamina||0)+' guard':'');
+    label(guard,me.alive?me.guardLock>0?'Guard down':Math.round(me.stamina||0)+' guard':'');
     meter(hpFill,me.alive?me.hp/me.maxHp:0);meter(guardFill,me.alive?me.stamina/100:0);
    }
    let {title,message:sub}=fieldOrder(mode,me);
@@ -974,29 +1002,11 @@
    ctx.save();ctx.globalAlpha=.32;
    ctx.drawImage(shadows,camera.x-w/(2*k),camera.y-h/(2*k),w/k,h/k);ctx.restore();
   }
-  // Project short arcs of hot metal from the face of the shield.
-  // The snapshot clock also dates these sparks on a delayed client.
-  function shieldSparks(e,still){
-   const age=clamp(.30-e.life,0,.30),parry=e.kind==='parry';
-   const t=still ? .055 : age+.018;
-   ctx.save();ctx.translate(e.x,e.y-20);
-   ctx.globalAlpha=(still ? .6 : 1)*(1-age/.30);
-   ctx.lineCap='round';
-   for(let i=0;i<(parry?13:9);i++){
-    const yaw=e.id*1.28+i*2.4,speed=155+(i*79)%227;
-    const vx=Math.cos(yaw)*speed,vy=Math.sin(yaw)*speed*.53-94-(i%3)*46;
-    const px=vx*t,py=vy*t+540*t*t;
-    const back=Math.max(0,t-.037);
-    ctx.strokeStyle=i%3===1?'#fff7ce':parry?'#91e8ff':'#ffac38';
-    ctx.lineWidth=i%3===1?1.4:2.2;ctx.beginPath();
-    ctx.moveTo(vx*back,vy*back+540*back*back);ctx.lineTo(px,py);ctx.stroke();
-   }
-   ctx.restore();
-  }
+  const shieldEffect=e=>e.kind==='block'||e.kind==='parry'||e.kind==='guardBreak';
   function draw(dt){
    if(!fieldReady())return;
    bakeMap();const me=localPlayer()||lastPlayer,w=snap.world||{width:3200,height:1800},z=zoom();if(me){const t=1-Math.exp(-dt*12);camera.x+=(me.x-camera.x)*t;camera.y+=(me.y-camera.y)*t;}camera.x=clamp(camera.x,Math.min(w.width/2,viewW/2/z),Math.max(w.width/2,w.width-viewW/2/z));camera.y=clamp(camera.y,Math.min(w.height/2,viewH/2/z),Math.max(w.height/2,w.height-viewH/2/z));ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#24362d';ctx.fillRect(0,0,viewW,viewH);ctx.save();ctx.translate(viewW/2,viewH/2);ctx.scale(z,z);ctx.translate(-camera.x,-camera.y);ctx.drawImage(mapCanvas,0,0);
-   const still=typeof options.reducedFlash==='function'?options.reducedFlash():options.reducedFlash;
+   const still=(typeof options.reducedFlash==='function'?options.reducedFlash():options.reducedFlash)||root.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
    const time=still?0:snap.elapsed||0,mode=snap.mode||modeSelect.value;
    root.CKFactionArt.life(ctx,mode,Core.fields[mode],CKTournamentArt,time);
    root.CKFactionArt.rally(ctx,snap.bell,mode,time,TEAM);
@@ -1014,7 +1024,7 @@
     }
     if(!f.carrier&&!CKTournamentArt.standard(ctx,TEAM[f.team].id,f.x,f.y,f.dropped?76:98,time)){ctx.strokeStyle='#f8e4b4';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(f.x,f.y+8);ctx.lineTo(f.x,f.y-54);ctx.stroke();ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(f.x,f.y-55);ctx.lineTo(f.x+35,f.y-42);ctx.lineTo(f.x,f.y-28);ctx.fill();}}
    for(const e of snap.effects||[]){
-    if(e.kind==='block'||e.kind==='parry')continue;
+    if(shieldEffect(e))continue;
     const a=clamp((e.life||0)*2,0,1);ctx.globalAlpha=a;const tint=e.kind==='heal'?'#a7eea6':e.team?TEAM[e.team].color:'#ffc784';
     for(let i=0;i<6;i++){
      ctx.save();ctx.translate(e.x,e.y);ctx.rotate(i*1.0472+.31);ctx.fillStyle=tint;
@@ -1086,7 +1096,12 @@
      carrier:mode==='ctf'&&snap.flags.some(f=>f.carrier===p.id)});
     ctx.restore();
    }
-   for(const e of snap.effects||[])if(e.kind==='block'||e.kind==='parry')shieldSparks(e,still);
+   for(const e of snap.effects||[])if(shieldEffect(e)){
+    // Two blades can meet one guard on the same tick. Show the break
+    // once while preserving the block records for both contacts.
+    if(e.kind==='block'&&snap.effects.some(f=>f.kind==='guardBreak'&&f.team===e.team&&f.life===e.life&&Math.hypot(e.x-f.x,e.y-f.y)<22))continue;
+    root.CKArmour?.shieldSparks?.(ctx,e.kind,e.x,e.y-20,clamp(.30-e.life,0,.30),e.id,still);
+   }
    for(const {actor,bar,barY,badge,name,flag,flagBelow} of root.CKFactionArt.labels(actors,snap.players.length<=16)){
     const {p,x,top}=actor,color=TEAM[p.team].color;
     if(bar){
@@ -1236,5 +1251,5 @@
   if(api.qa)Object.assign(api.qa,{readInput:()=>input(readPad(performance.now())),aimState:()=>({source:aimSource,x:aim.x,y:aim.y,padIndex,camera:{...camera},zoom:zoom(),mapWidth:minimapWidth(),width:viewW,height:viewH}),aimCue});
   return api;
  }
- root.CKMassBattleUI={connect};
+ root.CKMassBattleUI={connect,chooseEffect};
 })(typeof globalThis!=='undefined'?globalThis:this);

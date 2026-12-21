@@ -548,8 +548,12 @@ select{font:inherit;font-weight:800;border:3px solid var(--ink);border-radius:12
       <dl><div><dt>Oven</dt><dd id="warmOven"></dd></div><div><dt>Wood</dt><dd id="warmWood"></dd></div><div><dt>Defences</dt><dd id="warmWorks"></dd></div></dl>
       <p id="warmBooks"></p>
       <button type="button" class="btn big" id="warmResume">Return to the oven</button>
-      <div class="warmOptions"><button type="button" class="btn" id="warmNew">Start a new watch</button><button type="button" class="btn" data-back>Back</button></div>
-      <p id="warmWarning">Starting again replaces this save.</p>
+      <div class="warmOptions">
+        <button type="button" class="btn" id="warmNew">New watch</button>
+        <button type="button" class="btn" id="warmBack" data-back>Back</button>
+        <button type="button" class="btn" id="warmReplace" aria-describedby="warmWarning" hidden>Replace save</button>
+      </div>
+      <p id="warmWarning" role="status">Starting again replaces this save.</p>
     </section>
   </div>
   <div id="quickRoute" class="overlay" hidden>
@@ -1683,7 +1687,7 @@ function bindDevice(st){if(st.dev==='pad'){const gp=PADS.find(p=>p.index===st.id
 function deviceSeats(){if(massBattleUI?.active())return [];if(partyOpen())return PARTY.seats.flatMap((st,i)=>st?[{st,seat:i+1}]:[]);if(SEATS&&NET.role!=='client')return SEATS.flatMap((st,i)=>st?[{st,seat:i+1}]:[]);return [...classicDevices].filter(([seat])=>NET.role==='client'?seat===1:G&&!G.demo?G.ents?.some(e=>e.human===seat&&!e.netId):classicSeatCount===cfg.players&&seat<=cfg.players).map(([seat,st])=>({st,seat}));}
 function missingDevices(){return deviceSeats().filter(({st})=>st.missing);}
 function padAtRest(pd){return !!pd&&!(pd.buttons?.some(Boolean))&&!['atk','dash','block','shout','pause','up','down','left','right','a','back'].some(k=>pd[k])&&Math.hypot(pd.mx,pd.my)<.22&&Math.hypot(pd.aimX||0,pd.aimY||0)<.22;}
-function loseDevice(idx){let changed=false;const all=[...(SEATS||[]),...PARTY.seats,...classicDevices.values()];for(const st of all)if(st?.dev==='pad'&&st.idx===idx&&!st.missing){st.missing=true;changed=true;}delete padPrev[idx];CKControls.dropPad(idx,arenaTaps);blockedArenaPads.delete(idx);recoveryArmed.delete(idx);if(changed&&missingDevices().length){if(G&&!G.demo&&!G.over&&!NET.role)setPause(true);renderDeviceRecovery();if(partyOpen())renderParty();}}
+function loseDevice(idx){cancelReplacement();let changed=false;const all=[...(SEATS||[]),...PARTY.seats,...classicDevices.values()];for(const st of all)if(st?.dev==='pad'&&st.idx===idx&&!st.missing){st.missing=true;changed=true;}delete padPrev[idx];CKControls.dropPad(idx,arenaTaps);blockedArenaPads.delete(idx);recoveryArmed.delete(idx);if(changed&&missingDevices().length){if(G&&!G.demo&&!G.over&&!NET.role)setPause(true);renderDeviceRecovery();if(partyOpen())renderParty();}}
 function reconcileDevices(){const present=new Map(PADS.map(g=>[g.index,g.id||'']));for(const [idx,id]of knownPads)if(!present.has(idx)||present.get(idx)!==id)loseDevice(idx);for(const {st}of deviceSeats())if(st.dev==='pad'&&!st.missing&&(!present.has(st.idx)||st.padId!==undefined&&st.padId!==present.get(st.idx)))loseDevice(st.idx);knownPads.clear();for(const [idx,id]of present)knownPads.set(idx,id);renderDeviceRecovery();}
 // A spare pad navigates Retry and Cancel while a room is being opened.
 // Keep the missing seat reserved until the lobby is ready or the player backs out.
@@ -4221,7 +4225,7 @@ function advanceFrame(now){
 /* ---------- UI ---------- */
 const $=id=>document.getElementById(id);
 /* Local observations contain only bounded enums and opaque local tokens. */
-const gameVersion='0.3.0-beta.133';
+const gameVersion='0.3.0-beta.134';
 let productEvents=null,productJoin=null;
 try{productEvents=window.CKProductEvents?.create({build:gameVersion,qa:new URLSearchParams(location.search).has('qa')});}catch(_){}
 const productRounds=new Map(),productIds=new Map();
@@ -4445,25 +4449,45 @@ function launchWatch(couch,checkpoint=null,replaceId=null){
  }else{SEATS=null;cfg.players=1;}
  start(true,checkpoint,replaceId);
 }
+function watchChoice(asking,wave){
+ $('warmNew').textContent=asking?'Keep save':'New watch';
+ $('warmBack').hidden=asking;
+ $('warmReplace').hidden=!asking;
+ $('warmWarning').textContent=asking?'Erase wave '+wave+' and restart at wave 1?':'Starting again replaces this save.';
+}
+function cancelReplacement(){
+ if($('ovenReturn').hidden||$('warmReplace').hidden)return false;
+ const focus=document.activeElement===$('warmReplace');
+ watchChoice(false);
+ if(focus)$('warmNew').focus();
+ return true;
+}
+addEventListener('blur',cancelReplacement);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelReplacement();});
 function chooseWatch(couch){
  if(NET.role)return;
  const checkpoint=CKWatch.read(PROG.receipts);
  if(!checkpoint){launchWatch(couch);return;}
- const s=checkpoint.state,wave=CKHorde.wave(s.wave);
+ const s=checkpoint.state;
  $('warmOven').textContent=s.oven.hp+' / 36';$('warmWood').textContent=s.wood;
  $('warmWorks').textContent=s.sites.filter(p=>p.hp>0).length+' / '+s.sites.length;
- $('warmRecap').textContent=(wave.boss?wave.boss.name+' is coming. ':'')+'Rebuild your defences before wave '+s.wave+'.';
+ $('warmRecap').textContent=CKWatch.briefing(s);
  const learned=CKHorde.RECIPES.filter(r=>Object.values(s.picks).includes(r.id));
  $('warmBooks').textContent=CKHorde.recipes(s).length?'Mabel has two recipes for you to choose from.':learned.map(r=>r.name).join(' · ');
  $('warmBooks').hidden=!$('warmBooks').textContent;
  $('warmResume').textContent='Return to wave '+s.wave;
  $('warmResume').onclick=()=>launchWatch(couch,checkpoint);
- $('warmWarning').textContent='Starting again replaces this save.';
- $('warmNew').textContent='Start a new watch';
+ // Never turn the button under a finger into a destructive action.
+ watchChoice(false);
  $('warmNew').onclick=()=>{
-  $('warmNew').textContent='Replace save and start';
-  $('warmWarning').textContent='This will erase your progress to wave '+s.wave+'.';
-  $('warmNew').onclick=()=>launchWatch(couch,null,checkpoint.id);
+  if(cancelReplacement())return;
+  watchChoice(true,s.wave);
+  $('warmNew').focus();
+ };
+ $('warmReplace').onclick=()=>{
+  if($('ovenReturn').hidden||$('warmReplace').hidden)return;
+  watchChoice(false);
+  launchWatch(couch,null,checkpoint.id);
  };
  menuFocus.delete('ovenReturn');
  screenReturn.set('ovenReturn',couch?'party':'quickRoute');
@@ -5131,11 +5155,24 @@ function sampleHallInput(){
 // pad buttons that are presses rather than holds: pause, shout, and menu navigation
 function padEdges(){
  const playing=G&&!G.demo&&!G.over;
- PADS.forEach((gp,i)=>{ const pd=padState(i); if(!pd) return; const pv=padPrev[gp.index]||(padPrev[gp.index]={});
+ let menuUsed=false;
+ PADS.forEach((gp,i)=>{
+  const pd=padState(i);if(!pd)return;
+  // A reconnect may reuse a slot or require a button to wake the pad.
+  // Party joins and live multiplayer actions remain independent.
+  const pv=padPrev[gp.index]??={wake:!playing&&!partyOpen()};
+  if(pv.wake){
+   if(!padAtRest(pd))return;
+   pv.wake=false;
+  }
   const rose=k=>{ const r=pd[k]&&!pv[k]; pv[k]=pd[k]; return r; };
   if(rose('ride')&&playing&&i===0&&mousePlayable()&&!blockedArenaPads.get(gp.index)?.size&&!missingDevices().length)setRide(!ridingHorse);
   const pause=rose('pause'), sh=rose('shout'), up=rose('up'), down=rose('down'), left=rose('left'), right=rose('right'), a=rose('a'), back=rose('back');
+  // Sample every edge, including those from the second pad. Dispatch
+  // only one menu command so a newly opened screen cannot receive it.
+  if(menuUsed)return;
   if(recoveryPad(gp.index,{a,left,right}))return;
+  if(!partyOpen()&&(!playing||paused||NET.menuOpen)&&(up||down||left||right||a||back))menuUsed=true;
   if(!playing&&!$('quickRoute').hidden&&gp.buttons){
    const shoulder=Number(!!gp.buttons[5]?.pressed)-Number(!!gp.buttons[4]?.pressed);
    if(shoulder&&!pv.shoulder){
@@ -5146,7 +5183,7 @@ function padEdges(){
    pv.shoulder=shoulder;
   }else pv.shoulder=0;
   if(playing){
-   if(pause){setPause(!(paused||NET.menuOpen));return;}
+   if(pause){menuUsed=true;setPause(!(paused||NET.menuOpen));return;}
    if(paused||NET.menuOpen){if(up)menuNav(0,-1);if(down)menuNav(0,1);if(left)menuNav(-1,0);if(right)menuNav(1,0);if(a)menuActivate();else if(back){if(['settings','controls'].includes(visibleScreen()?.id))backScreen();else setPause(false);}return;}
    if(!SEATS)G.ents?.filter(isMine).forEach(e=>classicPad(NET.role==='client'?1:e.human,e));const owner=SEATS?null:G.ents?.find(e=>isMine(e)&&classicPads.get(e)===gp.index),who=SEATS?SEATS.findIndex(x=>x?.dev==='pad'&&x.idx===gp.index)+1:owner?(NET.role==='client'?1:owner.human):0;const gameplay=who>0?gameplayPad(pd,who,true):null;
    const mappedSh=!!gameplay?.shout&&!pv.gameplayShout;pv.gameplayShout=!!gameplay?.shout;
@@ -5155,7 +5192,7 @@ function padEdges(){
     if(mappedSh)shout(who,Math.floor(Math.random()*4));
    }
   }
-  else if(partyOpen()){ partyPad(gp.index,{a,back,pause,up,down,left,right}); }
+  else if(partyOpen()){ partyPad(gp.index,{a,back,pause,up,down,left,right});menuUsed=!partyOpen(); }
   else { if(up) menuNav(0,-1); if(down) menuNav(0,1); if(left) menuNav(-1,0); if(right) menuNav(1,0); if(a) menuActivate(); if(back) menuBack(); }
  });
 }
@@ -5175,7 +5212,7 @@ function menuNav(dx,dy){ const sc=visibleScreen(); if(!sc) return; const els=men
  for(const el of els){ if(el===cur) continue; const r=el.getBoundingClientRect(), ex=r.left+r.width/2-cx0, ey=r.top+r.height/2-cy0; const along=ex*dx+ey*dy, across=Math.abs(ex*dy)+Math.abs(ey*dx); if(along<8) continue; const sc2=along+across*2.5; if(sc2<bs){bs=sc2;best=el} }
  if(best){ best.focus(); best.scrollIntoView({block:'nearest'}); } }
 function menuActivate(){ const sc=visibleScreen(),el=document.activeElement,recovery=$('deviceRecovery'); if(sc&&(sc.contains(el)||recovery&&!recovery.hidden&&recovery.contains(el))&&!el.disabled&&(el.tagName==='BUTTON'||el.tagName==='SUMMARY'||el.matches('input[type=checkbox],input[type=radio]'))) el.click(); }
-function menuBack(){ const sc=visibleScreen(); if(!sc) return;if(sc.id==='pause'){setPause(false);return;}if(sc.id==='end'){if($('showPlaces').getAttribute('aria-expanded')==='true'){standings(false);$('showPlaces').focus();return;}toMenu();return;}if(sc.id==='lobby'){leaveOnline();return;} const b=sc.querySelector('[data-back]'); if(b) b.click(); }
+function menuBack(){ const sc=visibleScreen(); if(!sc) return;if(sc.id==='ovenReturn'&&cancelReplacement())return;if(sc.id==='pause'){setPause(false);return;}if(sc.id==='end'){if($('showPlaces').getAttribute('aria-expanded')==='true'){standings(false);$('showPlaces').focus();return;}toMenu();return;}if(sc.id==='lobby'){leaveOnline();return;} const b=sc.querySelector('[data-back]'); if(b) b.click(); }
 addEventListener('keydown',ev=>{
  if(massBattleUI?.active())return;
  const sc=visibleScreen();if(!sc||(G&&!G.demo&&!G.over&&!paused&&!NET.menuOpen))return;

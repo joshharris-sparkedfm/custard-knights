@@ -4,6 +4,14 @@ Start in the hall. The red book opens Story. The projector opens Films, where yo
 
 ![The current Windows hall](../docs/hall-111.webp)
 
+## Come back to the oven
+
+Clear a wave, then return to the hall. Choose Oven Watch again. Check the next gate, available wood and condition of the oven. On a recipe break, decide together whether to take the upgrade. When an armoured flock is due, save room to bash the first hen into the second.
+
+**Return to wave** keeps your defences. **New watch** offers a separate **Replace save** button. Back cancels that choice. Only choose Replace save if you want to restart at wave one.
+
+![Two players press Confirm together on the wave-six checkpoint. Beta 133 above started over. Beta 134 below keeps wave six and suggests a trap.](../docs/keep-watch.webp)
+
 ## Answer a parry
 
 Face an incoming sword or peck. Tap Block just before contact. Release it and look at the steel. The tip comes down towards the enemy and the shield rim turns blue. Step in and tap Swing within 1.5 seconds to drive them back. You can also dash into a thrust, charge a heavy or bash. A missed cut leaves the chance open until the time runs out.

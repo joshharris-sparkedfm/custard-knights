@@ -740,7 +740,14 @@
       next=(next+dx+focus.options.length)%focus.options.length;
       if(!focus.options[next].disabled){focus.selectedIndex=next;break;}
      }
-     focus.dispatchEvent(new Event('change'));}else if(elems.length){index=(index+(dy||dx)+elems.length)%elems.length;elems[index].focus();}}if(b[0]&&!padPrev[0]&&!saluting()&&doc.activeElement&&doc.activeElement!==canvas){const focus=doc.activeElement;if(focus.tagName==='SUMMARY')focus.parentElement.open=!focus.parentElement.open;else if(focus.tagName==='BUTTON')focus.click();}if(b[1]&&!padPrev[1]){if(!setup.hidden)dismissSetup();else if(!modal.hidden&&modalKind!=='connection'&&snap.status!=='finished')hideModal();}}
+     focus.dispatchEvent(new Event('change'));}else if(elems.length){index=(index+(dy||dx)+elems.length)%elems.length;elems[index].focus();}}
+    // Confirm may replace the result card with setup synchronously.
+    // Never dispatch Back into the destination on the same sample.
+    if(b[0]&&!padPrev[0]&&!saluting()&&doc.activeElement&&doc.activeElement!==canvas){
+     const focus=doc.activeElement;
+     if(focus.tagName==='SUMMARY')focus.parentElement.open=!focus.parentElement.open;
+     else if(focus.tagName==='BUTTON')focus.click();
+    }else if(b[1]&&!padPrev[1]){if(!setup.hidden)dismissSetup();else if(!modal.hidden&&modalKind!=='connection'&&snap.status!=='finished')hideModal();}}
    else if(b[9]&&!padPrev[9])showModal('pause');else if(!inputSuspended&&!doc.hidden&&!disconnected&&!rankedPause?.paused){
     // Poll at display rate and retain rising edges until a simulation or
     // network tick consumes them. Holding a button still works as usual.

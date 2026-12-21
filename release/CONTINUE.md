@@ -1,10 +1,12 @@
 # Pick up Custard Knights on another PC
 
-**21 December 2026 · Windows 0.3.0-beta.133 · Private playtest · Steam on hold**
+**21 December 2026 · Windows 0.3.0-beta.134 · Private playtest · Steam on hold**
 
-[Play the preserved Windows copy on the review PC](../build/night/Beta133/Custard%20Knights.exe) · [Current work and launch checks](OVERNIGHT.md) · [Gameplay tour](PLAYTEST.md)
+[Play the preserved Windows copy on the review PC](../build/night/Beta134/Custard%20Knights.exe) · [Current work and launch checks](OVERNIGHT.md) · [Gameplay tour](PLAYTEST.md)
 
-**Beta 133** lets you [answer a timed block](../docs/riposte.webp) in Brawl, Faction Front and Oven Watch. Release Block and use Swing within 1.5 seconds. The knight points the blade at the opponent. One clean melee hit earns extra push without extra damage. An arrow can no longer waste that chance.
+**Beta 134 protects your [Oven Watch save](../docs/keep-watch.webp).** Two controllers pressing Confirm together could erase a checkpoint before the warning appeared. New watch now keeps the safe option selected. Move to Replace save and confirm separately to restart. The return screen also suggests a defence based on the actual flock, working traps and available wood. On Siege results, choosing another battle stays in setup if Back is pressed at the same time.
+
+Beta 133 lets you [answer a timed block](../docs/riposte.webp) in Brawl, Faction Front and Oven Watch. Release Block and use Swing within 1.5 seconds. The knight points the blade at the opponent. One clean melee hit earns extra push without extra damage. An arrow can no longer waste that chance.
 
 Beta 132 distinguishes [blocks, parries and broken guards](../docs/shield-response.webp). A broken shield drops until it recovers. Shield bashes in Siege now signal the break even when they cost no health. Use the matching host and client build for Faction Front.
 
@@ -120,6 +122,12 @@ node qa/keyboard-route.cjs build/story --packaged --moments --truce --spoon
 node qa/keyboard-route.cjs build/keys --packaged --moments --invite --bran --truce
 node qa/keyboard-route.cjs build/films-full --packaged --cinema --invite --bran --truce
 node qa/venue-review.cjs build/ring --packaged --flour-keys
+node qa/venue-review.cjs build/confirm --packaged --keep-watch
+node qa/venue-review.cjs build/resume --packaged --return-watch
+node qa/venue-review.cjs build/handoff --packaged --handoff
+node qa/venue-review.cjs build/switch --packaged --transitions
+node qa/venue-review.cjs build/switch-cpu --packaged --transitions --software --measure-retained
+node qa/venue-review.cjs build/reply --packaged --riposte
 node qa/venue-review.cjs build/watch --packaged --two-bakers
 node qa/venue-review.cjs build/shield --packaged --shield-play
 node qa/venue-review.cjs build/returns --packaged --return-school

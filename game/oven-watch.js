@@ -48,6 +48,28 @@ function pack(g){
   sites:s.sites.map(b=>b.hp),books:[s.picks[6]||null,s.picks[11]||null],
   crew:g.ents.map(e=>[e.human||0,e.score||0,e.work||0,e.deaths||0])});
 }
+// Read the same unopened gates as the painted boards. A saved break
+// and a live one must give the crew the same advice without a new draw.
+function briefing(s){
+ const boss=rules.wave(s.wave).boss;
+ if(boss?.id==='peck')return 'Lure Sergeant Peck into a barricade, then strike.';
+ if(boss?.id==='coop')return 'The Siege Coop opens both side gates. Parry its ram.';
+ if(boss?.id==='mother')return 'Dodge Motherclukka. Leave guards at both side gates.';
+ const rows=rules.forecast(s),names=['top','middle','bottom'];
+ const bundle=rows.findIndex(r=>r.bundle);
+ if(bundle>=0&&s.wood<rules.WOOD_LIMIT)return 'Catch the wood runner at the '+names[bundle]+' gate.';
+ const repair=rules.quote(s,s.oven);
+ if(s.oven.hp<=12&&repair&&repair.cost<=s.wood)return 'Spend '+repair.cost+' wood to repair the oven before the bell.';
+ const weight=r=>r.total+r.runner+2*r.heavy;
+ const i=rows.reduce((best,r,j)=>weight(r)>weight(rows[best])?j:best,0);
+ const r=rows[i],gate=names[i]+' gate';
+ const trap=s.sites.find(p=>p.kind==='trap'&&p.y===lanes[i]);
+ const offer=rules.quote(s,trap);
+ if(r.runner&&offer&&offer.cost<=s.wood)
+  return offer.verb+' the '+names[i]+' trap for '+offer.cost+' wood to stop runners.';
+ if(r.heavy)return 'Armoured hens at the '+gate+'. Bash them back.';
+ return 'Hold the '+gate+' against '+r.total+' hens.';
+}
 function unpack(raw,paid=[]){
  if(typeof raw!=='string'||raw.length>2048)return null;
  try{
@@ -76,7 +98,7 @@ function unpack(raw,paid=[]){
   for(const k of ['wood','earned','kills','builds','repairs','stokes','wave'])s[k]=data[k];
   s.oven.hp=data.oven;s.nextId=data.next;s.completed=s.wave-1;
   s.time=rules.recipes(s).length?30:20;
-  s.show=3.5;s.message='Mabel kept the oven warm. Get ready for wave '+s.wave+'.';
+  s.show=4;s.message=briefing(s);
   return {id:data.id,crew:data.crew,state:s};
  }catch{return null}
 }
@@ -489,13 +511,13 @@ function install(api){
    }
    if(s.completed%5===0)s.oven.hp=Math.min(s.oven.max,s.oven.hp+4);
    if(api.saveBreak)s.saved=api.saveBreak(g);
-   api.sound('unlock');api.music('bakery');message(s,rules.recipes(s).length?'Mabel has laid out two recipes. Pick one together.':'Wave held! Spend wood and repair.',2.5);
+   api.sound('unlock');api.music('bakery');message(s,rules.recipes(s).length?'Mabel has laid out two recipes. Pick one together.':briefing(s),4);
   }
   if(event==='won'||event==='lost')api.finish();
  }
  return {step,swing,bot};
 }
-root.CKWatch={install,reset,waveTargets,atOven,mechanism:p=>movement.get(p),art,lanes,pack,unpack,resume,read,remember,clear};
+root.CKWatch={install,reset,briefing,waveTargets,atOven,mechanism:p=>movement.get(p),art,lanes,pack,unpack,resume,read,remember,clear};
 })(globalThis);
 
 (function(root){

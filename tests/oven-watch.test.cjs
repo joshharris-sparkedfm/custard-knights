@@ -79,12 +79,12 @@ test('finishing blow cannot also buy a plot or ring the bell',()=>{
 });
 
 function standGround(parrying=false){
- const hits=[];
+ const hits=[],sounds=[];
  const r=rehearsal('wall',{alive:e=>e.id<2&&!e.dead,damage:e=>hits.push(e.id),
-  blocks:()=>parrying,parry:()=>parrying,block:()=>{}});
+  blocks:()=>parrying,parry:()=>parrying,block:()=>{},sound:k=>sounds.push(k)});
  r.g.stats={parries:0};
  const b=r.hen(30);b.type='heavy';b.hp=b.max=4;
- return {...r,b,hits};
+ return {...r,b,hits,sounds};
 }
 test('a fresh hen commits to player zero and shows a warning before the hit',()=>{
  const {advance,b,hits}=standGround();
@@ -99,9 +99,10 @@ test('a sideways dodge does not redirect a peck into another defender',()=>{
  advance(9);assert.deepEqual(hits,[]);assert.ok(b.cd>1);assert.equal(b.windTarget,null);
 });
 test('a parry holds the armoured hen for the full counter window',()=>{
- const {advance,b,hits,g,e}=standGround(true);
+ const {advance,b,hits,g,e,sounds}=standGround(true);
  advance(15);assert.equal(b.hp,3);assert.equal(g.stats.parries,1);
  assert.equal(b.stun,1.2);assert.equal(e.riposte,1.5);
+ assert.equal(sounds.filter(k=>k==='parry').length,1);
  advance(60);assert.ok(b.stun>.18);assert.equal(b.windTarget,null);assert.deepEqual(hits,[]);
 });
 test('an interrupted warning must start again when the hen wakes up',()=>{

@@ -1203,11 +1203,11 @@ const reach=e=>(COMBAT.reach+(e.fx.big?26*Math.max(1,(e.lvl&&e.lvl.big)||1):0))*
 function speedOf(e){let s=COMBAT.speed; if(!e.human)s*=G.diff.speed; if(e.fx.steve)s*=1.45; if(e.fx.norr)s*=1.15; if(e.hot)s*=1.18; if(e.fx.speed)s*=[1,1.4,1.6,1.8][Math.min(3,(e.lvl&&e.lvl.speed)||1)]; if(e.fx.giant)s*=.9; if(isBoss(e))s*=.85; if(isChicken(e))s*=1.15; if(G.ev&&G.ev.kind==='disco')s*=1.5; s*=COMBAT.pace(e.swing>0,e.blocking,e.charge>0); if(e.carry)s*=.8; return s}
 function say(e,text,t=2.2){ G.bubbles=G.bubbles.filter(b=>b.e!==e); G.bubbles.push({e,text,t,max:t}); }
 function floater(x,y,text,col){ const big=G.ents.some(m=>isMine(m)&&Math.hypot(m.x-x,m.y-y)<70); G.floaters.push({x,y,text,col,t:1.3,big}); }
-// A second pickup refreshes the same line. The local renderer chooses the
+// Pickups and shield calls share one line per knight. Each client chooses the
 // space around its own camera, even when the pickup came from a host.
-function pickupLabel(e,text,col){
+function pickupLabel(e,text,col,t=1.3){
  const live=G.floaters.find(f=>f.itemId===e.id);
- const next={itemId:e.id,x:e.x,y:e.y-160,text,col,big:true,t:1.3};
+ const next={itemId:e.id,x:e.x,y:e.y-160,text,col,big:true,t};
  if(live)Object.assign(live,next);
  else G.floaters.push(next);
 }
@@ -1493,7 +1493,26 @@ function startSwing(e,kind){ if(G.practice&&e.human)practiceAction('swing');cons
  if(e.protect>0){ e.protect=0; e.inv=Math.min(e.inv,.3); } delete e.fx.ghost;
  G.stats.swings[hb(e)]++; if(kind==='heavy')G.stats.heavies++; else if(kind==='stab')G.stats.stabs++; else if(kind==='bash')G.stats.bashes++;
  if(e.human||kind!=='light') sfx(kind==='bash'?'bash':'swing'); }
-function clang(b,x,y){ productAction(b,'block');if(G.campaign&&ADVENTURE)ADVENTURE.event("block",{id:b.id}); sfx('clang'); G.stats.blocks++; dust(x,y-8,3); sparks(x,y-12,8,[CUST,CREAM,'#FFFFFF'],336); fxFlash(x,y-12,18,.09); }
+function shieldFx(kind,x,y,seed){
+ netfx('shieldFx',arguments);
+ G.parts.push({kind:'shieldContact',contact:kind,x,y,seed,vx:0,vy:0,life:.3,max:.3});
+}
+function shieldTouch(b,kind){
+ const r=b.r*sizeMul(b),mount=b.fx.steve||onHorse(b);
+ shieldFx(kind,b.x+Math.cos(b.face)*r*.88,b.y+Math.sin(b.face)*r*.88-r*(mount?1.52:.96),b.id+Math.floor(G.clock*60));
+}
+function lowerGuard(b,broken){
+ b.guardLock=COMBAT.guardLock;b.guard=0;b.blocking=false;
+ if(broken)G.stats.guardBreaks++;
+ shieldTouch(b,'guardBreak');pickupLabel(b,broken?'GUARD BROKEN':'GUARD DOWN','#ff9764',COMBAT.guardLock);sfx('guard');
+}
+function clang(b,x,y,timed=false){
+ productAction(b,'block');if(G.campaign&&ADVENTURE)ADVENTURE.event("block",{id:b.id});
+ G.stats.blocks++;
+ if(!timed&&b.guard<=0){lowerGuard(b,false);return;}
+ if(!timed)sfx('clang');
+ shieldTouch(b,timed?'parry':'block');
+}
 const swingArc=(a,el)=>{ const S=SWINGS[a.swingKind]||SWINGS.light, p=clamp(el/(a.swingDur||S.dur),0,1), a0=a.face+S.a0; return [a0,a0+COMBAT.sweep(S,p)]; };
 const watchGame=CKWatch.install({
  cut:e=>COMBAT.landCut(e,G.clock),finishPush:COMBAT.finishPush,
@@ -1518,8 +1537,8 @@ function doHit(a,el){
   a.hitSet.push(b.id);
   if(guarded){
    const n=norm(dx,dy);
-   if(S.guardBreak){ b.guardLock=.8; b.guard=0; b.blocking=false; G.stats.guardBreaks++; floater(b.x,b.y-50,'GUARD BROKEN',TOM); sfx('guard'); }
-   else if(parryOk(b)){ a.combo=0; a.stun=.5; a.swing=0; a.charge=0; a.atkCd=.6; a.vx-=n.x*260; a.vy-=n.y*260; b.riposte=1.5; b.guard=Math.min(1.5,b.guard+.5); G.stats.parries++;productAction(b,'parry'); if(G.campaign&&ADVENTURE)ADVENTURE.event("parry",{id:b.id}); b.parries=(b.parries||0)+1; if(isMine(b)) G.stats.myParries=(G.stats.myParries||0)+1; sfx('parry'); burst((a.x+b.x)/2,(a.y+b.y)/2-12,16,[CUST,CREAM,'#FFFFFF'],320); sparks((a.x+b.x)/2,(a.y+b.y)/2-12,20,[CUST,'#FFFFFF'],520); fxStar((a.x+b.x)/2,(a.y+b.y)/2-12,30); floater(b.x,b.y-50,'PARRY!',CUST); if(b.human||a.human) G.hitstop=Math.max(G.hitstop||0,.11); return; }
+   if(S.guardBreak)lowerGuard(b,true);
+   else if(parryOk(b)){ a.combo=0; a.stun=.5; a.swing=0; a.charge=0; a.atkCd=.6; a.vx-=n.x*260; a.vy-=n.y*260; b.riposte=1.5; b.guard=Math.min(1.5,b.guard+.5); G.stats.parries++;productAction(b,'parry'); if(G.campaign&&ADVENTURE)ADVENTURE.event("parry",{id:b.id}); b.parries=(b.parries||0)+1; if(isMine(b)) G.stats.myParries=(G.stats.myParries||0)+1; sfx('parry'); shieldTouch(b,'parry'); pickupLabel(b,'PARRY','#91e8ff',.73); if(b.human||a.human) G.hitstop=Math.max(G.hitstop||0,.11); return; }
    else { a.combo=0; a.vx-=n.x*200; a.vy-=n.y*200; b.vx+=n.x*100; b.vy+=n.y*100; a.atkCd=.6; a.swing=Math.min(a.swing,.04); b.guard=Math.max(0,b.guard-.35); clang(b,(a.x+b.x)/2,(a.y+b.y)/2); return; }
   }
   let dmg=S.dmg; if(dmg>0&&(a.fx.giant||isBoss(a)||a.fx.norr)) dmg=2;
@@ -1893,7 +1912,7 @@ function update(dt){
   let len=Math.hypot(mx,my); if(len>1){mx/=len;my/=len;len=1}
   // blocking drains a guard meter; a brand-new block is a parry window
   let wantBlock=!!inp.block&&!isChicken(e)&&e.swing<=0&&e.slip<=0&&e.dashT<=0&&e.guardLock<=0&&e.charge<=0;
-  if(wantBlock){ if(!e.blocking) e.blockAge=0; else e.blockAge+=dt; e.guard-=dt; if(e.guard<=0){ e.guard=0; e.guardLock=.8; wantBlock=false; floater(e.x,e.y-50,'GUARD DOWN',TOM); sfx('guard'); } }
+  if(wantBlock){ if(!e.blocking) e.blockAge=0; else e.blockAge+=dt; e.guard-=dt; if(e.guard<=0){ lowerGuard(e,false); wantBlock=false; } }
   else { e.blockAge=99; e.guard=Math.min(1.5,e.guard+dt); }
   e.blocking=wantBlock;
   if(G.practice&&e.human&&e.blocking)practiceAction('guard');
@@ -2014,9 +2033,9 @@ function update(dt){
     p.owner=b;
     if(G.campaign&&ADVENTURE)ADVENTURE.event("reflect",{id:b.id});
     p.life=Math.max(p.life,.8); p.x+=p.vx*.03; p.y+=p.vy*.03;
-    clang(b,p.x,p.y);
+    clang(b,p.x,p.y,aimed);
     if(aimed&&b.returnAt!==G.clock){
-     b.returnAt=G.clock; sfx('parry');floater(b.x,b.y-58,'RETURN',CUST);
+     b.returnAt=G.clock; sfx('parry');pickupLabel(b,'RETURN','#91e8ff',.73);
     }
     break;
    }
@@ -3822,6 +3841,7 @@ function drawParts(){
    ctx.stroke();ctx.restore();
   }
   else if(p.kind==='flash'){ ctx.save(); ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=lf; const R=p.size*(.7+.3*(1-lf)), fg=ctx.createRadialGradient(p.x,p.y,1,p.x,p.y,R); fg.addColorStop(0,'rgba(255,250,220,1)'); fg.addColorStop(.35,'rgba(255,200,110,.7)'); fg.addColorStop(1,'rgba(255,120,60,0)'); ctx.fillStyle=fg; ctx.fillRect(p.x-R,p.y-R,R*2,R*2); ctx.restore(); }
+  else if(p.kind==='shieldContact'){CKArmour.shieldSparks(ctx,p.contact,p.x,p.y,p.max-p.life,p.seed,!SET.flash||quietScenery.matches);}
   else if(p.kind==='star'){ctx.globalAlpha=SET.flash?lf*.57:0;ctx.drawImage(impactDust.flour,p.x-p.size,p.y-p.size,p.size*2,p.size*2)}
   else if(p.kind==='smoke'||p.kind==='puff'){
    const smoke=p.kind==='smoke',d=p.size*(3.3-1.7*lf);
@@ -4195,7 +4215,7 @@ function advanceFrame(now){
 /* ---------- UI ---------- */
 const $=id=>document.getElementById(id);
 /* Local observations contain only bounded enums and opaque local tokens. */
-const gameVersion='0.3.0-beta.131';
+const gameVersion='0.3.0-beta.132';
 let productEvents=null,productJoin=null;
 try{productEvents=window.CKProductEvents?.create({build:gameVersion,qa:new URLSearchParams(location.search).has('qa')});}catch(_){}
 const productRounds=new Map(),productIds=new Map();
@@ -5184,7 +5204,7 @@ $('bShout').addEventListener('pointerdown',ev=>{ev.preventDefault(); shout(1,Mat
 // The host runs the whole match. Joined players send their controls and draw the
 // snapshots the host sends back 20 times a second. PeerJS connects browsers directly.
 const PEER_PREFIX='custard-knights-v2-';
-const FXF={sfx,burst,dust,sparks,fxRing,fxFlash,fxStar,fxLightning,smoke,helmetFx};
+const FXF={sfx,burst,dust,sparks,shieldFx,fxRing,fxFlash,fxStar,fxLightning,smoke,helmetFx};
 function myName(){ let n=($('nameIn').value||'').trim().slice(0,14); if(!n){ n='Knight '+Math.floor(rand(10,99)); $('nameIn').value=n; } try{ localStorage.setItem('ck-name',n); }catch(e){} return n; }
 try{ const n=localStorage.getItem('ck-name'); if(n) $('nameIn').value=n; }catch(e){}
 let peerLoad=null;
@@ -5469,7 +5489,7 @@ function clientTick(dt,wallDt=dt){ if(G.punch>0) G.punch-=dt;
    e.swingWait=(e.swingWait||0)-wait;
    e.swing=Math.max(0,e.swing-(predictionDt-wait));
   }
-  if(e.flash>0)e.flash-=dt; if(e.inv>0)e.inv-=dt;
+  if(e.flash>0)e.flash-=dt; if(e.inv>0)e.inv-=dt; if(e.guardLock>0)e.guardLock=Math.max(0,e.guardLock-dt);
  }
  // Move only within the same prediction horizon as the riders. The host
  // owns damage, detonation and deletion, even at the end of a fuse.
@@ -5633,7 +5653,7 @@ if(window.CKMassBattle&&window.CKMassBattleUI){
   onEnter:()=>{firstFightFinish('abandoned');endRareEvent(false);clearBanner();massBattleWalk.clear();clearFactionSprites();if(NET.role)leaveOnline();paused=true;for(const k of Object.keys(keys))delete keys[k];['menu','end','pause'].forEach(id=>$(id).hidden=true);audio();cueMusic('custardia');sprLoadSet(SPR);},
   onMusic:cueMusic,
   onEffect:(effect,meta)=>{
-   const sound={hit:'hit',finish:'finish',block:'clang',parry:'parry',defeat:'ko',bash:'bash',blast:'boom',heal:'potion',repair:'clang',siege:'bash',capture:'pickup'}[effect.kind];
+   const sound={hit:'hit',finish:'finish',block:'clang',parry:'parry',guardBreak:'guard',defeat:'ko',bash:'bash',blast:'boom',heal:'potion',repair:'clang',siege:'bash',capture:'pickup'}[effect.kind];
    if(!sound)return;const demo=G.demo;
    try{G.demo=false;sfx(sound,undefined,meta.volume);}finally{G.demo=demo;}
   },
@@ -5650,7 +5670,7 @@ if(window.CKMassBattle&&window.CKMassBattleUI){
     kit:{helm:profile.helm||(role==='engineer'?'kettle':role==='support'?'sallet':'great'),plume:profile.plume||'feather',metal:profile.metal||'steel',visor:p.visor||profile.visor||'closed'},
     cape:profile.cape||'plain',blade:profile.blade||'steel',emblem:profile.emblem||'star',
     cutStep:attack?.finish===1?3:0,swingKind:kind,swingDur:duration,swing:attack&&attack.kind!=='arrow'?Math.max(.001,duration-poseElapsed):0,
-    blocking:!!p.guarding,dashT:p.dashing?.1:0,stun:p.stun||0,charge:p.charge||0,releaseCharge:attack?.releaseCharge||0,
+    blocking:!!p.guarding,guardLock:p.guardLock||0,dashT:p.dashing?.1:0,stun:p.stun||0,charge:p.charge||0,releaseCharge:attack?.releaseCharge||0,
     heavyReach:attack?.kind==='heavy'&&attack.releaseCharge>=COMBAT.fullDraw,
     wpn:role==='ranger'&&(!attack||attack.kind==='arrow')?{kind:'bow',lvl:1,ammo:1}:null});
    e.regimentRole=role;e.regimentBot=!!p.bot;

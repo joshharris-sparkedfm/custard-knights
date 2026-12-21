@@ -276,13 +276,18 @@
     if (attacker.kind === 'arrow') return -Math.cos(target.angle - attacker.angle) >= Math.cos(combat.shield);
     return !directional || facing(target, attacker, combat.shield);
   }
+  function breakGuard(s,p){
+    if(p.guardLock>0)return;
+    p.guardLock=combat.guardLock;p.stamina=0;p.guarding=false;
+    effect(s,'guardBreak',p.x+16*Math.cos(p.angle),p.y+16*Math.sin(p.angle),28,p.team);
+  }
   function damage(s, target, amount, attacker, directional, extraStun, sword, guarded) {
     if (!target.alive || target.protection > 0 || target.team === attacker.team) return false;
     if (s._pendingHits) { s._pendingHits.push({ target, amount, attacker, directional, extraStun, sword, guarded }); return true; }
     if (sword && target.dashTime > .06) return false;
     const blocked = guarded ?? blocks(target, attacker, directional);
     if (blocked && sword?.guardBreak) {
-      target.guardLock = combat.guardLock; target.stamina = 0; target.guarding = false;
+      breakGuard(s,target);
     } else if (blocked) {
       if (sword) attacker.combo = 0;
       if (target.guardTime < combat.parry && attacker.id && attacker.alive) {
@@ -295,7 +300,7 @@
       if (sword) {
         target.stamina = Math.max(0, target.stamina - 35 / combat.guard);
         attacker.attackCd = .6;
-        if (!target.stamina) { target.guardLock = combat.guardLock; target.guarding=false; }
+        if (!target.stamina) breakGuard(s,target);
         const dx=target.x-attacker.x,dy=target.y-attacker.y,d=Math.hypot(dx,dy)||1;
         attacker.vx-=200*dx/d;attacker.vy-=200*dy/d;
         target.vx+=100*dx/d;target.vy+=100*dy/d;
@@ -329,7 +334,7 @@
     const protectedRunner=escorted(s,target);
     if(protectedRunner)amount*=.75;
     target.hp = Math.max(0, target.hp - amount); target.stun = Math.max(target.stun, extraStun || (protectedRunner ? .04 : .10));
-    effect(s, impact, target.x, target.y, 24, attacker.team);
+    if(!(blocked&&sword?.guardBreak))effect(s, impact, target.x, target.y, 24, attacker.team);
     if (target.hp <= 0) {
       target.alive = false; target.deaths++; target.respawn = respawnSeconds; target.attack = null; target.guarding = false; target.dashing = false;
       dropFlag(s, target);
@@ -677,7 +682,7 @@
     p.guarding = !!input.guard && !p.attack && !p.dashing && !p.guardLock && !p.charge;
     p.guardTime = p.guarding && wasGuard ? p.guardTime+dt : 0;
     p.stamina = clamp(p.stamina + (p.guarding ? -1 : 1)*100*dt/combat.guard,0,100);
-    if (p.guarding && !p.stamina) { p.guarding=false; p.guardLock=combat.guardLock; }
+    if (p.guarding && !p.stamina) breakGuard(s,p);
     if (input.dash) p.dashBuffer=.15;
     if (p.dashBuffer && !p.charge && p.dashCooldown <= 0) {
       p.dashBuffer=0; p.guarding=false;
@@ -952,7 +957,7 @@
       world: { width: s.world.width, height: s.world.height, obstacles: [] }, control: { ...s.control }, bell: { ...s.bell }, delivery:s.delivery?{...s.delivery}:null,
       players: s.players.map(p => ({ id: p.id, humanId: p.humanId, name: p.name, bot: p.bot, team: p.team, role: p.role, visor: p.visor,
         x: p.x, y: p.y, vx: p.vx, vy: p.vy, angle: p.angle, hp: p.hp, maxHp: p.maxHp, alive: p.alive, respawn: p.respawn,
-        charge: p.charge, stamina: p.stamina, stun: p.stun, protection: p.protection, guarding: p.guarding, dashing: p.dashing,
+        charge: p.charge, stamina: p.stamina, guardLock: Math.round(p.guardLock*100)/100, stun: p.stun, protection: p.protection, guarding: p.guarding, dashing: p.dashing,
         abilityCooldown: p.abilityCooldown, dashCooldown: p.dashCooldown, kills: p.kills, deaths: p.deaths, score: p.score,
         attack: p.attack ? { kind: p.attack.kind, phase: p.attack.phase, phaseProgress: p.attack.phaseProgress, progress: p.attack.progress, angle: p.attack.angle,
           elapsed: p.attack.time, windup: SWINGS[p.attack.kind].windup, active: SWINGS[p.attack.kind].active,

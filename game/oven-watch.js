@@ -302,13 +302,15 @@ function install(api){
   }
   if(!exposed(target))return;
   if(api.blocks(target,b.x,b.y)){
-   const t=boss?.36:1;
-   api.block(target,target.x+(b.x-target.x)*t,target.y+(b.y-target.y)*t);
-   if(api.parry(target)){
+   const t=boss?.36:1,parry=api.parry(target);
+   if(!parry)target.guard=Math.max(0,target.guard-.28);
+   api.block(target,target.x+(b.x-target.x)*t,target.y+(b.y-target.y)*t,parry);
+   if(parry){
     b.stun=boss?2:1.2;b.state='walk';target.riposte=1.5;g.stats.parries++;
+    api.sound('parry');
     if(!boss)hit(s,b,1,target);
-    else{api.sound('parry');message(s,b.name+' is stunned!');}
-   }else target.guard=Math.max(0,target.guard-.28);
+    else message(s,b.name+' is stunned!');
+   }
    return;
   }
   api.damage(target,null,amount,{dx:target.x-b.x,dy:target.y-b.y,kb:boss?455:245,src:'peck',how:boss?'was flattened by '+b.name:'was chased out by hens'});

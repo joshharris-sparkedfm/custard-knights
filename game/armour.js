@@ -768,12 +768,16 @@ function animate(e,t,mount,win,beat){
  }
  joints.set(arm,48);joints.set(left,64);
  const serve=e.serve||0,offer=e.offer||0;
- const shield=e.crossingGuard&&e.storyPose?times(torso,pose(.50-.28*guard,-.67-.24*guard-.39*serve-.11*offer,.78+.27*guard+.09*serve+.18*offer,.1+.12*guard-1.67*serve,.06*phase,-.51+.26*guard+.63*serve,1.37)):times(torso,pose(.74-.57*guard,-.38-.48*guard-.56*pulse+.126*coil,.79+.20*guard+.068*phase+.156*pulse-.092*coil,.05+.11*guard-.27*press,.075*phase,-.47+.42*guard+.21*press,1.29));
+ // A broken guard recoils outwards, then hangs low until the next block
+ // is nearly available. Both renderers use this joint and the same grip.
+ const lock=clamp((e.guardLock||0)/.8),down=e.storyPose||e.hallGuard||e.training||bash?0:ease(lock/.43);
+ const recoil=down*ease((lock-.65)/.28);
+ const shield=e.crossingGuard&&e.storyPose?times(torso,pose(.50-.28*guard,-.67-.24*guard-.39*serve-.11*offer,.78+.27*guard+.09*serve+.18*offer,.1+.12*guard-1.67*serve,.06*phase,-.51+.26*guard+.63*serve,1.37)):times(torso,pose(.74-.57*guard+.13*down+.12*recoil,-.38-.48*guard-.56*pulse+.126*coil+.29*recoil,.79+.20*guard+.068*phase+.156*pulse-.092*coil-.24*down,.05+.11*guard-.27*press-.34*down,.075*phase+.55*down,-.47+.42*guard+.21*press-.53*recoil,1.29));
  if(e.hallGuard){
   const leftWing=e.hallGuard==='left';
   shield.set(times(torso,pose(leftWing?.42:.64,-.54,.777+.028*idle,.07,0,leftWing?-.25:-.53,1.29)));
  }
- if(e.hallGuard||e.training||bash||e.blocking&&!e.storyPose||e.rolls&&e.crossingGuard){
+ if(down||e.hallGuard||e.training||bash||e.blocking&&!e.storyPose||e.rolls&&e.crossingGuard){
   // The fist stays locked to the grip, including at full extension.
   joints.set(hold(torso,1,shield[12]+shield[4]*.115,shield[13]+shield[5]*.115,shield[14]+shield[6]*.115),64);
  }
@@ -1255,7 +1259,7 @@ function software(actors,clock,detail,options){
    // position is always current, and action or inventory changes draw now.
    lamp.pool=incident(e,options.world);
    lamp.key=field?e.meleeLight||0:0;
-   const safe=canReuse&&!hero&&!e.human&&e.windTarget==null&&!e.peckStrike&&!e.broodBoss&&!e.droppedHelm&&!e.campaignTell&&!e.marshal&&!e.storyRaise&&!(e.swing>0||e.dashT>0||e.stun>0||e.charge>0||e.flash>0||e.hitLock>0)
+   const safe=canReuse&&!hero&&!e.human&&e.windTarget==null&&!e.peckStrike&&!e.broodBoss&&!e.droppedHelm&&!e.campaignTell&&!e.marshal&&!e.storyRaise&&!(e.swing>0||e.dashT>0||e.stun>0||e.charge>0||e.flash>0||e.hitLock>0||e.guardLock>0)
     &&!(e.fired&&clock-e.firedAt<Math.max(.25,e.fireSpan||0))&&Math.abs(lamp.key)<.05&&e.netId==null&&!options.winner(e);
    const key=safe?[e.id,e.house,e.color,e.kit?.metal,e.regimentBot,options.scene,field,Math.round(lamp.pool*10),Math.round((e.waterDepth||0)*16),e.chickSkin,e.cape,!!e.blocking,Math.round((e.nock||0)*8),stack.join('|')].join(':'):null;
    if(safe&&old&&old.key===key&&Math.abs(old.face-e.face)<.21&&clock>=old.time&&clock-old.time<.083&&(cpuBatch+i)%phase!==0){
@@ -1424,5 +1428,23 @@ function draw(c,e,r,flash){
  if(e.flash>0&&flash){c.save();c.globalCompositeOperation='lighter';c.globalAlpha*=.36;c.drawImage(frame.sheet||surface,x,y,side,side,-w/2,top,w,w);c.restore();}
  return true;
 }
-root.CKArmour={liveRig:()=>!offline||probeAt!==Infinity&&Date.now()>=probeAt||!!root.CKCastRaster&&(!cpuFault||Date.now()>=retryAfter),visitor,cook,stage,prepare,draw,beginFight,endFight,has:e=>frames.has(e),stats:()=>({renderer:offline?'fallback':program?'webgl2':'cold',fault,draws,batches,reveals,outfits:outfits.size,cpu:cpu?.stats(),cpuFault,reuses})};
+// A block glances sideways, a timed parry lifts the blade, a broken
+// guard sheds copper downwards. The compact still pose avoids a flash.
+function shieldSparks(c,kind,x,y,age,seed,still){
+ const broken=kind==='guardBreak',parry=kind==='parry';
+ const t=still?.064:age+.026,back=Math.max(0,t-.047);
+ const n=parry?13:9,gravity=broken?755:540;
+ c.save();c.translate(x,y);
+ c.globalAlpha=(still?.62:1)*clamp(1-age/.3);c.lineCap='round';
+ for(let i=0;i<n;i++){
+  const yaw=seed*1.28+i*2.4,speed=170+(i*79)%199;
+  const vx=(i%2?-1:1)*speed*(parry?.57:broken?.48:1.28)*(.76+.24*Math.cos(yaw));
+  const vy=broken?30+Math.sin(yaw)*106:parry?-speed*(.89+.38*Math.sin(yaw)):-78+Math.sin(yaw)*132;
+  c.strokeStyle=broken?(i%3?'#ed7437':'#ffe2a3'):i%3===1?'#fff7ce':parry?'#91e8ff':'#ffac38';
+  c.lineWidth=broken?3:i%3===1?1.65:2.45;c.beginPath();
+  c.moveTo(vx*back,vy*back+gravity*back*back);c.lineTo(vx*t,vy*t+gravity*t*t);c.stroke();
+ }
+ c.restore();
+}
+root.CKArmour={shieldSparks,liveRig:()=>!offline||probeAt!==Infinity&&Date.now()>=probeAt||!!root.CKCastRaster&&(!cpuFault||Date.now()>=retryAfter),visitor,cook,stage,prepare,draw,beginFight,endFight,has:e=>frames.has(e),stats:()=>({renderer:offline?'fallback':program?'webgl2':'cold',fault,draws,batches,reveals,outfits:outfits.size,cpu:cpu?.stats(),cpuFault,reuses})};
 })(window);

@@ -124,3 +124,36 @@ test('small fights keep four full detail seats across boss, portrait and army tr
  assert.deepEqual(check([...actors.slice(0,4),{id:22,broodBoss:true,face:1,color:'#fdaa31'}],false,1536,1440),first);
  assert.deepEqual(check(small,false,1000,384),first);
 });
+
+test('a broken shield drops then settles without a stale crowd pose',()=>{
+ const {rig,tiles}=boot(),crew=Array.from({length:22},(_,i)=>({id:i,face:.31,color:'#de9552',x:i*36,y:247,house:'custardia'}));
+ const opts={mounted:()=>'',winner:()=>false,world:{width:900,height:520},scene:'ctf'};
+ const p=crew[0];
+ function shot(lock,t){
+  p.guardLock=lock;
+  const k=tiles.length;
+  assert.ok(rig.prepare(crew,t,false,opts));
+  assert.ok(tiles.length>k);
+  return tiles[k].hash;
+ }
+ const raised=shot(0,1),recoil=shot(.8,1.01),low=shot(.47,1.02),release=shot(.13,1.03);
+ assert.equal(new Set([raised,recoil,low,release]).size,4);
+ assert.equal(shot(0,1),raised);
+});
+test('reduced movement fixes each shield spark shape as it fades',()=>{
+ const {rig}=boot();
+ function trace(kind,t,still){
+  const points=[],c={save(){},restore(){},translate(){},beginPath(){},moveTo(){},lineTo(x,y){points.push([x,y,this.strokeStyle]);},stroke(){}};
+  rig.shieldSparks(c,kind,0,0,t,51,still);
+  return {points,alpha:c.globalAlpha};
+ }
+ for(const kind of ['block','parry','guardBreak']){
+  const start=trace(kind,0,true),end=trace(kind,.21,true);
+  assert.deepEqual(start.points,end.points);assert.ok(end.alpha<start.alpha);
+  assert.notDeepEqual(trace(kind,.02,false).points,trace(kind,.07,false).points);
+ }
+ for(const [kind,sign] of [['parry',-1],['guardBreak',1]]){
+  const sum=trace(kind,.08,false).points.reduce((n,p)=>n+p[1],0);
+  assert.ok(sum*sign>0);
+ }
+});

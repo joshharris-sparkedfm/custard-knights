@@ -1,10 +1,12 @@
 # Pick up Custard Knights on another PC
 
-**21 December 2026 · Windows 0.3.0-beta.131 · Private playtest · Steam on hold**
+**21 December 2026 · Windows 0.3.0-beta.132 · Private playtest · Steam on hold**
 
-[Play the preserved Windows copy on the review PC](../build/night/Beta131/Custard%20Knights.exe) · [Current work and launch checks](OVERNIGHT.md) · [Gameplay tour](PLAYTEST.md)
+[Play the preserved Windows copy on the review PC](../build/night/Beta132/Custard%20Knights.exe) · [Current work and launch checks](OVERNIGHT.md) · [Gameplay tour](PLAYTEST.md)
 
-**Beta 131** adds a [second chance on Steve’s ride](../docs/biscuit-run.webp). Clear The Biscuit Test before A Very Bad Horse. If your ride expires after a gate, Steve follows the crumbs there once. Dash between the bells to recover faster for the next turn, even if you skipped training. Watch the final three seconds of your ride in the objective.
+**Beta 132** distinguishes [blocks, parries and broken guards](../docs/shield-response.webp). A broken shield drops until it recovers. Shield bashes in Siege now signal the break even when they cost no health. Use the matching host and client build for Faction Front.
+
+Beta 131 adds a [second chance on Steve’s ride](../docs/biscuit-run.webp). Clear The Biscuit Test before A Very Bad Horse. If your ride expires after a gate, Steve follows the crumbs there once. Dash between the bells to recover faster for the next turn, even if you skipped training. Watch the final three seconds of your ride in the objective.
 
 Beta 130 keeps the sharper armour while cutting software drawing time in the four-player test from 14.8 to 11.3 ms. The same 48 local poses and 100-fighter image matched pixel for pixel. See [loop 364](ART-TO-STEAM.md#loop-364---faster-armour-on-software-rendering) for the measurements and limits. The full army remains expensive on software.
 

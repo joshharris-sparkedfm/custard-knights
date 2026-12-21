@@ -40,6 +40,9 @@ node qa/venue-review.cjs build/coop-cpu --packaged --siege-coop --software
 node qa/venue-review.cjs build/first-win --packaged --pennant-path
 node qa/venue-review.cjs build/first-win-small --packaged --pennant-path --small --software
 node qa/venue-review.cjs build/all-fronts --packaged --pennant-tour --rice-guard
+node qa/venue-review.cjs build/parley --packaged --parley
+node qa/venue-review.cjs build/parley-small --packaged --parley --small --software
+node qa/venue-review.cjs build/whistle --packaged --after-whistle
 node qa/venue-review.cjs build/films --packaged --inserts
 node qa/venue-review.cjs build/films-cpu --packaged --inserts --software
 node qa/venue-review.cjs build/restore --packaged --context-loss --restore-stage

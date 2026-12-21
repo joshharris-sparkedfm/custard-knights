@@ -65,3 +65,18 @@ test('rank fill measures progress within the current rank and caps at the highes
   assert.equal(career.badge(career.read({xp})).progress,progress);
  }
 });
+
+test('result scores name the assigned houses and resolve close siege finishes in HP before points',()=>{
+ const sides={custardia:{short:'Rice'},rice:{short:'Angel'}};
+ const s={status:'finished',mode:'siege',finishReason:'time',scores:{custardia:5,rice:13},
+  castles:[{team:'rice',hp:413},{team:'custardia',hp:414}]};
+ assert.equal(career.verdict(s,sides),'Keep HP · Rice 414  –  413 Angel');
+ s.castles[0].hp=414;
+ assert.match(career.verdict(s,sides),/414 HP each .*Rice 5 .* 13 Angel/);
+ s.scores.rice=5;
+ assert.equal(career.verdict(s,sides),'Keep HP · Rice 414  –  414 Angel');
+ s.mode='brawl';assert.match(career.verdict(s,sides),/^Points/);
+ s.mode='ctf';assert.match(career.verdict(s,sides),/^Flags/);
+ s.finishReason='forfeit';assert.equal(career.verdict(s,sides),'Won by forfeit');
+ s.status='playing';assert.equal(career.verdict(s,sides),'');
+});

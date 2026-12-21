@@ -1379,6 +1379,14 @@ let ws;chrome.stderr?.on('data',d=>diagnostics+=d);process.on('exit',()=>chrome.
   if(errors.length)throw Error(JSON.stringify(errors));
   ws.close();chrome.kill();return;
  }
+ if(process.argv.includes('--after-whistle')){
+  await require('./after-whistle.cjs')({send,run,snap,sleep,OUT,errors});
+  ws.close();chrome.kill();return;
+ }
+ if(process.argv.includes('--parley')){
+  await require('./parley.cjs')({send,run,snap,sleep,OUT,errors,software});
+  ws.close();chrome.kill();return;
+ }
  if(process.argv.includes('--pennant-tour')){
   await require('./pennant-tour.cjs')({send,run,snap,sleep,OUT,errors});
   ws.close();chrome.kill();return;

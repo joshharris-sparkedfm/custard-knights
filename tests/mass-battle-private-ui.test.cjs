@@ -241,3 +241,20 @@ test('a second controller cannot send held commands after the first leaves an on
  next.buttons[0].pressed=true;assert.equal(q.readInput().attack,true);
  h.api.close();
 });
+
+test('terminal results survive stale packets and a host disconnect before the next paint',()=>{
+ for(const confirm of [true,false]){
+  const h=harness(),ws=enterRanked(h);
+  const result={...h.snapshot(),status:'finished',winner:'rice',finishReason:'flags'};
+  ws.message({type:'snapshot',state:result});
+  ws.message({type:'snapshot',state:h.snapshot()});
+  assert.equal(h.api.snapshot().status,'finished');
+  if(confirm)ws.message({type:'rating',ranked:true,eligible:true,room:'reserved-room',changes:{before:1000,after:990,delta:-10}});
+  ws.onclose();
+  assert.equal(h.modal.hidden,true);
+  h.button('Menu').onclick();
+  assert.match(h.modal.textContent,/Rice Pudding wins/);
+  assert.match(h.modal.textContent,confirm?/Rating saved: 1000/:/Rating result unconfirmed/);
+  assert.doesNotMatch(h.modal.textContent,/Reconnect to battle|Connection interrupted/);
+ }
+});

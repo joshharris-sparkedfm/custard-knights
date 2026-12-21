@@ -7,7 +7,11 @@ const software=process.argv.includes('--software');
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));fs.mkdirSync(OUT,{recursive:true});
 const profile=path.join(fs.mkdtempSync(path.join(os.tmpdir(),'ck-soundtrack-browser-')),'chrome');
 // Let a long soak use a verified copy while dist is rebuilt for the next candidate.
-const frozenSoak=packaged&&process.argv.includes('--soak-build')&&process.env.CK_SOAK_ARCHIVE;
+const frozenSoak=packaged&&(
+ (process.argv.includes('--soak-build')&&process.env.CK_SOAK_ARCHIVE)||
+ (process.argv.includes('--compare-build')&&process.env.CK_COMPARE_ARCHIVE)
+);
+if(process.argv.includes('--compare-build')&&!frozenSoak)throw Error('Set CK_COMPARE_ARCHIVE to a packaged baseline');
 const archive=frozenSoak?path.resolve(frozenSoak):process.argv.includes('--extracted-embers')?path.join(ROOT,'build/Steam-chapel/extracted/Custard Knights-win32-x64/resources/app.asar'):process.argv.includes('--firelight')?path.join(ROOT,'build/Steam-chapel/Firelight/resources/app.asar'):process.argv.includes('--silverlight')?path.join(ROOT,'build/Steam-chapel/Silverlight/resources/app.asar'):process.argv.includes('--vespers')?path.join(ROOT,'build/chapel/vespers/app.asar'):process.argv.includes('--baseline-65')?path.join(ROOT,'build/chapel/beta65/app.asar'):process.argv.includes('--baseline-64')?path.join(ROOT,'build/Steam-highhall/extracted/Custard Knights-win32-x64/resources/app.asar'):process.argv.includes('--baseline-56')?path.join(ROOT,'build/hinge/baseline/app.asar'):process.argv.includes('--baseline-49')?path.join(ROOT,'build/crest/baseline/app.asar'):process.argv.includes('--baseline-43')?path.join(ROOT,'build/standard/baseline/app.asar'):process.argv.includes('--baseline-41')?path.join(ROOT,'build/saddle/baseline/app.asar'):process.argv.includes('--baseline-37')?path.join(ROOT,'build/beacon/baseline/app.asar'):path.join(ROOT,'dist/Custard Knights-win32-x64/resources/app.asar');
 const env={...process.env};delete env.ELECTRON_RUN_AS_NODE;
 let diagnostics='';
@@ -1375,6 +1379,14 @@ let ws;chrome.stderr?.on('data',d=>diagnostics+=d);process.on('exit',()=>chrome.
   if(errors.length)throw Error(JSON.stringify(errors));
   ws.close();chrome.kill();return;
  }
+ if(process.argv.includes('--pennant-tour')){
+  await require('./pennant-tour.cjs')({send,run,snap,sleep,OUT,errors});
+  ws.close();chrome.kill();return;
+ }
+ if(process.argv.includes('--pennant-path')){
+  await require('./pennant-path.cjs')({send,run,snap,sleep,OUT,errors});
+  ws.close();chrome.kill();return;
+ }
  if(process.argv.includes('--pennants')){
   const house=process.argv.includes('--custard-guard')?'custardia':process.argv.includes('--rice-guard')?'rice':'angel';
   const rival=house==='custardia'?'rice':'custardia';
@@ -1404,7 +1416,7 @@ let ws;chrome.stderr?.on('data',d=>diagnostics+=d);process.on('exit',()=>chrome.
    await sleep(430);
    await send('Input.dispatchKeyEvent',{type:'keyUp',code:'KeyD',key:'d',windowsVirtualKeyCode:68});
    await run(`(()=>{const s=CK.massBattle().qa.practiceState();s.winner='${picked.side}';s.status='finished';s.finishReason='score';})()`);
-   await sleep(620);await snap(m+'-won');
+   await sleep(910);await snap(m+'-won');
    if(process.argv.includes('--mastery')){
     const info=await run(`(()=>{
      const c=document.querySelector('.ck-triumph canvas'),card=document.querySelector('.ck-battle-modal .ck-battle-card');

@@ -37,6 +37,9 @@ node qa/venue-review.cjs build/watch --packaged --two-bakers
 node qa/venue-review.cjs build/workshop --packaged --workshop
 node qa/venue-review.cjs build/coop --packaged --siege-coop
 node qa/venue-review.cjs build/coop-cpu --packaged --siege-coop --software
+node qa/venue-review.cjs build/first-win --packaged --pennant-path
+node qa/venue-review.cjs build/first-win-small --packaged --pennant-path --small --software
+node qa/venue-review.cjs build/all-fronts --packaged --pennant-tour --rice-guard
 node qa/venue-review.cjs build/films --packaged --inserts
 node qa/venue-review.cjs build/films-cpu --packaged --inserts --software
 node qa/venue-review.cjs build/restore --packaged --context-loss --restore-stage

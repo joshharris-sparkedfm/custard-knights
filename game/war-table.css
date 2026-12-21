@@ -151,3 +151,28 @@
 .ck-triumph-crest.present>canvas{display:block;width:100%;height:auto}
 .ck-triumph-prize{margin-top:5px;font:800 14px/1.25 Nunito,sans-serif;color:#ffe8c5}
 @media(max-width:600px){.ck-triumph-crest.present{width:38%}.ck-triumph-prize{font-size:13px}}
+
+/* The rank belongs to the player. Mode pennants follow the selected house. */
+.ck-front-heading .ck-front-record{padding:2px 0 2px 14px;border-left:2px solid #d69a60;min-width:min(23vw,300px)}
+.ck-front-record strong{display:block;color:var(--rank)}
+.ck-front-record strong::after{content:"";display:block;height:4px;margin:4px 0;border-radius:3px;background:linear-gradient(to right,var(--rank) var(--progress),#211321 var(--progress));box-shadow:0 0 0 1px #ba895383}
+.ck-battle .ck-mode-name{display:grid;gap:3px;text-align:left}
+.ck-battle .ck-mode-name small{color:#f4c596;font:800 clamp(12px,1.49vh,16px)/1.1 Nunito,sans-serif}
+.ck-battle .ck-muster[data-pick=mode] [data-pennant=won]{border-bottom:3px solid #e2ac56}
+.ck-battle [data-pennant=won] .ck-mode-name small{color:#ffdc75}
+.ck-triumph-next{font:800 15px/1.25 Nunito,sans-serif;color:#ffdb88;margin-top:9px;padding-top:8px;border-top:1px solid #98594a}
+.ck-battle .ck-battle-modal .ck-continue-front{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.ck-battle .ck-battle-modal .ck-continue-front button[data-next-mode]{color:#ffdf98;background:linear-gradient(#65405a,#482237);border:2px solid #e8ac63;font:400 21px/1.15 'Lilita One',sans-serif}
+.ck-battle .ck-battle-modal .ck-continue-front button:nth-child(n+3){background:#261424;padding:6px;font-size:15px}
+@media(max-height:680px){
+ .ck-battle .ck-battle-modal{padding:10px}
+ .ck-battle .ck-battle-modal .ck-battle-card[data-result]{padding:16px 21px}
+ .ck-triumph-crest.present{max-width:240px}
+ .ck-battle .ck-battle-modal .ck-continue-front button{padding:6px}
+}
+@media(max-width:740px){
+ .ck-battle .ck-mode-name{text-align:center}
+ .ck-battle .ck-battle-modal .ck-continue-front button[data-next-mode]{font-size:16px}
+ .ck-triumph-next{font-size:13px}
+ .ck-front-heading .ck-front-record{padding-left:6px}
+}

@@ -272,7 +272,7 @@
       angle: p.angle, speed: bomb ? 300 : 680, radius: bomb ? 9 : 5,
       life: bomb ? .72 : .9, damage: bomb ? 33 : powered ? 35 : 16, powered: !!powered, hit: [] });
   }
-  function startAttack(p, kind) {
+  function startAttack(p, kind, releaseCharge = 0) {
     const spec = SWINGS[kind];
     p.protection = p.buffer = p.heavyBuffer = p.charge = p.thrust = 0;
     p.guarding = false;
@@ -281,6 +281,7 @@
     p.vx += Math.cos(p.angle) * (spec.lunge || 0);
     p.vy += Math.sin(p.angle) * (spec.lunge || 0);
     p.attack = { kind, time: 0, angle: p.angle, hit: [], fired: false, phase: 'windup', progress: 0 };
+    if (releaseCharge > 0) p.attack.releaseCharge = releaseCharge;
   }
   function inSweep(p, target, a, spec, radius) {
     const dx = target.x-p.x, dy = target.y-p.y, d = Math.hypot(dx,dy);
@@ -570,9 +571,10 @@
     else if (input.heavy) p.heavyBuffer = .2;
     if (input.attack && !p.guarding) p.buffer=.2;
     const ready = !p.attack && p.attackCd<=1e-7 && !p.guarding && !p.dashing && !p._abilityRequested;
+    const held = p.charge;
     p.charge = input.charging && ready ? Math.min(1,p.charge+dt) : 0;
     if (input.attack && p.guarding && !p.bashCd && !p._abilityRequested) startAttack(p,'bash');
-    else if (ready && p.heavyBuffer) startAttack(p,'heavy');
+    else if (ready && p.heavyBuffer) startAttack(p,'heavy',held);
     else if (ready && p.buffer && !p.charge) startAttack(p,p.thrust ? 'stab' : p.role==='ranger' ? 'arrow' : 'light');
     p.x = clamp(p.x+p.vx*dt,30,s.world.width-30); p.y = clamp(p.y+p.vy*dt,30,s.world.height-30);
   }
@@ -783,7 +785,8 @@
         abilityCooldown: p.abilityCooldown, dashCooldown: p.dashCooldown, kills: p.kills, deaths: p.deaths, score: p.score,
         attack: p.attack ? { kind: p.attack.kind, phase: p.attack.phase, phaseProgress: p.attack.phaseProgress, progress: p.attack.progress, angle: p.attack.angle,
           elapsed: p.attack.time, windup: SWINGS[p.attack.kind].windup, active: SWINGS[p.attack.kind].active,
-          recovery: SWINGS[p.attack.kind].recovery } : null })),
+          recovery: SWINGS[p.attack.kind].recovery,
+          ...(p.attack.releaseCharge ? {releaseCharge:p.attack.releaseCharge} : {}) } : null })),
       flags: s.flags.map(f => ({ ...f })), castles: s.castles.map(c => ({ ...c })),
       projectiles: s.projectiles.map(p => ({ id: p.id, team: p.team, x: p.x, y: p.y, angle: p.angle, kind: p.kind, radius: p.radius })),
       effects: s.effects.map(e => ({ ...e })) };

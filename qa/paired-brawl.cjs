@@ -74,6 +74,56 @@ app.whenReady().then(async()=>{
    fs.writeFileSync(path.join(out,(i?'guest':'host')+'.png'),image.toPNG());
   }
  }
+ // Deliver a held sword followed by its release through both packaged runtimes.
+ // The next light swing must not inherit an old charge, even after a stale packet.
+ jitter.swords=[];
+ for(const charge of [.042,.183,.611]){
+  const frames=await host(`(()=>{
+   const e=CK.G().ents[1];
+   Object.assign(e,{wpn:null,charge:${charge},swing:0,face:0,vx:0,vy:0,atkCd:0});
+   const held=CK.netFrame();CK.startSwing(e,'heavy');
+   const cut=CK.netFrame();CK.startSwing(e,'light');
+   return JSON.stringify([held,cut,CK.netFrame()]);
+  })()`);
+  await wait(45);
+  const result=await guest(`(()=>{
+   const e=CK.G().ents[1],[held,cut,light]=${frames};
+   CK.clientRecv(held);const before=e.charge;
+   CK.clientRecv(cut);CK.draw();
+   const release=e.releaseCharge,active=e.swingKind==='heavy'&&e.charge===0&&CKArmour.has(e);
+   CK.clientRecv(light);CK.clientRecv(cut);
+   return {before,release,active,cleared:e.releaseCharge===0&&e.swingKind==='light'};
+  })()`);
+  jitter.swords.push(result);
+  assert.ok(result.before===charge&&result.release===charge&&result.active&&result.cleared);
+ }
+ // Delay the second packet until the guest has already presented 150 ms
+ // of a heavy. A fresh sequence can still describe an earlier pose.
+ const burst=await host(`(()=>{
+  const e=CK.G().ents[1];e.charge=.62;CK.startSwing(e,'heavy');
+  const first=CK.netFrame();e.swing=.25;
+  const late=CK.netFrame();e.swing=.16;
+  const recovering=CK.netFrame();e.charge=.62;CK.startSwing(e,'heavy');
+  return JSON.stringify([first,late,recovering,CK.netFrame()]);
+ })()`);
+ jitter.swing=await guest(`(()=>{
+  const e=CK.G().ents[1],[first,late,recovering,again]=${burst};
+  CK.clientRecv(first);
+  for(let i=0;i<3;i++)CK.clientTick(.05);
+  const prior=e.swing;
+  CK.clientTick(.05,.5);const stopped=e.swing;
+  CK.clientRecv(late);const onLate=e.swing;
+  CK.clientTick(.05);const settling=e.swing;
+  CK.clientRecv(recovering);CK.clientTick(.05);const resumed=e.swing;
+  CK.clientRecv(again);
+  return {prior,stopped,onLate,settling,resumed,next:e.swing};
+ })()`);
+ console.log('swing timing',JSON.stringify(jitter.swing));
+ if(!process.argv.includes('--record-only')){
+  const {prior,stopped,onLate,settling,resumed,next}=jitter.swing;
+  assert.ok(prior>.14&&prior<.16&&stopped===prior&&onLate===prior&&settling===prior);
+  assert.ok(Math.abs(resumed-.11)<.001&&next===.3);
+ }
  // Simulate independent delivery jitter and loss. The timeline uses virtual
  // 50ms steps so the assertions don't depend on a busy graphics driver's fps.
  const frames=[],controls=[];

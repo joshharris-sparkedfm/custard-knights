@@ -15,6 +15,12 @@
     dashSpeed: 680, dashTime: .16, dashCooldown: .95, thrust: .12,
     shield: 1, parry: .12, guard: 1.5, guardLock: .8, bashCooldown: 1.2, edge: .06,
     fullDraw: .35, reachBonus: 1.3, finishPush: 700,
+    // A player can answer a clean hit during its impact pause. Keep just
+    // that next tap until the first legal frame. Misses keep the short buffer.
+    followUp(p, cooldown) {
+      if (!(p.cutLanded && p.combo > 0)) return .2;
+      return Math.max(.2, Math.min(cooldown, swords.light.hitCd) + 1 / 60);
+    },
     // Spend the last hit at windup. A missed swing therefore breaks the
     // chain. Only the first damaging contact can prime the next swing.
     beginCut(p, kind, now) {
@@ -677,10 +683,11 @@
     // Remember it once, without shortening cooldowns or firing through a cancel.
     if (p.guarding || p.dashing || input.ability) p.heavyBuffer = 0;
     else if (input.heavy) p.heavyBuffer = .2;
-    // A held bow can queue a shot during recovery. Raising a shield
-    // consumes that request even if the guard starts after the animation.
-    if (p.role === 'ranger' && input.guard) p.buffer=0;
-    else if (input.attack && !p.guarding) p.buffer=.2;
+    // A guard cancels a queued cut or arrow even during recovery. A new
+    // attack with a raised shield still goes straight to the bash below.
+    if (input.guard || p._abilityRequested || input.ability) p.buffer=0;
+    else if (input.attack) p.buffer=p.role==='ranger'||p.bot||p.dashing ? .2 : combat.followUp(p,p.attackCd);
+    else if (p.dashing) p.buffer=Math.min(.2,p.buffer);
     const ready = !p.attack && p.attackCd<=1e-7 && !p.guarding && !p.dashing && !p._abilityRequested;
     const held = p.charge;
     p.charge = input.charging && ready ? Math.min(1,p.charge+dt) : 0;

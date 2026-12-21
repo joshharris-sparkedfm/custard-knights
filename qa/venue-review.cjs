@@ -1546,6 +1546,9 @@ let ws;chrome.stderr?.on('data',d=>diagnostics+=d);process.on('exit',()=>chrome.
  if(process.argv.includes('--front-service')){
   await require('./front-service.cjs')({OUT,errors,run,send,snap,sleep});ws.close();chrome.kill();return;
  }
+ if(process.argv.includes('--tempo')){
+  await require('./tempo.cjs')({OUT,errors,run,send,snap,sleep});ws.close();chrome.kill();return;
+ }
  if(process.argv.includes('--third-cut')){
   await require('./third-cut.cjs')({OUT,errors,run,send,snap,sleep});ws.close();chrome.kill();return;
  }

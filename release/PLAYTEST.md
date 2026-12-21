@@ -4,6 +4,12 @@ Start in the hall. The red book opens Story. The projector opens Films, where yo
 
 ![The current Windows hall](../docs/hall-111.webp)
 
+## Catch a rival on the run
+
+Tap Swing as soon as the first blow lands and keep moving towards your rival. The next cut starts when the sword is ready. Tap once more on the second hit. Try the same sequence with the Vanguard in Siege. If someone else steps in, raise your shield to cancel the waiting cut. To charge a heavy, keep holding the first swing instead of tapping again.
+
+![Three taps in a scripted chase, with the knockout on the right](../docs/tempo.webp)
+
 ## Land the third cut
 
 Try Quick Brawl with a sword. Tap Swing, follow the opponent and tap again as your sword comes back. Start the next light swing within 0.8 seconds of contact. You can switch targets. Watch for the raised blade on the third swing and listen for the deeper hit. Look for a chance to knock a rival into a pit. A shield stops the cut. Holding Swing to charge a heavy starts a different attack.

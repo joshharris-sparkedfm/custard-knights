@@ -1,13 +1,13 @@
 # Custard Knights • Windows production and launch brief
 
-21 December 2026 | Sparked FM Ltd | 0.3.0-beta.122 | PRIVATE PLAYTEST · STEAM HOLD
+21 December 2026 | Sparked FM Ltd | 0.3.0-beta.123 | PRIVATE PLAYTEST · STEAM HOLD
 This is the working record. The October beta.5 handoff describes an earlier export.
 
 ## Continue the current build
 
 [Resume on another PC](CONTINUE.md) · [Playtest tour and before and after pictures](PLAYTEST.md) · [Fitting room preview](../docs/fitting-room.webp)
 
-[Overnight priorities](OVERNIGHT.md) · [Latest local Windows build](../build/night/Beta122/Custard%20Knights.exe) · [Timed return comparison](../docs/timed-return.webp)
+[Overnight priorities](OVERNIGHT.md) · [Latest local Windows build](../build/night/Beta123/Custard%20Knights.exe) · [Timed return comparison](../docs/timed-return.webp)
 
 The following archives are the previous Beta 111 baseline. On the review PC, [play the verified Windows build](../build/Steam-Gatehouse/extracted/Custard%20Knights-win32-x64/Custard%20Knights.exe), [copy the portable ZIP](../build/Steam-Gatehouse/Custard-Knights-0.3.0-beta.111-Windows.zip), [compare outfits](../build/Steam-Gatehouse/FittingRoom/index.html) or watch [Oven Watch](../build/Steam-Gatehouse/Oven-Watch-111.mp4) and [Faction Front](../build/Steam-Gatehouse/Faction-Front-111.mp4). These large local files stay outside GitHub. Extract the entire ZIP before playing.
 
@@ -2617,3 +2617,11 @@ A light swing banks at most one hit. Start another within 0.8 seconds of the hit
 Ran the same packaged Quick Brawl scene on both renderers with `node qa/venue-review.cjs build/third --packaged --third-cut` and the software flag. Reviewed eight facing directions. The comparison shows staged poses at 56 ms. Knockback comes from separate controlled hits. A delayed local guest saw the raised sword, received one finishing sound event and ignored stale and duplicate impact frames. Both local peer suites passed including Faction Front Brawl, Capture the Flag and Siege. Rechecked shields, field controls, graphics recovery, controller handoff and Pip’s eight scripted encounters with films skipped. No original crash reproduction or human audio sign-off.
 
 All 636 tests passed. Verified 237 packaged files, 23 tracks, isolated restart and 73 hashes for the preserved Windows copy. Archive SHA-256 `53fee26a8d5f2a02aed1fd8fa16a27bc21f49332e5c53f49d1a40127aefeea6d`. Next try the three taps against moving opponents with regular input, including delayed guest controls. Steam remains on hold.
+
+## Loop 357 - Catch a rival on the run
+
+Beta 123. [Compare the chase](../docs/tempo.webp) in [the Windows game](../build/night/Beta123/Custard%20Knights.exe). Opus identified a 200 ms input buffer against 360 ms of recovery after contact. In the Beta 122 package three short taps on ticks 0, 11 and 42 produced two hits on keyboard, a simulated controller and a synthetic guest. Three mouse clicks completed between updates produced no attacks. Beta 123 landed all three on each device, with the final blow knocking out the fleeing knight. The numbered guest inputs arrived six ticks late and twice each. The cuts followed the local ones by exactly 100 ms. In a separate 100-slot Siege drill with two moving knights, taps on ticks 0, 6 and 31 produced swings on 0, 25 and 50. The earlier package only swung twice.
+
+The first two successful light swings can each remember one early follow-up until the sword is ready. Neither recovery nor the penalty for missing changed. Raising a shield cancels the request. Tested a tap during impact freeze, a miss, a single tap, a block, an intentional heavy and a focus change. Losing focus during a charge or entering the guest menu previously fired a heavy. Both now cancel it. The two-client check also covered stale held packets and silence. The field discards pending attacks and abilities after local focus loss.
+
+Repeat with `node qa/venue-review.cjs build/chase --packaged --tempo` and add `--software` for the fallback. Both passed, as did the previous third-cut checks, both local peer suites, field controls, graphics recovery and controller handoff. Alf’s scripted route returned to Rice Pudding after all eight encounters with film skips. All 639 tests passed. Verified 237 packaged files, all 23 tracks, isolated restart and 73 matching copies. Archive SHA-256 `f70f01417eea5bab30bf0e046f5a409904973facf61e60366a3c1d88bb0d7f74`. Remaining work includes live controllers, external multiplayer, the intermittent crash and Steam sign-off. Next investigate a prolonged window hang separately from a renderer exit.

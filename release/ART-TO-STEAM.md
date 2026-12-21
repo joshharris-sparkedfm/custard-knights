@@ -1,6 +1,6 @@
 # Custard Knights • Windows production and launch brief
 
-21 December 2026 | Sparked FM Ltd | 0.3.0-beta.109 | PRIVATE PLAYTEST · STEAM HOLD
+21 December 2026 | Sparked FM Ltd | 0.3.0-beta.110 | PRIVATE PLAYTEST · STEAM HOLD
 This is the working record. The October beta.5 handoff describes an earlier export.
 
 ## Continue the current build
@@ -2442,3 +2442,17 @@ Beta 108 passed 593 tests, packaged Windows checks, the isolated [Longbow restar
 [Look at the old facade on the left and the new coals and impact on the right](../docs/mabels-hearth.webp), then [compare the actual field at 11 health](../docs/oven-last-stand.webp). The new Blender bake adds an iron grate, a broken arch, a tipping chimney, fallen brick and a bakery tray. As the oven weakens the fire falls and smoke leaves the damaged flue. No health or collision values changed. A three-wood repair from 11 to 19 restores one stage. At zero health the hearth is cold. Reduced effects keep the fire and chimney still. The old workshop is a fallback.
 
 Beta 109 passed 594 tests, all 16 sheet addresses on both packaged rendering paths and the original build, stoke, boss and two-keyboard fixtures. These sample waves 5, 10 and 15 separately. [Brickwork passed the relocated Windows restart](../build/Steam-reunion/Brickwork/Custard%20Knights.exe). The source is in art/blender/mabels_hearth.py and the Windows package includes the 262,460-byte WebP. Next reproduce a portrait exception identified in review and check that a broken miniature cannot stop the Faction Front menu.
+
+## Loop 337 - A missing picture must not stop play
+
+[Compare the same failed draw on Windows](../docs/portrait-retry.webp). Opus spotted an exposed call in the new loadout cards. I reproduced a stopped loop and a reload dialog in Beta 109 by making one card throw InvalidStateError. Beta 110 rebuilds the staging surface, recovers the four poses and keeps processing input. A continuous export failure instead returns to the carved tokens after three failed attempts. The map and podium have their own limits. The field preview can fall back to its baked background. All three presentation paths get a fresh chance on the next visit.
+
+A separate end-of-match test exposed a second problem. With the whistle 80 ms after a shield bash, the result actor kept the combat swing. The podium renderer had no combat timing callback, lost its actors and the next card also missed its bow. Removing the live cooldown from the podium model restored both reactions. The match and saved results retain the original numbers. The new QA cases cover the initial menu, leaving practice, a persistent chart and trophy failure, and another playable match. These deliberately induced failures do not explain the earlier intermittent crash.
+
+Beta 110 passed 594 tests, packaged fault injection on both rendering paths, the six setup layouts, seven staged match endings and the isolated [Signal Flags Windows restart](../build/Steam-reunion/SignalFlags/Custard%20Knights.exe). To repeat, run qa/venue-review.cjs with separate output folders, --packaged and one of --stall-cards, --muster-preview or --parley.
+
+## Loop 338 - Check transitions for 65 minutes
+
+The separate long run of the frozen Beta 102 Windows build passed from 11:12 to 12:17 UK. It logged 167 partial visits. There were 56 visits to 100-player bot practice, 56 Horde visits that all reached the attack and 55 Brawls covering 48 different mode and arena pairings. Across 947 samples the harness counted 116,671 animation callbacks, a largest gap of 299.9 ms and no reported WebGL losses or JavaScript errors. These were automated transitions. They do not establish a frame-rate target or rule out the original crash.
+
+Next check consistency of the house portraits and navigation headings across Quick Brawl, Faction Front and the hall. Keep the last twenty minutes for verification from GitHub, packaging and a handoff. Remote peer timing, physical controllers, a lower-spec PC, original crash reproduction and Steam upload files remain open.

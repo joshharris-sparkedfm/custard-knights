@@ -1733,6 +1733,9 @@ let ws;chrome.stderr?.on('data',d=>diagnostics+=d);process.on('exit',()=>chrome.
   if(stats.missing||!stats.frames||errors.length)throw Error('Missing title hero');
   ws.close();chrome.kill();return;
  }
+ if(process.argv.includes('--doorways')){
+  await require('./doorways.cjs')({OUT,run,errors,send,sleep,snap});ws.close();chrome.kill();return;
+ }
  if(process.argv.includes('--lineup')){
   await run("CK.toMenu(); CK.freeze(false)");
   await send('Emulation.setDeviceMetricsOverride',{width:1280,height:720,deviceScaleFactor:1,mobile:false});

@@ -24,6 +24,10 @@ node tests/desktop-acceptance.cjs "dist/Custard Knights-win32-x64/Custard Knight
 
 Keep the entire Windows folder together. A plain browser can open index.html. Use the packaged harness for canvas capture because local file security can block canvas export.
 
+## Bring progress to a new PC
+
+On the first PC open Wardrobe, scroll down to the collection and choose **Export progress backup**. Move the JSON privately to the other PC and choose **Import progress backup** in the same panel. Keep the backup outside the checkout. The backup includes story progress, coins, earned items and the four outfits. Settings and the current Cup are local to that device.
+
 ## What to check first
 
 - Try Quick Brawl with Rice Pudding or Angel Delight. Story follows Custardia and restores your brawl choice afterwards.
@@ -65,6 +69,12 @@ node qa/venue-review.cjs build/hall-watch --packaged --hall-watch
 node qa/venue-review.cjs build/parry-input --packaged --parry-input
 node qa/venue-review.cjs build/recover-pad --packaged --faction-recovery
 node qa/controls-remap-browser.cjs build/controls
+node qa/venue-review.cjs build/route-art --packaged --doorways
+node qa/venue-review.cjs build/inside --packaged --interiors
+node qa/venue-review.cjs build/muster --packaged --muster-preview
+node qa/venue-review.cjs build/skills --packaged --cast-skills
+node qa/venue-review.cjs build/card-retry --packaged --stall-cards
+node qa/venue-review.cjs build/oven --packaged --oven-watch --hearth
 ```
 
 The community scenery and actor hooks are retained as fallback assets. The main chapter uses the lit Blender set and live cast. The planter collision bounds are shared. The existing detailed actor atlases take priority over the older community walk sheets. Blender source experiments can need local intermediates for rebaking. Shipped art is already present.

@@ -1,11 +1,13 @@
 # Custard Knights • Windows production and launch brief
 
-21 December 2026 | Sparked FM Ltd | 0.3.0-beta.110 | PRIVATE PLAYTEST · STEAM HOLD
+21 December 2026 | Sparked FM Ltd | 0.3.0-beta.111 | PRIVATE PLAYTEST · STEAM HOLD
 This is the working record. The October beta.5 handoff describes an earlier export.
 
 ## Continue the current build
 
-See [the checkout guide](CONTINUE.md). Start with the [animated Siege Coop](../docs/siege-coop.webp) and [defence workshop](../docs/oven-workshop.webp) in Oven Watch. Beta 88 adds coordinated [side gate attacks](../docs/side-gates.webp) in Horde. Beta 87 protects [offline Factions](../docs/faction-recovery.webp) when a controller disconnects. Beta 86 clears stray portrait pixels when the game draws smaller groups. [Compare the costume test](../docs/portrait-bleed.png). Beta 85 rebuilt the bakery set and the theft in the opening chapter. [See Beta 84 on the left and 85 on the right](../docs/orchard85.webp). Build and test locally from the lockfile. Earlier gallery and download links point into the original review machine.
+[Resume on another PC](CONTINUE.md) · [Playtest tour and before and after pictures](PLAYTEST.md)
+
+The hall leads to the Custardia campaign, all three houses in Quick Brawl, co-op Oven Watch and Faction Front. Choose Films on the main menu to find the cinematics. See [the new hall](../docs/hall-111.webp), [both mode menus](../docs/hall-tables.webp), [the marshal's table](../docs/muster.webp) and [Mabel's hearth](../docs/mabels-hearth.webp). The current test record is at the end of this file. Older Windows links are local archives on the original review PC.
 
 ## Review Embers (Beta 83 reference)
 
@@ -2456,3 +2458,11 @@ Beta 110 passed 594 tests, packaged fault injection on both rendering paths, the
 The separate long run of the frozen Beta 102 Windows build passed from 11:12 to 12:17 UK. It logged 167 partial visits. There were 56 visits to 100-player bot practice, 56 Horde visits that all reached the attack and 55 Brawls covering 48 different mode and arena pairings. Across 947 samples the harness counted 116,671 animation callbacks, a largest gap of 299.9 ms and no reported WebGL losses or JavaScript errors. These were automated transitions. They do not establish a frame-rate target or rule out the original crash.
 
 Next check consistency of the house portraits and navigation headings across Quick Brawl, Faction Front and the hall. Keep the last twenty minutes for verification from GitHub, packaging and a handoff. Remote peer timing, physical controllers, a lower-spec PC, original crash reproduction and Steam upload files remain open.
+
+## Loop 339 - Make the hall and play menus one set
+
+[Compare Quick Brawl and Play with Friends](../docs/hall-tables.webp). Beta 110 is on the left. In Beta 111 the player follows a red book, crossed steel, paired shields, house standards and a film projector from [the main hall](../docs/hall-111.webp). The new Blender sheet includes the Cup, an invitation and a miniature keep. The Horde buttons use Mabel's real hearth. Compact layouts retain the existing small hall symbols where space is limited. The house selector, scoreboard and personal status panel use the same helmet studies as the marshal's table.
+
+Menu, controls, wardrobe, pause, result and Cup headings now use the hall typeface. Story pages keep their book typography. Checked twelve route layouts, 35 interior views with no horizontal overflow or off-screen controls, eight pause and result samples, the Cup sequence and simulated controller navigation. All three houses retained the menu line-up with zero missing helmet samples.
+
+The [playtest tour](PLAYTEST.md) and [checkout instructions](CONTINUE.md) are now linked from the repository home. The package contains 23 tracks. All 594 tests, the Windows package check and [isolated restart](../build/Steam-reunion/GatehouseTable/Custard%20Knights.exe) passed. Next verify a fresh checkout against GitHub main, create a portable Windows copy and test the extracted application.

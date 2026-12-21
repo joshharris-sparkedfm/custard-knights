@@ -1,0 +1,46 @@
+# A tour of Custard Knights
+
+Start in the hall. The red book opens Story. The projector opens Films, where you can watch the scenes again. The two shields take you to Play with Friends.
+
+![The current Windows hall](../docs/hall-111.webp)
+
+## Pick a house and try a rematch
+
+Choose Quick Brawl. Select Rice Pudding and look for rice grains on the helmet. Switch to Angel Delight for a pink swirl. Return to the hall, then open Play with Friends. Look for the paired shields from the hall and the cup from Quick Brawl. The pictures below show the previous Windows build on the left and the new one on the right.
+
+![Quick Brawl and Play with Friends compared](../docs/hall-tables.webp)
+
+Open Wardrobe to inspect the [shield backs and capes](../docs/kitchen-capes.webp). Try riding and turning in the [mounted preview](../docs/tack-room.webp). You can [take your progress to another PC](CONTINUE.md#bring-progress-to-a-new-pc).
+
+## Hold the ford
+
+Open Faction Front, select Capture the Flag, pick Ranger and play with bots. Hold Swing to fire arrows. Tap Power shot during a regular shot. Your knight should finish the first arrow and fire the stronger one before returning to regular fire. Use the keys shown on your loadout if you changed them. The [four skill poses](../docs/role-skills.webp) are shown on a fixed inspection camera.
+
+![Earlier setup above the personal armour preview](../docs/muster.webp)
+
+## Keep the oven alight
+
+Choose **Play with Friends → Horde · Oven Watch** for local co-op. For one player and three bots, use Quick Brawl instead. Build at the marked plots, share wood and leave three wood for a repair. Watch the chimney as the hens reach Mabel. Repairing a damaged oven restores up to eight health. The left column shows the earlier hearth. The other columns show changes in the fire and brickwork.
+
+![Oven damage stages](../docs/mabels-hearth.webp)
+
+Expect bosses on waves 5, 10 and 15. Time a block against the [Siege Coop](../docs/siege-coop.webp) and listen for the [side gates](../docs/side-gates.webp). Save a defender for the oven when Motherclukka calls her hens.
+
+## Return to Custardia
+
+Story always follows the Custard Knights. The other houses remain available in brawls. Compare the [bakery staging](../docs/orchard85.webp), [four rebuilt scenes](../docs/four-films.webp) and [Bran's reunion](../docs/two-lunches.webp).
+
+<details>
+<summary>Optional ending after the last fight</summary>
+
+Find Rind at the east gate. Tap Swing to hear him out. Release it, then tap again to invite him to supper. Follow him to Bran and visit Mabel. Going straight to Mabel also closes the story.
+
+![The Flour Keys](../docs/flour-keys.webp)
+
+</details>
+
+## If play stops
+
+Note the mode, arena, controller, last action and whether the music continued. Include the visible error reference if there is one. The [portrait recovery check](../docs/portrait-retry.webp) shows a deliberately broken frame that previously interrupted play. The earlier intermittent crash still needs a reproduction. Keep saves and raw logs private.
+
+This is a Windows playtest. Remote multiplayer, physical controllers, lower-spec hardware and launch approval remain open. See the [Steam plan](ART-TO-STEAM.md).

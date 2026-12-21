@@ -1,4 +1,4 @@
-> **14 December 2026**  The [current art pass and Windows review build](ART-TO-STEAM.md) supersede the earlier export for private review. Steam upload files remain pending.
+> **October archive** · For current Windows builds and checks use the [live release plan](ART-TO-STEAM.md) and [checkout guide](CONTINUE.md). Steam upload files remain pending.
 
 # Sales readiness — reconciled 12 October 2026
 

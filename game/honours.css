@@ -26,7 +26,7 @@
 }
 .honours .ledger>*{flex:none}
 .honours .billing{text-transform:uppercase;font:900 clamp(12px,1.73vh,17px)/1.27 Nunito,sans-serif;letter-spacing:1.75px;color:#f1b773}
-#pauseTitle,#end #endTitle{font:bold clamp(25px,4.8vh,54px)/1.04 Georgia,serif;letter-spacing:-.8px;color:#ffebc4;transform:none;text-shadow:none;margin:0;overflow-wrap:anywhere}
+#pauseTitle,#end #endTitle{font:400 clamp(25px,4.8vh,54px)/1.04 "Lilita One",sans-serif;letter-spacing:-.8px;color:#ffebc4;transform:none;text-shadow:none;margin:0;overflow-wrap:anywhere}
 #endSub,#pauseContext,#pause #pauseNote:not([hidden]){font:750 clamp(14px,2vh,20px)/1.36 Nunito,sans-serif;color:#ecd5bd;margin:0;text-align:left}
 #pause #pauseNote:not([hidden]){color:#ffd597;border-left:2px solid #ecb467;padding-left:10px}
 #pauseContext:empty{display:none}
@@ -57,7 +57,7 @@
 #nextUnlock{display:flex;align-items:center;gap:10px;color:#ecd7bc;font-size:14px}
 #nextUnlock progress{flex:1;min-width:40px;accent-color:#ffca78;height:9px}
 #end .collectionReward:not(:empty){border-radius:0;border:0;border-top:1px solid #b37b4766;background:none;padding:9px 0 0;box-shadow:none;margin-top:5px;gap:6px;color:#ffe5bf}
-#end .collectionReward>strong{font:bold clamp(16px,2.25vh,23px)/1.2 Georgia,serif}
+#end .collectionReward>strong{font:400 clamp(16px,2.25vh,23px)/1.2 "Lilita One",sans-serif}
 #end .collectionReward .btn{font-size:14px;padding:7px 10px}
 #end .collectionReward p{margin:0}
 
@@ -116,7 +116,7 @@
 #cupResults .cupRight{display:flex;flex-direction:column;justify-content:safe center;overflow:auto;scrollbar-width:thin;scrollbar-color:#ba8056 #22111b;min-height:0}
 #cupResults .cupRight>*{flex:none}
 #cupResults .note{font:700 clamp(13px,1.84vh,17px)/1.35 Nunito,sans-serif;color:#efceb0;text-align:left;margin:0}
-#cupResults h2,#cupResults h3{margin:0;color:#ffebc3;font:bold clamp(24px,4.15vh,46px)/1.08 Georgia,serif}
+#cupResults h2,#cupResults h3{margin:0;color:#ffebc3;font:400 clamp(24px,4.15vh,46px)/1.08 "Lilita One",sans-serif}
 #cupResults h3{font-size:clamp(21px,3.3vh,37px)}
 #cupResults .ledger h3{font-size:21px}
 #cupResults .cupLead{margin:0;color:#ffe7ce;font:800 clamp(15px,2.18vh,21px) Nunito,sans-serif;overflow-wrap:anywhere}
@@ -137,7 +137,7 @@
 #cupResults .btn:hover:enabled{transform:none;background:#952531;border-color:#ffc569}
 #cupResults .btn:disabled{opacity:.6}
 #cupResults .collectionReward:not(:empty){background:none;border-radius:0;box-shadow:none;border:0;border-top:1px solid #b0784970;color:#ffe7c4;padding:10px 0 0;margin:0;gap:5px}
-#cupResults .collectionReward strong{font:bold 19px Georgia,serif}
+#cupResults .collectionReward strong{font:400 19px "Lilita One",sans-serif}
 #cupResults .collectionReward .btn,#cupResults td .btn{font-size:14px;padding:6px 9px}
 #cupResults td .btn{margin-left:6px}
 #cupResults .rostrum canvas{width:min(100%,69vh)}
@@ -176,7 +176,7 @@
  grid-template-columns:minmax(0,46fr) minmax(0,54fr);
  grid-template-rows:minmax(0,1fr) auto;gap:0
 }
-#firstLaunch h2{font:bold clamp(23px,4.3vh,44px)/1.1 Georgia,serif;color:#ffe3b2;letter-spacing:-.6px;margin:0}
+#firstLaunch h2{font:400 clamp(23px,4.3vh,44px)/1.1 "Lilita One",sans-serif;color:#ffe3b2;letter-spacing:-.6px;margin:0}
 #firstLaunch .ledger{justify-content:safe center}
 #firstLaunch .ledger :is(.slider,.check){margin:0;min-height:40px}
 #firstLaunch details{margin:0;border:0;padding:1px 0}

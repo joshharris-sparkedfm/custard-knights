@@ -1,26 +1,22 @@
 # Custard Knights
 
-**Windows playtest 0.3.0-beta.110** · [Resume on another PC](release/CONTINUE.md) · [Steam plan](release/ART-TO-STEAM.md)
+**Windows playtest 0.3.0-beta.111** · [Resume on another PC](release/CONTINUE.md) · [Steam plan](release/ART-TO-STEAM.md)
 
-Play the Custard Knights campaign, choose any of the three houses in Quick Brawl or defend the bakery in Oven Watch. Faction Front includes larger battles. The release is still in testing.
+Follow Custardia through eight story encounters, choose Custard Knights, Rice Pudding or Angel Delight in Quick Brawl, or defend the bakery in Oven Watch. Faction Front supports up to 50 knights on each side in local bot practice. Windows is in private testing.
 
-**Development plan:** [Master build plan](BUILD-PLAN.md), covering gameplay feel, graphics and animation, the solo campaign, party Cups, earned cosmetics and validation. The [launch status](release/LAUNCH-STATUS.md) records what is implemented and tested; the plan also contains future work.
+![The hall and three playable houses](docs/hall-111.webp)
 
-A cartoon top-down arena brawler for 8 knights. You fight bots, a friend on the same keyboard, friends online, or all of them at once. The power-ups start sensible and get sillier as the match goes on.
-
-This is a playable browser game with local and online play, plus a Windows candidate under preparation for Steam. See the [release handoff](release/STEAM-HANDOFF.md) for build commands, verified checks and remaining release gates. The first eight campaign encounters, three-round Custard Cup and six-item earned collection are implemented.
-
-![Castle Courtyard](docs/m_courtyard.png)
+[See the changes and try them in game](release/PLAYTEST.md) · [Development plan](BUILD-PLAN.md) · [October release archive](release/STEAM-HANDOFF.md)
 
 ## Play
 
 Open `index.html` in any modern browser. Nothing to install.
 
-For the Windows build, run `npm ci`, `npm run package:win`, then launch `dist/Custard Knights-win32-x64/Custard Knights.exe`. Keep the whole output folder together. F11 toggles fullscreen. Thirteen music cues are included: the original menu MP3 and twelve native WAV exports, including the rare-event song. See the [Suno brief](release/SUNO-SOUNDTRACK.md) and [source provenance](release/music/source-provenance.json). Human listening and loop approval remain pending.
+For the Windows build, run `npm ci`, `npm run package:win`, then launch `dist/Custard Knights-win32-x64/Custard Knights.exe`. Keep the whole output folder together. F11 toggles fullscreen. The Windows package includes 23 music tracks. See the [Suno brief](release/SUNO-SOUNDTRACK.md) and [source provenance](release/music/source-provenance.json). Human listening and loop approval remain pending.
 
 To host it for free, turn on **GitHub Pages** (Settings → Pages → Deploy from branch → `main` / root). The game is then live at `https://<your-username>.github.io/<repo-name>/`.
 
-For friends: see the [playtest kit guide](release/playtest/README.md). The complete ZIP includes the Windows game, setup instructions and an offline feedback form; do not send the EXE alone.
+For the older playtest kit, see the [archived instructions](release/playtest/README.md). Keep every file beside the executable when moving a Windows build.
 
 ## What's in it
 

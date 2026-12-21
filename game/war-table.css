@@ -224,3 +224,11 @@
 @media(max-width:410px){
  .ck-battle .ck-muster[data-pick=role] button.ck-fitted::before{width:17px;bottom:34%}
 }
+
+/* House choices, score and local vitals use the same three helmet studies. */
+.house-pick [data-house=rice],.ck-battle [data-house=rice]{--helm:66.6667%}
+.house-pick [data-house=angel],.ck-battle [data-house=angel]{--helm:88.8889%}
+.house-pick button[data-house]::before,.ck-battle .ck-battle-score [data-house]::before,.ck-battle .ck-unit-icon[data-house]{
+ background-image:url(kit-samples.webp);background-size:800% 1000%;background-position:0 var(--helm,0%);background-repeat:no-repeat
+}
+.house-pick button[data-house]::before{align-self:center}

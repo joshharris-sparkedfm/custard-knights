@@ -165,8 +165,8 @@ function install(api){
   const stop=threat?(threat.type==='runner'?18:46)+threat.r:18;
   return {mx:d>stop?dx/d:0,my:d>stop?dy/d:0,faceTo:Math.atan2(dy,dx),atk:!!threat&&d<stop+14&&e.atkCd<=0&&e.swing<=0&&!e.atkWas,block:false,dash:false};
  }
- function hen(s,x){
-  const data=rules.hatch(s);if(!data)return;
+ function hen(s,data,x){
+  if(!data)return;
   s.doors[data.lane].hold=.68;
   const y=lanes[data.lane]+(data.id%5-2)*12;
   s.hens.push({...data,x:x||1201,y,r:data.type==='heavy'?24:16,walk:0,face:Math.PI,flash:0,color:'#ffdb76',chick:true,chickSkin:data.type==='heavy'?'knight':data.type==='runner'?'rooster':'hen',fx:{},lock:0,stun:0,cd:.4,vx:0,vy:0});
@@ -219,14 +219,12 @@ function install(api){
    }
    if(!b.special&&b.windTarget==null){
     b.special=b.id==='mother'?7.4:5.6;
-    if(b.id!=='peck'&&b.batch++<(b.id==='mother'?5:4)){
-     s.pending+=b.id==='mother'?4:3;s.spawnIn=0;
-     message(s,b.id==='mother'?'Motherclukka calls her flock!':'The coop doors spring open!');
-    }
+    const called=rules.rally(s);
+    if(called&&b.id==='coop')message(s,'The coop calls reinforcements. Watch both side gates!');
     if(b.id!=='coop'){
      const target=g.ents.filter(api.alive).sort((a,c)=>distance(a,b)-distance(c,b))[0]||s.oven;
      b.face=Math.atan2(target.y-b.y,target.x-b.x);b.state='tell';b.timer=1.12;b.rushed=[];b.vx=b.vy=0;
-     message(s,b.id==='mother'?'Motherclukka charges! Dodge now.':'Sergeant Peck is lining up a charge!',1.1);return;
+     message(s,b.id==='mother'?(called?'Dodge Motherclukka! Hens at both side gates!':'Motherclukka charges! Dodge now.'):'Sergeant Peck is lining up a charge!',1.1);return;
     }
    }
   }
@@ -267,7 +265,8 @@ function install(api){
   const s=g.horde;
   s.show=Math.max(0,s.show-dt);s.heat=Math.max(0,(s.heat||0)-dt);
   if(s.phase==='attack'){
-   hen(s);
+   hen(s,rules.sideHatch(s),1158);
+   hen(s,rules.hatch(s));
    const foes=waveTargets(s);
    for(const p of s.sites){
     if(!p.hp||p.kind==='wall')continue;
@@ -321,7 +320,7 @@ function install(api){
   for(let i=0;i<3;i++){
    const d=s.doors[i];
    d.hold=Math.max(0,d.hold-dt);
-   const open=s.phase==='attack'&&(d.hold>0||i===next);
+   const open=s.phase==='attack'&&(d.hold>0||i===next||!!s.brood&&i!==1);
    d.lift=cap(d.lift+dt*(open?5.6:-3.6),0,1);
   }
   const event=rules.tick(s,dt);
@@ -404,7 +403,7 @@ function hutch(c,s,t){
    c.translate(x-22,y);c.scale(1,.48);
    c.globalAlpha=.74*opening;
    const pool=c.createRadialGradient(0,0,5,-27,2,124);
-   pool.addColorStop(0,'#78bfff');pool.addColorStop(1,'rgba(66,129,224,0)');
+   pool.addColorStop(0,s.brood&&i!==1?'#ff9540':'#78bfff');pool.addColorStop(1,'rgba(66,129,224,0)');
    c.fillStyle=pool;c.fillRect(-161,-125,291,250);c.restore();
   }
   if(build){
@@ -586,7 +585,7 @@ watch.hud=function(c,g){
   centre(728,25,candidate?who+'Block + Swing':'Watch the beak',20,243,gold);
   centre(728,51,candidate?'Stoke for 1 wood':'Block as it lifts',18,243);
  }
- const hens=s.pending+s.hens.length;
+ const hens=s.pending+s.hens.length+(s.brood?.left||0);
  centre(1008,25,build?Math.ceil(s.time)+'s to prepare':hens===1?'1 hen':!hens&&s.boss?'Boss only':hens+' hens',22,227);
  centre(1008,51,s.wood+' wood',20,227,gold);
  if(s.show>0){

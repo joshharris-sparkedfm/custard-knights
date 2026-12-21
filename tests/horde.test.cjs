@@ -117,3 +117,40 @@ test('watch rewards scale with waves held and pay the whole party for a win',()=
  s.completed=14;assert.equal(H.earnings(s),20);
  s.completed=15;s.phase='won';assert.equal(H.earnings(s),30);
 });
+
+test('the coop and Motherclukka open both flanks without changing the forecast',()=>{
+ for(const [wave,count,limit] of [[10,4,4],[15,8,5]]){
+  const s=room();s.wave=wave;H.start(s);
+  const forecast=H.forecast(s),ids=new Set();
+  for(let batch=1;batch<=limit;batch++){
+   assert.ok(H.rally(s));assert.equal(H.rally(s),false);
+   assert.equal(s.boss.batch,batch);
+   H.tick(s,1);assert.equal(H.sideHatch(s),null);
+   const birds=[];
+   for(let i=0;i<count;i++){
+    H.tick(s,1);
+    const bird=H.sideHatch(s);assert.ok(bird);
+    assert.equal(bird.lane,i%2?2:0);
+    assert.equal(bird.type,i<2?'heavy':'runner');
+    birds.push(bird);ids.add(bird.id);
+   }
+   assert.equal(s.brood,null);assert.deepEqual(H.forecast(s),forecast);
+   assert.equal(ids.size,batch*count);
+  }
+  assert.equal(H.rally(s),false);
+  assert.ok(!ids.has(H.hatch(s).id));
+ }
+ const s=room();s.wave=5;H.start(s);assert.equal(H.rally(s),false);
+});
+
+test('full gates queue reinforcements and the final wave cannot end mid-call',()=>{
+ const s=room();s.wave=15;H.start(s);H.rally(s);
+ s.pending=0;s.boss=null;s.hens=Array(H.wave(15).cap).fill({});
+ H.tick(s,3);assert.equal(H.sideHatch(s),null);
+ s.hens.length=0;
+ for(let i=0;i<8;i++){
+  assert.equal(H.tick(s,1),undefined);assert.equal(s.phase,'attack');
+  assert.ok(H.sideHatch(s));
+ }
+ assert.equal(H.tick(s,1),'won');
+});

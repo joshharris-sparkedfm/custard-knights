@@ -95,8 +95,8 @@ function start(s){
  if(w.boss)s.boss={...w.boss,max:w.boss.hp,cd:2,state:'approach',timer:0};
  return true;
 }
-// Boss summons append to the queue. Keeping a cursor separate from pending
-// preserves every advertised lane when a boss calls reinforcements.
+// The seeded stream matches the gate forecast. Boss reinforcements use
+// the side doors independently so they never steal a forecast hatch.
 function peek(s,order=s.hatched||0,seed=s.seed,lanes=3){
  seed=(Math.imul(seed,1664525)+1013904223)>>>0;
  const lane=(order+(seed>>>19))%lanes;
@@ -115,13 +115,34 @@ function forecast(s){
  }
  return rows;
 }
+function rally(s){
+ const boss=s.boss;
+ if(s.phase!=='attack'||!boss||s.brood||!['mother','coop'].includes(boss.id))return false;
+ const queen=boss.id==='mother',batch=boss.batch||0;
+ if(batch>=(queen?5:4))return false;
+ boss.batch=batch+1;
+ s.brood={left:queen?8:4,delay:1.15,queen};
+ return true;
+}
+function sideHatch(s){
+ const q=s.brood;
+ if(!q||s.phase!=='attack'||q.delay>0||s.hens.length>=wave(s.wave).cap)return null;
+ // Pairs emerge a fraction apart and arrive together on opposite lanes.
+ const lane=q.left%2?2:0,type=q.left>(q.queen?6:2)?'heavy':'runner';
+ q.left--;
+ if(q.left)q.delay=q.left%2?.08:.52;else s.brood=null;
+ return bird(s,lane,type);
+}
 function hatch(s,lanes=3){
  if(s.phase!=='attack'||s.spawnIn>0||!s.pending||s.hens.length>=wave(s.wave).cap)return null;
  const w=wave(s.wave),order=s.hatched||0;
  const {seed,lane,type}=peek(s,order,s.seed,lanes);
  s.seed=seed;s.hatched=order+1;
- const hp=type==='heavy'?3:type==='runner'?2:1;
  s.pending--;s.spawnIn=s.wave>=4&&order%3!==2?.21:w.interval*(s.wave>=4&&s.wave<10?1.55:s.wave>=10?1.92:1);
+ return bird(s,lane,type);
+}
+function bird(s,lane,type){
+ const hp=type==='heavy'?3:type==='runner'?2:1;
  return {id:s.nextId++,lane,type,hp,max:hp,speed:(type==='heavy'?66:type==='runner'?202:80)+s.wave*2.6};
 }
 function tick(s,dt){
@@ -133,7 +154,8 @@ function tick(s,dt){
   return;
  }
  s.time+=dt;s.spawnIn=Math.max(0,s.spawnIn-dt);
- if(s.pending||s.hens.length||s.boss)return;
+ if(s.brood)s.brood.delay=Math.max(0,s.brood.delay-dt);
+ if(s.pending||s.hens.length||s.boss||s.brood)return;
  s.completed=s.wave;s.shots.length=0;
  for(const p of s.sites)p.fuel=0;
  if(s.wave===LAST){s.phase='won';return 'won'}
@@ -142,6 +164,6 @@ function tick(s,dt){
  s.phase='build';s.time=recipes(s).length?30:20;
  return 'build';
 }
-const api={LAST,BOSSES,TYPES,RECIPES,recipes,choose,earnings,wave,create,quote,build,stokeTarget,stoke,start,peek,forecast,hatch,tick};
+const api={LAST,BOSSES,TYPES,RECIPES,recipes,choose,earnings,wave,create,quote,build,stokeTarget,stoke,start,peek,forecast,hatch,rally,sideHatch,tick};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.CKHorde=api;
 })(globalThis);

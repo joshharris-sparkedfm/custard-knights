@@ -80,7 +80,7 @@ test('finishing blow cannot also buy a plot or ring the bell',()=>{
 
 function standGround(parrying=false){
  const hits=[],sounds=[];
- const r=rehearsal('wall',{alive:e=>e.id<2&&!e.dead,damage:e=>hits.push(e.id),
+ const r=rehearsal('wall',{counter:require('../game/mass-battle.js').combat.takeCounter,alive:e=>e.id<2&&!e.dead,damage:e=>hits.push(e.id),
   blocks:()=>parrying,parry:()=>parrying,block:()=>{},sound:k=>sounds.push(k)});
  r.g.stats={parries:0};
  const b=r.hen(30);b.type='heavy';b.hp=b.max=4;
@@ -579,4 +579,23 @@ test('clustered seat labels clear the score ribbon and stay inside both edges of
    if(i)assert.ok(p.x-positions[i-1].x>=54);
   }
  }
+});
+
+test('the first answer after a peck lands immediately and only the nearest hen is driven',()=>{
+ const {advance,b,e,watch,s,hen}=standGround(true);
+ advance(15);
+ const far=hen(49);far.hp=4;s.hens.reverse();
+ e.swingKind='light';e.hitSet=[];
+ watch.swing(s,e,50,-1,1,1,420);
+ assert.equal(e.riposte,0);assert.equal(b.hp,2);assert.equal(far.hp,3);
+ assert.equal(Math.round(Math.hypot(b.shove.x,b.shove.y)),378);
+ assert.equal(far.shove,undefined);assert.equal(b.shove.bash,false);
+ e.hitSet=[];watch.swing(s,e,50,-1,1,1,420);assert.equal(b.hp,2);
+});
+test('an answer cannot move a stunned boss or stack extra damage onto its weakness',()=>{
+ const {e,s,watch,b}=standGround(true);
+ s.hens=[];s.boss=b;b.hp=16;b.stun=2;
+ e.riposte=1;e.hitSet=[];e.swingKind='heavy';
+ watch.swing(s,e,55,-1,1,2,820);
+ assert.equal(b.hp,12);assert.equal(b.shove,undefined);assert.equal(e.riposte,0);
 });

@@ -4,6 +4,14 @@ Start in the hall. The red book opens Story. The projector opens Films, where yo
 
 ![The current Windows hall](../docs/hall-111.webp)
 
+## Answer a parry
+
+Face an incoming sword or peck. Tap Block just before contact. Release it and look at the steel. The tip comes down towards the enemy and the shield rim turns blue. Step in and tap Swing within 1.5 seconds to drive them back. You can also dash into a thrust, charge a heavy or bash. A missed cut leaves the chance open until the time runs out.
+
+In Oven Watch, try this against an armoured hen between you and the oven. The first hit can land as soon as the peck bounces off. A boss holds its ground. Use its two seconds of stun to attack together.
+
+![Brawl above and Siege below. Left to right, the old stance, new WebGL stance and software stance. Watch the sword of the knight on the right.](../docs/riposte.webp)
+
 ## Read a shield
 
 In two-player Quick Brawl, face the other knight. Hold Block early to deflect a light attack and watch gold sparks glance sideways. Release the shield, then raise it just before the next strike. A successful parry sends blue sparks upwards. In Oven Watch try the same timing against an armoured hen.

@@ -154,6 +154,7 @@ function create(fetchMesh){
   // These vary by fighter, never by vertex. Keep the order of operations
   // on the normals and colour channels identical to the portrait path.
   const house=actor.house,story=actor.storyPose,field=lamp.field,pool=lamp.pool;
+  const counter=field?clamp((actor.riposte||0)*5):0;
   const keyGain=1+lamp.key*(lamp.key>0?.12:.30),keySun=max(0,lamp.key);
   const edgeR=house==='rice'?.29:1,edgeG=house==='angel'?.39:.72;
   const edgeB=house==='custardia'?.19:house==='angel'?.59:.94;
@@ -247,6 +248,12 @@ function create(fetchMesh){
     out[k+3]=shoulder(out[k+3]);
     out[k+4]=shoulder(out[k+4]);
     out[k+5]=shoulder(out[k+5]);
+    if(counter>0&&(link===5||link===6)){
+     const strength=counter*(link===5?.58:.84),keep=1-.72*strength;
+     out[k+3]=out[k+3]*keep+.08*strength;
+     out[k+4]=out[k+4]*keep+.70*strength;
+     out[k+5]=out[k+5]*keep+.98*strength;
+    }
    }
    if(horse&&link>=10&&material!==24){
     const grey=.2126*out[k+3]+.7152*out[k+4]+.0722*out[k+5];

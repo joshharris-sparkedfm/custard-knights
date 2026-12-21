@@ -191,7 +191,9 @@ function install(api){
     return;
    }
   }
-  for(const b of waveTargets(s)){
+  const targets=waveTargets(s);
+  const order=e.riposte>0?targets.slice().sort((a,b)=>distance(e,a)-distance(e,b)||(a.id>b.id?1:a.id<b.id?-1:0)):targets;
+  for(const b of order){
    const d=distance(e,b);
    if(d>range+b.r||e.hitSet.includes(b.id))continue;
    const angle=api.angle(Math.atan2(b.y-e.y,b.x-e.x),a0),pad=Math.asin(Math.min(1,b.r/Math.max(1,d)));
@@ -202,8 +204,10 @@ function install(api){
      api.float(b.x,b.y-66,'+1 wood early',colour);
      api.sound('unlock');
     }
+    const counter=api.counter?.(e);
     if(b.hp>0&&b!==s.boss&&kb>0){
-     if(e.swingKind==='bash'||e.swingKind==='heavy')drive(b,e,kb);
+     if(counter)drive(b,e,Math.max(kb,e.cutStep===3?api.finishPush:0)*1.5);
+     else if(e.swingKind==='bash'||e.swingKind==='heavy')drive(b,e,kb);
      else if(e.cutStep===3)drive(b,e,api.finishPush);
     }
    }
@@ -306,9 +310,10 @@ function install(api){
    if(!parry)target.guard=Math.max(0,target.guard-.28);
    api.block(target,target.x+(b.x-target.x)*t,target.y+(b.y-target.y)*t,parry);
    if(parry){
-    b.stun=boss?2:1.2;b.state='walk';target.riposte=1.5;g.stats.parries++;
+    b.stun=boss?2:1.2;b.state='walk';target.riposte=api.riposteTime??1.5;g.stats.parries++;
     api.sound('parry');
-    if(!boss)hit(s,b,1,target);
+    // Parry damage grants credit without starting a sword hit lock.
+    if(!boss)hit(s,b,1,null,target);
     else message(s,b.name+' is stunned!');
    }
    return;

@@ -192,7 +192,7 @@ app.whenReady().then(async()=>{
   for(const [i,p] of [a,b].entries())Object.assign(p,{dead:false,x:510+46*i,y:400,face:i*Math.PI,
    fx:{},vx:0,vy:0,hp:3,stun:0,inv:0,protect:0,falling:0,hitLock:0,guardLock:0,guard:1.4,
    blocking:!!i,blockAge:.41,wpn:null,dashT:0,aiming:true});
-  CK.startSwing(a,'bash');
+  a.riposte=1.5;CK.startSwing(a,'bash');
   const before=CK.netFrame();a.swing=.09;CK.doHit(a,.09);
   const hit=CK.netFrame();g.ents.forEach((p,i)=>Object.assign(p,saved[i]));
   return JSON.stringify([before,hit]);
@@ -201,13 +201,15 @@ app.whenReady().then(async()=>{
  jitter.shield=await guest(`(()=>{
   const g=CK.G(),[before,hit]=${clash},b=g.ents[0];
   const count=()=>g.parts.filter(p=>p.contact==='guardBreak').length;
-  CK.clientRecv(before);const start=count();
+  CK.clientRecv(before);const start=count(),armed=g.ents[1].riposte;
   CK.clientRecv(hit);CK.draw();const lock=b.guardLock;
   CK.clientRecv(before);CK.clientRecv(hit);
-  return [count()-start,lock,b.guardLock,b.hp,b.blocking,hit.fx.filter(f=>f[0]==='sfx'&&f[1][0]==='guard').length];
+  const reply=[count()-start,lock,b.guardLock,b.hp,b.blocking,hit.fx.filter(f=>f[0]==='sfx'&&f[1][0]==='guard').length,armed,g.ents[1].riposte];
+  g.ts=1;CK.clientTick(.04);
+  return [...reply,Math.round(b.guardLock*100)];
  })()`);
  console.log('guest shield break',jitter.shield);
- if(!process.argv.includes('--record-only'))assert.deepEqual(jitter.shield,[1,.8,.8,3,false,1]);
+ if(!process.argv.includes('--record-only'))assert.deepEqual(jitter.shield,[1,.8,.8,3,false,1,1.5,0,76]);
  // Simulate independent delivery jitter and loss. The timeline uses virtual
  // 50ms steps so the assertions don't depend on a busy graphics driver's fps.
  const frames=[],controls=[];

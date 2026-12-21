@@ -157,3 +157,15 @@ test('reduced movement fixes each shield spark shape as it fades',()=>{
   assert.ok(sum*sign>0);
  }
 });
+
+test('a parried blade changes the steel alone, fades and leaves no stale software tint',()=>{
+ const {rig,tiles}=boot(),actor={id:2,house:'rice',color:'#3cd2c0',face:.6,walk:.4,x:313,y:215};
+ function draw(riposte){
+  actor.riposte=riposte;
+  assert.ok(rig.prepare([actor],3,false,{scene:'bog',world:{width:960,height:540},mounted:()=>'',winner:()=>false}));
+  return tiles.at(-1);
+ }
+ const clean=draw(0),armed=draw(1.5),ending=draw(.06);
+ assert.equal(clean.ink,armed.ink);assert.equal(new Set([clean.hash,armed.hash,ending.hash]).size,3);
+ assert.deepEqual(draw(0),clean);
+});

@@ -1091,6 +1091,7 @@ function sfx(k){ netfx('sfx',arguments); if(!AC||muted||!G||G.demo)return; sfxMi
  }
  else if(k==='hit'){const n=Math.min(4,arguments[1]||0);tone(260+45*n,.12,'square',.1,90+20*n);tone(70,.14,'sine',.16,40);noise(.06,.08,600)}
  else if(k==='whiff')noise(.12,.05,900,'bandpass');
+ else if(k==='riposte'){tone(780,.11,'triangle',.12,1560);tone(1560,.19,'sine',.085,2130,.045)}
  else if(k==='parry'){tone(1800,.18,'square',.09,1200);tone(2600,.14,'triangle',.06,2000,.03);noise(.08,.06,3000)}
  else if(k==='bash'){tone(140,.16,'square',.12,60);noise(.1,.1,500,'lowpass')}
  else if(k==='guard'){tone(500,.2,'sawtooth',.08,180)}
@@ -1438,10 +1439,10 @@ function hurt(b,a,dmg,o={}){
  let dx=o.dx,dy=o.dy; if(dx===undefined){ dx=a?b.x-a.x:0; dy=a?b.y-a.y:1; }
  const d=Math.hypot(dx,dy)||1, melee=['sword','stab','heavy','bash','steve','norr'].includes(o.src||'sword');
  let kb=o.kb!==undefined?o.kb:(isBoss(b)?260:420); if(a&&a.fx.bouncy)kb*=2.6; if(a&&(a.fx.giant||isBoss(a)))kb*=1.3; if(isBoss(b))kb*=.5; if(G.ev&&G.ev.kind==='jelly')kb*=1.9;
- if(a&&a!==b&&a.riposte>0){ kb*=1.5; a.riposte=0; floater(b.x,b.y-64,'RIPOSTE',CUST); }
  const cut=a&&a!==b&&o.src==='sword'&&dmg>0&&!b.fx.shield&&!b.chick&&a.cutStep;
  const finish=cut===3;
  if(finish) kb=Math.max(kb,COMBAT.finishPush);
+ if(o.blade&&a&&a!==b&&!b.fx.shield&&!b.chick&&counterStrike(a))kb*=1.5;
  kb*=1+.2*(maxHp(b)-Math.max(0,b.hp));
  b.vx+=dx/d*kb; b.vy+=dy/d*kb;
  if(a&&a!==b) b.lastHit={by:a,t:G.clock}; b.lastSrc=o.src||'sword';
@@ -1514,7 +1515,12 @@ function clang(b,x,y,timed=false){
  shieldTouch(b,timed?'parry':'block');
 }
 const swingArc=(a,el)=>{ const S=SWINGS[a.swingKind]||SWINGS.light, p=clamp(el/(a.swingDur||S.dur),0,1), a0=a.face+S.a0; return [a0,a0+COMBAT.sweep(S,p)]; };
+function counterStrike(e){
+ if(!COMBAT.takeCounter(e))return false;
+ pickupLabel(e,'RIPOSTE','#91e8ff',.82);sfx('riposte');return true;
+}
 const watchGame=CKWatch.install({
+ counter:counterStrike,riposteTime:COMBAT.riposteTime,
  cut:e=>COMBAT.landCut(e,G.clock),finishPush:COMBAT.finishPush,
  alive,angle:angDiff,sound:sfx,music:cueMusic,blocks:blockedFrom,block:clang,parry:parryOk,damage:hurt,finish:endMatch,
  spark:(x,y)=>sparks(x,y,8,[CREAM,CUST],220),float:floater,saveBreak:CKWatch.remember
@@ -1538,11 +1544,11 @@ function doHit(a,el){
   if(guarded){
    const n=norm(dx,dy);
    if(S.guardBreak)lowerGuard(b,true);
-   else if(parryOk(b)){ a.combo=0; a.stun=.5; a.swing=0; a.charge=0; a.atkCd=.6; a.vx-=n.x*260; a.vy-=n.y*260; b.riposte=1.5; b.guard=Math.min(1.5,b.guard+.5); G.stats.parries++;productAction(b,'parry'); if(G.campaign&&ADVENTURE)ADVENTURE.event("parry",{id:b.id}); b.parries=(b.parries||0)+1; if(isMine(b)) G.stats.myParries=(G.stats.myParries||0)+1; sfx('parry'); shieldTouch(b,'parry'); pickupLabel(b,'PARRY','#91e8ff',.73); if(b.human||a.human) G.hitstop=Math.max(G.hitstop||0,.11); return; }
+   else if(parryOk(b)){ a.combo=0; a.stun=.5; a.swing=0; a.charge=0; a.atkCd=.6; a.vx-=n.x*260; a.vy-=n.y*260; b.riposte=COMBAT.riposteTime; b.guard=Math.min(1.5,b.guard+.5); G.stats.parries++;productAction(b,'parry'); if(G.campaign&&ADVENTURE)ADVENTURE.event("parry",{id:b.id}); b.parries=(b.parries||0)+1; if(isMine(b)) G.stats.myParries=(G.stats.myParries||0)+1; sfx('parry'); shieldTouch(b,'parry'); pickupLabel(b,'PARRY','#91e8ff',.73); if(b.human||a.human) G.hitstop=Math.max(G.hitstop||0,.11); return; }
    else { a.combo=0; a.vx-=n.x*200; a.vy-=n.y*200; b.vx+=n.x*100; b.vy+=n.y*100; a.atkCd=.6; a.swing=Math.min(a.swing,.04); b.guard=Math.max(0,b.guard-.35); clang(b,(a.x+b.x)/2,(a.y+b.y)/2); return; }
   }
   let dmg=S.dmg; if(dmg>0&&(a.fx.giant||isBoss(a)||a.fx.norr)) dmg=2;
-  hurt(b,a,dmg,{src:a.swingKind==='light'?'sword':a.swingKind,kb:S.kb}); a.hitLanded=true; if(!G.practice&&isMine(a)&&hitsLanded<3){ hitsLanded++;
+  hurt(b,a,dmg,{src:a.swingKind==='light'?'sword':a.swingKind,kb:S.kb,blade:true}); a.hitLanded=true; if(!G.practice&&isMine(a)&&hitsLanded<3){ hitsLanded++;
    if(hitsLanded===3&&!G.campaign&&!G.horde)tip('heavy','Hold Swing until your blade shines. Release to break a block.');
    try{ if(!firstFight)localStorage.setItem('ck-hits',String(hitsLanded)); }catch(e){} }
   a.atkCd=Math.min(a.atkCd,S.hitCd);
@@ -1900,7 +1906,7 @@ function update(dt){
   if(e.dead){ e.respawn-=dt; if(e.respawn<=0) respawn(e); continue; }
   if(e.falling>0){ e.falling-=dt; e.x+=e.vx*dt; e.y+=e.vy*dt; if(e.falling<=0){ const cred=e.lastHit&&G.clock-e.lastHit.t<4?e.lastHit.by:null; e.falling=0; ko(e,cred,'fell in a pit'); } continue; }
   e.atkCd-=dt; e.dashCd-=dt; e.inv-=dt; e.flash-=dt; e.slip-=dt; e.bawkCd-=dt; e.fireCd-=dt; e.portalCd-=dt; e.springCd-=dt; if(e.spot>0)e.spot-=dt;
-  if(e.goo>0) e.goo-=dt; e.stun-=dt; e.hitLock-=dt; e.guardLock-=dt; e.bashCd-=dt; e.dashAtkT-=dt; e.whiffT-=dt; if(e.protect>0)e.protect-=dt; if(e.riposte>0)e.riposte-=dt;
+  if(e.goo>0) e.goo-=dt; e.stun-=dt; e.hitLock-=dt; e.guardLock-=dt; e.bashCd-=dt; e.dashAtkT-=dt; e.whiffT-=dt; if(e.protect>0)e.protect-=dt; if(e.riposte>0)e.riposte=Math.max(0,e.riposte-dt);
   for(const k in e.fx){ if(k==='big')continue; e.fx[k]-=dt; if(e.fx[k]<=0){ delete e.fx[k]; if(e.lvl) delete e.lvl[k]; if(k==='shield') e.shieldN=0; } }
   if(e.fx.regen){ e.regenT=(e.regenT||0)+dt; if(e.regenT>=6){ e.regenT=0; if(e.hp<maxHp(e)){ e.hp++; floater(e.x,e.y-50,'+1',CUST); burst(e.x,e.y-10,8,[CUST,CREAM],160); sfx('potion'); } } }
   if(e.hp>maxHp(e)) e.hp=maxHp(e);
@@ -4215,7 +4221,7 @@ function advanceFrame(now){
 /* ---------- UI ---------- */
 const $=id=>document.getElementById(id);
 /* Local observations contain only bounded enums and opaque local tokens. */
-const gameVersion='0.3.0-beta.132';
+const gameVersion='0.3.0-beta.133';
 let productEvents=null,productJoin=null;
 try{productEvents=window.CKProductEvents?.create({build:gameVersion,qa:new URLSearchParams(location.search).has('qa')});}catch(_){}
 const productRounds=new Map(),productIds=new Map();
@@ -5339,6 +5345,7 @@ function snapshot(){
     row.push(Math.round((e.releaseCharge||0)*1000)/1000,e.strikeId||0);
     if(e.cutStep===3)row.push(3);
    }
+   if(e.riposte>0)row[42]=Math.round(e.riposte*100)/100;
    return row;
   }),
   md:G.mode==='flags'&&G.flags?{flags:G.flags.map(f=>[Math.round(f.cap*100)/100,f.own?(f.own==='red'?1:2):0,f.contested?1:0])}:G.mode==='hotpie'&&G.hot?{hot:[G.hot.holder?G.hot.holder.id:-1,r1(G.hot.t),G.hot.max]}:G.mode==='kotp'?{hill:[r1(G.hill.x),r1(G.hill.y),G.hill.r,r1(G.hill.t),G.hill.contested?1:0,G.hill.king?G.hill.king.id:-1]}:G.mode==='heist'?{pies:G.pies.map(q=>[q.team,r1(q.x),r1(q.y),q.home?1:0,q.carrier?q.carrier.id:-1])}:0,
@@ -5416,6 +5423,7 @@ function applySnap(s){
   const same=id&&id===e.guestStrike&&a[22]===e.swingKind;
   const swing=Number.isFinite(a[8])?Math.max(0,a[8]):0;
   e.guestStrike=id;
+  e.riposte=Number.isFinite(a[42])?clamp(a[42],0,COMBAT.riposteTime):0;
   e.cutStep=id&&a[22]==='light'&&a[41]===3?3:0;
   e.swing=same?Math.min(swing,Math.max(0,e.swing)):swing;
   e.swingWait=swing-e.swing;
@@ -5474,7 +5482,7 @@ function clientTick(dt,wallDt=dt){ if(G.punch>0) G.punch-=dt;
  G.predictionAge=Math.min(GUEST_PREDICTION_SECONDS,(G.predictionAge??GUEST_PREDICTION_SECONDS)+wallDt);
  dt*=G.ts||1; G.clock+=dt; const k=Math.min(1,dt*16);
  if(G.rareEvent){const r=G.rareEvent,owner=G.ents.find(e=>e.id===r.ownerId);if(G.clock>=r.endsAt||!owner||!alive(owner)||isChicken(owner)||r.kind==='nae'&&owner.wpn?.kind!=='ak47')endRareEvent();}
- for(const e of G.ents){ if(e.spot>0)e.spot-=dt; if(e.protect>0)e.protect-=dt; if(e.stun>0)e.stun-=dt;for(const t of ['dashT','guardLock','whiffT'])if(e[t]>0)e[t]=Math.max(0,e[t]-dt); if(e.tx===undefined) continue;
+ for(const e of G.ents){ if(e.spot>0)e.spot-=dt; if(e.protect>0)e.protect-=dt; if(e.stun>0)e.stun-=dt;for(const t of ['dashT','guardLock','whiffT','riposte'])if(e[t]>0)e[t]=Math.max(0,e[t]-dt); if(e.tx===undefined) continue;
   if(predictionDt>0&&e.prediction){
    const rt=guestRadius(e),p=e.prediction,bouncy=!!(G.ev&&['custard','jelly'].includes(G.ev.kind))||tileAt(p.x,p.y)==='~';
    if(!e.dead&&e.falling<=0)moveInArena(p,predictionDt,0,0,rt,bouncy);
@@ -5489,7 +5497,7 @@ function clientTick(dt,wallDt=dt){ if(G.punch>0) G.punch-=dt;
    e.swingWait=(e.swingWait||0)-wait;
    e.swing=Math.max(0,e.swing-(predictionDt-wait));
   }
-  if(e.flash>0)e.flash-=dt; if(e.inv>0)e.inv-=dt; if(e.guardLock>0)e.guardLock=Math.max(0,e.guardLock-dt);
+  if(e.flash>0)e.flash-=dt; if(e.inv>0)e.inv-=dt;
  }
  // Move only within the same prediction horizon as the riders. The host
  // owns damage, detonation and deletion, even at the end of a fuse.
@@ -5653,7 +5661,7 @@ if(window.CKMassBattle&&window.CKMassBattleUI){
   onEnter:()=>{firstFightFinish('abandoned');endRareEvent(false);clearBanner();massBattleWalk.clear();clearFactionSprites();if(NET.role)leaveOnline();paused=true;for(const k of Object.keys(keys))delete keys[k];['menu','end','pause'].forEach(id=>$(id).hidden=true);audio();cueMusic('custardia');sprLoadSet(SPR);},
   onMusic:cueMusic,
   onEffect:(effect,meta)=>{
-   const sound={hit:'hit',finish:'finish',block:'clang',parry:'parry',guardBreak:'guard',defeat:'ko',bash:'bash',blast:'boom',heal:'potion',repair:'clang',siege:'bash',capture:'pickup'}[effect.kind];
+   const sound={hit:'hit',finish:'finish',block:'clang',parry:'parry',riposte:'riposte',guardBreak:'guard',defeat:'ko',bash:'bash',blast:'boom',heal:'potion',repair:'clang',siege:'bash',capture:'pickup'}[effect.kind];
    if(!sound)return;const demo=G.demo;
    try{G.demo=false;sfx(sound,undefined,meta.volume);}finally{G.demo=demo;}
   },
@@ -5670,7 +5678,7 @@ if(window.CKMassBattle&&window.CKMassBattleUI){
     kit:{helm:profile.helm||(role==='engineer'?'kettle':role==='support'?'sallet':'great'),plume:profile.plume||'feather',metal:profile.metal||'steel',visor:p.visor||profile.visor||'closed'},
     cape:profile.cape||'plain',blade:profile.blade||'steel',emblem:profile.emblem||'star',
     cutStep:attack?.finish===1?3:0,swingKind:kind,swingDur:duration,swing:attack&&attack.kind!=='arrow'?Math.max(.001,duration-poseElapsed):0,
-    blocking:!!p.guarding,guardLock:p.guardLock||0,dashT:p.dashing?.1:0,stun:p.stun||0,charge:p.charge||0,releaseCharge:attack?.releaseCharge||0,
+    blocking:!!p.guarding,guardLock:p.guardLock||0,riposte:p.riposte||0,dashT:p.dashing?.1:0,stun:p.stun||0,charge:p.charge||0,releaseCharge:attack?.releaseCharge||0,
     heavyReach:attack?.kind==='heavy'&&attack.releaseCharge>=COMBAT.fullDraw,
     wpn:role==='ranger'&&(!attack||attack.kind==='arrow')?{kind:'bow',lvl:1,ammo:1}:null});
    e.regimentRole=role;e.regimentBot=!!p.bot;

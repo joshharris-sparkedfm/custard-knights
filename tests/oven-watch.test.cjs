@@ -599,3 +599,39 @@ test('an answer cannot move a stunned boss or stack extra damage onto its weakne
  watch.swing(s,e,55,-1,1,2,820);
  assert.equal(b.hp,12);assert.equal(b.shove,undefined);assert.equal(e.riposte,0);
 });
+
+test('Mabel calls the seeded gate and quotes a real trap without spending wood or moving the hatch stream',()=>{
+ const watch=ctx.CKWatch,orders=new Set(),seen=new Set();
+ for(let seed=0;seed<128;seed++){
+  const g={ents:[{},{},{},{}],grid:[]};watch.reset(g,seed);
+  const s=g.horde;
+  for(let n=2;n<=15;n++){
+   s.wave=n;const copy=JSON.stringify(s),text=watch.briefing(s);
+   assert.equal(JSON.stringify(s),copy);
+   const rows=rules.forecast(s);
+   if(n%5===0){assert.ok(text.includes(rules.wave(n).boss.name));continue;}
+   const gate=['top','middle','bottom'].findIndex(name=>text.includes(' '+name+' '));
+   assert.ok(gate>=0,text);seen.add(gate);
+   if(n%5===4){assert.ok(rows[gate].bundle);continue;}
+   assert.ok(rows[gate].total>0);
+   if(text.startsWith('Build')){
+    const plot=s.sites.find(p=>p.kind==='trap'&&p.y===watch.lanes[gate]);
+    assert.ok(rows[gate].runner&&text.includes(rules.quote(s,plot).cost+' wood'));
+    plot.hp=1;assert.match(watch.briefing(s),/^Repair .*2 wood/);
+    s.wood=1;assert.doesNotMatch(watch.briefing(s),/ wood/);
+    s.wood=10;plot.hp=0;
+   }
+   orders.add(text.split(' ')[0]);
+  }
+ }
+ assert.equal(seen.size,3);
+ for(const action of ['Build','Armoured','Hold'])assert.ok(orders.has(action));
+});
+test('an oven in danger gets an affordable repair call and a full bin needs no wood runner',()=>{
+ const g={ents:[{},{},{},{}],grid:[]},watch=ctx.CKWatch;watch.reset(g,136);
+ const s=g.horde;s.wave=8;s.oven.hp=9;s.wood=3;
+ assert.match(watch.briefing(s),/3 wood to repair the oven/);
+ s.wood=2;assert.doesNotMatch(watch.briefing(s),/repair the oven/);
+ s.wave=9;assert.match(watch.briefing(s),/wood runner/);
+ s.wood=rules.WOOD_LIMIT;assert.doesNotMatch(watch.briefing(s),/wood runner/);
+});

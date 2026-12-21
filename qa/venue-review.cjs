@@ -1096,6 +1096,9 @@ let ws;chrome.stderr?.on('data',d=>diagnostics+=d);process.on('exit',()=>chrome.
   fs.writeFileSync(path.join(OUT,'context.json'),JSON.stringify({states,errors},null,2));
   ws.close();chrome.kill();return;
  }
+ if(process.argv.includes('--keep-watch')){
+  await require('./keep-watch.cjs')({run,send,errors,snap,sleep});ws.close();chrome.kill();return;
+ }
  if(process.argv.includes('--return-watch')){
   await require('./return-watch.cjs')({OUT,run,send,errors,snap,sleep});
   ws.close();chrome.kill();return;

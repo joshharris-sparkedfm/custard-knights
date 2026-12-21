@@ -55,7 +55,7 @@ module.exports=async({run,snap,send,sleep,OUT,errors})=>{
  await snap('crew-return');
  await run('CK.G().horde.oven.hp=0;CK.adv(1);0');
  assert.equal(await run('CKWatch.read([])'),null);
- await run(click('menuBtn')+open+'CK.freeze(true);Object.assign(CK.G().horde,{phase:"attack",pending:0});CK.adv(1);CK.toMenu();'+open+click('warmNew')+click('warmNew')+'CK.freeze(true);0');
+ await run(click('menuBtn')+open+'CK.freeze(true);Object.assign(CK.G().horde,{phase:"attack",pending:0});CK.adv(1);CK.toMenu();'+open+click('warmNew')+click('warmReplace')+'CK.freeze(true);0');
  assert.deepEqual(await run('[CK.G().horde.wave,CKWatch.read([])]'),[1,null]);
  for(const [wave,attack,cue] of [[1,false,'bakery'],[1,true,'factory'],[5,true,'marshal'],[10,true,'marshal'],[15,true,'marshal']]){
   const result=await run(`(()=>{

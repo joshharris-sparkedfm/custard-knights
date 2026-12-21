@@ -10,7 +10,10 @@
 #ovenReturn p{font:750 clamp(16px,1.47vw,22px)/1.42 Nunito,sans-serif;max-width:32ch;text-wrap:pretty}
 #ovenReturn dl{display:flex;gap:clamp(18px,4vw,56px);padding:clamp(9px,2vh,20px) 0;border-block:1px solid #e4ad6277}
 #ovenReturn dd{font:400 clamp(24px,2.55vw,38px)/1.4 "Lilita One",sans-serif}
-#ovenReturn .warmOptions{display:flex;flex-wrap:wrap;gap:12px}
+#ovenReturn .warmOptions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:min(100%,23rem);gap:12px}
+#ovenReturn .warmOptions .btn{padding-inline:.45em}
+#ovenReturn #warmReplace{background:linear-gradient(#8e3635,#5f1c24);border-color:#ffa682}
+#ovenReturn .warmOptions:has(#warmReplace:not([hidden])) + #warmWarning{color:#ffbb92}
 #ovenReturn .btn{font:400 clamp(17px,1.5vw,22px)/1.2 "Lilita One",sans-serif;min-height:44px;border:1px solid #c79259;color:#fff3d6;background:linear-gradient(#563135,#311a25);border-radius:9px;padding:.55em 1.1em;box-shadow:0 3px #170d13;text-shadow:none}
 #ovenReturn #warmResume{background:linear-gradient(#ffdd92,#eea442);border:2px solid #ffd797;color:#351519;font-size:clamp(23px,2.2vw,33px);box-shadow:0 4px #883b20,0 9px 24px #160812bf}
 #ovenReturn .btn:focus-visible{outline:3px solid #fff6d8;outline-offset:4px}

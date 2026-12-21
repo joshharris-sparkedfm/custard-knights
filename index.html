@@ -715,7 +715,7 @@ select{font:inherit;font-weight:800;border:3px solid var(--ink);border-radius:12
           <p>Tap <strong>Swing</strong> to cut. Keep holding through recovery, then release to break a guard. A full charge adds reach.</p>
           <p><strong>Block</strong> just before impact to stun your attacker. Swing while blocking to bash.</p>
           <p><strong>Dash</strong> over pits or past a sword, then swing for a quick stab.</p>
-          <details><summary>Combat details</summary>With a sword, <strong>press Swing</strong> for a light swing. <strong>Keep holding through that swing and its recovery</strong> to start charging, then <strong>release Swing</strong> for a heavy. A heavy normally takes one heart, flings knights further and breaks guard; fill the charge arc for extra reach. With a pickup weapon, Swing fires it. <strong>Block</strong> stops swords and bounces arrows back; block <em>just</em> as they swing to <strong>parry</strong> and stun them. Holding block drains your guard. <strong>Swing while blocking</strong> to shield-bash. <strong>Dash</strong> hops pits and dodges; attack right after a dash for a stab. Knights get flung further the more hurt they are. Three hearts and you're out for a couple of seconds.</details></div>
+          <details><summary>Combat details</summary>With a sword, <strong>press Swing</strong> for a light swing. Land three quick swings to launch a foe with the <strong>third cut</strong>. Tap again within 0.8 seconds of each hit. A miss or a block breaks the chain. For a heavy, <strong>keep holding through a swing and its recovery</strong> to start charging, then <strong>release Swing</strong>. A heavy normally takes one heart, flings knights further and breaks guard; fill the charge arc for extra reach. With a pickup weapon, Swing fires it. <strong>Block</strong> stops swords and bounces arrows back; block <em>just</em> as they swing to <strong>parry</strong> and stun them. Holding block drains your guard. <strong>Swing while blocking</strong> to shield-bash. <strong>Dash</strong> hops pits and dodges; attack right after a dash for a stab. Knights get flung further the more hurt they are. Three hearts and you're out for a couple of seconds.</details></div>
         <div class="how"><b>Weapons</b>
           <p><strong>Swing</strong> fires your pickup. Hold Block and tap Swing to bash without spending ammo.</p>
           <p>Grab the same weapon to improve it up to level III. You keep its level until you fall.</p>
@@ -1079,6 +1079,10 @@ function tone(f,d,type='square',v=.12,f2=null,delay=0){ if(!AC||muted||SET.sfx<=
 function noise(d,v=.1,hp=1200,type='highpass'){ if(!AC||muted||SET.sfx<=0||!sfxMixer.admit(sfxWarning))return; v*=sfxScale;const t=AC.currentTime,b=AC.createBuffer(1,Math.floor(AC.sampleRate*d),AC.sampleRate),da=b.getChannelData(0); for(let i=0;i<da.length;i++)da[i]=(Math.random()*2-1)*(1-i/da.length); const s=AC.createBufferSource();s.buffer=b; const f=AC.createBiquadFilter();f.type=type;f.frequency.value=hp; const g=AC.createGain();g.gain.value=v; s.connect(f).connect(g).connect(sfxMixer.bus); sfxMixer.track(s,[f,g],sfxWarning); s.start(t); }
 function sfx(k){ netfx('sfx',arguments); if(!AC||muted||!G||G.demo)return; sfxMixer.settings(SET.sfx,muted);if(arguments[1]==='warning'&&(paused||NET.menuOpen||warningAudioBlocked||G.over||document.hidden))return;sfxWarning=arguments[1]==='warning';sfxScale=Number.isFinite(arguments[2])?clamp(arguments[2],0,1):1;try{
  if(k==='swing'){noise(.1,.07,2500);tone(700,.08,'sine',.03,220)}
+ else if(k==='finish'){
+  tone(144,.2,'triangle',.16,52);tone(81,.21,'sine',.15,36);
+  tone(1260,.19,'triangle',.055,1010,.012);tone(1870,.13,'sine',.032,1610,.02);noise(.085,.095,1300);
+ }
  else if(k==='hit'){const n=Math.min(4,arguments[1]||0);tone(260+45*n,.12,'square',.1,90+20*n);tone(70,.14,'sine',.16,40);noise(.06,.08,600)}
  else if(k==='whiff')noise(.12,.05,900,'bandpass');
  else if(k==='parry'){tone(1800,.18,'square',.09,1200);tone(2600,.14,'triangle',.06,2000,.03);noise(.08,.06,3000)}
@@ -1410,7 +1414,7 @@ function spawnPickup(at){
 function giveWeapon(e,kind){
  const W0=WEAPONS[kind]; if(!W0)return;
  // A pickup cancels a sword charge or a queued shot from a different weapon.
- if(e.wpn?.kind!==kind){e.atkBuf=0;e.charge=0;e.holdT=0;}
+ if(e.wpn?.kind!==kind){e.combo=0;e.atkBuf=0;e.charge=0;e.holdT=0;}
  if(G.rareEvent?.kind==='nae'&&G.rareEvent.ownerId===e.id)endRareEvent();
  e.weaponLevels=e.weaponLevels||{};const prior=e.weaponLevels[kind]||(e.wpn?.kind===kind?e.wpn.lvl:0);const lvl=Math.min(3,prior+1);e.weaponLevels[kind]=lvl;
  const ammo=(e.wpn?.kind===kind?e.wpn.ammo:0)+W0.ammo;e.wpn={kind,lvl,ammo:Math.min(W0.ammo*6,ammo)};
@@ -1429,19 +1433,23 @@ function hurt(b,a,dmg,o={}){
  const d=Math.hypot(dx,dy)||1, melee=['sword','stab','heavy','bash','steve','norr'].includes(o.src||'sword');
  let kb=o.kb!==undefined?o.kb:(isBoss(b)?260:420); if(a&&a.fx.bouncy)kb*=2.6; if(a&&(a.fx.giant||isBoss(a)))kb*=1.3; if(isBoss(b))kb*=.5; if(G.ev&&G.ev.kind==='jelly')kb*=1.9;
  if(a&&a!==b&&a.riposte>0){ kb*=1.5; a.riposte=0; floater(b.x,b.y-64,'RIPOSTE',CUST); }
- if(a&&a!==b&&o.src==='sword'&&a.combo>=2) kb=Math.max(kb,700);
+ const cut=a&&a!==b&&o.src==='sword'&&dmg>0&&!b.fx.shield&&!b.chick&&a.cutStep;
+ const finish=cut===3;
+ if(finish) kb=Math.max(kb,COMBAT.finishPush);
  kb*=1+.2*(maxHp(b)-Math.max(0,b.hp));
  b.vx+=dx/d*kb; b.vy+=dy/d*kb;
  if(a&&a!==b) b.lastHit={by:a,t:G.clock}; b.lastSrc=o.src||'sword';
- b.hitLock=.25; if(melee||dmg>0){ b.stun=Math.max(b.stun,o.stunT!==undefined?o.stunT:melee?.18:.08); b.swing=0; b.charge=0; b.holdT=0; }
+ b.hitLock=.25; if(melee||dmg>0){ b.combo=0; b.stun=Math.max(b.stun,o.stunT!==undefined?o.stunT:melee?.18:.08); b.swing=0; b.charge=0; b.holdT=0; }
  if(a&&a!==b&&a.hot&&G.hot&&melee&&!b.chick&&G.clock-G.hot.passT>.6){ a.hot=false; b.hot=true; G.hot.holder=b; G.hot.passT=G.clock; floater(b.x,b.y-64,'HOT PIE!',TOM); say(a,pick(['Catch!','All yours!','Not it!']),1); if(isMine(b)) tip('hotpie','You have the hot pie. Whack anyone to pass it before it blows.'); sfx('stack'); }
  if(b.chick&&!o.force){ b.stun=Math.max(b.stun,.15); if(Math.random()<.5) say(b,pick(['BAWK!','Oi!','Rude']),.8); sfx('bawk'); if(b.carry) dropPie(b); return; }
  if(b.fx.shield){ b.shieldN=Math.max(0,(b.shieldN||1)-1); if(b.shieldN<=0) delete b.fx.shield; b.inv=.3; sfx('shield'); burst(b.x,b.y-10,18,[TEAL,CREAM],240); floater(b.x,b.y-50,'BLOCKED',TEAL); return; }
  if(isChicken(b)&&a&&dmg>0) dmg=99;
  const nearH=(a&&a.human)||b.human?1:G.ents.some(h=>h.human&&alive(h)&&Math.hypot(h.x-b.x,h.y-b.y)<400)?.5:0;
  if(G.campaign&&ADVENTURE)ADVENTURE.event("hit",{v:b.id,a:a?a.id:-1,damage:dmg,src:o.src||"sword"});
- b.hp-=dmg;if(dmg>0&&a&&a!==b)productAction(a,'hit'); b.flash=.15; b.inv=.3; if(nearH) G.hitstop=Math.max(G.hitstop||0,(o.src==='heavy'?.11:.07)*nearH); G.shake=Math.max(G.shake,(a&&a.human)||b.human?8:4);
- if(dmg>0) sfx('hit',a&&a!==b?a.combo:0); else sfx('bash');
+ b.hp-=dmg;if(dmg>0&&a&&a!==b)productAction(a,'hit'); b.flash=.15; b.inv=.3; if(nearH) G.hitstop=Math.max(G.hitstop||0,(o.src==='heavy'?.11:finish?.09:.07)*nearH); G.shake=Math.max(G.shake,(a&&a.human)||b.human?8:4);
+ if(cut){
+  if(COMBAT.landCut(a,G.clock))sfx(finish?'finish':'hit',cut-1);
+ }else sfx(dmg>0?'hit':'bash');
  dust(b.x,b.y-12,3); fxFlash(b.x,b.y-18,21,.11); sparks(b.x,b.y-14,5,[CREAM,CUST],310);
  if(b.fx.thorns&&a&&a!==b&&!o.thorn&&alive(a)){ sparks(a.x,a.y-14,10,['#C9D0EE',CREAM],420); floater(a.x,a.y-50,'PRICKLED',TOM); hurt(a,b,1,{kb:420,thorn:true,how:'hugged a cactus',src:'thorns'}); }
  if(b.hp<=0){ const cred=(a&&a!==b)?a:(b.lastHit&&G.clock-b.lastHit.t<4?b.lastHit.by:null); ko(b,cred,o.how||(a===b?'blew themselves up':'got spiked')); }
@@ -1472,6 +1480,7 @@ function ko(b,a,how){
 function blockedFrom(b,sx,sy){ return b.blocking&&Math.abs(angDiff(Math.atan2(sy-b.y,sx-b.x),b.face))<COMBAT.shield; }
 function parryOk(b){ return b.blockAge<COMBAT.parry&&(b.human||b.ai.parryOk); }
 function startSwing(e,kind){ if(G.practice&&e.human)practiceAction('swing');const S=SWINGS[kind]; e.swingKind=kind; (e.swings||(e.swings=[])).push(G.clock); if(e.swings.length>8) e.swings.shift(); e.swingDur=S.dur; e.swing=S.dur; e.atkCd=S.cd; e.hitSet=[]; e.crateHit=false; e.hitLanded=false;
+ COMBAT.beginCut(e,kind,G.clock);
  e.strikeId=G.strikeId=(G.strikeId||0)+1;
  e.releaseCharge=kind==='heavy'?e.charge||0:0; e.charge=0; e.holdT=0; e.dashAtkT=0;
  if(kind==='light'&&e.human&&!e.aiming) aimAssist(e); e.vx+=Math.cos(e.face)*S.lunge; e.vy+=Math.sin(e.face)*S.lunge;
@@ -1481,6 +1490,7 @@ function startSwing(e,kind){ if(G.practice&&e.human)practiceAction('swing');cons
 function clang(b,x,y){ productAction(b,'block');if(G.campaign&&ADVENTURE)ADVENTURE.event("block",{id:b.id}); sfx('clang'); G.stats.blocks++; dust(x,y-8,3); sparks(x,y-12,8,[CUST,CREAM,'#FFFFFF'],336); fxFlash(x,y-12,18,.09); }
 const swingArc=(a,el)=>{ const S=SWINGS[a.swingKind]||SWINGS.light, p=clamp(el/(a.swingDur||S.dur),0,1), a0=a.face+S.a0; return [a0,a0+COMBAT.sweep(S,p)]; };
 const watchGame=CKWatch.install({
+ cut:e=>COMBAT.landCut(e,G.clock),finishPush:COMBAT.finishPush,
  alive,angle:angDiff,sound:sfx,music:cueMusic,blocks:blockedFrom,block:clang,parry:parryOk,damage:hurt,finish:endMatch,
  spark:(x,y)=>sparks(x,y,8,[CREAM,CUST],220),float:floater,saveBreak:CKWatch.remember
 });
@@ -1503,14 +1513,14 @@ function doHit(a,el){
   if(guarded){
    const n=norm(dx,dy);
    if(S.guardBreak){ b.guardLock=.8; b.guard=0; b.blocking=false; G.stats.guardBreaks++; floater(b.x,b.y-50,'GUARD BROKEN',TOM); sfx('guard'); }
-   else if(parryOk(b)){ a.stun=.5; a.swing=0; a.charge=0; a.atkCd=.6; a.vx-=n.x*260; a.vy-=n.y*260; b.riposte=1.5; b.guard=Math.min(1.5,b.guard+.5); G.stats.parries++;productAction(b,'parry'); if(G.campaign&&ADVENTURE)ADVENTURE.event("parry",{id:b.id}); b.parries=(b.parries||0)+1; if(isMine(b)) G.stats.myParries=(G.stats.myParries||0)+1; sfx('parry'); burst((a.x+b.x)/2,(a.y+b.y)/2-12,16,[CUST,CREAM,'#FFFFFF'],320); sparks((a.x+b.x)/2,(a.y+b.y)/2-12,20,[CUST,'#FFFFFF'],520); fxStar((a.x+b.x)/2,(a.y+b.y)/2-12,30); floater(b.x,b.y-50,'PARRY!',CUST); if(b.human||a.human) G.hitstop=Math.max(G.hitstop||0,.11); return; }
-   else { a.vx-=n.x*200; a.vy-=n.y*200; b.vx+=n.x*100; b.vy+=n.y*100; a.atkCd=.6; a.swing=Math.min(a.swing,.04); b.guard=Math.max(0,b.guard-.35); clang(b,(a.x+b.x)/2,(a.y+b.y)/2); return; }
+   else if(parryOk(b)){ a.combo=0; a.stun=.5; a.swing=0; a.charge=0; a.atkCd=.6; a.vx-=n.x*260; a.vy-=n.y*260; b.riposte=1.5; b.guard=Math.min(1.5,b.guard+.5); G.stats.parries++;productAction(b,'parry'); if(G.campaign&&ADVENTURE)ADVENTURE.event("parry",{id:b.id}); b.parries=(b.parries||0)+1; if(isMine(b)) G.stats.myParries=(G.stats.myParries||0)+1; sfx('parry'); burst((a.x+b.x)/2,(a.y+b.y)/2-12,16,[CUST,CREAM,'#FFFFFF'],320); sparks((a.x+b.x)/2,(a.y+b.y)/2-12,20,[CUST,'#FFFFFF'],520); fxStar((a.x+b.x)/2,(a.y+b.y)/2-12,30); floater(b.x,b.y-50,'PARRY!',CUST); if(b.human||a.human) G.hitstop=Math.max(G.hitstop||0,.11); return; }
+   else { a.combo=0; a.vx-=n.x*200; a.vy-=n.y*200; b.vx+=n.x*100; b.vy+=n.y*100; a.atkCd=.6; a.swing=Math.min(a.swing,.04); b.guard=Math.max(0,b.guard-.35); clang(b,(a.x+b.x)/2,(a.y+b.y)/2); return; }
   }
   let dmg=S.dmg; if(dmg>0&&(a.fx.giant||isBoss(a)||a.fx.norr)) dmg=2;
   hurt(b,a,dmg,{src:a.swingKind==='light'?'sword':a.swingKind,kb:S.kb}); a.hitLanded=true; if(!G.practice&&isMine(a)&&hitsLanded<3){ hitsLanded++;
    if(hitsLanded===3&&!G.campaign&&!G.horde)tip('heavy','Hold Swing until your blade shines. Release to break a block.');
    try{ if(!firstFight)localStorage.setItem('ck-hits',String(hitsLanded)); }catch(e){} }
-  if(G.clock-a.comboT<.8) a.combo++; else a.combo=1; a.comboT=G.clock; a.atkCd=Math.min(a.atkCd,S.hitCd);
+  a.atkCd=Math.min(a.atkCd,S.hitCd);
  }
  // a sword swing swats bee swarms
  for(let i=G.bees.length-1;i>=0;i--){ const q=G.bees[i]; if(q.owner===a||isAlly(q.owner,a))continue; const d=Math.hypot(q.x-a.x,q.y-a.y); if(d<R+16&&Math.abs(angDiff(Math.atan2(q.y-a.y,q.x-a.x),a.face))<1.5){ G.bees.splice(i,1); burst(q.x,q.y-10,14,[CUST,INK],260); floater(a.x,a.y-50,'SWATTED',CUST); } }
@@ -4101,7 +4111,7 @@ function advanceFrame(now){
 /* ---------- UI ---------- */
 const $=id=>document.getElementById(id);
 /* Local observations contain only bounded enums and opaque local tokens. */
-const gameVersion='0.3.0-beta.121';
+const gameVersion='0.3.0-beta.122';
 let productEvents=null,productJoin=null;
 try{productEvents=window.CKProductEvents?.create({build:gameVersion,qa:new URLSearchParams(location.search).has('qa')});}catch(_){}
 const productRounds=new Map(),productIds=new Map();
@@ -5219,7 +5229,10 @@ function snapshot(){
  return {t:'s',roundId:G.roundId,
   e:G.ents.map(e=>{
    const row=[r1(e.x),r1(e.y),r1(e.vx),r1(e.vy),Math.round(e.face*100)/100,e.hp,e.dead?1:0,r1(e.falling),Math.round(e.swing*1000)/1000,e.blocking?1:0,Math.round(e.dashT*100)/100,r1(e.inv),Math.round(e.flash*100)/100,r1(e.slip),e.score,e.deaths,Object.keys(e.fx).join(','),e.wpn?[e.wpn.kind,e.wpn.lvl,e.wpn.ammo]:0,r1(e.walk),e.name,e.human,e.netId||0,e.swingKind,Math.round(e.charge*1000)/1000,r1(e.protect),r1(e.stun),r1(e.guard),e.lives,e.chick?1:0,e.laps,e.cp,e.carry||0,e.finished?1:0,e.dead&&e.lastKO?[e.lastKO.how,e.lastKO.src,e.lastKO.by||0]:0,(e.lvl&&e.lvl.big)||0,e.heavyReach?1:0,r1(e.guardLock),r1(e.whiffT),wireShot(e)];
-   if(e.swing>0)row.push(Math.round((e.releaseCharge||0)*1000)/1000,e.strikeId||0);
+   if(e.swing>0){
+    row.push(Math.round((e.releaseCharge||0)*1000)/1000,e.strikeId||0);
+    if(e.cutStep===3)row.push(3);
+   }
    return row;
   }),
   md:G.mode==='flags'&&G.flags?{flags:G.flags.map(f=>[Math.round(f.cap*100)/100,f.own?(f.own==='red'?1:2):0,f.contested?1:0])}:G.mode==='hotpie'&&G.hot?{hot:[G.hot.holder?G.hot.holder.id:-1,r1(G.hot.t),G.hot.max]}:G.mode==='kotp'?{hill:[r1(G.hill.x),r1(G.hill.y),G.hill.r,r1(G.hill.t),G.hill.contested?1:0,G.hill.king?G.hill.king.id:-1]}:G.mode==='heist'?{pies:G.pies.map(q=>[q.team,r1(q.x),r1(q.y),q.home?1:0,q.carrier?q.carrier.id:-1])}:0,
@@ -5297,6 +5310,7 @@ function applySnap(s){
   const same=id&&id===e.guestStrike&&a[22]===e.swingKind;
   const swing=Number.isFinite(a[8])?Math.max(0,a[8]):0;
   e.guestStrike=id;
+  e.cutStep=id&&a[22]==='light'&&a[41]===3?3:0;
   e.swing=same?Math.min(swing,Math.max(0,e.swing)):swing;
   e.swingWait=swing-e.swing;
   e.vx=a[2]; e.vy=a[3]; e.face=a[4]; e.hp=a[5]; e.dead=!!a[6]; e.falling=a[7]; e.blocking=!!a[9]; e.dashT=a[10]; e.inv=a[11]; e.flash=a[12]; e.slip=a[13]; e.score=a[14]; e.deaths=a[15];
@@ -5531,7 +5545,7 @@ if(window.CKMassBattle&&window.CKMassBattleUI){
   onEnter:()=>{firstFightFinish('abandoned');endRareEvent(false);clearBanner();massBattleWalk.clear();clearFactionSprites();if(NET.role)leaveOnline();paused=true;for(const k of Object.keys(keys))delete keys[k];['menu','end','pause'].forEach(id=>$(id).hidden=true);audio();cueMusic('custardia');sprLoadSet(SPR);},
   onMusic:cueMusic,
   onEffect:(effect,meta)=>{
-   const sound={hit:'hit',block:'clang',parry:'parry',defeat:'ko',bash:'bash',blast:'boom',heal:'potion',repair:'clang',siege:'bash',capture:'pickup'}[effect.kind];
+   const sound={hit:'hit',finish:'finish',block:'clang',parry:'parry',defeat:'ko',bash:'bash',blast:'boom',heal:'potion',repair:'clang',siege:'bash',capture:'pickup'}[effect.kind];
    if(!sound)return;const demo=G.demo;
    try{G.demo=false;sfx(sound,undefined,meta.volume);}finally{G.demo=demo;}
   },
@@ -5547,7 +5561,7 @@ if(window.CKMassBattle&&window.CKMassBattleUI){
     face:attack?attack.angle:p.angle||0,vx:p.vx||0,vy:p.vy||0,walk:motion.walk,fired:motion.fired,firedAt:motion.firedAt,
     kit:{helm:profile.helm||(role==='engineer'?'kettle':role==='support'?'sallet':'great'),plume:profile.plume||'feather',metal:profile.metal||'steel',visor:p.visor||profile.visor||'closed'},
     cape:profile.cape||'plain',blade:profile.blade||'steel',emblem:profile.emblem||'star',
-    swingKind:kind,swingDur:duration,swing:attack&&attack.kind!=='arrow'?Math.max(.001,duration-poseElapsed):0,
+    cutStep:attack?.finish===1?3:0,swingKind:kind,swingDur:duration,swing:attack&&attack.kind!=='arrow'?Math.max(.001,duration-poseElapsed):0,
     blocking:!!p.guarding,dashT:p.dashing?.1:0,stun:p.stun||0,charge:p.charge||0,releaseCharge:attack?.releaseCharge||0,
     heavyReach:attack?.kind==='heavy'&&attack.releaseCharge>=COMBAT.fullDraw,
     wpn:role==='ranger'&&(!attack||attack.kind==='arrow')?{kind:'bow',lvl:1,ammo:1}:null});

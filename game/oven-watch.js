@@ -114,7 +114,7 @@ function install(api){
  }
  // Each defender debounces independently on the wave clock. Traps,
  // shells and wall charges already have one impact of their own.
- function hit(s,b,hp,player,credit=player){
+ function hit(s,b,hp,player,credit=player,cut=false){
   if(b.hp<=0)return false;
   if(player){
    const until=b.meleeUntil??=[];
@@ -123,7 +123,11 @@ function install(api){
   }
   b.hp-=b===s.boss&&b.stun>0?hp*2:hp;if(hp)b.flash=.14;
   if(b!==s.boss)b.stun=Math.max(b.stun||0,b.type==='runner'?.10:.19);
-  api.spark(b.x,b.y-12);api.sound(b.hp<=0?'bawk':hp?'hit':'clang');
+  api.spark(b.x,b.y-12);
+  if(cut&&hp&&player.cutStep&&api.cut){
+   if(api.cut(player))api.sound(player.cutStep===3?'finish':'hit',player.cutStep-1);
+   if(b.hp<=0)api.sound('bawk');
+  }else api.sound(b.hp<=0?'bawk':hp?'hit':'clang');
   if(b.hp<=0){
    s.kills++;if(credit)credit.score++;
    if(b===s.boss){s.boss=null;message(s,b.name+' retreats!',2.5)}
@@ -192,13 +196,16 @@ function install(api){
    if(d>range+b.r||e.hitSet.includes(b.id))continue;
    const angle=api.angle(Math.atan2(b.y-e.y,b.x-e.x),a0),pad=Math.asin(Math.min(1,b.r/Math.max(1,d)));
    if(!(angle>=-pad&&angle<=a1-a0+pad)&&(d>b.r+e.r+6||e.swingKind==='stab'||e.swingKind==='bash'))continue;
-   if(hit(s,b,dmg,e)){
+   if(hit(s,b,dmg,e,e,true)){
     e.hitSet.push(b.id);e.hitLanded=true;
     if(rules.intercept(s,b,e)){
      api.float(b.x,b.y-66,'+1 wood early',colour);
      api.sound('unlock');
     }
-    if(b.hp>0&&b!==s.boss&&kb>0&&(e.swingKind==='bash'||e.swingKind==='heavy'))drive(b,e,kb);
+    if(b.hp>0&&b!==s.boss&&kb>0){
+     if(e.swingKind==='bash'||e.swingKind==='heavy')drive(b,e,kb);
+     else if(e.cutStep===3)drive(b,e,api.finishPush);
+    }
    }
   }
  }

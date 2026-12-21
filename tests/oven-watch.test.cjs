@@ -441,3 +441,25 @@ test('a trap or cannon can beat the runner without losing the wood or blocking t
   assert.equal(s.wood,5);assert.equal(s.earned,5);assert.ok(!s.kindling);
  }
 });
+
+test('three light swings scatter a flock once and never launch the boss',()=>{
+ const {combat}=require('../game/mass-battle.js'),heard=[];
+ const {s,e,watch,hen}=rehearsal('wall',{sound:k=>heard.push(k),cut:p=>combat.landCut(p,s.time),finishPush:combat.finishPush});
+ const flock=[hen(35),hen(48,12)];
+ for(const bird of flock)bird.hp=6;
+ const boss=s.boss={id:'mother',hp:23,x:e.x+44,y:e.y+8,r:55,stun:0};
+ e.swingKind='light';
+ for(let n=1;n<=3;n++){
+  e.hitSet=[];s.time=n*.46;combat.beginCut(e,'light',s.time);
+  watch.swing(s,e,55,-.5,.5,1,420);
+  assert.equal(e.combo,n%3);
+  for(const bird of flock){
+   assert.equal(bird.hp,6-n);
+   assert.equal(!!bird.shove,n===3);
+  }
+  assert.ok(!boss.shove);
+ }
+ assert.equal(boss.hp,20);
+ assert.equal(heard.filter(k=>k==='finish').length,1);
+ assert.equal(flock[0].shove.bash,false);
+});

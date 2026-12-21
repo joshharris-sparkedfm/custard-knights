@@ -682,3 +682,61 @@ test('only living escorts within guard range earn time, and their counters survi
  const join=battle.join(s,{id:'arrival',team:helper.team});
  assert.equal(join.slot,helper.id);assert.equal(helper.service.bells,0);
 });
+
+test('a cut spends the chain at windup and can bank only one hit',()=>{
+ const {beginCut,landCut}=battle.combat,p={};
+ beginCut(p,'light',0);
+ assert.equal(landCut(p,.07),true);
+ assert.equal(landCut(p,.09),false);
+ assert.equal(p.combo,1);
+ beginCut(p,'light',.4);landCut(p,.47);
+ beginCut(p,'light',1.28);
+ assert.equal(p.cutStep,1,'too late');
+ landCut(p,1.34);
+ beginCut(p,'light',1.7);
+ beginCut(p,'light',2.27);
+ assert.equal(p.cutStep,1,'miss');
+ for(const kind of ['stab','bash','heavy','arrow']){
+  landCut(p,2.34);beginCut(p,kind,2.5);
+  assert.equal(landCut(p,2.56),false);
+  beginCut(p,'light',2.7);assert.equal(p.cutStep,1);
+ }
+});
+
+for(const mode of ['brawl','ctf','siege'])test(mode+' third light moves a knight once without bonus damage and replicates the lift',()=>{
+ const {s,a,b}=fixture(mode),Wire=require('../game/mass-battle-wire.js');
+ const send=Wire.createEncoder(),receive=Wire.createDecoder();
+ a.role='vanguard';b.hp=b.maxHp=130;
+ receive.apply(send.encode(battle.snapshot(s)));
+ for(let i=1;i<=4;i++){
+  Object.assign(a,{x:1000,y:900,vx:0,vy:0});
+  Object.assign(b,{x:1050,y:900,vx:0,vy:0});
+  seconds(s,1/60,{[a.id]:{attack:true,aimX:1}});
+  const snap=battle.snapshot(s);
+  const view=receive.apply(JSON.parse(JSON.stringify(send.encode(snap))));
+  assert.equal(view.players[0].attack.finish,i===3?1:undefined);
+  if(i===3){
+   snap.players[0].attack.kind='heavy';assert.equal(Wire.validate(snap),false);
+   snap.players[0].attack.kind='light';snap.players[0].attack.finish=2;assert.equal(Wire.validate(snap),false);
+  }
+  seconds(s,4/60);
+  assert.equal(b.hp,130-20*i);
+  assert.equal(b.vx>450,i===3);
+  assert.equal(s.effects.filter(e=>e.kind==='finish').length,i===3?1:0);
+  seconds(s,.4);
+ }
+});
+
+test('a shield stops the third cut without banking another finisher',()=>{
+ for(const guardTime of [0,.4]){
+  const {s,a,b}=fixture();
+  Object.assign(a,{combo:2,comboT:0});
+  Object.assign(b,{x:1050,guarding:true,guardTime});
+  const guard={[b.id]:{guard:true,aimX:-1}};
+  seconds(s,1/60,{...guard,[a.id]:{attack:true,aimX:1}});seconds(s,.1,guard);
+  assert.equal(b.hp,b.maxHp);
+  assert.equal(a.combo,0);
+  assert.ok(s.effects.some(e=>e.kind===(guardTime?'block':'parry')));
+  assert.ok(!s.effects.some(e=>e.kind==='finish'));
+ }
+});

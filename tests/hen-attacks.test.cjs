@@ -124,6 +124,7 @@ test('yolk sends knights and hens sliding once each, and never twice running',()
  let slips=0,was=0;t.run(3,()=>{if(t.you.slip>was)slips++;was=t.you.slip;if(!t.you.slip)t.you.vx=235*(t.you.x<680?1:-1);t.you.x+=t.you.vx*DT;t.you.dead=false;t.you.hp=3});
  a.ok(slips>=1&&slips<=2,slips+' slips');a.ok(t.you.slip<=.5);
  const u=court({wave:4,at:[[200,180]]}),b=u.hen(720,440);u.run(DT);u.s.fury.yolk.push({id:5,x:640,y:440,r:46,t:5,max:5,seen:[]});u.run(3,()=>!b.nose);a.ok(b.stun>.5);u.run(1.5);a.equal(u.of('hen-slid').length,1);
+ Object.assign(b,{x:700,y:440,stun:0,skid:null});u.run(1.2);a.ok(b.x<640,'it walked straight over');a.equal(u.of('hen-slid').length,1,'the same hen does not fall for it twice');
  const still=court({wave:4});still.run(DT);still.s.fury.yolk.push({id:5,x:640,y:440,r:46,t:5,max:5,seen:[]});still.run(1);a.equal(still.you.slip,0,'standing in it is safe');
 });
 const pile=(heat,extra={})=>{const t=court({heat,wave:6,...extra});for(const [x,y] of [[740,400],[750,470],[735,520],[730,350]])t.hen(x,y,'hen',{cd:1e9});t.run(DT);t.s.fury.lull=0;for(const b of t.s.hens)b.cd=1e9;return t};
@@ -153,8 +154,8 @@ test('step out from under a pile-on and they land in a heap',()=>{
  a.equal(on(t).length,0);a.equal(t.hurt.length,0);a.equal(t.s.hens.filter(b=>b.nose).length,3);
 });
 test('they leave you alone while a boss is charging, and the break clears the room',()=>{
- const t=court({wave:10});t.hen(740,440,'runner',{act:{kind:'cross',step:'run',t:9,age:0,who:0,n:1,goes:1}});t.s.boss.state='tell';t.s.boss.timer=9;t.s.boss.x=1100;t.run(1);
- a.ok(!t.s.hens.some(b=>doing(b,'wind')||doing(b,'leap')));
+ const t=court({wave:10});t.hen(740,440,'runner',{act:{kind:'cross',step:'run',t:9,age:0,who:0,n:1,goes:1}});t.s.boss.state='tell';t.s.boss.timer=9;t.s.boss.x=1100;let went=0;const look=()=>{went+=t.s.hens.some(b=>doing(b,'wind')||doing(b,'leap'))};t.run(1,look);
+ a.equal(went,0);t.s.boss.state='walk';t.run(1,look);a.ok(went>0,'and it does go once the charge is over');
  const u=court({wave:4});u.run(DT);u.s.fury.eggs.push({id:9,from:1,who:0,sx:860,sy:440,x:860,y:440,z:0,t:.5,fl:1,back:null,tx:645,ty:440});u.s.fury.yolk.push({id:5,x:640,y:440,r:46,t:5,max:5,seen:[]});u.s.phase='build';u.s.time=20;
  u.run(.8);a.deepEqual(plain([u.s.fury.eggs,u.s.fury.yolk]),[[],[]]);a.equal(u.hurt.length,0);
 });
@@ -174,6 +175,7 @@ test('help comes once for each attack and nothing talks over it',()=>{
  const t=court({wave:2}),b=t.hen(700,440,'heavy'),c=t.hen(700,460,'heavy');t.run(DT);t.swing(t.you);a.equal(t.s.message,F.LINES.cross);
  t.s.oven.hp=30;const h=t.hen(t.s.oven.x+40,t.s.oven.y,'hen',{cd:0});t.run(.3);a.ok(t.s.oven.hp<30);a.equal(t.s.message,F.LINES.cross);
  t.s.message='';t.run(3);for(const q of [b,c])q.calm=0;t.run(3);a.notEqual(t.s.message,F.LINES.cross);
+ const d=t.hen(700,440,'heavy');t.s.hens=[d];t.s.fury.teach=0;t.s.message='';Object.assign(t.you,{x:640,y:440,stun:0,slip:0,hp:3,dead:false});t.swing(t.you);a.equal(d.act?.kind,'cross');a.notEqual(t.s.message,F.LINES.cross,'once is enough');
  for(const line of Object.values(F.LINES)){a.ok(line.length<58);a.doesNotMatch(line,/[\u2013\u2014]|kill/i)}
 });
 test('the ribbon names the seat it means when more than one person is playing',()=>{

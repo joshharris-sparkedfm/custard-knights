@@ -385,7 +385,7 @@ function install(kit){
      if(o){b.skid.hit=true;o.stun=.55;o.nose=b.nose;o.skid={x:b.skid.x*.6,y:b.skid.y*.6,t:.3,hit:true};api.sound('bawk')}
     }
    }
-   // On Extra hot some of them got out of bed cross.
+   // Some of them got out of bed cross.
    if(p.born&&!b.woke&&!b.act&&!b.eggs&&b.x<1090&&!(b.stun>0)){
     b.woke=1;const e=b.id%p.born===1&&mark(g,b,900);
     if(e)anger(s,b,e,true);

@@ -689,7 +689,7 @@ function hutch(c,s,t){
   const x=1180,y=watch.lanes[i],d=s.doors[i],opening=d.lift;
   const held=d.brace>0&&braces.naturalWidth===1536;
   const frame=held?(t?Math.round(d.brace*7):7):t?Math.round(opening*7):opening>.45?7:0;
-  c.save();shadow(c,x,y-9,104);
+  c.save();c.imageSmoothingQuality='high';shadow(c,x,y-9,104);
   if(hatches.naturalWidth)c.drawImage(held?braces:hatches,384*(frame%4),384*Math.floor(frame/4),384,384,x-114,y-148,228,228);
   if(opening){
    c.save();c.globalCompositeOperation='screen';
@@ -789,7 +789,8 @@ watch.paintProp=function(c,g,p,t=0){
   }
   return;
  }
- c.save();shadow(c,x,y,49);
+ // These pictures are more than twice the size they are drawn. Read every pixel.
+ c.save();c.imageSmoothingQuality='high';shadow(c,x,y,49);
  if(p.kind==='recipe'){
   const i=p.index,r=rules.RECIPES[i];
   const night=i-4,sheet=night<0?books:nightBooks,wide=night<0?2:3,cell=night<0?i:night;

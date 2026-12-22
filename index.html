@@ -927,6 +927,7 @@ select{font:inherit;font-weight:800;border:3px solid var(--ink);border-radius:12
 <script src="game/ledger.js"></script>
 <script src="game/send-off.js"></script>
 <script src="game/flock-fx.js"></script>
+<script src="game/kitchen-floor.js"></script>
 <script src="game/bonk-replay.js"></script>
 <script src="game/thumb-pad.js"></script>
 <script src="game/scan-to-join.js"></script>
@@ -2628,6 +2629,7 @@ function drawBg(){
  const set=!G.campaign&&floor?.naturalWidth;
  if(set){
   c.drawImage(floor,0,0,W,H);
+  if(floor===bakehouse)CKKitchenFloor.paint(c,W,H,CKFlockFx.feather);
  }else{
  CKTournamentArt.skyline(c,W,OY,th);
  CKGilded.skyline(c,th,W,OY,T);

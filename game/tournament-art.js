@@ -253,9 +253,15 @@
   return true;
  }
  const cast=new Image();cast.src='game/bakery-cast.png';
- const pages=name=>[0,1,2].map(i=>{
-  const img=new Image();img.src='game/'+name+i+'.webp';return img;
- });
+ // The old reels are seven megabytes, and only show where a scene cannot be acted
+ // out live, so nobody downloads one until it is wanted.
+ const reels=new Map();
+ const pages=name=>{const film=[new Image(),new Image(),new Image()];reels.set(film,name);return film;};
+ function sendFor(film){
+  const name=reels.get(film);
+  if(!reels.delete(film))return;
+  film.forEach((img,i)=>{img.src='game/'+name+i+'.webp';});
+ }
  const nightShift=new Image();nightShift.src='game/night-shift.webp';
  const supperTable=new Image();supperTable.src='game/supper-table.webp';
  const place=new Image();place.src='game/place.webp';
@@ -288,12 +294,14 @@
    try{await Promise.all(shot.slice(2).map(filmImage));return;}
    catch{/* A damaged backdrop can still use the original film. */}
   }
+  sendFor(film);
   await Promise.all(film.map(filmImage));
  }
  function closeup(c,progress,film=theft,still=false){
   const shot=shots.get(film);
   if(still&&shot)progress=shot[1];
   if(shot&&root.CKStoryScenes?.insert?.(c,shot[0],5*Math.min(1,Math.max(0,progress))))return true;
+  sendFor(film);
   if(!film.every(page=>page.naturalWidth===3200&&page.naturalHeight===2250))return false;
   const frame=Math.min(59,Math.max(0,Math.floor(progress*60)));
   c.drawImage(film[Math.floor(frame/20)],frame%4*800,Math.floor(frame%20/4)*450,800,450,0,-1.25,1000,562.5);

@@ -3537,7 +3537,9 @@ const sided=()=>isTeams(G.mode)&&!G.horde;
 // A knight pressed against the back of a block would lose the team mark behind
 // it. In that spot it goes on top of the block, once the block is drawn.
 const markY=e=>e.y+e.r*sizeMul(e)*1.16*brawlScale(e);
-function markBehindBlock(e){const row=trow(markY(e));return e.falling<=0&&row>trow(e.y)&&solid(tcol(e.x),row);}
+// Where a tag may start when it has to hang under the boots: below the mark.
+const markFoot=e=>sided()&&!e.hero?markY(e)-e.y+Math.max(e.r*sizeMul(e)*.62*brawlScale(e),10/scale)*.87+3:0;
+function markBehindBlock(e){const row=trow(markY(e)+12);return e.falling<=0&&row>trow(e.y)&&[-14,0,14].some(d=>solid(tcol(e.x+d),row));}
 function drawKnight(e){
  const s=sizeMul(e), r=e.r*s, t=G.clock, sp=Math.hypot(e.vx,e.vy), moving=sp>30;
  const bob=e.fx.steve?0:moving?strideLift(e.walk)*3.5*s:Math.sin(t*3+e.id)*1.1*s;
@@ -3859,7 +3861,7 @@ function brawlLabels(live){
   const hearts=below+6;if(lives)below+=12;
   const ammo=below+3;if(e.wpn)below+=11;
   const guard=below+2;if(mine&&(e.blocking||e.guard<1.5))below+=10;
-  entries.push({e,mine,head,...size(name),slim:name?size(false):null,first:!!(e.human||e.hot||e.carry||bounty),was:was?.at,keep:mine&&!!was?.at&&was.at!=='slid'&&G.clock-was.since<.6,below,hearts,ammo,guard});
+  entries.push({e,mine,head,foot:Math.max(20,markFoot(e)),...size(name),slim:name?size(false):null,first:!!(e.human||e.hot||e.carry||bounty),was:was?.at,keep:mine&&!!was?.at&&was.at!=='slid'&&G.clock-was.since<.6,below,hearts,ammo,guard});
  }
  const slots=CKTournamentArt.brawlPlates(entries,left,right,(hudY+hudS*88-offY)/scale,(stH-offY)/scale-12);
  for(const [e,slot] of slots){const at=slot.at||'';if(tagWas.get(e)?.at!==at)tagWas.set(e,{at,since:G.clock});}
@@ -3930,7 +3932,7 @@ function drawYou(e){
  // Point up from the boots if the ribbon or a carried item covers the crest.
  const y=headTop(e)-23,below=e.hot||e.carry||offY+scale*(y-25)<hudY+hudS*79;
  const k=Math.max(1,11/(15*scale)); // Never smaller than 11 px, even with the whole arena in view.
- ctx.save();ctx.translate(e.x,below?e.y+49:y);ctx.scale(k,k);CKTournamentArt.marker(ctx,0,0,youLabel(e),seatInk(e),below);ctx.restore();
+ ctx.save();ctx.translate(e.x,below?e.y+Math.max(49,sided()?markFoot(e)+34*k:0):y);ctx.scale(k,k);CKTournamentArt.marker(ctx,0,0,youLabel(e),seatInk(e),below);ctx.restore();
 }
 function arrivalLight(e){
  // Let the normal YOU / seat label do the pointing. Illuminate the

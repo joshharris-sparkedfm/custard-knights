@@ -52,6 +52,30 @@ test('the mark on the floor differs in shape, not only in colour',()=>{
  a.match(body,/if\(sided\(\)&&!e\.hero&&!markBehindBlock\(e\)\)CKTeamMarks\.floor/);
  a.match(page,/for\(const e of rows\[r-1\]\)if\(markBehindBlock\(e\)\)CKTeamMarks\.floor/);
 });
+// Under the top wall there is no room overhead, so the YOU label hangs under the boots, where the mark is.
+test('by the top wall your label hangs below the mark, never on top of it',()=>{
+ const line=l=>page.split('\n').find(x=>x.startsWith(l))||'',part=n=>{const at=page.indexOf('function '+n+'(');return page.slice(at,page.indexOf('\n}\n',at)+3);};
+ const art={Image:class{}};art.window=art;vm.runInNewContext(fs.readFileSync(path.join(root,'game/tournament-art.js'),'utf8'),art);
+ for(const mode of ['teams','ffa'])for(const team of ['red','blue'])for(const [scale,size] of [[1.135,1],[.9,1],[.8,1],[.4875,1],[.9,1.65]]){
+  const me={id:0,x:640,y:150,r:22,hp:3,team:mode==='ffa'?null:team,human:1,fx:{},guard:1.5,charge:0,falling:0,protect:0},drawn=[];
+  const c=vm.createContext({G:{ents:[me],mode,clock:9},W:1280,stW:1280*scale,stH:800*scale,offX:0,offY:0,hudY:0,hudS:scale,scale,SET:{names:'near'},LIVES_MODES:new Set(),tagWas:new WeakMap(),CKTournamentArt:{...art.CKTournamentArt,marker:(ctx,x,y,l,k,below)=>drawn.push([y,below])},isTeams:m=>teams.includes(m),isMine:()=>true,showName:()=>false,maxHp:()=>3,sizeMul:()=>size,brawlScale:()=>1.235,headTop:e=>e.y-72*size,ctx:new Proxy({},{get:()=>()=>{},set:()=>true}),youLabel:()=>'YOU',seatInk:()=>'#fff',solid:()=>false});
+  vm.runInContext([line('const sided='),line('const markY='),line('const markFoot='),part('brawlLabels'),part('drawYou')].join('\n'),c);
+  const tag=vm.runInContext('brawlLabels(G.ents)',c).get(me);a.equal(tag.under,true);
+  const half=Math.max(22*size*1.235*.62,10/scale),low=mode==='ffa'?me.y+20:me.y+22*size*1.16*1.235+half*.87;
+  a.ok(tag.y-13-34>=low-.01,[mode,team,scale,size,'the label starts',tag.y-47,'and the mark ends',low].join(' '));
+  a.ok(tag.y-47<low+8,'and stays close to its own knight');
+  // A chicken wears no plate, so its label is drawn another way.
+  let put=0;c.ctx=new Proxy({},{get:(t,k)=>k==='translate'?(x,y)=>put=y:()=>{},set:()=>true});vm.runInContext('drawYou(G.ents[0])',c);
+  a.equal(drawn[0][1],true);if(mode!=='ffa')a.ok(put-34*Math.max(1,11/(15*scale))>=low-.01,'a chicken covers its own mark at '+scale);else a.equal(put,me.y+49);
+ }
+});
+test('a block never hides the mark of the knight behind it',()=>{
+ const at=page.indexOf('function markBehindBlock('),code=page.split('\n').find(l=>l.startsWith('const markY='))+'\n'+page.slice(at,page.indexOf('\n',at));
+ const c=vm.createContext({sizeMul:()=>1,brawlScale:()=>1.235,trow:y=>Math.floor((y-80)/40),tcol:x=>Math.floor(x/40),solid:(col,row)=>col===13&&row===4});vm.runInContext(code,c);
+ const behind=(x,y,falling=0)=>c.markBehindBlock({x,y,r:22,falling});
+ for(const [x,y] of [[540,217],[540,206],[561,206],[519,212]])a.equal(behind(x,y),true,'hidden at '+x+','+y);
+ a.equal(behind(620,217),false);a.equal(behind(540,150),false);a.equal(behind(540,217,.4),false);
+});
 test('Horde has one side, so nothing marks a team and the crew keep their own capes',()=>{
  const line=s=>page.split('\n').find(l=>l.startsWith(s)),G={mode:'teams',horde:{}};
  const c=vm.createContext({G,isTeams:m=>teams.includes(m)});vm.runInContext(line('const sided=').replace('const sided','var sided'),c);

@@ -378,7 +378,7 @@ function initialise(){
  for(const key of Object.keys(kit.parts)){
   const {v,idx}=readMesh(key);
   parts[key]=Uint32Array.from(idx,x=>x+offset);buffers.push(v);offset+=v.length/12;
-  if(/^(lite|bird)_(?!face)/.test(key)){const line=silhouette(v,idx);outlines[key]=Uint32Array.from(line.idx,x=>x+offset);buffers.push(line.v);offset+=line.v.length/12;}
+  if(/^(lite|bird)_(?!face)/.test(key)){const line=silhouette(v,idx,key.startsWith('lite')?860:430);outlines[key]=Uint32Array.from(line.idx,x=>x+offset);buffers.push(line.v);offset+=line.v.length/12;}
  }
  const vertices=gl.createBuffer();
  function abortUpload(){
@@ -491,9 +491,10 @@ function outfit(e,mount,inspect,flock){
 // shows as one. Only its rim is ever seen, so join corners that sit together and
 // face the same way. Thin legs keep their two sides because those face apart.
 const LINE=63; // The contour is not a colour, so it lives well past the end of the colour list.
-function silhouette(v,idx){
+// The flock's own line is looser still, because nobody sees her bigger than a thumb.
+function silhouette(v,idx,snug=430){
  const view=new DataView(v.buffer,v.byteOffset,v.byteLength),near=new Map(),kept=[],out=[];
- const join=i=>{const at=i*12,cell=o=>Math.round(view.getInt16(at+o,true)/430),side=o=>view.getInt8(at+o)>0?1:0;
+ const join=i=>{const at=i*12,cell=o=>Math.round(view.getInt16(at+o,true)/snug),side=o=>view.getInt8(at+o)>0?1:0;
   const key=[v[at+7],cell(0),cell(2),cell(4),side(8),side(9),side(10)].join();
   if(!near.has(key)){near.set(key,kept.length);kept.push(i);}return near.get(key);};
  for(let i=0;i<idx.length;i+=3){const a=join(idx[i]),b=join(idx[i+1]),c=join(idx[i+2]);if(a!==b&&b!==c&&c!==a)out.push(a,b,c);}

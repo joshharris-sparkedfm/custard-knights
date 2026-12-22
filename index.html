@@ -1381,7 +1381,10 @@ function feathers(x,y,n,dir=null,coat='hen'){
 // Then the hen herself goes, end over end, and never quite gets home with dignity.
 function henOff(x,y,vx,vy,facts,sky){
  netfx('henOff',arguments);
- if(!facts||![x,y,vx,vy,facts.r].every(Number.isFinite)||G.parts.reduce((t,p)=>t+(p.sendOff==='hen'),0)>=10)return;
+ if(!facts||![x,y,vx,vy,facts.r].every(Number.isFinite))return;
+ // Each one in the air is a whole model to draw. When the sky is full the first up comes down in a puff.
+ const up=G.parts.filter(p=>p.sendOff==='hen'&&p.life>0);
+ if(up.length>=(touchFirst?4:7)){const p=up[0];p.life=0;puffLocal(p.x,p.y-p.z,8);quietNet(()=>feathers(p.x,p.y-p.z,4,null,p.coat));}
  const calm=!SET.shake||!SET.flash||quietScenery.matches,bird=CKFlockFx.parcel(facts);
  const flight=CKSendOff.launch({x,y,vx,vy,kind:sky?'sky':'tumble',calm});
  G.parts.push({...flight,sendOff:'hen',coat:bird.broodQueen?'queen':bird.chickSkin,ghost:CKFlockFx.ghost({...bird,r:clamp(bird.r,8,60)},70000+G.parts.length),life:3,max:3,vr0:0});
@@ -4500,6 +4503,24 @@ const impactDust=(()=>{
  }
  return result;
 })();
+// A hen spinning through the air does not need a new model every frame. Each breed is
+// photographed once in each beat of her wings, and every flight after that uses the pictures.
+const aloft=new Map();
+function flightKey(p){
+ const e=p.ghost;if(e.broodBoss)return '';
+ return [e.chickSkin,Math.round(e.r),e.face<Math.PI/2?1:0,Math.floor(p.age*34/(Math.PI*2)%1*4),Math.round(dpr*scale*20),G.map.theme,liveCast()].join();
+}
+// The hens in the air who still need a model this frame.
+function unposed(){
+ return G.parts.filter(p=>p.sendOff==='hen'&&p.life>0&&!(p.snap=aloft.get(flightKey(p)))).map(p=>p.ghost);
+}
+function snapHen(p,e,r){
+ const key=flightKey(p);if(!key)return null;
+ const w=r*4.4,k=dpr*scale*1.3,side=Math.ceil(w*k),image=document.createElement('canvas');image.width=image.height=side;
+ const c=image.getContext('2d');c.imageSmoothingQuality='high';c.setTransform(k,0,0,k,side/2,side/2+r*.77*k);CKArmour.draw(c,e,r,false);
+ if(aloft.size>47)aloft.clear();
+ const snap={image,w,x:-w/2,y:-r*.77-w/2};aloft.set(key,snap);return snap;
+}
 function drawSendOff(p){
  const hen=p.sendOff==='hen',e=p.ghost,r=hen?e.r*1.17:e.r*sizeMul(e),grow=(hen?1+Math.min(.45,p.z/330):KV)*p.size,hip=r*.62;
  ctx.save();ctx.translate(p.x,p.y);
@@ -4507,7 +4528,9 @@ function drawSendOff(p){
  ctx.globalAlpha=1;ctx.translate(0,-p.z);ctx.scale(grow,grow);
  // Spin about the middle of the body, not the boots.
  ctx.translate(0,-hip);ctx.rotate(p.rot);ctx.translate(0,hip);
- if((hen||liveCast())&&CKArmour.has(e))CKArmour.draw(ctx,e,r,false);
+ const snap=hen?p.snap||CKArmour.has(e)&&snapHen(p,e,r):null;
+ if(snap)ctx.drawImage(snap.image,snap.x,snap.y,snap.w,snap.w);
+ else if((hen||liveCast())&&CKArmour.has(e))CKArmour.draw(ctx,e,r,false);
  // Hens keep their feathers on when the knights are drawn by hand.
  else if(hen){if(!(useSprites()&&drawChickenSprite(e,r,false,0)))drawChicken(e,r,0);}
  else drawKnightSprite(e,r,false,0,null);
@@ -4671,8 +4694,9 @@ function draw(){
  cast.push(...kitchen);
  const flock=G.horde?CKWatch.onFloor(G.horde):[];
  cast.push(...flock);
- if(!liveCast()&&G.horde)CKArmour.prepare([...kitchen,...flock,...G.parts.filter(p=>p.sendOff==='hen').map(p=>p.ghost)],G.clock,false,{motion:!!SET.flash&&!!SET.shake,mounted:e=>e.chef!=null?'':'bird',winner:()=>false});
- for(const p of G.parts)if((p.droppedHelm||p.sendOff)&&cast.length<100)cast.push(p.sendOff?p.ghost:p);
+ if(!liveCast()&&G.horde)CKArmour.prepare([...kitchen,...flock,...unposed()],G.clock,false,{motion:!!SET.flash&&!!SET.shake,mounted:e=>e.chef!=null?'':'bird',winner:()=>false});
+ for(const p of G.parts)if((p.droppedHelm||p.sendOff&&p.sendOff!=='hen')&&cast.length<100)cast.push(p.sendOff?p.ghost:p);
+ if(liveCast())cast.push(...unposed().slice(0,Math.max(0,100-cast.length)));
  stageCast(cast,G.clock,false,G.map?.theme,{width:W,height:H,gallery:!!fitted,reflected:!G.horde&&fitted?reflected:null,lightTime:SET.flash&&SET.shake?G.clock:0});
  const fieldState=G.campaign&&CKChapterArt.stats();
  const bakedInterior=fieldState&&['bridge','stirling'].includes(fieldState.active);

@@ -156,7 +156,7 @@ function paint(c,parts,low,zones=[]){
   if(!base){base=c.getTransform();sharp=c.canvas?.width>1700?1:0;slot('hen',0,0,sharp);shade=spot(sharp);}
   const {a,b,c:k,d,e,f}=base,at=slot(p.coat,p.tone,p.shape,sharp),x=a*p.x+k*(p.y-p.z)+e,y=b*p.x+d*(p.y-p.z)+f;
   const fade=min(1,p.life*3),s=p.size*.27*(1+min(.22,p.z/420));
-  if(p.z>5){const w=.42*p.size;c.globalAlpha=.26*fade*(1-min(.8,p.z/110));c.setTransform(a*w,b*w,k*w,d*w,a*p.x+k*(p.y+2)+e,b*p.x+d*(p.y+2)+f);c.drawImage(at.image,shade.x,shade.y,shade.w,shade.h,-SW/2,-SH/2,SW,SH);}
+  if(p.shape&&p.z>5&&p.z<70){const w=.42*p.size;c.globalAlpha=.26*fade*(1-p.z/70);c.setTransform(a*w,b*w,k*w,d*w,a*p.x+k*(p.y+2)+e,b*p.x+d*(p.y+2)+f);c.drawImage(at.image,shade.x,shade.y,shade.w,shade.h,-SW/2,-SH/2,SW,SH);}
   // Foreshorten along the floor, not along the quill, once it is lying down.
   const turn=p.rest?.60+.36*Math.exp(-6*p.rest)*abs(cos(p.sway)):.34+.66*abs(cos(p.sway*.9+p.rot*.3)),flat=p.rest?turn:1,thin=s*p.flip*(p.rest?1:turn);
   const u=cos(p.rot),v=sin(p.rot),ax=s*u,ay=s*v*flat,bx=-thin*v,by=thin*u*flat;
@@ -200,9 +200,11 @@ function drawStar(c,p,flash,still){
  if(!calm){
   const reach=1-(1-u)*(1-u),rnd=dice(Math.round(p.x*7+p.y));
   c.lineCap='round';
-  for(let i=0;i<9;i++){
-   const a=i/9*TAU+rnd()*.5,near=p.size*(.72+.62*reach),far=near+p.size*(.18+.42*rnd())*(1-u);
-   for(const [w,col] of [[5.4,INK],[2.6,i%3?'#ffe08a':'#fffbe6']]){c.globalAlpha=(1-u)*(w>4?.62:1);c.strokeStyle=col;c.lineWidth=w*(1-.6*u);c.beginPath();c.moveTo(cos(a)*near,sin(a)*near*.8);c.lineTo(cos(a)*far,sin(a)*far*.8);c.stroke();}
+  const streaks=[];for(let i=0;i<9;i++){const a=i/9*TAU+rnd()*.5,near=p.size*(.72+.62*reach),far=near+p.size*(.18+.42*rnd())*(1-u);streaks.push([cos(a)*near,sin(a)*near*.8,cos(a)*far,sin(a)*far*.8]);}
+  // Three strokes for the lot: the dark edge, then the two golds.
+  for(const [w,col,mine] of [[5.4,INK,()=>true],[2.6,'#ffe08a',i=>i%3],[2.6,'#fffbe6',i=>i%3===0]]){
+   c.globalAlpha=(1-u)*(w>4?.62:1);c.strokeStyle=col;c.lineWidth=w*(1-.6*u);c.beginPath();
+   streaks.forEach(([x,y,X,Y],i)=>{if(mine(i)){c.moveTo(x,y);c.lineTo(X,Y)}});c.stroke();
   }
  }
  c.globalAlpha=fade;if(!calm&&p.word<0)c.rotate(.5*u+p.dir);

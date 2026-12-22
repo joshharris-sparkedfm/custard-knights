@@ -868,6 +868,16 @@ function hutch(c,s,t){
   c.restore();
  }
 }
+// Soft round lights, painted once each. Building the same gradients every frame
+// was a tenth of the cost of a busy night.
+const lamps=new Map();
+function lamp(key,near,...stops){
+ let out=lamps.get(key);if(out)return out;
+ out=document.createElement('canvas');out.width=out.height=128;
+ const c=out.getContext('2d'),g=c.createRadialGradient(64,64,near,64,64,64);
+ stops.forEach(([at,colour])=>g.addColorStop(at,colour));c.fillStyle=g;c.fillRect(0,0,128,128);
+ lamps.set(key,out);return out;
+}
 // The hearth casts light on the floor and gutters as the oven takes damage.
 watch.light=function(c,g,t){
  root.CKHenAttacks?.floor(c,g,t);
@@ -877,9 +887,7 @@ watch.light=function(c,g,t){
  c.translate(oven.x,oven.y-22);c.scale(1.25,.84);
  c.globalCompositeOperation='screen';
  c.globalAlpha=fire?(.15+.62*fire)*(1+Math.sin(t*9)*.052+Math.sin(t*16)*.04):0;
- const glow=c.createRadialGradient(22,0,4,22,0,174);
- glow.addColorStop(0,'#ff9b37');glow.addColorStop(.36,'#b14011');glow.addColorStop(1,'rgba(135,54,8,0)');
- c.fillStyle=glow;c.fillRect(-162,-180,360,360);
+ if(fire)c.drawImage(lamp('hearth',1.5,[0,'#ff9b37'],[.36,'#b14011'],[1,'rgba(135,54,8,0)']),-152,-174,348,348);
  if(t>0&&hearth.naturalWidth===1536){
   // The first hit to the arch tips the flue. The next brings it down.
   const row=hearthStage(oven),startX=[24,31,29,29][row],startY=[-121,-119,-98,-98][row];
@@ -887,10 +895,8 @@ watch.light=function(c,g,t){
   for(let j=0;j<7;j++){
    const u=(j/7+t*.47)%1,sz=6+u*17;
    const ex=startX+27*u+7*Math.sin(u*5+t)*u,ey=startY-u*88;
-   const smoke=c.createRadialGradient(ex,ey,0,ex,ey,sz);
-   smoke.addColorStop(0,row<2?'#ffe4b8':'#231628');smoke.addColorStop(1,row<2?'#ffe4b800':'#23162800');
    c.globalAlpha=(.23+.16*row)*Math.sin(u*Math.PI);
-   c.fillStyle=smoke;c.fillRect(ex-sz,ey-sz,sz*2,sz*2);
+   c.drawImage(row<2?lamp('steam',0,[0,'#ffe4b8'],[1,'#ffe4b800']):lamp('soot',0,[0,'#231628'],[1,'#23162800']),ex-sz,ey-sz,sz*2,sz*2);
   }
   c.restore();
  }else if(t>0&&fire<.7){

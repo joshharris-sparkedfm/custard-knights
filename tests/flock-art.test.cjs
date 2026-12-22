@@ -27,22 +27,33 @@ test('the hand-drawn Steve has no ginger left on him',()=>{
  for(const old of ['#E89A45','#C9692A','#C8621E'])assert.ok(!art.includes(old),old);
 });
 // What is painted for one flying body, in each kind of cast.
-function flight(kind,{live,ready,sprites=false}){
- const seen=[],note=name=>(...a)=>{seen.push(name);return true};
- const c={KV:1,ctx:new Proxy({},{get:()=>()=>{},set:()=>true}),impactDust:{},clamp:(v,a,b)=>Math.max(a,Math.min(b,v)),sizeMul:()=>1,liveCast:()=>live,useSprites:()=>sprites,
+const parts=cut('const aloft=new Map();','\nfunction drawSendOff(p){')+cut('function drawSendOff(p){').slice('function drawSendOff(p){'.length);
+function sky({live=true,ready=true,sprites=false}={}){
+ const seen=[],note=name=>(...a)=>{seen.push(name);return true},pen=()=>new Proxy({drawImage:(...a)=>seen.push(a[0].photo?'photo':'image')},{get:(o,k)=>o[k]||(()=>{}),set:()=>true});
+ const c={KV:1,dpr:1,scale:1,G:{map:{theme:'hall'},parts:[]},ctx:pen(),impactDust:{shadow:{}},clamp:(v,a,b)=>Math.max(a,Math.min(b,v)),sizeMul:()=>1,liveCast:()=>live,useSprites:()=>sprites,document:{createElement:()=>({photo:1,getContext:pen})},
   CKArmour:{has:()=>ready,draw:note('model')},drawKnightSprite:note('knight'),drawChickenSprite:note('hen sprite'),drawChicken:note('hen drawing')};
- vm.runInNewContext(cut('function drawSendOff(p){')+'drawSendOff(p)',Object.assign(c,{p:{sendOff:kind,ghost:{r:16},x:0,y:0,z:9,rot:0,size:1}}));return seen;
+ vm.runInNewContext(parts+'\nObject.assign(globalThis,{unposed,drawSendOff})',c);
+ const body=(kind,o={})=>({sendOff:kind,ghost:{r:16,face:1,chickSkin:'hen',...o},x:0,y:0,z:9,rot:0,size:1,age:.01,life:1});
+ return {c,body,fly(kind,o){const p=body(kind,o);c.G.parts=[p];const posed=c.unposed().length;seen.length=0;c.drawSendOff(p);return {posed,seen:seen.filter(k=>k!=='image')}}};
 }
 test('a bonked hen flies off as a hen, however the knights are drawn',()=>{
- for(const live of [true,false])assert.deepEqual(flight('hen',{live,ready:true}),['model']);
- assert.deepEqual(flight('hen',{live:false,ready:false}),['hen drawing']);
- assert.deepEqual(flight('hen',{live:false,ready:false,sprites:true}),['hen sprite']);
- assert.deepEqual(flight('tumble',{live:false,ready:true}),['knight'],'knights are not swapped for models');
+ for(const live of [true,false])assert.deepEqual(sky({live}).fly('hen').seen,['model','photo']);
+ assert.deepEqual(sky({live:false,ready:false}).fly('hen').seen,['hen drawing']);
+ assert.deepEqual(sky({live:false,ready:false,sprites:true}).fly('hen').seen,['hen sprite']);
+ assert.deepEqual(sky({live:false}).fly('tumble').seen,['knight'],'knights are not swapped for models');
+});
+test('each breed is posed once for a wing beat, then flies on her pictures',()=>{
+ const s=sky();
+ assert.deepEqual(s.fly('hen'),{posed:1,seen:['model','photo']});assert.deepEqual(s.fly('hen'),{posed:0,seen:['photo']});
+ assert.equal(s.fly('hen',{chickSkin:'rooster'}).posed,1,'a ginger one has her own');assert.equal(s.fly('hen',{r:24}).posed,1,'so has a big one');
+ const mother=[1,2].map(()=>s.fly('hen',{broodBoss:true}));assert.ok(mother.every(m=>m.posed===1&&m.seen.join()==='model'),'the mother hen is always the real thing');
+ s.c.scale=2;assert.equal(s.fly('hen').posed,1,'a bigger window takes sharper pictures');
 });
 test('flying hens are posed with the flock when knights are drawn by hand',()=>{
- const line=cut('if(!liveCast()&&G.horde)CKArmour.prepare(',';'),ghost={r:16,chick:true};let posed=null;
- vm.runInNewContext(line,{liveCast:()=>false,G:{horde:{},clock:1,parts:[{sendOff:'hen',ghost},{sendOff:'tumble',ghost:{}},{kind:'feather'}]},SET:{},kitchen:[],flock:[{}],CKArmour:{prepare:list=>{posed=list}}});
- assert.equal(posed.length,2);assert.equal(posed[1],ghost);
+ const s=sky({live:false}),line=cut('if(!liveCast()&&G.horde)CKArmour.prepare(',';');let posed=null;
+ const hen=s.body('hen');s.c.G={...s.c.G,horde:{},clock:1,parts:[hen,s.body('tumble'),{kind:'feather',life:1}]};
+ Object.assign(s.c,{SET:{},kitchen:[],flock:[{}]});s.c.CKArmour.prepare=list=>{posed=list};
+ vm.runInNewContext(line,s.c);assert.equal(posed.length,2);assert.equal(posed[1],hen.ghost);
 });
 test('a word star sits over the blow and leaves the knight in view',()=>{
  const stars=[],hen={type:'hen',r:16,x:752,y:440,hp:0},knight={x:706,y:440,r:16};
@@ -53,4 +64,13 @@ test('a word star sits over the blow and leaves the knight in view',()=>{
  assert.ok(s.size<=38,'about a fifth smaller, not '+s.size);
  // Its lowest point stays above the middle of the knight, whose face is about 34 up.
  assert.ok(s.y+s.size<=knight.y-14,'it hangs to '+(s.y+s.size-knight.y));
+});
+test('only so many hens fly at once, fewer on a phone, and the newest always gets her turn',()=>{
+ for(const [touchFirst,most] of [[false,7],[true,4]]){
+  const puffs=[],parts=[],c={G:{parts},SET:{shake:1,flash:1},quietScenery:{matches:false},touchFirst,netfx(){},clamp:(v,a,b)=>Math.max(a,Math.min(b,v)),puffLocal:(...a)=>puffs.push(a),quietNet:run=>run(),feathers(){},
+   CKFlockFx:{parcel:b=>({...b}),ghost:(b,id)=>({...b,id})},CKSendOff:{launch:o=>({x:o.x,y:o.y,z:14})}};
+  vm.runInNewContext(cut('function henOff(')+'globalThis.henOff=henOff',c);
+  for(let n=0;n<12;n++){c.henOff(100+n,300,200,0,{r:16,chickSkin:'hen'},false);assert.ok(parts.filter(p=>p.life>0).length<=most);assert.equal(parts.at(-1).x,100+n);assert.ok(parts.at(-1).life>0)}
+  assert.equal(puffs.length,12-most,'nobody just vanishes');
+ }
 });

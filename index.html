@@ -99,13 +99,7 @@ kbd{font-family:Nunito,sans-serif;font-weight:900;font-size:11px;background:var(
 .rot-card b{font-family:"Lilita One",Impact,sans-serif;font-weight:400;font-size:30px;color:var(--custard);text-shadow:0 3px 0 var(--ink)}
 @keyframes rot{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
 @media (prefers-reduced-motion:reduce){.rot-card svg{animation:none}}
-#joy{position:absolute;left:10px;bottom:14px;width:130px;height:130px;border-radius:50%;background:rgba(255,247,224,.12);border:3px solid rgba(255,247,224,.35);pointer-events:auto;touch-action:none}
-#knob{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:var(--custard);border:3px solid var(--ink)}
-.tb{position:absolute;pointer-events:auto;touch-action:none;border-radius:50%;border:3px solid var(--ink);font-family:"Lilita One",Impact,sans-serif;font-size:17px;color:var(--ink);box-shadow:0 5px 0 var(--ink)}
-#bSwing{right:12px;bottom:22px;width:92px;height:92px;background:var(--tomato)}
-#bDash{right:112px;bottom:14px;width:66px;height:66px;background:var(--teal);font-size:14px}
-#bBlock{right:100px;bottom:92px;width:62px;height:62px;background:#C9B9E6;font-size:13px}
-#bShout{right:22px;bottom:128px;width:58px;height:58px;background:var(--pink);font-size:12px}
+#joy{position:absolute;left:14px;bottom:16px;pointer-events:none}
 .panel.wide{width:min(1000px,100%)}
 .hero{position:relative;display:inline-block} .hero .logo{animation:wob 3.2s ease-in-out infinite}
 .drip{position:absolute;left:38%;bottom:-14px;width:12px;height:22px;background:var(--custard);border:3px solid var(--ink);border-radius:0 0 10px 10px;animation:drip 2.8s ease-in infinite;transform-origin:top}
@@ -415,8 +409,6 @@ select{font:inherit;font-weight:800;border:3px solid var(--ink);border-radius:12
 .plist li{display:flex;align-items:center;gap:8px;background-image:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,0))}
 .plist li::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--teal);border:2px solid var(--ink)}
 /* ---- touch buttons ---- */
-.tb{background-image:radial-gradient(circle at 35% 30%,rgba(255,255,255,.45),rgba(255,255,255,0) 55%)}
-.tb:active{transform:translateY(3px);box-shadow:0 2px 0 var(--ink)}
 /* compact screens keep the new chrome light */
 @media (max-height:520px){.panel{padding-top:24px}.panel::before{height:12px;background-size:90px 12px}.gobar{padding:8px 22px 10px}.gobar #startBtn{font-size:24px;padding:8px 14px}#wardCv{width:220px;height:220px}.home-routes .mbtn i{flex-basis:34px;height:34px}.home-routes .mbtn i svg{width:20px;height:20px}.home-routes .mbtn::after{display:none}.home-routes .mbtn{gap:10px}#wardCv{width:260px;height:260px}#end h2{font-size:34px}}
 @media (max-width:720px){#wardrobe .ward{grid-template-columns:1fr}#wardrobe .ward>div:first-child{position:static;display:grid;justify-items:center}#wardCv{width:240px;height:240px}.cards{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}.gobar{margin-inline:-14px;padding-inline:14px}}
@@ -483,6 +475,7 @@ select{font:inherit;font-weight:800;border:3px solid var(--ink);border-radius:12
 
   <div id="rotate" hidden role="status"><div class="rot-card"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="20" y="8" width="24" height="44" rx="5" fill="none" stroke="currentColor" stroke-width="4"/><path d="M50 40a18 18 0 0 1-18 18" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M28 56l4 4 4-4" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Turn your phone sideways</b><span>The arena needs the long side. The brawl waits for you.</span></div></div>
   <div id="touch" hidden>
+    <div id="joyZone"></div>
     <div id="joy"><div id="knob"></div></div>
     <button class="tb" id="bShout" type="button">OI!</button>
     <button class="tb" id="bBlock" type="button">BLOCK</button>
@@ -806,15 +799,14 @@ select{font:inherit;font-weight:800;border:3px solid var(--ink);border-radius:12
   </div>
   <div id="lobby" class="overlay" hidden>
     <div class="panel">
-      <h2 class="logo" style="font-size:40px">Online lobby</h2>
-      <span class="lab">Room code</span>
-      <div class="code" id="lobbyCode">…</div>
-      <p class="share" id="lobbyShare"></p>
+      <div class="head"><h2 class="logo sm">Online lobby</h2><button id="lobbyLeave" class="btn" type="button">Leave</button></div>
+      <div class="join-pair"><div><span class="lab">Room code</span><div class="code" id="lobbyCode">…</div><p class="share" id="lobbyShare"></p></div>
+       <figure id="lobbyScan" hidden><canvas role="img" aria-label="Scan with a phone camera to join this room"></canvas><figcaption>Point a phone camera here, then tap</figcaption></figure></div>
       <p class="tag" id="lobbyMsg" role="status"></p>
       <ol class="plist" id="lobbyList"></ol>
       <p class="note" id="lobbySetup"></p>
       <p class="note" id="lobbyCtl"></p>
-      <div class="row"><button id="lobbyStart" class="btn big" type="button">Start the brawl</button><button id="lobbyCopy" class="btn" type="button">Copy invite link</button><button id="lobbySetupBtn" class="btn" type="button">Mode and arena</button><button id="lobbyLeave" class="btn" type="button">Leave</button></div>
+      <div class="row"><button id="lobbyStart" class="btn big" type="button">Start the brawl</button><button id="lobbyCopy" class="btn" type="button">Copy invite link</button><button id="lobbySetupBtn" class="btn" type="button">Mode and arena</button></div>
     </div>
   </div>
 
@@ -908,11 +900,14 @@ select{font:inherit;font-weight:800;border:3px solid var(--ink);border-radius:12
 <script src="game/cup.js"></script>
 <script src="game/cup-ui.js"></script>
 <link rel="stylesheet" href="game/mass-battle.css">
+<link rel="stylesheet" href="game/thumb-pad.css">
 <link rel="stylesheet" href="game/war-table.css">
 <script src="game/mass-battle.js"></script>
 <script src="game/mass-battle-wire.js"></script>
 <script src="game/input-aim.js"></script>
 <script src="game/faction-career.js"></script>
+<script src="game/thumb-pad.js"></script>
+<script src="game/scan-to-join.js"></script>
 <script src="game/mass-battle-ui.js"></script>
 <script src="audio/soundtrack.js"></script>
 <script src="audio/warning-mixer.js"></script>
@@ -3830,11 +3825,13 @@ function drawHUD(){
    const selected=available.slice(0,2);
    const own=available.find(f=>f.mine);
    if(own&&!selected.includes(own))selected[1]=own;
-   ctx.save();ctx.font='900 16px '+NUN;ctx.textAlign='right';ctx.textBaseline='middle';
+   // Thumb buttons cover the lower corner, so on a phone the news goes under the ribbon.
+   const thumbs=INPUT==='touch';
+   ctx.save();ctx.font=`900 ${thumbs?21:16}px `+NUN;ctx.textAlign='right';ctx.textBaseline='middle';
    selected.forEach((f,i)=>{
-    const y=H-30-i*26,tw=Math.min(limit,ctx.measureText(f.text).width);
+    const y=thumbs?112+i*31:H-30-i*26,tw=Math.min(limit,ctx.measureText(f.text).width);
     ctx.globalAlpha=Math.min(1,f.t)*(f.mine?1:.88);
-    ctx.fillStyle='#190f21de';rr(ctx,W-41-tw,y-12,tw+20,24,6);ctx.fill();
+    ctx.fillStyle='#190f21de';rr(ctx,W-41-tw,y-(thumbs?15:12),tw+20,thumbs?29:24,6);ctx.fill();
     ctx.fillStyle=f.mine?CUST:CREAM;ctx.fillText(f.text,W-31,y,limit);
    });
    ctx.restore();
@@ -5483,19 +5480,21 @@ addEventListener('keydown',ev=>{
 },true);
 addEventListener('keyup',ev=>{ keys[ev.code]=false; });
 addEventListener('blur',()=>{ for(const k in keys)keys[k]=false; });
-const joyEl=$('joy'),knob=$('knob');
-joyEl.addEventListener('pointerdown',ev=>{ joy.id=ev.pointerId; joyEl.setPointerCapture(ev.pointerId); moveJoy(ev); });
-joyEl.addEventListener('pointermove',ev=>{ if(ev.pointerId===joy.id) moveJoy(ev); });
-const endJoy=ev=>{ if(ev.pointerId!==joy.id)return; joy.id=null; joy.mx=joy.my=0; knob.style.transform=''; };
-joyEl.addEventListener('pointerup',endJoy); joyEl.addEventListener('pointercancel',endJoy);
+// The stick comes to the thumb: press anywhere on the lower left to start it.
+const joyEl=$('joy'),joyZone=$('joyZone'),knob=$('knob');
+joyZone.addEventListener('pointerdown',ev=>{ if(joy.id!=null)return;ev.preventDefault();joy.id=ev.pointerId;try{joyZone.setPointerCapture(ev.pointerId)}catch{}
+ joyEl.style.transform='';const r=joyEl.getBoundingClientRect();joyEl.style.transform=`translate(${ev.clientX-r.left-r.width/2}px,${ev.clientY-r.top-r.height/2}px)`;moveJoy(ev);audio(); });
+joyZone.addEventListener('pointermove',ev=>{ if(ev.pointerId===joy.id) moveJoy(ev); });
+const endJoy=ev=>{ if(ev.pointerId!==joy.id)return; joy.id=null; joy.mx=joy.my=0; knob.style.transform=joyEl.style.transform=''; };
+for(const t of ['pointerup','pointercancel','lostpointercapture'])joyZone.addEventListener(t,endJoy);
 function moveJoy(ev){ const r=joyEl.getBoundingClientRect(); let dx=ev.clientX-(r.left+r.width/2), dy=ev.clientY-(r.top+r.height/2); const d=Math.hypot(dx,dy),m=48; if(d>m){dx=dx/d*m;dy=dy/d*m} joy.mx=dx/m; joy.my=dy/m; knob.style.transform=`translate(${dx}px,${dy}px)`; }
 function hold(el,key){ el.addEventListener('pointerdown',ev=>{ev.preventDefault();touch[key]=true;audio()}); ['pointerup','pointercancel','pointerleave'].forEach(t=>el.addEventListener(t,()=>touch[key]=false)); }
 hold($('bSwing'),'atk'); hold($('bDash'),'dash'); hold($('bBlock'),'block');
 // Phones: fast taps on the touch controls must never zoom the page (iOS ignores touch-action on quick double taps).
 // The controls are driven by pointer events, so cancelling the browser's own touch gestures on them is safe.
-for(const el of [joyEl,$('bSwing'),$('bDash'),$('bBlock'),$('bShout')]){ for(const t of ['touchstart','touchend','touchmove']) el.addEventListener(t,ev=>{ if(ev.cancelable) ev.preventDefault(); },{passive:false}); }
+for(const el of [joyZone,$('bSwing'),$('bDash'),$('bBlock'),$('bShout')]){ for(const t of ['touchstart','touchend','touchmove']) el.addEventListener(t,ev=>{ if(ev.cancelable) ev.preventDefault(); },{passive:false}); }
 { let lastTap=0; const inMatch=()=>G&&!G.demo&&!G.over;
-  document.addEventListener('touchend',ev=>{ const now=performance.now(); if(inMatch()&&now-lastTap<350&&!ev.target.closest('input,textarea,select')&&ev.cancelable) ev.preventDefault(); lastTap=now; },{passive:false});
+  document.addEventListener('touchend',ev=>{ const now=performance.now(); if(inMatch()&&now-lastTap<350&&!ev.target.closest('input,textarea,select,#hudbtns')&&ev.cancelable) ev.preventDefault(); lastTap=now; },{passive:false});
   document.addEventListener('dblclick',ev=>{ if(inMatch()) ev.preventDefault(); },{passive:false});
   for(const t of ['gesturestart','gesturechange']) document.addEventListener(t,ev=>{ if(inMatch()) ev.preventDefault(); },{passive:false}); }
 $('bShout').addEventListener('pointerdown',ev=>{ev.preventDefault(); shout(1,Math.floor(Math.random()*4));});
@@ -5515,6 +5514,7 @@ async function loadPeer(){
 }
 function loadPeerScript(){if(window.Peer)return Promise.resolve();if(peerLoad)return peerLoad;peerLoad=new Promise((res,rej)=>{const sc=document.createElement('script'),timer=setTimeout(()=>done(new Error('timeout')),10000);function done(err){clearTimeout(timer);sc.onload=sc.onerror=null;if(err){sc.remove();peerLoad=null;rej(err);}else res();}sc.src='vendor/peerjs.min.js';sc.onload=()=>done(window.Peer?null:new Error('peerjs'));sc.onerror=()=>done(new Error('peerjs'));document.head.appendChild(sc);});return peerLoad;}
 function roomCode(){ const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let c=''; for(let i=0;i<5;i++) c+=A[Math.floor(Math.random()*A.length)]; return c; }
+const canShare=()=>INPUT==='touch'&&typeof navigator.share==='function';
 const webInvite=()=>/^https?:$/.test(location.protocol);
 const inviteUrl=()=>webInvite()?location.origin+location.pathname+'?join='+NET.code:NET.code;
 function lobbyMsg(t){ $('lobbyMsg').textContent=t; }
@@ -5533,14 +5533,15 @@ function renderLobby(){
  const host=NET.role==='host';
  const ready=host&&!NET.pending&&NET.peer&&!NET.peer.destroyed,shareReady=ready&&NET.peer.open&&!NET.peer.disconnected;
  $('lobbyCode').textContent=NET.code&&!NET.pending?NET.code:'…';
- $('lobbyShare').textContent=shareReady?inviteUrl():'';
+ $('lobbyShare').textContent=shareReady&&INPUT!=='touch'?inviteUrl():'';CKScanJoin.show($('lobbyScan'),shareReady&&webInvite()?inviteUrl():'');
+ $('lobbyCopy').textContent=webInvite()?(canShare()?'Invite friends':'Copy invite link'):'Copy room code';
  const ol=$('lobbyList'); ol.innerHTML='';
  NET.players.forEach((p,i)=>{ const li=document.createElement('li'); li.textContent=p.name; if(i===0) li.className='host'; ol.appendChild(li);lobbyPath(li,host?NET.conns.get(p.id):i===0?NET.conn:null); });
  $('lobbyStart').hidden=!host;if($('lobbyCup'))$('lobbyCup').hidden=!host; $('lobbyCopy').hidden=!(host&&NET.code); $('lobbySetupBtn').hidden=!host;
  for(const id of ['lobbyStart','lobbyCup','lobbySetupBtn'])if($(id))$(id).disabled=!ready;
  $('lobbyCopy').hidden=!shareReady;$('lobbyLeave').textContent=NET.pending?'Cancel':'Leave';
  $('lobbySetup').textContent=host?`${MODES[cfg.mode]?MODES[cfg.mode].name:'Free-for-all'} on ${cfg.map==='random'?'a surprise arena':MAPS[cfg.map].name} (${arenaSize(cfg.arenaSize)==='roomier'?'Roomier':'Classic'}), ${DIFFS[CKPreferences.difficulty(cfg.diff)].label} bots, ${cfg.length===90?'90 seconds':cfg.length===300?'5 minutes':'3 minutes'}.`:'';
- $('lobbyCtl').textContent=CKControls.describe(CONTROLS.keyboard.solo)+'. Mouse aims / click swings / right-click blocks. '+CKControls.describe(CONTROLS.pads[0],true)+'. Guest controls use Player 1 settings. Remap in Settings.';
+ $('lobbyCtl').textContent=INPUT==='touch'?'Left thumb moves. Right thumb swings, blocks and dashes. Hold your phone sideways.':'Everyone brings their own controls: keyboard, controller or phone.';
  if(host) lobbyMsg(ready?(NET.peer.disconnected?'Room service disconnected. Existing players can continue. Leave and host again to invite new players.':`${NET.players.length-1+cfg.players} of 8 knights. Bots fill the empty spots. Arena, mode and bots come from the main menu.`):'Opening the room… You can cancel.');
 }
 let onlineRetry=null;
@@ -5845,7 +5846,9 @@ $('codeIn').addEventListener('keydown',ev=>{ if(ev.key==='Enter') joinOnline($('
 $('lobbyStart').onclick=start; $('lobbySetupBtn').onclick=()=>{ buildSetup(); showScreen('setup'); };
 $('lobbyLeave').onclick=()=>leaveOnline();
 $('onlineRetry').onclick=()=>{if(onlineRetry?.role==='host')hostOnline();else if(onlineRetry)joinOnline(onlineRetry.code);};
-$('lobbyCopy').onclick=()=>{ const u=inviteUrl(),label=webInvite()?'invite link':'room code'; (navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>lobbyMsg('Copied '+label+'. Send it to your friends.'),()=>lobbyMsg('Copy this '+label+': '+u)); };
+$('lobbyCopy').onclick=()=>{ const u=inviteUrl(),label=webInvite()?'invite link':'room code';
+ if(webInvite()&&canShare()){navigator.share({title:'Custard Knights',text:'Come and get bonked. Room '+NET.code,url:u}).then(()=>lobbyMsg('Invite sent. They will appear here when they join.'),()=>{});return;}
+ (navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>lobbyMsg('Copied '+label+'. Send it to your friends.'),()=>lobbyMsg('Copy this '+label+': '+u)); };
 { const qj=new URLSearchParams(location.search).get('join'); if(qj){productEvent('invite_opened',{format:'arena',source:'invite',online:true}); const code=qj.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5); $('codeIn').value=code; $('inviteCode').textContent=code; $('inviteCard').hidden=false; $('inviteAlt').hidden=false; $('hostBlock').hidden=true; showScreen('online'); setTimeout(()=>$('nameIn').focus(),50); } }
 syncSegs(); menuHintText();
 (function waitChips(n){ if(sprReady||n>40) buildChips(); else setTimeout(()=>waitChips(n+1),100); })(0); // icons use the baked knights once they have decoded

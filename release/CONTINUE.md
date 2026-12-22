@@ -1,8 +1,10 @@
 # Pick up Custard Knights on another PC
 
-**22 December 2026 · Windows 0.3.0-beta.138 · Private playtest · Steam on hold**
+**22 December 2026 · Windows 0.3.0-beta.139 · Private playtest · Steam on hold**
 
-[Play the preserved Windows copy on the review PC](../build/night/Beta138/Custard%20Knights.exe) · [Current work and launch checks](OVERNIGHT.md) · [Gameplay tour](PLAYTEST.md)
+[Play the preserved Windows copy on the review PC](../build/night/Beta139/Custard%20Knights.exe) · [Current work and launch checks](OVERNIGHT.md) · [Gameplay tour](PLAYTEST.md)
+
+**Beta 139 gives [bombs and croissants separate throws](../docs/throw-release.webp).** The iron bomb leaves the glove high. The croissant sweeps out low. Watch the empty hand on the last shot and the sword coming back. The Windows build passed both renderer checks, local peer trials and an isolated restart. All 700 source tests passed.
 
 **Beta 138 protects [paused games when a controller connects](../docs/controller-pause.webp).** A spare with a button held could resume the wave or activate Quit to menu. Release the buttons and centre both sticks, then make a fresh selection. In local Siege, switching to a different controller model at the same index pauses play even if the disconnect event never arrived. The original intermittent crash remains open.
 
@@ -55,7 +57,7 @@ Start on `main`. [PR 75](https://github.com/joshharris-sparkedfm/custard-knights
 
 ### Brief for the next development session
 
-> Read this handoff and the latest entries in ART-TO-STEAM.md, including loops 370–372. Check the current main branch and the working tree before editing. Start with the unresolved crash and capture a repeatable case before claiming a fix. Preserve the story, controls and house rules below. Work in isolated saves. For each change, record before and after evidence, run the relevant packaged checks and the test suite, then update the Steam plan with results, limits and the next step. Merge tested project changes to main and verify the remote revision. Leave Steam uploads pending.
+> Read this handoff and the latest entries in ART-TO-STEAM.md, including loops 371–373. Check the current main branch and the working tree before editing. Start with the unresolved crash and capture a repeatable case before claiming a fix. Preserve the story, controls and house rules below. Work in isolated saves. For each change, record before and after evidence, run the relevant packaged checks and the test suite, then update the Steam plan with results, limits and the next step. Merge tested project changes to main and verify the remote revision. Leave Steam uploads pending.
 
 ## Verified baseline
 

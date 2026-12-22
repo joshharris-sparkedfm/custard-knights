@@ -1,13 +1,13 @@
 # Custard Knights • Windows production and launch brief
 
-22 December 2026 | Sparked FM Ltd | 0.3.0-beta.138 | PRIVATE PLAYTEST · STEAM HOLD
+22 December 2026 | Sparked FM Ltd | 0.3.0-beta.139 | PRIVATE PLAYTEST · STEAM HOLD
 This is the working record. The October beta.5 handoff describes an earlier export.
 
 ## Continue the current build
 
 [Resume on another PC](CONTINUE.md) · [Playtest tour and before and after pictures](PLAYTEST.md) · [Fitting room preview](../docs/fitting-room.webp)
 
-[Overnight priorities](OVERNIGHT.md) · [Latest local Windows build](../build/night/Beta138/Custard%20Knights.exe) · [Timed return comparison](../docs/timed-return.webp)
+[Overnight priorities](OVERNIGHT.md) · [Latest local Windows build](../build/night/Beta139/Custard%20Knights.exe) · [Timed return comparison](../docs/timed-return.webp)
 
 The following archives are the previous Beta 111 baseline. On the review PC, [play the verified Windows build](../build/Steam-Gatehouse/extracted/Custard%20Knights-win32-x64/Custard%20Knights.exe), [copy the portable ZIP](../build/Steam-Gatehouse/Custard-Knights-0.3.0-beta.111-Windows.zip), [compare outfits](../build/Steam-Gatehouse/FittingRoom/index.html) or watch [Oven Watch](../build/Steam-Gatehouse/Oven-Watch-111.mp4) and [Faction Front](../build/Steam-Gatehouse/Faction-Front-111.mp4). These large local files stay outside GitHub. Extract the entire ZIP before playing.
 
@@ -2786,3 +2786,12 @@ The first three probes include model preparation and drawing. The last isolates 
 - **Result.** In Beta 138 the hall and pause menus wait for neutral. A direction and Confirm on the same poll cannot move focus and choose Quit. All 13 menu checks stayed unchanged on each renderer. An intentional new press resumed play. Two simultaneous joins worked, losing Player 2 paused the wave, the replacement reclaimed that seat after release, and both shields worked on resuming. All six field handovers passed, including zero clock advance during the silent model swap. A same-model swap with neither a missing poll nor a disconnect event may still be invisible.
 - **Stability.** Ran 144 packaged transitions per renderer across six arenas and eight modes including 24 visits per renderer to 100-slot fields. Both runs returned home without runtime errors. These results do not establish the cause of the intermittent crash. Real controllers, low-end hardware, cross-network play, signing and Steam approval remain open.
 - **Windows.** 697 tests passed. Rechecked both delayed local peer suites, Oven Watch checkpoint safety, remapped practice controls, restart and simulated hang recovery. Verified 237 packaged files, 23 tracks and 73 archived files. Archive SHA-256 `2c3a639d958464c9d7051571f5651831ac55b94040c5d7b406e6a6cb294ff38d`. Next examine the held weapon during the first 220 ms after a throw.
+
+## Loop 373 - One throw, one weapon
+
+[Play Beta 139](../build/night/Beta139/Custard%20Knights.exe) · [Compare the two builds](../docs/throw-release.webp) · [Try both throws](PLAYTEST.md#throw-from-the-saddle)
+
+- **Before and after.** In Beta 138 the glove held a second bomb or croissant while the first flew away, even on the last round. The upper row shows that fault. In the lower row the glove empties on the fire tick, follows through high for bombs or low for pastry, then lifts the next round in the last 150 ms of recovery. The final throw gives way to the sword after 220 ms. The comparison uses separate crops of the courtyard four ticks after firing and rig samples just before release, at release and 55 ms later.
+- **Blender.** Rebuilt the iron shell with a brass socket and bent wick, and replaced the pastry beads with a continuous crescent of seven folds. Only the two held meshes changed in the exported kit. The launch drawing follows the palm into the existing projectile path without moving collision tests, fuses or ammo consumption. The Engineer also uses the new throwing pose. Guest frames carry the release offset and shot time.
+- **Checks.** Verified projected glove alignment to within 0.12 pixel in 216 sampled poses at radius 26. Reviewed 24 poses on each renderer, including the pony and Steve. Tested swaps, guards, thrusts, both ammunition cases, the Bomb volley lesson and 100-slot inputs. Both local peer suites passed with delayed frames. The guest kept an empty hand on duplicate snapshots. The scripted keyboard story route reached Homecoming and restored Angel Delight for Brawl.
+- **Windows.** All 700 source tests passed. Verified 237 packaged files, 23 tracks, isolated save and relaunch, simulated hang recovery and all 73 preserved files. Archive SHA-256 `a7053d2baf9270cff2bceb83b54eee6897d4945c3307351e210c334f340bb607`. The original crash, hardware and cross-network playtests, rights, signing and Steam approval remain open. Next measure the timing and readability of catching the Returning Croissant.

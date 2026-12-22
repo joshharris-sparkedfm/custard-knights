@@ -4,6 +4,12 @@ Start in the hall. The red book opens Story. The projector opens Films, where yo
 
 ![The current Windows hall](../docs/hall-111.webp)
 
+## Throw from the saddle
+
+In Quick Brawl, take a Bomb Bag from a weapon pad. Face down an open lane and fire once. Look for a high release, an empty glove and then the next bomb. Try the Returning Croissant and watch for the lower sweep. On the last shot, the sword comes back after the throw. Repeat from a pony and try raising the shield straight after firing. The shield should respond immediately.
+
+![Beta 138 above and Beta 139 below. The left two panels show the fourth tick. Each strip on the right shows ready, release and 55 milliseconds later.](../docs/throw-release.webp)
+
 ## Recover a controller
 
 Pause Oven Watch and highlight Quit to menu. Wake a spare controller with A held. Release it. You should still be on the pause screen with the same wave and selection. Select Resume separately. If an assigned controller drops out, recover that seat first. Check both players can raise their shields after resuming.

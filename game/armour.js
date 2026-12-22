@@ -356,7 +356,7 @@ surface.addEventListener('webglcontextrestored',()=>{if(root.location?.protocol=
 });
 // Archers stow the buckler while drawing, then bring it back for a block.
 const twoHandBow=e=>e.wpn?.kind==='bow'&&!e.blocking&&!(e.swing>0);
-function outfit(e,mount){
+function outfit(e,mount,inspect){
  if(e.visitor)return packed(['visitor',...(e.load==='bun'?[e.half?'halfBun':'portion']:e.load==='spoon'?['blade_spoon']:[])]);
  if(e.chef!=null)return packed(['cook','cook'+staff[e.chef].name,...(e.parcel?[e.parcel]:[])]);
  if(e.scenery==='relic'||e.scenery==='lodged')return packed(['blade_spoon']);
@@ -400,9 +400,8 @@ function outfit(e,mount){
  if(e.storeKeys)arr.push('flourKeys');
  const equipped=!(e.keyGrip||e.storeKeys||e.marshal&&released(e)||e.training||bran&&e.storyPose||e.assist!=null||e.ceremony);
  if(equipped&&e.wpn&&kit.parts['held_'+e.wpn.kind]){
-  // The Engineer's projectile is already in flight on the cast tick.
-  // Keep the empty throwing hand in motion without a second bomb.
-  if(!(e.regimentRole==='engineer'&&e.fired==='bombs'))arr.push('held_'+e.wpn.kind);
+  // Keep the glove, never a duplicate of the item just thrown.
+  if(!e.emptyGrip)arr.push('held_'+e.wpn.kind);
   if(e.wpn.kind==='crossbow'){
    arr.push('bow_bridle');
    if(e.span==null||e.span>=.86)arr.push('bow_quarrel');
@@ -432,6 +431,7 @@ function outfit(e,mount){
   if(e.broodQueen)arr.push('bird_mother');
   if(mount==='bird'&&e.bundle)arr.push('bird_kindling');
  }
+ if(inspect)inspect(arr);
  if((e.assist!=null||e.rescue||twoHandBow(e))&&!bran)return packed(arr.filter(k=>k!=='shield'&&k!=='edging'&&!k.startsWith('emb_')));
  return packed(arr);
 }
@@ -522,6 +522,30 @@ function tumble(e,t){
 // between release and recovery, including on the software path.
 function released(e){
  return e.target&&(e.step==='exhausted'||e.step==='warn'&&e.timer<=.18);
+}
+function castGrip(sidearm,ride,follow){
+ return [sidearm?-.87+.56*follow:-.51+.28*follow,
+  -(ride?.82:.97)-.115*sin(PI*follow),
+  (sidearm?1.05-.17*follow:1.46-.53*follow)+(ride?.31:0)];
+}
+// Use the same rest saddle and field projection as the rig. Relative to
+// the feet, independent of the arena camera and projectile collisions.
+function castOrigin(sidearm,angle,r,mount,t=0,e={}){
+ const [x,y,z]=castGrip(sidearm,!!mount,0),u=r*1.28;
+ const travel=clamp(Math.hypot(e.vx||0,e.vy||0)/155);
+ const yaw=PI*.5-angle,gait=(e.walk||0)*(mount==='steve'?1.44:1.17);
+ const lift=travel*.049*sin(2*gait);
+ let point;
+ if(mount==='steve'){
+  const base=pose(0,0,lift+.042*travel,.048*travel*cos(gait),.045*sin(t*3+gait),yaw);
+  point=times(base,pose(x,y+.055*1.14,z+.966*1.14));
+ }else if(mount==='pony'){
+  const idle=sin(t*2.76+(Number(e.id)||0)*1.72);
+  const base=pose(0,0,1.21+lift+.011*idle*(1-travel),.042*travel*cos(gait),.039*travel*sin(2*gait+.49)+.012*idle,yaw-PI/2);
+  point=times(base,pose(-y,x,z+.033*.89));
+ }else point=times(pose(0,0,.047*Math.abs(cos(e.walk||0))*travel,0,0,yaw),pose(x,y,z));
+ const height=.42*point[13]+Math.sqrt(1-.42*.42)*point[14];
+ return {x:u*point[12],y:r*.72-u*height};
 }
 function animate(e,t,mount,win,beat){
  // Unfold the light-swing anticipation over the enemy's entire warning.
@@ -642,10 +666,17 @@ function animate(e,t,mount,win,beat){
  const reload=cross?ease((span-.08)/.28)*(1-ease((span-.72)/.28)):0;
  // The active sleeve constraint joins each extended gauntlet to the pauldron.
  skin.pull=cross?.46*cock:instructor?pull:e.keyGrip||e.contact||e.training||bash||guard||e.rescue||win||swingWeight?0:-1;
- const kick=sin(PI*Math.sqrt(release))*(weapon==='cannon'?1:weapon==='ak47'?.25:.55);
  const thrower=weapon==='bombs'||weapon==='croissant';
- const through=e.regimentRole==='engineer'&&weapon==='bombs'?1-ease(release):null;
- const brace=weapon&&!beat&&!guard?through??1:0;
+ const kick=thrower?0:sin(PI*Math.sqrt(release))*(weapon==='cannon'?1:weapon==='ak47'?.25:.55);
+ const free=weapon&&!beat&&!guard;
+ const brace=free?e.regrip??1:0;
+ // The glove reaches full extension just after the projectile leaves.
+ // A low sidearm cast reads differently from an overhand Bomb Bag lob.
+ const casting=free&&e.emptyGrip&&!(e.stun>0||e.dashT>0);
+ const through=casting?1-ease((e.castAge-.045)/.175):0;
+ const sidearm=weapon==='croissant';
+ const turnCast=through*(ride?.56:1)*(sidearm?.48:.32);
+ if(through)skin.pull=0;
  const shoulder=swingWeight*(stab?.71:.80-.41*spin);
  // A mounted cut must clear the pony's neck. Lift the whole arm from
  // the shoulder and finish in a high guard, keeping the sweep in sync.
@@ -656,7 +687,7 @@ function animate(e,t,mount,win,beat){
  const press=(pulse-.49*coil)*(ride?.55:1);
  // A truce bends from the hips while both boots remain planted.
  const respect=e.bowRespect||0;
- const torso=times(rootM,pose(.024*phase,-.085*drive+.075*kick-.131*press,.014*idle-.045*drive-.061*coil+rebound,.13*drive+.158*press+posting-.085*kick+.28*kneel+.36*respect-.17*lift+.39*throwThrough+.09*speed+.24*rush-.18*hit+.11*guard,-phase*.055+.042*idle,phase*.115+spin*(finish?.74:.54)+shoulder-.47*saddleCut-.29*press-draw*.56-(instructor?.48+.36*aimDraw:0)));
+ const torso=times(rootM,pose(.024*phase,-.085*drive+.075*kick-.131*press-.09*turnCast,.014*idle-.045*drive-.061*coil+rebound,.29*turnCast+.13*drive+.158*press+posting-.085*kick+.28*kneel+.36*respect-.17*lift+.39*throwThrough+.09*speed+.24*rush-.18*hit+.11*guard,-phase*.055+.042*idle,phase*.115+turnCast+spin*(finish?.74:.54)+shoulder-.47*saddleCut-.29*press-draw*.56-(instructor?.48+.36*aimDraw:0)));
  joints.set(torso);
  for(const sign of [-1,1]){
   let leg;
@@ -670,7 +701,7 @@ function animate(e,t,mount,win,beat){
    -sign*phase*.29+(sign<0?1.03:0)*kneel,-sign*.025,0));
   joints.set(leg,sign<0?16:32);
  }
- const arm=pivot(torso,-.5,0,1,-.52-.48*brace+.18*reload-.46*aimDraw+(through!==null?-.68*through:kick*(thrower?-.91:.39))-(stab?.42*drive:.25*strike)-(.49+.81*high)*swingWeight-1.31*saddleCut-.25*phase-.3*draw-1.62*salute-1.49*lift-.76*throwThrough-.18*guard+.51*press,-.06+.24*hit+.20*draw-.23*press,spin*.42);
+ const arm=pivot(torso,-.5,0,1,-.52-.48*brace+.18*reload-.46*aimDraw+kick*.39-(stab?.42*drive:.25*strike)-(.49+.81*high)*swingWeight-1.31*saddleCut-.25*phase-.3*draw-1.62*salute-1.49*lift-.76*throwThrough-.18*guard+.51*press,-.06+.24*hit+.20*draw-.23*press,spin*.42);
  const left=pivot(torso,.5,0,1,-.29-.55*aimDraw+.24*phase-.81*guard-.43*(bash?strike:0),.08,.12-.6*guard);
  let longbow=null;
  if(instructor){
@@ -703,6 +734,16 @@ function animate(e,t,mount,win,beat){
   const x=1.016*Math.tanh(flagSide*8);
   const z=1.172+.151*sin(t*6)+rise+(seat?seat[14]:0);
   arm.set(hold(torso,-1,x,-.39-.43*(1-Math.abs(x)),z));
+ }else if(through){
+  const follow=ease(e.castAge/.095);
+  const [x,y,z]=castGrip(sidearm,ride,follow);
+  const target=times(rootM,pose(x,y,z));
+  const point=i=>{
+   const palm=arm[12+i]-.62*arm[i]-.15*arm[4+i]+.56*arm[8+i];
+   return palm+(target[12+i]-palm)*through;
+  };
+  const a=point(0),b=point(1),c=point(2);
+  arm.set(reachGrip(arm,hold(torso,-1,a,b,c),through,a,b,c));
  }else if(swingWeight&&!weapon&&!e.marshal){
   // Lead with the shoulder, then straighten the elbow. The existing
   // simulation still supplies the blade's yaw and the contact interval.
@@ -882,9 +923,9 @@ function animate(e,t,mount,win,beat){
   item=times(axis,pose(0,0,0,0,0,tuck?.98:.14+.62*reload));
  }
  else if(weapon&&brace){
-  const elevation=thrower?.68+.7*kick:PI*.5-.036-(weapon==='cannon'?.35:.19)*kick;
+  const elevation=thrower?.68:PI*.5-.036-(weapon==='cannon'?.35:.19)*kick;
   const axis=pose(gx,gy,gz,elevation,0,yaw,1.12);
-  const roll=weapon==='croissant'?.45+kick*2.5:0;
+  const roll=weapon==='croissant'?.45:0;
   item=roll?times(axis,pose(0,0,0,0,0,roll)):axis;
  }
  if(e.rescue){
@@ -1195,7 +1236,20 @@ function poseActor(e,t,mount,options){
     if(span<1)actor={...actor,span};
    }
    if(actor.droppedHelm||actor.visitor||actor.chef!=null||actor.scenery)skin.pull=-1;
-   const entry=outfit(actor,mount);
+   // Match the item, not just the cooldown. Picking up a different
+   // weapon mid-throw must show its own grip immediately. The last
+   // round and the Engineer have a bare hand until the blade returns.
+   const age=t-actor.firedAt,kind=actor.wpn?.kind;
+   if((kind==='bombs'||kind==='croissant')&&kind===actor.fired&&age>=0){
+    const span=e.wpn?Math.max(.4,e.fireSpan||(kind==='bombs'?.6:.9)):.4;
+    if(age<span){
+     const regrip=ease((age-span+.15)/.15);
+     const turn=!actor.blocking&&!(actor.swing>0||actor.stun>0||actor.dashT>0)&&Number.isFinite(e.castAngle)?e.castAngle-actor.face:0;
+     const face=turn?actor.face+Math.atan2(sin(turn),cos(turn))*(1-ease((age-.055)/.165)):actor.face;
+     actor={...actor,face,castAge:age,emptyGrip:regrip<=0,regrip};
+    }
+   }
+   const entry=outfit(actor,mount,options.inspect);
    if(e.droppedHelm)tumble(e,t);else if(e.visitor)visitorPose(e,t);else if(e.chef!=null)cookPose(e,t);else if(e.scenery)stagePose(e);else animate(actor,t,mount,options.winner(e),e.swing>0?options.beat(e):null);
    // The opening's bun uses the tip of Blender mesh cbeak on head joint 17.
    // Project the joint before drawing another actor reuses the pose buffer.
@@ -1459,5 +1513,5 @@ function shieldSparks(c,kind,x,y,age,seed,still){
  }
  c.restore();
 }
-root.CKArmour={shieldSparks,liveRig:()=>!offline||probeAt!==Infinity&&Date.now()>=probeAt||!!root.CKCastRaster&&(!cpuFault||Date.now()>=retryAfter),visitor,cook,stage,prepare,draw,beginFight,endFight,has:e=>frames.has(e),stats:()=>({renderer:offline?'fallback':program?'webgl2':'cold',fault,draws,batches,reveals,outfits:outfits.size,cpu:cpu?.stats(),cpuFault,reuses})};
+root.CKArmour={castOrigin,shieldSparks,liveRig:()=>!offline||probeAt!==Infinity&&Date.now()>=probeAt||!!root.CKCastRaster&&(!cpuFault||Date.now()>=retryAfter),visitor,cook,stage,prepare,draw,beginFight,endFight,has:e=>frames.has(e),stats:()=>({renderer:offline?'fallback':program?'webgl2':'cold',fault,draws,batches,reveals,outfits:outfits.size,cpu:cpu?.stats(),cpuFault,reuses})};
 })(window);

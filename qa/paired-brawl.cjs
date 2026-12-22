@@ -63,6 +63,12 @@ app.whenReady().then(async()=>{
    const g=CK.G(),e=g.ents[1],s=${wire};
    CK.clientRecv(s);CK.draw();
    const t=g.clock-e.firedAt,oldX=e.tx;
+   if(e.fired==='bombs'||e.fired==='croissant'){
+    const shot=e.fired==='bombs'?g.bombs.at(-1):g.proj.at(-1);
+    if(!shot.cast||!Number.isFinite(e.castAngle))throw Error('Missing guest release');
+    let parts;CKArmour.prepare([e],g.clock,false,{mounted:()=>'',winner:()=>false,inspect:keys=>parts=keys});
+    if(!parts||parts.some(k=>k.startsWith('held_')||k==='forged'))throw Error('Last round still in hand');
+   }
    s.roundId+='-stale';s.e[1][0]=888;
    CK.clientRecv(s);
    return {kind:e.fired,t,staleIgnored:e.tx===oldX,empty:!e.wpn,staged:CKArmour.has(e),renderer:CKArmour.stats().renderer};
@@ -73,6 +79,32 @@ app.whenReady().then(async()=>{
    const image=await w.webContents.capturePage();
    fs.writeFileSync(path.join(out,(i?'guest':'host')+'.png'),image.toPNG());
   }
+ }
+ // With rounds left, the glove stays empty through cooldown until
+ // the new round is raised. A delayed shot must not restart the cast.
+ for(const kind of ['bombs','croissant']){
+  const seq=await host(`(()=>{
+   const g=CK.G(),e=g.ents[1],old={...e},np=g.proj.length,nb=g.bombs.length;
+   e.wpn={kind:'${kind}',lvl:1,ammo:3};CK.fire(e);
+   const now=CK.netFrame();g.clock+=.3;
+   const later=CK.netFrame(),duplicate=CK.netFrame();g.clock-=.3;
+   Object.assign(e,old);g.proj.length=np;g.bombs.length=nb;
+   return JSON.stringify([now,later,duplicate]);
+  })()`);
+  await wait(64);
+  const grip=await guest(`(()=>{
+   const [first,second,third]=${seq},g=CK.G(),e=g.ents[1];
+   const peek=()=>{
+    let parts;CKArmour.prepare([e],g.clock,false,{mounted:()=>'',winner:()=>false,inspect:keys=>parts=keys});
+    return [e.wpn.ammo,Math.round(1000*(g.clock-e.firedAt)),parts.includes('held_'+e.wpn.kind)];
+   };
+   CK.clientRecv(first);const start=peek();
+   CK.clientRecv(second);const mid=peek();
+   g.clock+=.12;CK.clientRecv(third);const late=peek();
+   g.clock=e.firedAt+e.fireSpan+.01;return [start,mid,late,peek()];
+  })()`);
+  console.log('guest throw',kind,grip);
+  assert.deepEqual(grip,[[2,0,false],[2,300,false],[2,420,false],[2,kind==='bombs'?610:910,true]]);
  }
  // A seated bolt needs a longer animation than the empty weapon's recoil.
  const reload=await host(`(()=>{

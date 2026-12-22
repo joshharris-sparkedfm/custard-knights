@@ -2021,6 +2021,9 @@ let ws;chrome.stderr?.on('data',d=>diagnostics+=d);process.on('exit',()=>chrome.
   }
   ws.close();chrome.kill();return;
  }
+ if(process.argv.includes('--throw-study')){
+  await require('./throw-study.cjs')({run,snap,errors,software,OUT});ws.close();chrome.kill();return;
+ }
  if(process.argv.includes('--silk')){
   await require('./silk-review.cjs')({run,snap,errors,OUT});
   ws.close();chrome.kill();return;

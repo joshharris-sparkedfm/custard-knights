@@ -3,7 +3,7 @@
    before the existing depth-sorted world pass. No per-frame image readbacks. */
 (function(root){
 'use strict';
-const kit=root.CKArmourKit,parts={},locations={},outfits=new Map();
+const kit=root.CKArmourKit,parts={},outlines={},locations={},outfits=new Map();
 const {sin,cos,PI}=Math,clamp=x=>Math.min(1,Math.max(0,x)),ease=x=>(x=clamp(x),x*x*(3-2*x));
 const surface=document.createElement('canvas');
 let gl,program,offline=false,fault='',draws=0,batches=0,frames=new WeakMap(),resolution=0;
@@ -104,14 +104,13 @@ void main(){
  N=normalize(camera*mat3(m)*normalLocal);
  gl_Position=vec4(P.x/lens.x,(P.y-lens.y)/lens.x,P.z/5.,1.);
  // The contour sits behind the whole bird, so it never draws lines across her.
- if(ink>0.){gl_Position.xy+=normalize(N.xy+vec2(0.,.0001))*ink;gl_Position.z=.995;}
+ if(material==32){gl_Position.xy+=normalize(N.xy+vec2(0.,.0001))*ink;gl_Position.z=ink>0.?.995:9.;}
 }`;
 const fragment=`#version 300 es
 precision highp float;
 in float cavity;
 in float altitude;
 uniform float waterDepth;
-uniform float ink;
 uniform vec3 coat;
 uniform vec3 accent;
 centroid in vec3 N;
@@ -141,7 +140,7 @@ vec3(.95,.61,.28),vec3(.11,.62,.74),vec3(1.,.93,.8),vec3(.85,.13,.18),vec3(.06,.
 vec3(.33,.143,.157),vec3(.96,.35,.33),vec3(.13,.38,.48),vec3(.76,.43,.184),vec3(.999,.972,.91),
 vec3(.301,.216,.37),vec3(.471,.322,.49),vec3(1.,.74,.16),vec3(.046,.031,.104),vec3(.215,.137,.287));
 void main(){
- if(ink>0.){result=vec4(.135,.055,.125,1.)*.86;return;}
+ if(material==32){result=vec4(.135,.055,.125,1.)*.86;return;}
  int m=material;
  bool hen=bird>0.&&(link>=10||mounted==0.);
  vec3 base=m==0?team:m==8?plumage:colors[clamp(m,0,26)];
@@ -357,6 +356,7 @@ function initialise(){
  for(const key of Object.keys(kit.parts)){
   const {v,idx}=readMesh(key);
   parts[key]=Uint32Array.from(idx,x=>x+offset);buffers.push(v);offset+=v.length/12;
+  if(/^(lite|bird)_(?!face)/.test(key)){const line=silhouette(v,idx);outlines[key]=Uint32Array.from(line.idx,x=>x+offset);buffers.push(line.v);offset+=line.v.length/12;}
  }
  const vertices=gl.createBuffer();
  function abortUpload(){
@@ -465,12 +465,28 @@ function outfit(e,mount,inspect,flock){
  if((e.assist!=null||e.rescue||twoHandBow(e))&&!bran)return packed(arr.filter(k=>k!=='shield'&&k!=='edging'&&!k.startsWith('emb_')));
  return packed(arr);
 }
+// A pale hen on pale stone needs an edge. This makes the shape behind her that
+// shows as one. Only its rim is ever seen, so join corners that sit together and
+// face the same way. Thin legs keep their two sides because those face apart.
+const LINE=32;
+function silhouette(v,idx){
+ const view=new DataView(v.buffer,v.byteOffset,v.byteLength),near=new Map(),kept=[],out=[];
+ const join=i=>{const at=i*12,cell=o=>Math.round(view.getInt16(at+o,true)/430),side=o=>view.getInt8(at+o)>0?1:0;
+  const key=[v[at+7],cell(0),cell(2),cell(4),side(8),side(9),side(10)].join();
+  if(!near.has(key)){near.set(key,kept.length);kept.push(i);}return near.get(key);};
+ for(let i=0;i<idx.length;i+=3){const a=join(idx[i]),b=join(idx[i+1]),c=join(idx[i+2]);if(a!==b&&b!==c&&c!==a)out.push(a,b,c);}
+ const copy=new Uint8Array(kept.length*12);
+ kept.forEach((i,n)=>{copy.set(v.subarray(i*12,i*12+12),n*12);copy[n*12+6]=LINE;});
+ return {v:copy,idx:out};
+}
 function packed(arr){
  if(offline)return arr;
  const id=arr.join('|');
  let entry=outfits.get(id);
  if(entry){outfits.delete(id);outfits.set(id,entry);return entry;}
  const list=arr.map(k=>parts[k]).filter(Boolean);
+ // The line round a hen follows her in the same draw. It leaves the face alone.
+ if(/_face$/.test(arr[arr.length-1]))for(const k of arr)if(outlines[k])list.push(outlines[k]);
  const merged=new Uint32Array(list.reduce((n,d)=>n+d.length,0));let at=0;
  for(const d of list){merged.set(d,at);at+=d.length;}
  const buffer=gl.createBuffer();
@@ -480,8 +496,7 @@ function packed(arr){
  // One hundred distinct fighters can be visible at once. A smaller LRU
  // evicts every entry on each traversal. Reserve extra slots for UI and props.
  if(outfits.size>=128){const oldest=outfits.keys().next().value;gl.deleteBuffer(outfits.get(oldest).buffer);outfits.delete(oldest);}
- const last=arr[arr.length-1],face=/_face$/.test(last)?parts[last]?.length||0:0;
- entry={buffer,count:merged.length,rim:merged.length-face};outfits.set(id,entry);return entry;
+ entry={buffer,count:merged.length};outfits.set(id,entry);return entry;
 }
 // Column major affine matrices. Rotate each plate about its actual socket.
 function pose(x=0,y=0,z=0,rx=0,ry=0,rz=0,s=1){
@@ -1520,13 +1535,10 @@ function prepare(actors,clock,detail,options){
    rgb(locations.alloy,e.regimentBot&&e.house==='custardia'?'#b78653':e.kit?.metal==='dark'?'#514765':e.kit?.metal==='gold'?'#eca943':'#96a7bc');
    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,entry.buffer);
    // Hens are made of closed shells. Their far sides never need shading.
-   if(skin.tight)gl.enable(gl.CULL_FACE);
+   // The line keeps its weight at every size.
+   if(skin.tight){gl.enable(gl.CULL_FACE);gl.uniform1f(locations.ink,2*1.35*coop.sharp.get(e)/size);}
    gl.drawElements(gl.TRIANGLES,entry.count,gl.UNSIGNED_INT,0);
-   if(skin.tight){
-    // A pale hen on pale stone needs an edge. The line keeps its weight at every size.
-    gl.depthMask(false);gl.uniform1f(locations.ink,2*1.35*coop.sharp.get(e)/size);gl.drawElements(gl.TRIANGLES,entry.rim,gl.UNSIGNED_INT,0);gl.uniform1f(locations.ink,0);
-    gl.depthMask(true);gl.disable(gl.CULL_FACE);
-   }
+   if(skin.tight){gl.disable(gl.CULL_FACE);gl.uniform1f(locations.ink,0);}
    frames.set(e,{x,y,side:size,ride:mount==='pony'||mount==='steve',wide:skin.wide,tight:skin.tight});draws++;
   }
   gl.disable(gl.SCISSOR_TEST);

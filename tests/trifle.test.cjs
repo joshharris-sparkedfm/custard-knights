@@ -10,8 +10,8 @@ const block=start=>{const i=page.indexOf('\n'+start)+1;a.ok(i,'missing '+start);
 function paper(){
  const log=[],stack=[],soft=()=>({addColorStop(){}});
  const c={log,globalAlpha:1,globalCompositeOperation:'source-over'};
- for(const k of ['clearRect','fillRect','drawImage','beginPath','ellipse','arc','moveTo','lineTo','quadraticCurveTo','fill','stroke','translate','scale','rotate','transform','clip','setTransform'])
-  c[k]=(...v)=>log.push([k,+c.globalAlpha.toFixed(4),c.globalCompositeOperation,...v.map(x=>typeof x==='number'?+x.toFixed(4):x&&x.tag||'?')]);
+ for(const k of ['clearRect','fillRect','drawImage','beginPath','ellipse','arc','moveTo','lineTo','quadraticCurveTo','fill','stroke','translate','scale','rotate','transform','clip','setTransform','closePath','rect'])
+  c[k]=(...v)=>log.push([k,+c.globalAlpha.toFixed(4),c.globalCompositeOperation,...v.map(x=>typeof x==='number'?+x.toFixed(4):typeof x==='string'?x:x&&x.tag||'?')]);
  c.save=()=>stack.push([c.globalAlpha,c.globalCompositeOperation]);c.restore=()=>[c.globalAlpha,c.globalCompositeOperation]=stack.pop();
  c.createRadialGradient=c.createLinearGradient=soft;return c;
 }
@@ -126,15 +126,63 @@ test('a custard splat lands once, even when a guest is sent it again and again',
  a.ok(size(0)>0&&size(0)<size(9)*.5);a.ok(size(.2)>size(9));a.equal(size(1),size(9));
 });
 test('the boss crown sits on the pudding, clear of the visor and the plume',()=>{
- const seat=[];
- for(const plume of ['none','feather','flame'])for(const steve of [0,1]){
-  const e={x:500,y:400,r:22,face:0,walk:0,fx:{steve},kit:{helm:'great',plume}};let top=null,width=null;
-  const box={ctx:{},SPR:null,G:{clock:1},CKArmour:{has:()=>true},CKTrifle:{crown:(c,x,y,w)=>{top=y;width=w;return true;}},liveCast:()=>true,useSprites:()=>true,isChicken:()=>false,isBoss:()=>true,onHorse:()=>false,stillNow:()=>true,sizeMul:()=>1.6,brawlScale:()=>1.235,sprTop:r=>-r*2.28};
-  vm.createContext(box);vm.runInContext(block('const headTop=e=>{').replace('const headTop','var headTop')+'\n'+block('function drawCrown(e,r){'),box);
-  const r=22*1.6;box.drawCrown(e,r);seat.push([(top+width*.85)/r+(steve?1.54:0),plume+(steve?' on Steve':'')]);
+ for(const live of [true,false])for(const plume of ['none','feather','flame']){
+  const e={x:500,y:400,r:22,face:0,walk:0,fx:{},kit:{helm:'great',plume}};let base=null,down=0;
+  const box={ctx:{save(){},restore(){},rotate(){},translate(x,y){down=y;}},SPR:null,G:{clock:1},CKArmour:{has:()=>live,brow:()=>({x:0,y:-1.572,lean:0})},CKTrifle:{crown:(c,x,y,w)=>{base=down+y+w*.85;return true;}},liveCast:()=>live,useSprites:()=>true,isChicken:()=>false,isBoss:()=>true,onHorse:()=>false,stillNow:()=>true,sizeMul:()=>1.6,brawlScale:()=>1.235,sprTop:r=>-r*2.28};
+  vm.createContext(box);vm.runInContext(block('const headTop=e=>{').replace('const headTop','var headTop')+'\n'+block('function onBrow(e,r,paint){')+'\n'+block('function drawCrown(e,r){'),box);
+  const r=22*1.6;box.drawCrown(e,r);a.ok(base/r<-1.2&&base/r>-2.05,(live?'live ':'baked ')+plume+' wears it at '+(base/r).toFixed(2)+' radii');
  }
- for(const [y,who] of seat)a.ok(y<(who.endsWith('Steve')?-1.25:-1.45)&&y>-2.05,who+' wears it at '+y.toFixed(2)+' radii');
  a.ok(!/drawCrown\([^)]*sprTop/.test(page));
+});
+test('a splat keeps its size however many more land',()=>{
+ const K=kitchen(),spots=Array.from({length:130},(_,i)=>[i*30%1200,100+Math.floor(i/40)*60]);
+ for(const [x,y] of spots)K.landing(x,y,20);
+ for(const t of [20.5,21,24])for(const [x,y] of spots)a.ok(K.landing(x,y,t)>=t-20-1e-9,'the puddle at '+x+','+y+' landed again');
+ K.landing(5,5,40);a.equal(K.landing(...spots[0],40),0,'dry ones are forgotten');
+});
+test('a small splat has a dark rim and a wet highlight, always lit from the same side',()=>{
+ const made=[],w={Image:class{constructor(){this.tag='sheet';this.naturalWidth=1024;this.naturalHeight=2192;}},document:{createElement:()=>{const ink=paper(),c={tag:'soft'+made.length,ink,getContext:()=>ink};made.push(c);return c;}}};w.window=w;vm.createContext(w);
+ const inks=[];vm.runInContext(code,w);const K=w.CKTrifle;
+ for(let seed=0;seed<40;seed++){const c=paper();K.puddle(c,0,0,30,seed);const d=c.log.filter(v=>v[0]==='drawImage');a.equal(d.length,1);a.match(d[0][3],/^soft/);inks.push(d[0][3]);}
+ a.ok(new Set(inks).size>5&&made.length<=10,'five shapes, two ways round, kept');
+ for(const m of made){
+  const log=m.ink.log,copies=log.filter(v=>v[0]==='drawImage').length,over=log.findLastIndex(v=>v[0]==='drawImage'),lit=log.slice(over).filter(v=>v[0]==='translate'),flips=log.slice(over).filter(v=>v[0]==='scale'&&v[3]<0);
+  a.ok(copies>=10&&log.some(v=>v[0]==='fillRect'&&v[2]==='source-in'),'no rim');a.ok(lit.length>=2&&!flips.length,'no highlight, or it was turned over with the splat');
+  a.ok(log.slice(over).filter(v=>v[0]==='fillRect').every(v=>v[2]==='source-atop'),'the gloss leaks on to the floor');
+ }
+});
+test('a banana skin carries a dark edge, so it shows on custard',()=>{
+ const made=[],w={Image:class{constructor(){this.tag='sheet';this.naturalWidth=1024;this.naturalHeight=2192;}},document:{createElement:()=>{const ink=paper(),c={tag:'skin',ink,getContext:()=>ink};made.push(c);return c;}}};w.window=w;vm.createContext(w);vm.runInContext(code,w);
+ const c=paper();a.equal(w.CKTrifle.peel(c,100,100,1),true);w.CKTrifle.peel(c,300,100,1);a.equal(made.length,1,'drawn once and kept');
+ const at=c.log.filter(v=>v[0]==='drawImage');a.equal(at.length,2);a.equal(at[0][3],'skin');a.ok(at[0][6]>=46,'the edge adds to the skin');
+ const log=made[0].ink.log,fill=log.findIndex(v=>v[0]==='fillRect'&&v[2]==='source-in');a.ok(fill>=12,'no outline');
+ a.equal(log.slice(fill).filter(v=>v[0]==='drawImage').length,1,'the skin goes on top of its edge');
+ const [r,g,b]=code.match(/source-in';c\.fillStyle='#(\w\w)(\w\w)(\w\w)';c\.fillRect\(0,0,152,112\)/).slice(1).map(h=>parseInt(h,16));a.ok(.3*r+.59*g+.11*b<45,'the edge is not dark');
+});
+test('a gale that may not move still points the way it shoves, in a phone sized view as well',()=>{
+ const K=kitchen(),arrows=(dx,dy,still,view)=>{const s={...scene(null,'gust',3,still),...(view?{view}:{})},c=paper();s.mayhem={...s.mayhem,dx,dy};K.under(c,s);
+  return c.log.map((v,i)=>[v,c.log[i-1]]).filter(([v])=>v[0]==='drawImage'&&v[6]===92).map(([v,turn])=>[turn[0],turn[3],v[1]]);};
+ for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]])for(const [view,few] of [[null,12],[{x:300,y:200,w:480,h:300,top:40},4]]){
+  const all=arrows(dx,dy,true,view);a.ok(all.length>=few,all.length+' arrows for '+dx+','+dy);
+  for(const [op,turn,alpha] of all){a.equal(op,'rotate');a.ok(Math.abs(turn-Math.atan2(dy,dx))<1e-3);a.ok(alpha>.7,'too faint to read');}
+ }
+ a.equal(arrows(1,0,false).length,0,'a gale that moves needs no arrows');
+});
+test('the mirror ball thins out over a prize, and more than it does over a knight',()=>{
+ const K=kitchen(),ball=(ents,loot)=>{const c=paper();K.over(c,{...scene('disco',null,3,true),ents,loot});return c.log.findLast(v=>v[0]==='drawImage'&&v[3]==='sheet')[1];};
+ const spot={x:640,y:200};a.equal(ball([],[]),1);const knight=ball([spot],[]),prize=ball([],[spot]);
+ a.ok(knight<=.5);a.ok(prize<=.25&&prize<knight);a.equal(ball([],[{x:300,y:200}]),1);
+});
+test('mirror, slow motion and jelly colour the frame as well as the arena, with no seam',()=>{
+ const K=kitchen(),screen={x:-320,y:-20,w:1920,h:900};
+ for(const [ev,may] of [['mirror'],[null,'slowmo'],['jelly']]){
+  const s={...scene(ev,may,3,false),screen},inside=paper(),outside=paper();K.under(inside,s);K.over(inside,s);K.surround(outside,s);
+  const big=c=>c.log.filter(v=>v[0]==='drawImage'&&v[6]===1920||v[0]==='fillRect'&&v[5]===1920).map(v=>v.join());
+  a.ok(big(outside).length>=2,'the frame keeps its own colour in '+(ev||may));a.deepEqual(big(inside).sort(),big(outside).sort(),(ev||may)+' differs across the edge');
+  const cut=outside.log.findIndex(v=>v[0]==='clip');a.equal(outside.log[cut][3],'evenodd');a.deepEqual(outside.log.slice(0,cut).filter(v=>v[0]==='rect').map(v=>v.slice(3)),[[-320,-20,1920,900],[0,0,1280,800]]);
+  const none=paper();K.surround(none,{...s,screen:{x:10,y:10,w:900,h:600}});a.equal(none.log.length,0,'nothing to do when the arena fills the screen');
+ }
+ const calm=paper();K.surround(calm,{...scene(null,null,3,false),screen});a.equal(calm.log.length,0);
 });
 test('the game still plays if the sheet never arrives',()=>{
  const K=kitchen(false),c=paper();

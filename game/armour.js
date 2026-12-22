@@ -584,6 +584,13 @@ function sendRig(t,speed,sway,cloth){
  gl.uniformMatrix4fv(locations['joint[0]'],false,joints);
  gl.uniform4f(locations.motion,t,speed,sway,cloth);
 }
+// Where a hat sits, from the same head joint the helm is drawn with. In radii from
+// the feet, for the shape in the view, so toppings lean with a dash, a hit or a stun.
+function hatSpot(bird,pitch){
+ const j=(bird?17:9)*16,up=Math.sqrt(1-pitch*pitch),[y,z]=bird?[-.45,1.66]:[0,1.973];
+ const at=i=>joints[j+12+i]+y*joints[j+4+i]+z*joints[j+8+i];
+ return {x:1.28*at(0),y:.72-1.28*(pitch*at(1)+up*at(2)),lean:Math.atan2(joints[j+8],pitch*joints[j+9]+up*joints[j+10])};
+}
 function tumble(e,t){
  // Rotate the very same visor and plume about the crown's centre of mass.
  skin.ride=0;skin.bird=0;
@@ -1414,7 +1421,7 @@ function roastPose(e,t,motion,pitch){
 // The two bosses too broad for a hen's snug frame.
 const broad=e=>!!e.broodBoss&&(e.id==='coop'||e.id==='roast');
 function poseActor(e,t,mount,options,far){
-   skin.wide=false;skin.tight=!far&&mount==='bird'&&!broad(e);
+   skin.wide=false;skin.brow=null;skin.tight=!far&&mount==='bird'&&!broad(e);
    if(e.id==='coop'&&e.broodBoss){
     coopPose(e,t,options.motion!==false);
     return packed(['siegeCoop']);
@@ -1454,6 +1461,7 @@ function poseActor(e,t,mount,options,far){
    const entry=outfit(actor,mount,options.inspect,skin.tight&&!e.broodBoss&&!e.kit);
    if(e.droppedHelm)tumble(e,t);else if(e.visitor)visitorPose(e,t);else if(e.chef!=null)cookPose(e,t);else if(e.scenery)stagePose(e);else animate(actor,t,mount,options.winner(e),e.swing>0?options.beat(e):null);
    skin.coat=skin.bird?breed(e,mount):null;
+   skin.brow=e.droppedHelm||e.visitor||e.chef!=null||e.scenery?null:hatSpot(mount==='bird',options.detail?.225:.42);
    // The opening's bun uses the tip of Blender mesh cbeak on head joint 17.
    // Project the joint before drawing another actor reuses the pose buffer.
    if(mount==='bird'&&options.beak){
@@ -1563,7 +1571,7 @@ function software(actors,clock,detail,options){
    }
    const shade=e.chef!=null?staff[e.chef].skin:e.house==='angel'?'#ff76a9':e.house==='rice'?'#85d3ff':e.factionSpriteCache?'#c53326':e.color;
    cpu.paint(e,stack,skin,joints,detail,x,y,size,shade,detail||e.broodBoss?0:hero?320:actors.length>28?715:365,lamp,!!hero);
-   const frame={sheet:target,x,y,side:size,ride:!!skin.ride,wide:skin.wide,tight:skin.tight};
+   const frame={sheet:target,x,y,side:size,ride:!!skin.ride,wide:skin.wide,tight:skin.tight,brow:skin.brow};
    frames.set(e,frame);
    if(canReuse)retained[i]=safe?{frame,key,time:clock,face:e.face}:null;
   }
@@ -1656,7 +1664,7 @@ function prepare(actors,clock,detail,options){
    if(skin.tight){gl.enable(gl.CULL_FACE);gl.uniform1f(locations.ink,2*1.35*coop.sharp.get(e)/size);}
    gl.drawElements(gl.TRIANGLES,entry.count,gl.UNSIGNED_INT,0);
    if(skin.tight){gl.disable(gl.CULL_FACE);gl.uniform1f(locations.ink,0);}
-   frames.set(e,{x,y,side:size,ride:mount==='pony'||mount==='steve',wide:skin.wide,tight:skin.tight});draws++;
+   frames.set(e,{x,y,side:size,ride:mount==='pony'||mount==='steve',wide:skin.wide,tight:skin.tight,brow:skin.brow});draws++;
   }
   gl.disable(gl.SCISSOR_TEST);
   // Validate all newly uploaded outfits together before exposing any
@@ -1779,5 +1787,5 @@ function shieldSparks(c,kind,x,y,age,seed,still){
  }
  c.restore();
 }
-root.CKArmour={castOrigin,shieldSparks,liveRig:()=>!offline||probeAt!==Infinity&&Date.now()>=probeAt||!!root.CKCastRaster&&(!cpuFault||Date.now()>=retryAfter),visitor,cook,stage,prepare,draw,beginFight,endFight,has:e=>frames.has(e),stats:()=>({renderer:offline?'fallback':program?'webgl2':'cold',fault,draws,batches,reveals,outfits:outfits.size,cpu:cpu?.stats(),cpuFault,reuses})};
+root.CKArmour={castOrigin,shieldSparks,liveRig:()=>!offline||probeAt!==Infinity&&Date.now()>=probeAt||!!root.CKCastRaster&&(!cpuFault||Date.now()>=retryAfter),visitor,cook,stage,prepare,draw,beginFight,endFight,has:e=>frames.has(e),brow:e=>frames.get(e)?.brow,stats:()=>({renderer:offline?'fallback':program?'webgl2':'cold',fault,draws,batches,reveals,outfits:outfits.size,cpu:cpu?.stats(),cpuFault,reuses})};
 })(window);

@@ -996,15 +996,15 @@ const MAPS={
  bog:{name:'Custard Bog',theme:'bog',q:["S....mm.S......",".....mm...hhh..",".....mmm.......","..p...mmm..x...","..hh....mmo....",".........mo..p.","....x.....W....","......^........"]}
 };
 // Chicken Racing starts by the last gate. Eight marks an arena, counted in tiles.
-// They are staggered like a running track: each is the same time from gate 1,
-// ice, mud and belts included. tests/arena-fairness checks the distances.
+// They stand in one row behind one line, slanted so that each is the same time from
+// gate 1, ice, mud and belts included. tests/arena-fairness checks the distances.
 const RACE_MARKS={
- courtyard:[[1.625,1.875],[2.375,3.375],[3.125,4.625],[3.125,5.875],[4.375,6.375],[3.875,9.375],[4.625,10.375],[5.875,10.375]],
- frost:[[2.375,3.625],[3.375,4.375],[2.625,5.375],[3.875,5.625],[3.125,6.625],[4.375,7.125],[6.625,8.625],[7.875,8.875]],
- factory:[[2.375,7.125],[1.625,8.125],[2.875,8.375],[2.375,9.625],[4.375,11.125],[5.625,11.375],[6.625,12.125],[6.625,13.375]],
- dungeon:[[3.375,4.875],[1.875,5.875],[3.125,6.125],[3.625,7.625],[2.875,8.625],[4.375,10.375],[5.625,10.375],[6.875,10.875]],
- roof:[[1.875,7.125],[1.625,8.375],[2.875,8.375],[2.375,9.625],[3.625,9.625],[3.375,10.875],[5.875,12.625],[7.125,12.625]],
- bog:[[3.625,6.625],[2.125,7.125],[4.375,7.625],[3.125,7.875],[5.125,8.625],[3.875,8.875],[6.125,9.625],[4.625,9.875]]
+ courtyard:[[1.74,1.66],[2.45,2.86],[3.01,4.66],[3.36,5.88],[3.8,7.33],[3.87,8.63],[4.08,9.89],[4.45,11.11]],
+ frost:[[1.71,6.3],[2.94,6.81],[4,8],[5.14,8.61],[5.86,9.67],[6.93,10.32],[7.85,11.12],[8.62,12.1]],
+ factory:[[1.85,2.5],[2.45,4],[4.04,6.21],[4.61,7.4],[6.15,8.35],[7.24,9],[8.43,9.19],[9.33,10.04]],
+ dungeon:[[1.62,2.88],[2.38,3.88],[3.12,4.88],[4.12,6.62],[4.38,7.88],[5.88,9.88],[6.88,10.62],[8.12,11.38]],
+ roof:[[1.6,3.7],[1.88,4.9],[2.68,6.26],[3.36,7.45],[4.35,8.52],[5.2,9.4],[5.9,10.35],[5.85,11.8]],
+ bog:[[4.88,2.38],[5.62,3.38],[6.38,4.38],[7.12,5.38],[7.88,6.38],[8.95,7.25],[9.4,9.38],[9.4,10.75]]
 };
 const THEMES={
  grass:{f1:'#7CC46A',f2:'#76BF64',top:'#9C8CBC',side:'#6A5A8C',line:'#8676A8'},
@@ -1338,7 +1338,7 @@ function newGame(demo,setup){ heraldStage.clear();
  if(mode==='heist'){ const mid=pts=>pts.reduce((a,p)=>({x:a.x+p.x/pts.length,y:a.y+p.y/pts.length}),{x:0,y:0}); const rh=nearestFloor(Math.min(...left.map(p=>p.x))+T,mid(left).y), bh=nearestFloor(Math.max(...right.map(p=>p.x))-T,mid(right).y);
   G.pies=[{team:'red',hx:rh.x,hy:rh.y,x:rh.x,y:rh.y,carrier:null,home:true,dropT:0},{team:'blue',hx:bh.x,hy:bh.y,x:bh.x,y:bh.y,carrier:null,home:true,dropT:0}]; }
  if(mode==='race'){ G.cps=[nearestFloor(W/2,OY+T*1.5),nearestFloor(W-T*1.5,OY+(H-OY)/2),nearestFloor(W/2,H-T*1.5),nearestFloor(T*1.5,OY+(H-OY)/2)]; G.marks=RACE_MARKS[mapKey].map(([x,y])=>({x:x*T,y:OY+y*T}));
-  if(!setup){ const lane=shuffle([...G.marks]); ents.forEach((e,i)=>{ const p=lane[i%lane.length]; e.x=p.x; e.y=p.y; e.face=Math.atan2(G.cps[0].y-p.y,G.cps[0].x-p.x); }); } }
+  if(!setup){ const lane=shuffle([...G.marks]); ents.forEach((e,i)=>{ const p=lane[i%lane.length]; e.x=p.x; e.y=p.y; e.face=Math.atan2(G.cps[0].y-p.y,G.cps[0].x-p.x); e.ai.off=rand(0,.35); }); } }
  if(small)placeFew(ents,mode);
  if(!setup){for(const e of ents.filter(e=>e.human&&e.netId)){const rp=remote.find(p=>p.id===e.netId);if(rp&&rp.kit)applyKit(e,rp.kit,ents,mode);}for(const e of ents.filter(e=>e.human&&!e.netId))applyKit(e,seatLook(e.human-1),ents,mode);}
  for(let i=0;i<46;i++) G.amb.push({x:Math.random()*W,y:OY+Math.random()*(H-OY),s:rand(1.5,3.5),p:Math.random()*6});
@@ -2197,7 +2197,8 @@ function botInput(e,dt){
    else { const thief=own.carrier; if(thief&&alive(thief)){ ai.target=thief; ai.goal=null; } else if(!own.home){ ai.goal='go'; ai.gx=own.x; ai.gy=own.y; } else if(!best||Math.hypot(best.x-own.hx,best.y-own.hy)>360){ ai.goal='go'; const a=Math.random()*6.3; ai.gx=cx(own.hx+Math.cos(a)*150); ai.gy=cy(own.hy+Math.sin(a)*150); } } }
  }
  const Tg=ai.target;
- if(ai.goal==='race'){ const c=G.cps[e.cp], v=G.mapKey==='roof'?raceSteer(e,c):walk(c.x,c.y); mx=v.x; my=v.y; const foe=G.ents.filter(o=>o!==e&&alive(o)).find(o=>Math.hypot(o.x-e.x,o.y-e.y)<50&&Math.abs(angDiff(Math.atan2(o.y-e.y,o.x-e.x),e.face))<1.2); if(foe&&Math.random()<dt*3) atk=true; if(G.mapKey!=='roof'&&e.dashCd<=0&&clearWalk(e.x,e.y,c.x,c.y)&&Math.hypot(c.x-e.x,c.y-e.y)>200&&Math.random()<D.dash*dt*2) dash=true; }
+ if(ai.goal==='race'&&G.clock<ai.off){} // Nobody leaves on the same tick, or one mark wins the first squeeze every time.
+ else if(ai.goal==='race'){ const c=G.cps[e.cp], v=G.mapKey==='roof'?raceSteer(e,c):walk(c.x,c.y); mx=v.x; my=v.y; const foe=G.ents.filter(o=>o!==e&&alive(o)).find(o=>Math.hypot(o.x-e.x,o.y-e.y)<50&&Math.abs(angDiff(Math.atan2(o.y-e.y,o.x-e.x),e.face))<1.2); if(foe&&Math.random()<dt*3) atk=true; if(G.mapKey!=='roof'&&e.dashCd<=0&&clearWalk(e.x,e.y,c.x,c.y)&&Math.hypot(c.x-e.x,c.y-e.y)>200&&Math.random()<D.dash*dt*2) dash=true; }
  else if(ai.goal==='peck'){ const dd=Math.hypot(ai.wx-e.x,ai.wy-e.y); if(dd<40||!passable(tcol(ai.wx),trow(ai.wy))){const p=freeSpot();ai.wx=p.x;ai.wy=p.y} else { const v=walk(ai.wx,ai.wy); mx=v.x;my=v.y; } const foe=G.ents.find(o=>o!==e&&alive(o)&&!o.chick&&Math.hypot(o.x-e.x,o.y-e.y)<220); if(foe){ const v=walk(foe.x,foe.y); mx=v.x; my=v.y; if(Math.hypot(foe.x-e.x,foe.y-e.y)<52&&Math.random()<dt*3) atk=true; } }
  else if(ai.goal==='run'){
   const o=G.ev?G.ev.owner:null;
@@ -4096,14 +4097,18 @@ function objectiveEdges(x,y,rx,ry,col){
  for(let i=0;i<8;i++){ctx.rotate(Math.PI/4);ctx.fillRect(-.11,-1,.22,.055)}
  ctx.restore();
 }
-// A chequered box round each starting mark, open at the back.
+// One chequered line painted across the floor just ahead of all eight marks, from the first to the last.
 function drawStartLine(){
- for(const p of G.marks){
-  ctx.save();ctx.globalAlpha=.88;ctx.translate(p.x,p.y+9);ctx.rotate(Math.atan2(G.cps[0].y-p.y,G.cps[0].x-p.x));
-  ctx.strokeStyle=CREAM;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-14,-21);ctx.lineTo(17,-21);ctx.moveTo(-14,21);ctx.lineTo(17,21);ctx.stroke();
-  for(let i=0;i<6;i++)for(let j=0;j<2;j++){ctx.fillStyle=(i+j)%2?INK:CREAM;ctx.fillRect(17+j*7,-22.5+i*7.5,7.3,7.8);}
-  ctx.restore();
- }
+ const m=G.marks,o=m[0],a=Math.atan2(m[7].y-o.y,m[7].x-o.x),along=[Math.cos(a),Math.sin(a)],ahead=[along[1],-along[0]];
+ const at=m.map(p=>({u:(p.x-o.x)*along[0]+(p.y-o.y)*along[1],v:(p.x-o.x)*ahead[0]+(p.y-o.y)*ahead[1]}));
+ // The marks wander a little to keep the race fair, the paint does not: one smooth bow, just clear of every beak.
+ const len=at[7].u,arc=u=>4*u/len*(1-u/len),bow=at.reduce((n,p)=>n+p.v*arc(p.u),0)/at.reduce((n,p)=>n+arc(p.u)**2,0),lift=Math.max(...at.map(p=>p.v-bow*arc(p.u))),bend=u=>bow*arc(u)+lift;
+ const n=2*Math.round((len+T*1.7)/22),q=(len+T*1.7)/n,put=(u,v)=>[o.x+along[0]*u+ahead[0]*v,o.y+9+along[1]*u+ahead[1]*v];
+ for(const ink of [0,1]){ctx.beginPath();for(let i=0;i<n;i++)for(let j=(i+ink)%2;j<4;j+=2){
+  const u=i*q-T*.85,v=bend(u)+T*.45,w=bend(u+q)+T*.45,c=put(u+q/2,v+(j+.5)*q);
+  if('oL'.includes(tileAt(c[0],c[1])))continue;
+  ctx.moveTo(...put(u,v+j*q));ctx.lineTo(...put(u+q+.4,w+j*q));ctx.lineTo(...put(u+q+.4,w+(j+1)*q+.4));ctx.lineTo(...put(u,v+(j+1)*q+.4));
+ }ctx.fillStyle=ink?INK:CREAM;ctx.fill();}
 }
 function drawGate(c,i){ const me=G.ents.find(isMine), next=me&&!me.finished&&me.cp===i, col=next?CUST:'#C9B9E6'; ctx.save(); ctx.translate(c.x,c.y);
  if(silk.naturalWidth===1152){

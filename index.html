@@ -2203,7 +2203,7 @@ function update(dt){
   if(e.gravyT>0)e.gravyT=Math.max(0,e.gravyT-dt);
   if(e.slip>0){k=.5;mx=my=0;e.face+=dt*20}
   if(e.stun>0) k=6;
-  if(e.dashT>0){k=0;e.dashT-=dt; if(e.dashT<=0) e.dashAtkT=COMBAT.thrust; if(Math.random()<.6)dust(e.x,e.y+12,1)}
+  if(e.dashT>0){k=0;e.dashT-=dt; if(e.dashT<=0) e.dashAtkT=COMBAT.thrust; if(!e.fx.ghost&&Math.random()<.6)dust(e.x,e.y+12,1)}
   const f=Math.min(1,k*dt); e.vx+=(mx*sp-e.vx)*f; e.vy+=(my*sp-e.vy)*f;
   if(isChicken(e)&&inp.atk&&e.bawkCd<=0){ e.bawkCd=.6; fxRing(e.x+Math.cos(e.face)*35,e.y+Math.sin(e.face)*35,24,CUST,.18); say(e,'PECK!',.5); sfx('bawk'); const rr0=e.r*sizeMul(e); e.vx+=Math.cos(e.face)*120; e.vy+=Math.sin(e.face)*120;
    for(const o of G.ents){ if(o===e||!alive(o)||(isTeams(G.mode)&&o.team===e.team))continue; const d=Math.hypot(o.x-e.x,o.y-e.y); if(d<rr0+o.r*sizeMul(o)+12&&Math.abs(angDiff(Math.atan2(o.y-e.y,o.x-e.x),e.face))<1.3&&o.dashT<=.06){ hurt(o,e,0,{kb:420,src:'peck',stunT:.12}); } } }
@@ -2214,7 +2214,7 @@ function update(dt){
   else if(inp.dash||e.dashT>0)e.atkBuf=Math.min(.2,e.atkBuf||0);
   if(inp.atk&&!e.waitForTrigger) e.holdT+=dt; else e.holdT=0;
   if(inp.dash) e.dashBuf=.15; else if(e.dashBuf>0) e.dashBuf-=dt;
-  if(e.dashBuf>0&&e.dashCd<=0&&e.slip<=0&&e.charge<=0&&e.stun<=0){ e.dashBuf=0; const dl=Math.hypot(mx,my); const dx=dl>.1?mx/dl:Math.cos(e.face), dy=dl>.1?my/dl:Math.sin(e.face); e.vx=dx*COMBAT.dashSpeed;e.vy=dy*COMBAT.dashSpeed;e.dashT=COMBAT.dashTime;e.dashCd=COMBAT.dashCooldown;e.blocking=false; dust(e.x,e.y+12,8); if(e.human)sfx('dash'); G.stats.dashes++;if(G.practice&&e.human)practiceAction('dash'); }
+  if(e.dashBuf>0&&e.dashCd<=0&&e.slip<=0&&e.charge<=0&&e.stun<=0){ e.dashBuf=0; const dl=Math.hypot(mx,my); const dx=dl>.1?mx/dl:Math.cos(e.face), dy=dl>.1?my/dl:Math.sin(e.face); e.vx=dx*COMBAT.dashSpeed;e.vy=dy*COMBAT.dashSpeed;e.dashT=COMBAT.dashTime;e.dashCd=COMBAT.dashCooldown;e.blocking=false; if(!e.fx.ghost)dust(e.x,e.y+12,8); if(e.human)sfx('dash'); G.stats.dashes++;if(G.practice&&e.human)practiceAction('dash'); }
   const canAct=!isChicken(e)&&e.slip<=0&&e.stun<=0&&!e.carry;
   // Block spends the whole Swing press, even across a stun, failed bash
   // or weapon swap. A sword already drawn still commits on release.
@@ -2245,7 +2245,7 @@ function update(dt){
   }
   if(e.charge>0&&(e.blocking||e.stun>0)) e.charge=0;
   if(e.swing>0){ e.swing-=dt; const el=e.swingDur-e.swing; if(el>COMBAT.edge&&el<e.swingDur-COMBAT.edge) doHit(e,el); if(e.swing<=0){ if(e.hitLanded) G.stats.swingHits[hb(e)]++; else { e.whiffT=.25; if(e.human) sfx('whiff'); if(e.prize)tooFar(e); } } }
-  if(Math.hypot(e.vx,e.vy)>430&&e.dashT<=0&&Math.random()<.4) dust(e.x,e.y+12,1);
+  if(Math.hypot(e.vx,e.vy)>430&&e.dashT<=0&&!e.fx.ghost&&Math.random()<.4) dust(e.x,e.y+12,1);
   let bx=0,by=0; if(e.dashT<=0&&e.protect<=0){ if(tile==='>')bx=150; else if(tile==='<')bx=-150; }
   if(G.mayhem&&G.mayhem.kind==='gust'&&!e.fx.steve&&e.protect<=0){ bx+=G.mayhem.dx*150; by+=G.mayhem.dy*150; }
   const spd=Math.hypot(e.vx,e.vy); e.walk+=dt*spd*.055;
@@ -3355,7 +3355,7 @@ function drawKnight(e){
   if(e.waterDepth)ctx.globalAlpha=1;
   if(e.hot){ ctx.save(); ctx.globalCompositeOperation='lighter'; const hg=ctx.createRadialGradient(0,-r*.3,2,0,-r*.3,r*2); hg.addColorStop(0,`rgba(255,90,40,${.25+.15*Math.sin(t*14)})`); hg.addColorStop(1,'rgba(255,90,40,0)'); ctx.fillStyle=hg; ctx.fillRect(-r*2.2,-r*2.5,r*4.4,r*4.6); ctx.restore(); }
  if(e.fx.norr){ ctx.save(); ctx.globalCompositeOperation='lighter'; const ag=ctx.createRadialGradient(0,-r*.3,2,0,-r*.3,r*2.6); ag.addColorStop(0,`rgba(255,120,40,${.4+.1*Math.sin(t*12)})`); ag.addColorStop(1,'rgba(255,60,20,0)'); ctx.fillStyle=ag; ctx.fillRect(-r*2.7,-r*3,r*5.4,r*5.6); ctx.restore(); }
-  if(e.dashT>0||e.fx.speed&&moving)drawFootfall(e,r,t,sp);
+  if(!e.fx.ghost&&(e.dashT>0||e.fx.speed&&moving))drawFootfall(e,r,t,sp);
   let alpha=1; if(e.fx.ghost)alpha=.28; if(SET.flash&&!G.quietStory&&!e.protect&&e.inv>0&&Math.floor(t*14)%2)alpha*=.8; ctx.globalAlpha=alpha;
  }
  if(liveCast()){

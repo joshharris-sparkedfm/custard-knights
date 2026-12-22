@@ -196,6 +196,14 @@ test('a knight is grounded, and a Ghost only just',()=>{
  const call=x=>dress(knight(0,x)).of('castContact').map(r=>r.slice(1));
  a.deepEqual(call(),[[22,false,false,1]]);a.deepEqual(call({fx:{steve:9}}),[[22,true,false,1]]);a.ok(call({fx:{ghost:9}})[0][3]<.4);
 });
+test('a Ghost kicks up no dust when it dashes or runs flat out',()=>{
+ const streak=x=>dress(knight(0,{vx:300,...x})).of('drawFootfall').length;
+ a.deepEqual([{dashT:.1},{fx:{speed:5}},{}].map(streak),[1,1,0]);
+ a.deepEqual([{dashT:.1,fx:{ghost:5}},{fx:{speed:5,ghost:5}}].map(streak),[0,0]);
+ // The puffs come from the fight itself: the dash, its trail, and a hard skid.
+ const puffs=page.split('\n').flatMap(l=>[...l.matchAll(/(if\([^;{}]*\)\s*)?dust\(e\.x,e\.y\+12,[18]\)/g)].map(m=>m[1]||'always'));
+ a.equal(puffs.length,3);for(const p of puffs)a.match(p,/!e\.fx\.ghost/);
+});
 test('prickles go round the wearer in two halves that meet, on foot, on Steve and on a pony',()=>{
  for(const [e,up] of [[{fx:{thorns:5}},0],[{fx:{thorns:5,steve:5}},1.4],[{fx:{thorns:5},pony:1},1.4]]){
   const w=dress(knight(0,e)),belts=w.of('belt');a.equal(belts.length,2);

@@ -4019,7 +4019,7 @@ let ownTags=null;
 function ownBox(e){
  const s=scale/hudS,k=Math.max(1,11/(15*scale)),x=at=>(offX+scale*at-hudX)/hudS,y=at=>(offY+scale*at-hudY)/hudS,tag=ownTags?.get(e);
  // In a crowd his label can be beside him or below his boots.
- if(tag)return {left:x(Math.min(e.x,tag.x)-36),right:x(Math.max(e.x,tag.x)+36),top:y(Math.min(headTop(e),tag.y-43)),bottom:y(Math.max(e.y+28,tag.y+12))};
+ if(tag)return {left:x(Math.min(e.x,tag.x)-36),right:x(Math.max(e.x,tag.x)+36),top:y(Math.min(headTop(e),tag.min)),bottom:y(Math.max(e.y+28,tag.max+3))};
  // High up, it always goes below them.
  const top=y(headTop(e)-23-24*k);
  return {left:x(e.x-36),right:x(e.x+36),top,bottom:top<118?Math.max(y(e.y+54),118+32*k*s):y(e.y+28)};
@@ -4029,13 +4029,17 @@ function ownBox(e){
 function placeShout(s,touch){
  const big=SET.text==='large'?BIG_TEXT:1,b=G.banner,dt=s.t-(s.seen??s.t);s.seen=s.t;
  const top=Math.max(81,b?noticeAt+(b.sub?60:38)*big+6:0,G.horde?.show>0?121:0,G.tip&&G.tipT>0&&G.tipY<HUD_H/2?G.tipY+20*big+6:0);
- const at={x:touch?560:640,width:touch?600:900},wide=CKHerald.reach(ctx,s,{...at,big:LIL,small:NUN,phone:touch});
+ const at={x:touch?560:640,width:touch?600:900},wide=CKHerald.reach(ctx,s,{...at,big:LIL,small:NUN,phone:touch,scale:s.grow,fine:big});
  const [you,...others]=G.ents.filter(e=>isMine(e)&&!e.dead).sort((a,c)=>(c.id===s.by)-(a.id===s.by)).map(ownBox).filter(o=>o.right>at.x-wide&&o.left<at.x+wide+(touch?60:0));
  // The foot of the screen belongs to the tips and the timed bars.
  const bottom=Math.min(HUD_H-[8,54,92][bottomBars()],G.tip&&G.tipT>0&&G.tipY>HUD_H/2?G.tipY-[0,30,68][bottomBars()]-20*big-6:HUD_H);
- if(!CKHerald.settle(s,{scale:touch?.94:1,calm:!SET.shake,dt,you,others,like:158,top,bottom}))return null;
+ // In Large the second line grows, and so does the shout if the strip above you has room for it. It never reaches further down.
+ const phone=touch?.94:1,half=CKHerald.tall(s,phone);
+ s.grow??=clamp(Math.min((Math.min((b?212:158)+half,you?you.top:HUD_H)-top)/half/2,at.width/2/wide),1,big);
+ if(!CKHerald.settle(s,{scale:phone*s.grow,calm:!SET.shake,dt,you,others,like:158+half*(1-s.grow),top,bottom}))return null;
+ Object.assign(at,{scale:s.grow,fine:big});if(s.hop===0)s.grow=1;
  // Low on a phone it sits between the thumbs.
- return touch&&s.y>HUD_H/2?{x:HUD_W/2-20/hudS,width:(stW-350)/hudS}:at;
+ return touch&&s.y>HUD_H/2?{...at,x:HUD_W/2-20/hudS,width:(stW-350)/hudS}:at;
 }
 function drawPickup(p){
  if(drawPrize(p,false))return;

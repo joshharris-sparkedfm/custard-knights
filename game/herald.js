@@ -227,14 +227,14 @@
  const landed=x=>x.hop===undefined?1:Math.min(1,.1+x.hop/.16);
  // Where a knockout call's picture, letters and second line go, from its own middle.
  function layout(c,x,o){
-  const call=CALLS[x.call],size=(call.size||54)*(o.scale||1)*(o.phone?.94:1),small=(o.phone?19:17)*(o.scale||1);
+  const call=CALLS[x.call],size=(call.size||54)*(o.scale||1)*(o.phone?.94:1),small=(o.phone?19:17)*(o.fine||o.scale||1);
   c.font=size+'px '+o.big;
   const art=medal(),box=art?size*1.75:0,wide=c.measureText(call.text).width,full=box+wide+(box?10:0),room=o.width||900,fit=Math.min(1,room/full)*(x.fit||1);
   const start=-full/2,tx=start+box+(box?10:0),note=detail(x);
   c.font='900 '+small+'px '+o.small;
   // A long second line is squeezed at the edge of its room, so it never runs into the knockout news.
-  const most=room/2/fit-tx-2,line=Math.min(most,c.measureText(note).width);
-  return {call,size,small,art,box,start,tx,note,most,fit,reach:Math.max(full/2,tx+2+line)*fit};
+  const most=room/2/fit-tx-2,line=Math.min(most,c.measureText(note).width),low=size*.6+Math.max(0,small-(o.phone?19:17)*(o.scale||1))*.4;
+  return {call,size,small,art,box,start,tx,note,most,low,fit,reach:Math.max(full/2,tx+2+line)*fit};
  }
  // How far a call reaches to either side, so the page can tell who is standing under it.
  function reach(c,x,o){c.save();const n=layout(c,x,o).reach;c.restore();return n;}
@@ -245,7 +245,7 @@
   // Lands with a thump, then breathes. Reduced shake keeps it still.
   const zoom=o.still?1:enter<1?1.55-.55*ease(enter):1+.035*Math.exp(-7*(x.t-.16))*Math.sin(34*(x.t-.16));
   c.save();
-  const {call,size,small,art,box,start,tx,note,most,fit}=layout(c,x,o);
+  const {call,size,small,art,box,start,tx,note,most,low,fit}=layout(c,x,o);
   c.globalAlpha=Math.min(1,.25+enter)*leave*landed(x);c.translate(o.x,o.y);c.scale(zoom,zoom);
   if(!o.still&&call.loud&&x.t<.5){const j=(.5-x.t)*5;c.translate(j*Math.sin(x.t*91),j*Math.cos(x.t*77));}
   c.font=size+'px '+o.big;c.textAlign='left';c.textBaseline='middle';c.lineJoin='round';
@@ -257,8 +257,8 @@
   c.lineWidth=size*.26;c.strokeStyle='#1b0f1f';c.strokeText(call.text,tx,-size*.12);
   const g=c.createLinearGradient(0,-size*.62,0,size*.36);for(const [at,col] of call.hot?[[0,'#fff3c4'],[.45,'#ffb13d'],[1,'#e2452c']]:[[0,'#fffbe6'],[.5,'#ffd75a'],[1,'#e0982a']])g.addColorStop(at,col);
   c.fillStyle=g;c.fillText(call.text,tx,-size*.12);
-  c.font='900 '+small+'px '+o.small;c.lineWidth=small*.34;c.strokeStyle='#1b0f1f';c.strokeText(note,tx+2,size*.6,most);
-  c.fillStyle='#fff1d2';c.fillText(note,tx+2,size*.6,most);
+  c.font='900 '+small+'px '+o.small;c.lineWidth=small*.34;c.strokeStyle='#1b0f1f';c.strokeText(note,tx+2,low,most);
+  c.fillStyle='#fff1d2';c.fillText(note,tx+2,low,most);
   c.restore();
  }
  return {CALLS,NEWS,SPLATS,RULES,ids,tally,stage,spoken,weight,detail,paint,place,settle,tall,reach,medal,CELL};

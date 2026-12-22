@@ -95,3 +95,15 @@ test('a tip at the top of the screen is an instruction as well',()=>{
  const s=stage({w:1280,h:720,knight:{x:640,y:700},extra:{tip:'Dash hops over pits.',tipT:2,tipY:216}});s.show('pielimanjaro');
  for(let i=0;i<30;i++){const f=s.frame();if(landed(f))for(const b of f.shout)assert.ok(b.top>=216+20||b.bottom<=216-20,b.text+' at '+Math.round(b.top));}
 });
+test('in Large the second line grows everywhere, the shout grows where there is room, and neither reaches further down',()=>{
+ let grew=0;
+ for(const [w,h] of SCREENS)for(const call of Object.keys(H.CALLS))for(const notice of [false,true]){
+  const [small,large]=['normal','large'].map(text=>{const s=stage({w,h,text,knight:{x:w===390?640:1220,y:640}});if(notice)s.notice();s.show(call);let f;for(let i=0;i<30;i++)f=s.frame();const [head,note]=f.shout;return {s,head,note};});
+  const tall=b=>b.bottom-b.top,name=[w+'x'+h,call,notice?'with a notice':''].join(' '),fit=o=>o.s.live.live.fit;
+  assert.match(large.note.text,/3/,name);assert.ok(tall(large.note)>tall(small.note)*1.13*fit(large)/fit(small),'the second line grew: '+name);
+  const grow=tall(large.head)/tall(small.head);assert.ok(grow>.99*fit(large)/fit(small)&&grow<1.21,'the shout is '+grow.toFixed(2)+' times the size: '+name);if(grow>1.1)grew++;
+  if(!notice&&w!==390)assert.ok(large.note.bottom<=small.note.bottom+8,name+' reaches '+(large.note.bottom-small.note.bottom).toFixed(0)+' further down');
+  if(w!==1280)for(const b of [large.head,large.note])assert.ok(b.right<=861&&b.left>=259,name+' keeps off the knockout news');
+ }
+ assert.ok(grew>20,grew+' of them grew');
+});

@@ -73,3 +73,11 @@ test('arrow keys step from the factions to Start, Duel and the Horde without ski
   assert.equal(seen.join(' '),'start duel horde hot custom',from);
  }
 });
+test('down from Resume goes to Restart, not across to Change setup on a rounding error',()=>{
+ // The five buttons exactly where a 1280 wide screen puts them.
+ const at={resume:[636.9375,346.78125,423.796875],restart:[636.9375,393.328125,207.890625],setup:[852.828125,393.328125,207.90625],options:[636.9375,439.875,207.890625],quit:[852.828125,439.875,207.90625]},doc={};
+ const els=Object.entries(at).map(([name,[left,top,width]])=>({name,parentElement:null,tagName:'BUTTON',getBoundingClientRect:()=>({left,top,width,height:38.546875,right:left+width,bottom:top+38.546875}),focus(){doc.activeElement=this;},scrollIntoView(){},matches:()=>false,closest:()=>null}));
+ const c={document:doc,visibleScreen:()=>({id:'pause'}),menuControls:()=>els,clamp:(v,a,b)=>Math.max(a,Math.min(b,v))};vm.createContext(c);vm.runInContext(part('function menuNav(','\nfunction menuActivate'),c);
+ const walk=keys=>{doc.activeElement=els[0];return keys.map(k=>{c.menuNav(...{D:[0,1],U:[0,-1],L:[-1,0],R:[1,0]}[k]);return doc.activeElement.name;}).join(' ');};
+ assert.equal(walk(['D','D','R','U','L','U']),'restart options quit setup restart resume');
+});

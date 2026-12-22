@@ -148,6 +148,14 @@ test('the last few throwers get bored in about three seconds and come down to yo
   const n=t.run(8,()=>b.eggs>0||!!b.act);if(mates<3)a.ok(n<4.6&&b.eggs===0,mates+' '+n);else a.ok(n>4.6);if(mates<3){const x=b.x;t.run(2);a.ok(b.x<x-100,'walks in')}
  }
 });
+test('when only throwers are left, the helper with that lane goes after her. The others hold their posts',()=>{
+ for(const heat of [1,2]){
+  const t=court({heat,wave:4,at:[[60,440],[520,200],[520,440],[520,680]]}),b=t.hen(930,680,'hen',{eggs:3,lane:2});t.s.pending=0;t.s.spawnIn=1e9;t.watch.step(t.g,DT);
+  const go=e=>t.watch.bot(t.g,e).mx>.9;const early=t.g.ents.slice(1).filter(go).length;t.run(1);const off=t.g.ents.slice(1).filter(go);
+  a.equal(early,0,'not straight away');a.equal(off.length,1);a.ok(b.eggs>0||b.act||b.x>800);
+  const u=court({heat,wave:4,at:[[60,440],[520,200],[520,440],[520,680]]});u.hen(930,680,'hen',{eggs:3,lane:2});for(const y of [200,440,680])u.hen(1000,y,'heavy',{cd:1e9,stun:99});u.s.pending=0;u.run(1);a.equal(u.g.ents.slice(1).filter(e=>u.watch.bot(u.g,e).mx>.9).length,0,'not while there is a flock to mind');
+ }
+});
 test('a swing at the last moment or a timed shield sends the egg back into the flock',()=>{
  for(const how of ['swing','parry','late','early']){
   const t=court({wave:4}),flock=[t.hen(800,300),t.hen(830,320),t.hen(815,345)];for(const b of flock)b.cd=1e9;t.run(DT);

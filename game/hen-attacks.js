@@ -491,6 +491,8 @@ function install(kit){
   spares:(b,e)=>doing(b,'pile','jump')||doing(b,'pile','on')&&(b.act.who===e.id||fresh(b))||b.skid?.hop>0,
   // Helpers let a crouching crew have its go, and wait a moment before they knock hats off for you.
   leave:b=>doing(b,'pile','ready','jump')||doing(b,'pile','on')&&fresh(b,.4),
+  // One of the last throwers, parked out by the gates. Whoever has her lane goes and has a word.
+  stray:b=>b.alone>.6,
   // Wearing two hens is bad enough. Nobody else pecks you until they are off.
   worn:(s,e)=>!!s.fury?.hats?.[e.id],hush:s=>s.fury?.teach>0};
 }

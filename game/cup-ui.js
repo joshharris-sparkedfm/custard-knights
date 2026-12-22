@@ -27,7 +27,7 @@ window.CKCupUI={mount({root,localKeys,isHost,canLeave=()=>false,canReplay=()=>tr
    row.classList.toggle('mine',mine.includes(p.key));row.dataset.key=p.key;
    row.append(make('td',p.name+(p.connected?'':' · left')),make('td',points?'+'+points.points:'—'),make('td',String(p.points)));
    if(!state.solo){
-    const status=make('td',done?'—':p.connected?(state.ready[p.key]?'Ready!':'Choosing…'):'Seat vacant');
+    const status=make('td',done?'—':!p.connected?'Seat vacant':p.away?'Away':state.ready[p.key]?'Ready!':'Choosing…');
     if(p.connected&&mine.includes(p.key)&&!p.peer&&canLeave()){
      const leave=button('Leave seat',()=>onLeave(p.key));leave.dataset.cupFocus=p.key+'-leave';status.append(leave);
     }
@@ -54,7 +54,7 @@ window.CKCupUI={mount({root,localKeys,isHost,canLeave=()=>false,canReplay=()=>tr
   c.setAttribute('aria-label',done?'Cup winners':'Your Cup knights');stage.append(c);
   if(done)nextRound.append(stage);
   else{
-   const choices=CKCup.options(state),locals=state.players.filter(p=>p.connected&&mine.includes(p.key));
+   const choices=CKCup.options(state),locals=state.players.filter(p=>p.connected&&!p.away&&mine.includes(p.key));
    nextRound.append(make('div','Up next · Round '+(state.round+2)+' of 3','billing'),make('h3',choices[0].name),
     make('p',state.solo?'Pick the arena, then ready up.':'Vote for an arena, then ready up. The first arena wins a tied vote.','note'));
    const previews=make('div',undefined,'cupMaps');

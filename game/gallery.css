@@ -1,13 +1,17 @@
-/* Keep a disconnected seat reachable without covering the room controls. */
-#lobby #deviceRecovery{
- position:static;flex:none;width:100%;box-sizing:border-box;max-height:none;overflow:visible;
+/* A lost seat is part of the room, the pause and the results, so it never covers their buttons. */
+:is(#lobby,#pause,#end) #deviceRecovery{
+ position:static;flex:none;width:100%;box-sizing:border-box;max-height:none;overflow:visible;zoom:1;
  border:1px solid #bb8051;border-radius:5px;background:#211019;box-shadow:none;
 }
-#lobby #deviceRecoveryStatus{color:#ffda92}
-#lobby #deviceRecoveryHint{margin:8px 0;color:#e8ceba;font-weight:600}
-#lobby #deviceRecovery .row{flex-wrap:wrap}
-#lobby #deviceRecovery .btn{min-width:0;white-space:normal}
-#lobby #deviceRecovery .btn[aria-pressed=true]{border-color:#ffda92}
+:is(#lobby,#pause,#end) #deviceRecoveryStatus{color:#ffda92}
+:is(#lobby,#pause,#end) #deviceRecovery .row{display:flex;flex-wrap:wrap;margin:0}
+:is(#lobby,#pause,#end) #deviceRecovery .btn{min-width:0;white-space:normal}
+.deviceRecovery #deviceRecoverySeats .btn[aria-pressed=true]{background:#7c192e;border:1px solid #ffda92;color:#fff1c9}
+.deviceRecovery .btn{flex:1 1 auto}
+.deviceRecovery .row:not(:has(>:not([hidden]))){display:none}
+.deviceRecovery #deviceRecoveryGo{display:block;width:100%;margin:0 0 8px}
+.deviceRecovery #deviceRecoveryHint{margin:8px 0;color:#e8ceba;font-weight:600}
+.deviceRecovery :is(.row,p):last-child{margin-bottom:0}
 
 /* Upper gallery. The same room carries the player from the title into a match. */
 :is(#settings,#controls,#howto,#online,#lobby,#setup,#firstLaunch) {

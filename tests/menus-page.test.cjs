@@ -149,3 +149,15 @@ test('pies, flags and gates that load late are painted onto cards already up',()
  const slow=painter({live:false,pending:true});slow.c.modeIcon('ffa');a.equal(Object.keys(vm.runInContext('modeIcons',slow.c)).length,0);
  a.match(page,/portraitPending=false;if\(!liveCast\(\)\)repaintModes\(\)/);
 });
+test('Films fits the smallest phone held sideways, with nothing to scroll',()=>{
+ const px=(v,all)=>+Function('min','max','return '+v.replace(/calc/g,'').replace(/100vh/g,all).replace(/([\d.]+)vh/g,(m,n)=>n/100*all).replace(/100%/g,'9999').replace(/([\d.]+)px/g,'$1'))(Math.min,Math.max);
+ for(const [w,h] of [[480,320],[533,320],[568,320],[599,337],[640,360],[667,375],[740,360]]){
+  const get=styled(w,h),say=w+' x '+h,side=/^1\/2\//.test(get('.ck-reel header','grid-area')||'');
+  // Either the scenes go down the side, or all five share one line.
+  a.equal(side,w<600,say);a.equal(get('.ck-reel header','flex-wrap'),'nowrap',say);if(side)a.equal(get('.ck-reel header','flex-direction'),'column',say);
+  const film=px(get('#cinemaFrame','width'),h)/1.778,button=px(get('.ck-reel .btn','min-height'),h),gap=parseFloat(get('.ck-reel','gap')),pad=parseFloat(get('.ck-reel','padding')),line=side?px(get('#cinemaLine','height'),h):16*1.6-8;
+  // 24 is the margin every overlay keeps, and 2 the edge of the panel.
+  const tall=24+2+pad*2+film+gap+line+gap+button+(side?0:button+gap);a.ok(tall<=h,say+' needs '+tall.toFixed(1));
+  if(side){a.ok(film*1.778>=270,say+' and the film is not made small to do it');a.ok(button*5+6*4<=film+gap+line+gap+button,say+' five scenes fit beside it');a.ok(line>=2*15*1.2,'the longest lines take two rows')}
+ }
+});

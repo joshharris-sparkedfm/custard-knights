@@ -85,9 +85,12 @@ test('the Wardrobe says where Steve and Bramble turn up',()=>{
  vm.runInNewContext(cut('function wardNote()','function wardAngle')+';this.note=wardNote;',c);
  const say=o=>{Object.assign(c,o);c.note();return help.textContent;};
  assert.match(say({}),/^Try any locked item/);
- assert.equal(say({wardRide:'steve'}),'Steve turns up mid-match. Grab the golden egg to ride him.');
+ assert.equal(say({wardRide:'steve'}),'Steve turns up mid-match. Grab the golden egg!');
  assert.equal(say({wardRide:'pony'}),'Ride Bramble in a match: R or left stick click.');
- assert.equal(say({INPUT:'touch'}),'Ride Bramble in a match: tick the box in Settings.');
+ assert.equal(say({INPUT:'touch'}),'To ride Bramble, tick his box in Options.');
  assert.match(say({wardRide:'steve',wardPreview:'chick'}),/^Try any locked item/,'the chicken has no mount');
  assert.equal(say({fitting:{key:'helm',value:'x'}}),'Unlock with 50 coins.');
+ // A phone on its side hides every note, so this one has to ask to be seen.
+ const css=fs.readFileSync(path.join(__dirname,'../game/gallery.css'),'utf8').replace(/\r/g,'');
+ assert.match(css,/#wardHelp\[data-ride\]:not\(\[data-ride=""\]\)\{display:block\}/);assert.doesNotMatch(css,/#wardHelp\{display:none\}/);
 });

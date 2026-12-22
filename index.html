@@ -5364,8 +5364,8 @@ function previewMount(ride){
 // The mounts are only a look here, so say where each one really turns up.
 function wardNote(){
  const ride=wardPreview==='chick'?'':wardRide,help=$('wardHelp');help.dataset.ride=ride;
- help.textContent=fitting?'Unlock with '+lockText(fitting.key,fitting.value)+'.':ride==='steve'?'Steve turns up mid-match. Grab the golden egg to ride him.':
-  ride?'Ride Bramble in a match: '+(INPUT==='touch'?'tick the box in Settings':rideBindings.help)+'.':'Try any locked item. Owned pieces save automatically.';
+ help.textContent=fitting?'Unlock with '+lockText(fitting.key,fitting.value)+'.':ride==='steve'?'Steve turns up mid-match. Grab the golden egg!':
+  ride?INPUT==='touch'?'To ride Bramble, tick his box in Options.':'Ride Bramble in a match: '+rideBindings.help+'.':'Try any locked item. Owned pieces save automatically.';
 }
 function wardAngle(view){
  // With motion reduced, each Turn press advances one eighth of a turn.

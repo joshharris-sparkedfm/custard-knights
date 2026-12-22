@@ -117,6 +117,8 @@
 }
 #wardrobe .inspect{text-align:center}
 #wardrobe #wardHelp{margin:8px auto 0;font-size:13px;max-width:34em}
+/* Short screens hide every other note. This one says where the mount turns up. */
+#wardrobe #wardHelp[data-ride]:not([data-ride=""]){display:block}
 #wardUndo{margin-top:6px}
 #wardName{background:#180d15;color:#fff0d7}
 #wardrobe .ward .seg:not([data-w=color]) button[aria-pressed=true],:is(#wardTurn,#wardMount) button[aria-pressed=true]{

@@ -206,8 +206,9 @@ function create(fetchMesh){
    const ny0=mat[j+1]*a+mat[j+5]*d+mat[j+9]*h,nz0=mat[j+2]*a+mat[j+6]*d+mat[j+10]*h;
    let ny=ny0*slope+nz0*projected,nz=ny0*projected-nz0*slope;
    const hen=skin.bird&&(link>=10||!skin.ride),size=sqrt(nx*nx+ny*ny+nz*nz)||1;
-   // Fold a normal that has just passed the silhouette back at the edge.
-   if(hen&&nz>0&&nz<size*.5)nz=-nz;
+   // Fold a normal that has just passed the silhouette back at the edge, or it is
+   // lit from behind and sparkles. A cape is one sheet, so its back is a real back.
+   if(link!==8&&nz>0&&nz<size*.5)nz=-nz;
    const norm=(nz>0?-1:1)/size;
    nx*=norm;ny*=norm;nz*=norm;
    const metal=material===1||material===2||material===3||material===7;

@@ -152,8 +152,8 @@ void main(){
  if(link==8&&(m==0||m==6)&&motion.w==1.)base=m==6?vec3(.11,.31,.51):vec3(.95,.83,.64);
  if(link==8&&(m==0||m==6)&&motion.w==2.)base=m==6?vec3(.24,.11,.09):vec3(.68,.33,.15);
  // Just past the silhouette, fold the normal back at the edge. Turning it right
- // round lit the far side and left bright specks along a round body.
- vec3 n=normalize(N);if(n.z>.0)n=hen&&n.z<.5?vec3(n.xy,-n.z):-n;
+ // round lit the far side and left bright specks along a round body and under boots.
+ vec3 n=normalize(N);if(n.z>.0)n=n.z<.5&&link!=8?vec3(n.xy,-n.z):-n;
  vec3 V=vec3(0.,0.,-1.),L=normalize(vec3(-.59,.84,-.53));
  float f=max(0.,dot(n,L));
  float rim=pow(1.-max(dot(n,V),0.),3.);

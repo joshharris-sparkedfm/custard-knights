@@ -198,6 +198,7 @@ body[data-input=pad] :is(button,.card,.tile,input,select):focus{outline:4px soli
 .card[aria-pressed="true"]{background:var(--custard);color:var(--ink)} .card small{font-weight:700;font-size:11px;opacity:.85;line-height:1.3}
 .card canvas{width:100%;border-radius:8px;border:2px solid var(--ink);display:block;background:#2A1D40}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+@media(min-width:1000px){#botsField{grid-column:span 2}}
 .ward{display:grid;grid-template-columns:300px 1fr;gap:16px} @media (max-width:720px){.ward{grid-template-columns:1fr} .tiles{grid-template-columns:1fr}}
 #wardCv{width:300px;height:300px;max-width:100%;border:4px solid var(--ink);border-radius:20px;background:#5FA84E;display:block}
 .sw{width:34px;height:34px;border-radius:50%;border:3px solid var(--ink);cursor:pointer;flex:0 0 auto;padding:0;box-shadow:0 3px 0 var(--ink)} .sw[aria-pressed="true"]{outline:4px solid var(--cream);outline-offset:1px}
@@ -213,13 +214,13 @@ body[data-input=pad] :is(button,.card,.tile,input,select):focus{outline:4px soli
 @media (max-width:820px){
  .keyart{background-position:62% 0;background-size:auto 46vh}
  .keyart::after{background:linear-gradient(180deg,rgba(20,12,34,0) 18vh,rgba(20,12,34,.85) 40vh,#1C1330 48vh)}
- .home{gap:6px;grid-template-columns:minmax(0,1fr)!important} .home-left{gap:10px} .logo.xl{font-size:clamp(40px,12vw,58px)} .tag{display:none}
+ .home{gap:6px;grid-template-columns:minmax(0,1fr)!important} .home-left{gap:10px} .logo.xl{font-size:clamp(40px,12vw,58px)} .tag:not(.why){display:none}
  .home-right .plate{display:none}
 }
 /* short screens (phones on their side, small laptops): everything on one screen, no scrolling */
 @media (max-height:520px){
  .home{grid-template-columns:minmax(300px,1.1fr) minmax(200px,.9fr);gap:12px;align-items:start;padding:8px 12px}
- .home-left{gap:8px} .logo.xl{font-size:clamp(30px,6.5vh,42px)} .tag,.note,.drip{display:none}
+ .home-left{gap:8px} .logo.xl{font-size:clamp(30px,6.5vh,42px)} .tag:not(.why),.note,.drip{display:none}
  .mbtn{padding:7px 12px;border-width:3px;box-shadow:0 4px 0 var(--ink)} .mbtn i{flex-basis:34px;height:34px} .mbtn b{font-size:19px} .mbtn small{display:none}
  .mgrid .mbtn b{font-size:16px} .mgrid .mbtn i{flex-basis:28px;height:28px} .mgrid .mbtn i svg{width:17px;height:17px}
  .chip{width:74px;padding:3px 3px 5px} .chip canvas{width:62px;height:33px} .chip b{font-size:11px}
@@ -600,7 +601,7 @@ select{font:inherit;font-weight:800;border:3px solid var(--ink);border-radius:12
       <p class="tag">Play side by side or start a room.</p>
       <button class="mbtn primary" id="tParty" type="button"><span><b>On this <em data-here>PC</em></b><small id="partyPads">Join up to 4 local seats · one brawl or a Custard Cup</small></span></button>
       <button class="mbtn" id="friendsHorde" type="button"><span><b>Horde · Oven Watch</b><small>Build together · 1 to 4 players on this <em data-here>PC</em></small></span></button>
-      <button class="mbtn" id="tOnline" type="button"><span><b>Online room</b><small>Host or join by code · up to 8 knights, bots fill the gaps</small></span></button>
+      <button class="mbtn" id="tOnline" type="button"><span><b>Online room</b><small>Host or join by code · up to 8 knights</small></span></button>
       <button class="mbtn" id="friendsCup" type="button"><span><b>Custard Cup with friends</b><small>Join seats on this <em data-here>PC</em>, then play three rounds together</small></span></button>
       <button class="btn" id="friendsCustom" type="button">Set custom arena rules</button>
       <p class="route-summary">Online guests each control one knight. A host can add local players in Custom brawl. Host a Cup from the room lobby.</p>
@@ -627,7 +628,7 @@ select{font:inherit;font-weight:800;border:3px solid var(--ink);border-radius:12
       <div class="grid2">
         <div class="field" id="humansField"><span class="lab">Humans</span>
           <div class="seg" data-k="players"><button type="button" data-v="1">Just me</button><button type="button" data-v="2">2</button><button type="button" data-v="3">3</button><button type="button" data-v="4">4</button></div></div>
-        <div class="field"><span class="lab">How many bots</span>
+        <div class="field" id="botsField"><span class="lab">How many bots</span>
           <div class="seg" data-k="bots" aria-describedby="castLine"><button type="button" data-v="full">Full house</button><button type="button" data-v="few">A few</button><button type="button" data-v="none">Just us</button></div><p class="note" id="castLine" hidden></p></div>
         <div class="field"><span class="lab">Bot skill</span>
           <div class="seg" data-k="diff"><button type="button" data-v="easy">Easy</button><button type="button" data-v="medium">Medium</button><button type="button" data-v="hard">Hard</button><button type="button" data-v="steve" title="Insane pressure, precise counters. Equal health and damage.">STEVE</button></div></div>
@@ -654,7 +655,7 @@ select{font:inherit;font-weight:800;border:3px solid var(--ink);border-radius:12
         <div class="code" id="inviteCode">ABCDE</div>
       </div>
       <div class="field"><span class="lab">Your knight's name</span><div class="row"><input id="nameIn" class="txt" type="text" maxlength="14" placeholder="Your knight's name" autocomplete="off" aria-label="Your knight's name"></div></div>
-      <div id="hostBlock" class="field"><span class="lab">Host</span><div class="row"><button id="hostBtn" class="btn big" type="button">Host a room</button></div><p class="note">You get a 5-letter code and a link. Up to 8 knights; bots fill the gaps. Arena, mode and bots come from Custom brawl.</p></div>
+      <div id="hostBlock" class="field"><span class="lab">Host</span><div class="row"><button id="hostBtn" class="btn big" type="button">Host a room</button></div><p class="note">You get a 5-letter code and a link. Up to 8 knights. Arena, mode and bots come from Custom brawl.</p></div>
       <div class="field"><span class="lab">Join</span><div class="row"><input id="codeIn" class="txt" type="text" maxlength="5" placeholder="Room code" autocomplete="off" aria-label="Room code" style="text-transform:uppercase"><button id="joinBtn" class="btn big" type="button">Join</button></div></div>
       <p class="note" id="menuMsg" role="status"></p>
       <div class="row"><button id="onlineRetry" class="btn" type="button" hidden>Try again</button></div>
@@ -1043,7 +1044,7 @@ const MAYHEM={
 };
 const MODES={
  ffa:{name:'Free-for-all',desc:'Most KOs when the clock runs out.',teams:false},
- teams:{name:'Red vs Blue',desc:'Team KOs. Bots fill both sides.',teams:true},
+ teams:{name:'Red vs Blue',desc:'Most team KOs when the clock runs out.',teams:true},
  lks:{name:'Last Knight Standing',desc:'Three lives each. Lose them and you are a chicken who can still peck.',teams:false},
  kotp:{name:'King of the Pie',desc:'Stand alone on the giant pie to score. It moves every 30 seconds. First to 60.',teams:false},
  heist:{name:'Pie Heist',desc:'Red vs Blue. Steal the enemy pie and carry it home. First to 3.',teams:true},
@@ -1098,7 +1099,10 @@ let firstFight=null,firstFightLaunching=false,firstFightResult=null,practice=nul
 const offerOnboarding=(()=>{try{return CKOnboarding.shouldOffer(localStorage);}catch(_){return false;}})();
 let cfg={mode:'ffa',players:1,diff:'medium',map:'random',chaosPlus:false,chaosSpeed:'normal',length:180,teamSplit:false,spice:1,bots:'full'}, showHit=false;
 cfg.arenaSize='classic';
-try{ const saved=JSON.parse(localStorage.getItem('ck-cfg')||'{}');Object.assign(cfg,CKPreferences.config(saved,Object.keys(MODES),Object.keys(MAPS)));cfg.arenaSize=arenaSize(saved?.arenaSize); }catch(e){} function saveCfg(){ try{ localStorage.setItem('ck-cfg',JSON.stringify(cfg)); }catch(e){} }
+try{ const saved=JSON.parse(localStorage.getItem('ck-cfg')||'{}');Object.assign(cfg,CKPreferences.config(saved,Object.keys(MODES),Object.keys(MAPS)));cfg.arenaSize=arenaSize(saved?.arenaSize); }catch(e){} // A Duel lends its rules to the setup screen. The player's own stay saved until they choose others.
+let lent=null;
+function saveCfg(){ try{ localStorage.setItem('ck-cfg',JSON.stringify({...cfg,...lent})); }catch(e){} }
+function returnRules(){if(lent){Object.assign(cfg,lent);lent=null;saveCfg();}}
 let CONTROLS=CKControls.fresh();try{CONTROLS=CKControls.normalize(JSON.parse(localStorage.getItem(CKControls.KEY)||'null'));}catch(_){}
 let rideBindings=CKControls.rideBindings(CONTROLS);
 let ridingHorse=false;
@@ -1352,7 +1356,7 @@ const nm=(e,mid)=>e.name==='You'&&mid?'you':e.name;
 // A solo knight is called You, so "Rose was chased out" becomes "You were chased out".
 const did=(who,how)=>who+' '+(who==='You'?how.replace(/^(was|is|has|takes|commands)\b/,v=>({was:'were',is:'are',has:'have',takes:'take',commands:'command'}[v]))
  .replace(/\bthemselves\b/,'yourself').replace(/\bThey can\b/,'You can'):how);
-const some=CKLedger.count;
+const some=(n,thing)=>n+' '+thing+(n===1?'':'s');
 function logEv(k,d){ if(G.campaign&&ADVENTURE)ADVENTURE.event(k,d); if(G.demo||G.log.length>=20000) return; if(k==='pickup')productAction(G.ents.find(e=>e.id===d.id),'pickup');d.k=k; d.t=Math.round(G.clock*100)/100; G.log.push(d); }
 const hb=e=>e.human?'h':'b';
 function burst(x,y,n,cols,spd=260,kind='conf'){ netfx('burst',arguments); if(kind==='conf'){n=Math.min(9,Math.ceil(n/3));spd*=.54} for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,s=rand(.3,1)*spd; G.parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:rand(.5,1.1),max:1.1,col:pick(cols),size:rand(4,8),kind,rot:Math.random()*6,vr:rand(-12,12)})} }
@@ -3724,14 +3728,14 @@ const headTop=e=>{const r=e.r*sizeMul(e),helm=e.kit&&e.kit.helm;let top;
   return e.y-(crown+lift)*r*brawlScale(e);
  }
  return e.y+(top-(onHorse(e)?1.24*r:0))*brawlScale(e);};
-const tagWas=new WeakMap(); // where each tag was last frame, so it moves only for a good reason
+const tagWas=new WeakMap(); // where each tag was last frame and since when, so it moves only for a good reason
 function brawlLabels(live){
  if(G.demo||G.campaign||G.horde||G.practice||G.mode==='race'||G.over)return null;
  const left=Math.max(0,-offX/scale),right=Math.min(W,(stW-offX)/scale);
  const entries=[];
  for(const e of live){
   if(e.falling>0||e.chick||e.rescue)continue;
-  const mine=isMine(e),head=headTop(e),lives=LIVES_MODES.has(G.mode);
+  const mine=isMine(e),head=headTop(e),lives=LIVES_MODES.has(G.mode),was=tagWas.get(e);
   // The follow camera crops the map. Never pull a distant rival's tag
   // to the edge as though they were standing beside the local player.
   if(!mine&&(e.x<left||e.x>right||e.y<-offY/scale||head>(stH-offY)/scale))continue;
@@ -3750,10 +3754,10 @@ function brawlLabels(live){
   const hearts=below+6;if(lives)below+=12;
   const ammo=below+3;if(e.wpn)below+=11;
   const guard=below+2;if(mine&&(e.blocking||e.guard<1.5))below+=10;
-  entries.push({e,mine,head,...size(name),slim:name?size(false):null,first:!!(e.human||e.hot||e.carry||bounty),was:tagWas.get(e),below,hearts,ammo,guard});
+  entries.push({e,mine,head,...size(name),slim:name?size(false):null,first:!!(e.human||e.hot||e.carry||bounty),was:was?.at,keep:mine&&!!was?.at&&was.at!=='slid'&&G.clock-was.since<.6,below,hearts,ammo,guard});
  }
  const slots=CKTournamentArt.brawlPlates(entries,left,right,(hudY+hudS*88-offY)/scale,(stH-offY)/scale-12);
- for(const [e,slot] of slots)tagWas.set(e,slot.worn?'worn':slot.under?'under':'');
+ for(const [e,slot] of slots){const at=slot.at||'';if(tagWas.get(e)?.at!==at)tagWas.set(e,{at,since:G.clock});}
  return slots;
 }
 function drawOverhead(e,slot){
@@ -4941,7 +4945,9 @@ function draw(){
  for(const e of live)if(e.falling<=0&&isMine(e)&&!e.rescue&&!crossingOpponent()){
   const tag=labels?.get(e);
   if(tag){
-   if(!tag.under&&Math.abs(tag.x-e.x)>18)CKTournamentArt.leash(ctx,tag.x,tag.y+tag.below,e.x,tag.head+4,seatInk(e));
+   // Behind the scoreboard a tag stands beside its knight, so the string goes straight across.
+   const aside=Math.sign(tag.x-e.x),level=tag.y+tag.below>tag.head+4;
+   if(!tag.under&&Math.abs(tag.x-e.x)>18)CKTournamentArt.leash(ctx,level?tag.x-aside*24:tag.x,level?tag.y-4:tag.y+tag.below,level?e.x+aside*16:e.x,level?tag.y-4:tag.head+4,seatInk(e));
    CKTournamentArt.marker(ctx,tag.x,tag.y-(tag.under?13:19),youLabel(e),seatInk(e),tag.under);
    continue;
   }
@@ -5201,10 +5207,12 @@ const THUMBS={left:152,right:178,low:156,high:190};
 function underThumb(x,y,room=0){return thumbsOn()&&(y>stH-THUMBS.high-room&&x>stW-THUMBS.right-room||y>stH-THUMBS.low-room&&x<THUMBS.left+room);}
 // The one thing to reach next: a gate, a flag, a cook, the pudding under attack.
 function nextGoal(me){return !me||me.dead?null:G.campaign?ADVENTURE?.campaign.goal?.()||null:CKMatchRibbon.orders(G,me)[1]||null;}
+// One against one, the rival matters most. They must never start or fight under a button.
+function soleRival(me){return me&&!me.dead&&G.ents.length===2?G.ents.find(e=>e!==me&&!e.dead)||null:null;}
 // Slide the view until you and your goal are both clear of the thumbs. When the
 // goal is too far away for that, the view stays put and edgeGuide points to it.
 function leanView(me){
- const goal=thumbsOn()?nextGoal(me):null,fresh=cam.leaning!==G.roundId,dt=fresh?0:clamp(G.clock-cam.leanAt,0,.1);
+ const goal=thumbsOn()?nextGoal(me)||soleRival(me):null,fresh=cam.leaning!==G.roundId,dt=fresh?0:clamp(G.clock-cam.leanAt,0,.1);
  if(fresh){cam.leaning=G.roundId;cam.lean={x:0,y:0};}
  cam.leanAt=G.clock;let want={x:0,y:0},best=Infinity;
  const px=offX+scale*me.x,py=offY+scale*me.y,buried=!me.dead&&underThumb(px,py,8);
@@ -5362,7 +5370,7 @@ addEventListener('resize',()=>checkRotate()); addEventListener('orientationchang
 // on a phone, a match goes full screen and asks the browser to hold landscape (browsers that refuse just carry on)
 function phoneFullscreen(){ if(INPUT!=='touch') return; try{ const d=document.documentElement, p=d.requestFullscreen?d.requestFullscreen({navigationUI:'hide'}):null; if(p&&p.then) p.then(()=>{ try{ if(screen.orientation&&screen.orientation.lock) screen.orientation.lock('landscape').catch(()=>{}); }catch(e){} }).catch(()=>{}); }catch(e){} }
 const parseV=v=>v==='true'?true:v==='false'?false:(/^-?\d+$/.test(v)?+v:v);
-document.querySelectorAll('.seg[data-k]').forEach(seg=>{ seg.addEventListener('click',ev=>{ const b=ev.target.closest('button'); if(!b)return; seg.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b))); cfg[seg.dataset.k]=parseV(b.dataset.v); saveCfg(); refreshSetup(); if(seg.dataset.k==='spice'){refreshQuick();if(partyOpen())renderParty();} }); });
+document.querySelectorAll('.seg[data-k]').forEach(seg=>{ seg.addEventListener('click',ev=>{ const b=ev.target.closest('button'); if(!b)return; seg.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b))); cfg[seg.dataset.k]=parseV(b.dataset.v); if(lent)delete lent[seg.dataset.k]; saveCfg(); refreshSetup(); if(seg.dataset.k==='spice'){refreshQuick();if(partyOpen())renderParty();} }); });
 function syncSegs(){ document.querySelectorAll('.seg[data-k]').forEach(seg=>{ const k=seg.dataset.k; seg.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(parseV(x.dataset.v)===cfg[k]))); }); }
 /* ---------- screens ---------- */
 const SCREENS=['menu','ovenReturn','quickRoute','friendsRoute','setup','online','lobby','wardrobe','howto','ledger','settings','controls','pause','end','party','cupResults','firstLaunch','practiceResult'];
@@ -5371,7 +5379,7 @@ const esc=t=>String(t).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[
 function menuControls(sc){const recovery=$('deviceRecovery'),roots=[sc];if(recovery&&!recovery.hidden&&!sc.contains(recovery))roots.push(recovery);return roots.flatMap(root=>[...root.querySelectorAll('button,input,select,summary,[tabindex="0"]')]).filter(el=>!el.hidden&&el.getClientRects().length&&!el.disabled);}
 function rememberMenuFocus(){const sc=visibleScreen();if(sc&&sc.contains(document.activeElement))menuFocus.set(sc.id,document.activeElement);return sc;}
 function focusScreen(el){if(!el||el.hidden||el.id==='cupResults'&&el.contains(document.activeElement))return;const controls=menuControls(el),saved=menuFocus.get(el.id),action=el.id==='firstLaunch'?$('onboardingJump'):el.id==='practiceResult'?$('practiceLeave'):el.id==='cupResults'?controls.find(b=>b.dataset.cupFocus==='next')||controls.find(b=>/-vote-/.test(b.dataset.cupFocus)&&b.getAttribute('aria-pressed')==='true'):el.id==='pause'?controls.find(b=>b.closest('#deviceRecovery')):el.id==='end'&&controls.find(b=>b.closest('.podiumActions')),target=controls.includes(saved)?saved:action||controls.find(b=>!b.hasAttribute('data-back'))||controls[0];if(target){target.focus();target.scrollIntoView({block:'nearest'});}}
-function showScreen(id){ warningAudioBlocked=!!id;syncWarningAudio();const from=rememberMenuFocus();if(from?.id==='controls'&&id!=='controls')controlsDraft=null;if(id==='settings')syncSettings();if(id==='howto')refreshControlHelp();if(id&&from&&from.id!==id&&['menu','quickRoute','friendsRoute','lobby'].includes(from.id)&&id!=='menu')screenReturn.set(id,from.id); if(id&&id!=='pause')cueMusic(id==='wardrobe'?'wardrobe':'menu'); SCREENS.forEach(k=>{ const el=$(k); if(el) el.hidden=(k!==id); }); if(id==='pause')prepareHonours(false);if(id==='menu')refreshHome();if(id==='quickRoute')refreshQuick();if(id==='setup')refreshHouses(); if(id)queueMicrotask(()=>focusScreen($(id))); }
+function showScreen(id){ if(id!=='setup')returnRules(); warningAudioBlocked=!!id;syncWarningAudio();const from=rememberMenuFocus();if(from?.id==='controls'&&id!=='controls')controlsDraft=null;if(id==='settings')syncSettings();if(id==='howto')refreshControlHelp();if(id&&from&&from.id!==id&&['menu','quickRoute','friendsRoute','lobby'].includes(from.id)&&id!=='menu')screenReturn.set(id,from.id); if(id&&id!=='pause')cueMusic(id==='wardrobe'?'wardrobe':'menu'); SCREENS.forEach(k=>{ const el=$(k); if(el) el.hidden=(k!==id); }); if(id==='pause')prepareHonours(false);if(id==='menu')refreshHome();if(id==='quickRoute')refreshQuick();if(id==='setup')refreshHouses(); if(id)queueMicrotask(()=>focusScreen($(id))); }
 function backScreen(){const sc=visibleScreen();if(sc?.id==='controls'){showScreen('settings');return;}if((NET.menuOpen||paused&&G&&!G.demo&&!G.over)&&sc?.id==='settings'){showScreen('pause');return;}if(NET.role==='client'){leaveOnline();return;}if(NET.role==='host'&&sc?.id==='setup'){showLobby();return;}showScreen(screenReturn.get(sc?.id)||'menu');}
 document.querySelectorAll('[data-back]').forEach(b=>{if(b.closest('#quitDialog,#firstLaunch,#practiceResult'))return;b.addEventListener('click',backScreen);});
 function quickRules(){let played=0;try{played=+localStorage.getItem('ck-played')||0;}catch(_){}return {mode:cfg.mode==='teams'?'teams':'ffa',diff:played<2?'easy':cfg.diff,first:played<2};}
@@ -5518,7 +5526,7 @@ function buildSetup(){
   const explain=mode=>{$('modeDetail').textContent=modeLine(mode);};
   b.onfocus=b.onpointerenter=()=>explain(k);
   b.onblur=b.onpointerleave=()=>explain(cfg.mode);
-  b.onclick=()=>{ cfg.mode=k; saveCfg(); refreshSetup(); }; mc.appendChild(b); }
+  b.onclick=()=>{ cfg.mode=k; if(lent)delete lent.mode; saveCfg(); refreshSetup(); }; mc.appendChild(b); }
  const ac=$('arenaCards'); ac.innerHTML=''; for(const k of Object.keys(MAPS).concat(['random'])){ const b=document.createElement('button'); b.type='button'; b.className='card'; b.dataset.map=k; if(k!=='random'){ b.appendChild(mapThumb(k)); } else { const c=document.createElement('canvas'); c.width=320; c.height=200; const x=c.getContext('2d'); x.fillStyle='#3D2B57'; x.fillRect(0,0,320,200); x.font='90px "Lilita One", Impact, sans-serif'; x.textAlign='center'; x.textBaseline='middle'; x.fillStyle='#FFD23F'; x.fillText('?',160,104); b.appendChild(c); } const sp=document.createElement('span'); sp.textContent=k==='random'?'Surprise me':MAPS[k].name; b.appendChild(sp); b.onclick=()=>{ cfg.map=k; saveCfg(); refreshSetup(); }; ac.appendChild(b); }
  refreshSetup();
 }
@@ -5555,7 +5563,7 @@ function refreshSetup(){
 $('tQuick').onclick=()=>{refreshQuick();showScreen('quickRoute');};
 $('quickStart').onclick=()=>{ cfg.players=1; SEATS=null; let played=0; try{ played=+localStorage.getItem('ck-played')||0; }catch(e){} if(played<2){ cfg.diff='easy'; } if(!MODES[cfg.mode]||cfg.mode!=='ffa'&&cfg.mode!=='teams'){ cfg.mode='ffa'; } cfg.bots='full'; saveCfg(); start(); };
 const DUEL={mode:'lks',bots:'none'};
-$('quickDuel').onclick=()=>{SEATS=null;cfg.players=1;if(quickRules().first)cfg.diff='easy';saveCfg();start('duel');};
+$('quickDuel').onclick=()=>{SEATS=null;cfg.players=1;saveCfg();start('duel');};
 const HEAT_LINES=['A gentle flock','More hens, sooner · 25% more coins','Hens everywhere · 50% more coins'];
 const watchMark=(players,spice)=>CKWatchRecords.rows(CKWatchRecords.read(localStorage),spice)[Math.min(4,Math.max(1,players))-1].wave;
 function watchBest(players){
@@ -5682,7 +5690,8 @@ function renderParty(){
   b.disabled=occupied>=0||PARTY.seats.every(Boolean);
   b.classList.toggle('joined',occupied>=0);
  }
- const n=PARTY.seats.filter(Boolean).length,lost=PARTY.seats.flatMap((d,i)=>d?.missing&&!d.away?[i+1]:[]),missing=lost.length>0,cast=CKRoster.plan({humans:n,mode:PARTY.mode,teams:isTeams(PARTY.mode),split:PARTY.style==='versus',bots:PARTY.bots}),said=CKRoster.line(cast); document.querySelector('#party [data-k="arenaSize"]').closest('.field').hidden=cast.small; $('partyGo').disabled=!n||missing;$('partyHorde').disabled=!n||missing;if($('partyCup'))$('partyCup').disabled=!n||missing;
+ const n=PARTY.seats.filter(Boolean).length,lost=PARTY.seats.flatMap((d,i)=>d?.missing&&!d.away?[i+1]:[]),missing=lost.length>0;document.querySelector('.seg[data-p="bots"] [data-v="none"]').textContent=n===1?'Duel':'Just us';
+ const cast=CKRoster.plan({humans:n,mode:PARTY.mode,teams:isTeams(PARTY.mode),split:PARTY.style==='versus',bots:PARTY.bots}),said=CKRoster.line(cast); document.querySelector('#party [data-k="arenaSize"]').closest('.field').hidden=cast.small; $('partyGo').disabled=!n||missing;$('partyHorde').disabled=!n||missing;if($('partyCup'))$('partyCup').disabled=!n||missing;
  $('partyMsg').textContent=missing?'Reconnect Player '+listOf(lost)+' and press A, or press Leave on that seat.':!n?(touchFirst?'Tap a seat to begin':'Join a seat to begin'):PARTY.watch?n+' joined'+(n<4?' · '+(4-n)+(n===3?' bot ally':' bot allies'):'')+' · '+HEAT_LINES[cfg.spice]:said?said:PARTY.style==='together'?`${n} on the same team against bots.`:`${n} knight${n>1?'s':''} against each other, bots fill the rest.`;
  const pads=PADS.length; $('partyPads').textContent=pads>=2?`${pads} controllers ready · one brawl or a Cup`:'Join up to 4 local seats · one brawl or a Custard Cup';
  if(partyOpen()&&!focused?.isConnected){const target=modeFocus?[...mb.querySelectorAll('button')].find(b=>b.title===modeFocus):seatFocus>=0?$('seats').querySelectorAll('.leave')[Math.min(seatFocus,PARTY.seats.length-1)]:null;if(target)target.focus();else focusScreen($('party'));} }
@@ -5725,9 +5734,9 @@ $('tHowto').onclick=()=>showScreen('howto');$('tLedger').onclick=openLedger;
 $('tSettings').onclick=()=>{ syncSettings(); showScreen('settings'); };
 $('setupBtn').onclick=()=>{ if(NET.role==='client') return;
  if(G?.horde){toMenu();openParty(true);return;}
- if(G?.duel){Object.assign(cfg,DUEL);saveCfg();}
+ const duel=G?.duel?{...DUEL,diff:Object.keys(DIFFS).find(k=>DIFFS[k]===G.diff)||cfg.diff}:null;
  // A couch party picks its next match where it picked the last one.
- if(SEATS?.filter(Boolean).length>1&&!NET.role){toMenu();openParty();return;} if(ADVENTURE)ADVENTURE.stop();cancelCup();newGame(true); paused=false; $('pauseBtn').hidden=true; showTouch(false); menuMusic(true); buildSetup(); showScreen('setup'); };
+ if(SEATS?.filter(Boolean).length>1&&!NET.role){toMenu();openParty();return;} if(ADVENTURE)ADVENTURE.stop();cancelCup();newGame(true); paused=false; $('pauseBtn').hidden=true; showTouch(false); menuMusic(true); if(duel&&!lent){lent={mode:cfg.mode,bots:cfg.bots,diff:cfg.diff};Object.assign(cfg,duel);} buildSetup(); showScreen('setup'); };
 /* ---------- settings ---------- */
 let controlsDraft=null;
 function controlProfile(){const name=$('controlsProfile').value;return {name,pad:name.startsWith('pad'),value:name.startsWith('pad')?controlsDraft.pads[+name.slice(3)-1]:controlsDraft.keyboard[name]};}
@@ -5912,7 +5921,7 @@ $('showPlaces').onclick=()=>standings($('board').classList.contains('abridged'))
 function prepareHonours(result){
  const area=$(result?'end':'pause'),s=G.horde;
  const people=G.ents.filter(isMine).sort((a,b)=>a.human-b.human).slice(0,4);
- const win=result&&people.some(p=>G.winners.includes(p));
+ const cheers=p=>G.winners.includes(p)||!!G.level?.includes(p),win=result&&people.some(cheers);
  area.classList.toggle('lit',win);
  area.classList.toggle('watchEnd',!!s);
  if(result){
@@ -5942,7 +5951,7 @@ function prepareHonours(result){
  const roll=CKPodium.cast(people,result?G.winners:[]),spots=CKPodium.places(roll),beaten=roll.some(m=>m.won)&&roll.some(m=>!m.won);
  honoursCast=roll.map((m,i)=>{const p=m.e;return mkKnight({
   id:200+i,hero:1,house:p.house,kit:{...p.kit},emblem:p.emblem,color:p.color,plume:p.plume,cape:p.cape,blade:p.blade,
-  pose:p.pose,honour:m.won,sulk:beaten&&!m.won,seat:m.here?people.indexOf(p)+1:0,tag:beaten&&m.here?youLabel(p):'',place:spots[i],face:Math.PI*.5,plate:p.name
+  pose:p.pose,honour:m.won||result&&cheers(p),sulk:beaten&&!m.won,seat:m.here?people.indexOf(p)+1:0,tag:beaten&&m.here&&people.length<2?youLabel(p):'',place:spots[i],face:Math.PI*.5,plate:p.name
  });});
  $(result?'endCast':'pauseCast').setAttribute('aria-label',beaten?roll.filter(m=>m.won).map(m=>m.e.name).join(', ')+' on the winner’s step. '+roll.filter(m=>!m.won).map(m=>m.e.name).join(', ')+' sulking beside them.':'Your knights');
  honoursStart=performance.now();honoursFrame=-1;
@@ -5985,15 +5994,17 @@ function drawBakehouse(c,people,t,won,quiet){
  return true;
 }
 // Two people or more: a name under every pair of boots. The back row of four wears it overhead.
+// feet is one height for a tidy row, or a list when some are up on the step and some are sulking.
 function stageNames(c,cast,centres,feet){
  const n=cast.length;if(n<2)return;
  c.save();c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';
  cast.forEach((e,i)=>{
-  const high=n===4&&i>1,room=[0,0,244,204,high?200:158][n];
-  let px=[0,0,34,32,28][n];
+  const step=Array.isArray(feet),high=!step&&n===4&&i>1,near=step?Math.min(...centres.filter((_,k)=>k!==i).map(x=>Math.abs(x-centres[i]))):0;
+  const room=step?clamp(near*1.3,120,220):[0,0,244,204,high?200:146][n];
+  let px=step?27:[0,0,34,32,28][n];
   const font=()=>c.font=px+'px "Lilita One",sans-serif';font();
   while(px>18&&c.measureText(e.plate||'').width>room){px-=2;font();}
-  const x=clamp(centres[i],room/2+6,794-room/2),y=feet+(high?-270:46);
+  const x=clamp(centres[i],room/2+6,794-room/2),y=step?feet[i]:feet+(high?-270:46);
   c.lineWidth=px*.28;c.strokeStyle='#1c0f1c';c.strokeText(e.plate||'',x,y,room);c.fillStyle='#fff1d5';c.fillText(e.plate||'',x,y,room);
  });
  c.restore();
@@ -6033,8 +6044,8 @@ function drawHonours(){
  }
  // The arrow points up at the boots. They go on last, so no shield hides a name.
  honoursCast.forEach((e,i)=>{if(e.tag){const {x,y,size:sc}=spots[i];px.save();px.translate(x,y+sc*10+62);px.scale(1.9,1.9);CKTournamentArt.marker(px,0,0,e.tag,e.color,true);px.restore();}});
- // Nobody sulking: the names go under the boots.
- if(!honoursCast.some(e=>e.sulk))stageNames(px,honoursCast,spots.map(s=>s.x),506);
+ // One person alone gets the arrow. Friends get names, so nobody asks who that is.
+ if(!honoursCast.some(e=>e.tag))stageNames(px,honoursCast,spots.map(s=>s.x),honoursCast.some(e=>e.sulk)?spots.map(s=>s.y+s.size*9+16):506);
 }
 function drawCollectionPodiums(){for(const c of document.querySelectorAll('.collectionPodium'))if(c.getClientRects().length)drawCollectionPreview(c,loadProfile(1),{time:quietHall()?2.1:performance.now()/1000,pose:true});}
 
@@ -6273,8 +6284,8 @@ function start(watch=false,checkpoint=null,replaceId=null,spice=cfg.spice){ cons
   drawBg();cueMusic('bakery');
  }else if(duel){
   // One against one, without changing the rules saved for the next custom brawl.
-  const saved={mode:cfg.mode,bots:cfg.bots};
-  try{Object.assign(cfg,DUEL);newGame(false);}finally{Object.assign(cfg,saved);}
+  const saved={mode:cfg.mode,bots:cfg.bots,diff:cfg.diff};
+  try{Object.assign(cfg,DUEL,!lent&&quickRules().first?{diff:'easy'}:null);newGame(false);}finally{Object.assign(cfg,saved);}
   G.duel=true;matchMusic();
  }else{newGame(false);matchMusic();}
  showScreen(null); paused=false; $('pauseBtn').hidden=false; showTouch(true); try{ if(!G.firstFight)localStorage.setItem('ck-played',String((+localStorage.getItem('ck-played')||0)+1)); }catch(e){}
@@ -6287,11 +6298,37 @@ function setPause(p){ if(!G||G.demo||G.over)return;if(p)menuFocus.delete('pause'
 addEventListener('keydown',ev=>{ if(ev.code==='Escape'&&!(G&&!G.demo&&!G.over)){ const sc=visibleScreen(); if(sc&&sc.id!=='menu') menuBack(); } });
 // Two people or more on this PC: say who by name, and keep the evening's score between them.
 let sofaTally=null;
-function sofaPlace(sorted){const i=sorted.findIndex(isMine),n=i+1;return i?'Best on the sofa: '+sorted[i].name+', '+(['1st','2nd','3rd'][i]||n+'th')+'.':sorted[0].name+' rules the sofa.';}
+// The order at the final whistle. Fewer times bonked splits a level score, and people go above bots.
+const survival=e=>[e.chick?0:1,e.lives,e.score,-e.deaths],knockouts=e=>[e.score,-e.deaths];
+function byMarks(marks,a,b){const p=marks(a),q=marks(b),i=p.findIndex((v,n)=>v!==q[n]);return i<0?0:q[i]-p[i];}
+const finalOrder=m=>m==='race'?raceRank:(a,b)=>byMarks(LIVES_MODES.has(m)?survival:knockouts,a,b);
+// Level on everything is a draw between people, or in a duel. A bot never takes a tie off a person.
+function wholeDraw(sorted){
+ const order=finalOrder(G.mode),top=sorted.filter(e=>!order(e,sorted[0])),people=top.filter(e=>e.human);
+ if(top.length<2||sorted[0].finished)return null;
+ return people.length>1?people:sorted.length===2?top:null;
+}
+// A dead heat between sides is a draw for whoever faced each other.
+function sidesDraw(sorted){const faced=sorted.length===2?sorted:sorted.filter(e=>e.human);return !G.winners.length&&new Set(faced.map(e=>e.team)).size>1?faced:null;}
+// People in a draw share a place. Two alone are both first.
+function placeOf(sorted,e){return !G.level?.includes(e)?sorted.indexOf(e)+1:sorted.length===2?1:sorted.findIndex(o=>!finalOrder(G.mode)(o,e))+1;}
+const nameList=list=>list.slice(0,-1).join(', ')+(list.length>1?' and ':'')+list.at(-1);
+// Why one of two people finished above the other, when the score alone does not say.
+function levelNote(a,b,you=()=>false){
+ const lives=LIVES_MODES.has(G.mode),by=!a||!b||G.mode==='race'?-1:(lives?survival:knockouts)(a).findIndex((v,i)=>v!==(lives?survival:knockouts)(b)[i]);
+ if(by<(lives?2:1))return '';
+ const kos=lives&&by===2,on=!kos?some(a.score,G.mode==='kotp'?'point':'KO'):a.lives+(a.lives===1?' life':' lives'),low=you(b);
+ return (kos&&!a.lives?' Out like ':' Level with ')+(low?a:b).name+(kos&&!a.lives?'':' on '+on)+', but '+(kos?some((low?b:a).score,'KO')+' to '+(low?a:b).score+'.':low?'bonked more often.':'bonked less.');
+}
+function sofaPlace(sorted){
+ const mine=sorted.filter(isMine),order=finalOrder(G.mode),level=mine.filter(e=>!order(e,mine[0])),i=sorted.indexOf(mine[0]),place=['1st','2nd','3rd'][i]||i+1+'th';
+ if(level.length>1&&!mine[0].finished)return 'Best on the sofa: '+nameList(level.map(e=>e.name))+', level in '+place+'.';
+ return (i?'Best on the sofa: '+mine[0].name+' in '+place+'.':mine[0].name+' rules the sofa.')+levelNote(mine[0],mine[1]);
+}
 function tallySofa(){
  const people=G.ents.filter(isMine),seat=id=>{const e=G.ents[id];return e&&isMine(e)?e.human:0;};$('sofaLine').hidden=true;
  if(people.length<2||G.horde||G.campaign||G.practice||G.firstFight)return;
- sofaTally=CKSofaTally.record(sofaTally,{people:people.map(e=>({seat:e.human,name:e.name,team:e.team})),teams:isTeams(G.mode),winners:G.winners.filter(isMine).map(e=>e.human),
+ sofaTally=CKSofaTally.record(sofaTally,{people:people.map(e=>({seat:e.human,name:e.name,team:e.team})),teams:isTeams(G.mode),drawn:isTeams(G.mode)?!G.winners.length:!!G.level?.some(isMine),winners:G.winners.filter(isMine).map(e=>e.human),
   deeds:(G.deeds||[]).filter(d=>!d.self&&seat(d.byId)&&seat(d.victimId)).map(d=>({by:seat(d.byId),who:seat(d.victimId)}))});
  $('sofaLine').textContent=CKSofaTally.line(sofaTally);$('sofaLine').hidden=false;
 }
@@ -6366,7 +6403,7 @@ function openLedger(){
 }
 function finalResults(sorted){
  return G.ents.filter(e=>e.human).map(e=>{
-  const place=sorted.indexOf(e)+1,won=G.winners.includes(e),m=G.mode;
+  const place=placeOf(sorted,e),won=G.winners.includes(e),m=G.mode;
   let coins=3+(won?5:0)+(place<=(G.small?Math.max(1,Math.round(G.ents.length*3/8)):3)?2:0);
   if(m==='heist')coins+=e.score*4;else if(m==='kotp')coins+=Math.floor(e.score/4);else if(m==='race')coins+=e.laps*2;else coins+=Math.min(20,e.score);
   if(G.horde)coins=CKHorde.earnings(G.horde);
@@ -6417,13 +6454,17 @@ function endMatch(remoteResults){
  endRareEvent(false);G.over=true;clearBanner();heraldStage.rest();sfxMixer?.stopWarnings(); $('pauseBtn').hidden=true; showTouch(false);
  $('setupBtn').textContent=G.horde?'Change players':'Change setup';
  $('againBtn').hidden=$('setupBtn').hidden=NET.role==='client';$('againBtn').textContent='Rematch'; $('menuBtn').textContent=NET.role==='host'?'Back to lobby':NET.role==='client'?'Leave':'Menu';
- const m=G.mode, sorted=G.ents.slice().sort((a,b)=>LIVES_MODES.has(m)?((b.chick?0:1)-(a.chick?0:1)||b.lives-a.lives||b.score-a.score||a.deaths-b.deaths):m==='race'?raceRank(a,b):b.score-a.score||a.deaths-b.deaths);
+ const m=G.mode,order=finalOrder(m),sorted=G.ents.slice().sort((a,b)=>order(a,b)||Number(!!b.human)-Number(!!a.human));
  // "You" only means one person when one person is playing.
  let title,sub; const me=G.ents.find(isMine), you=e=>isMine(e)&&!sofa();
- if(isTeams(m)){ let rs=0,bs=0; G.ents.forEach(e=>e.team==='red'?rs+=e.score:bs+=e.score); G.winners=rs===bs?[]:G.ents.filter(e=>e.team===(rs>bs?'red':'blue')); } else G.winners=[sorted[0]];
- if(isTeams(m)){ let rs=0,bs=0; G.ents.forEach(e=>e.team==='red'?rs+=e.score:bs+=e.score); const unit=m==='heist'?'pie':m==='flags'?'point':'KO'; title=rs===bs?'Dead heat!':(rs>bs?'Red team wins!':'Blue team wins!'); sub=`Red ${rs}, Blue ${some(bs,unit)} on ${G.map.name}.`+CKPodium.sides(G.ents.filter(isMine),G.winners); }
- else { const w=sorted[0]; title=you(w)?'You win!':w.name+' wins!'; if(LIVES_MODES.has(m)) title=you(w)?(m==='hotpie'?'You dodged the hot pie!':'You are the last knight standing!'):w.name+(m==='hotpie'?' survived the hot pie!':' is the last knight standing!'); if(m==='race') title=you(w)?'You win the race!':w.name+' wins the race!';
-  sub=sofa()?sofaPlace(sorted):me?(LIVES_MODES.has(m)?`You finished #${sorted.indexOf(me)+1} with ${some(me.score,'KO')}.`:m==='kotp'?`You finished #${sorted.indexOf(me)+1} with ${some(me.score,'point')} on the pie.`:m==='race'?`You finished #${sorted.indexOf(me)+1}, ${me.finished?'over the line':some(me.laps,'lap')+' done'}.`:`You finished #${sorted.indexOf(me)+1} with ${some(me.score,'KO')} on ${G.map.name}.`):''; }
+ if(isTeams(m)){ let rs=0,bs=0; G.ents.forEach(e=>e.team==='red'?rs+=e.score:bs+=e.score); G.winners=rs===bs?[]:G.ents.filter(e=>e.team===(rs>bs?'red':'blue')); G.level=sidesDraw(sorted); } else{G.level=wholeDraw(sorted);G.winners=G.level?[]:[sorted[0]];}
+ if(isTeams(m)){ let rs=0,bs=0; G.ents.forEach(e=>e.team==='red'?rs+=e.score:bs+=e.score); const unit=m==='heist'?'pie':m==='flags'?'point':'KO'; title=rs===bs?'Dead heat!':(rs>bs?'Red team wins!':'Blue team wins!'); sub=`Red ${rs}, Blue ${some(bs,unit)} on ${G.map.name}.`+(CKPodium.sides(G.ents.filter(isMine),G.winners)||(G.level?' Rematch?':'')); }
+ else if(G.level){
+  title='It’s a draw!';const names=G.level.slice().sort((a,b)=>Number(you(b))-Number(you(a))).map(e=>you(e)?'You':e.name);
+  sub=nameList(names)+' are level on everything.'+(me&&!G.level.some(isMine)?` You finished #${sorted.indexOf(me)+1}.`:' Rematch?');
+ }
+ else { const w=sorted[0]; title=you(w)?'You win!':w.name+' wins!'; if(LIVES_MODES.has(m)&&(m==='hotpie'||sorted.filter(e=>!e.chick).length<2)) title=you(w)?(m==='hotpie'?'You dodged the hot pie!':'You are the last knight standing!'):w.name+(m==='hotpie'?' survived the hot pie!':' is the last knight standing!'); if(m==='race') title=you(w)?'You win the race!':w.name+' wins the race!';
+  sub=sofa()?sofaPlace(sorted):me?(LIVES_MODES.has(m)?`You finished #${sorted.indexOf(me)+1} with ${some(me.score,'KO')}.`:m==='kotp'?`You finished #${sorted.indexOf(me)+1} with ${some(me.score,'point')} on the pie.`:m==='race'?`You finished #${sorted.indexOf(me)+1}, ${me.finished?'over the line':some(me.laps,'lap')+' done'}.`:`You finished #${sorted.indexOf(me)+1} with ${some(me.score,'KO')} on ${G.map.name}.`)+(sorted[0].human&&sorted[1]?.human&&sorted.indexOf(me)<2?levelNote(sorted[0],sorted[1],isMine):''):''; }
  if(G.horde){
   collectionUnlocks=[];
   const s=G.horde,won=s.phase==='won'||!!s.night;G.winners=won?sorted.slice():[];
@@ -6436,6 +6477,8 @@ function endMatch(remoteResults){
  offerNight(false);
  if(NET.role==='client') sub+=' Waiting for the host to start a rematch.';
  $('endTitle').textContent=title; $('endSub').textContent=sub;
+ // A phone leaves this line out, unless it is the only thing that explains the winner.
+ $('endSub').classList.toggle('why',!!G.level||sub.includes(', but '));
  const results=NET.role==='client'?remoteResults:finalResults(sorted);
  if(NET.role==='host'){broadcast(snapshot());broadcast({t:'end',roundId:G.roundId,results});}
  // Walking straight back out of the night is not another finished round.
@@ -6449,7 +6492,7 @@ function endMatch(remoteResults){
  const roster=G.horde?G.ents:sorted;
  roster.forEach((e,i)=>{ const li=document.createElement('li'); if(isMine(e))li.className='me';
   const big=LIVES_MODES.has(G.mode)?(e.chick?'out':e.lives+'♥'):G.mode==='race'?(e.finished?'done':some(e.laps,'lap')):String(e.score), small=G.mode==='heist'?some(e.score,'pie'):G.mode==='race'?'':`${e.deaths} bonked`;
-  li.innerHTML=`<span class="ko">${i+1}</span><span class="dot" style="background:${e.color}"></span><span></span><span class="ko">${big}</span><span class="dd">${small}</span>`;
+  li.innerHTML=`<span class="ko">${placeOf(sorted,e)}</span><span class="dot" style="background:${e.color}"></span><span></span><span class="ko">${big}</span><span class="dd">${small}</span>`;
   if(G.horde){
    li.children[0].textContent=e.human?'P'+e.human:'AI';
    li.children[3].textContent=some(e.score,'KO');
@@ -6458,7 +6501,7 @@ function endMatch(remoteResults){
   li.children[2].textContent=e.name; ol.appendChild(li); });
  tallySofa();writeLedger(roster);
  productEvent('round_completed',{roundId:G.roundId,result:G.winners.length?(G.winners.some(isMine)?'win':'loss'):'draw'});
- cueMusic(G.winners.some(isMine)?'victory':'defeat');
+ cueMusic(G.winners.concat(G.level||[]).some(isMine)?'victory':'defeat');
  menuFocus.delete('end');$('end').hidden=false;prepareHonours(true);
  queueMicrotask(()=>{if(!$('end').hidden){focusScreen($('end'));$('end').querySelector('.ledger').scrollTop=0;}});
  if(G.firstFight){if(SET.replay&&!location.search.includes('qa'))showBonk();firstFightFinish('completed');for(const el of $('end').querySelectorAll('.collectionReward,.collectionPodium'))el.remove();return;}
@@ -6494,7 +6537,8 @@ function rematch(){
 function localMatch(){return !!G&&!G.demo&&!G.over&&!NET.role&&!CUP&&!practice&&!G.campaign&&!G.horde&&!G.firstFight;}
 $('pauseRestart').onclick=()=>{if(localMatch())rematch();};
 $('pauseSetup').onclick=()=>{if(localMatch())$('setupBtn').onclick();};
-$('startBtn').onclick=()=>{if(NET.role==='host'){showLobby();sendLobby();}else start();}; $('againBtn').onclick=rematch; $('menuBtn').onclick=toMenu; $('quitBtn').onclick=()=>NET.role?leaveOnline():toMenu();
+// Start straight from a Duel's setup is another Duel. Any other choice there is the player's own, so it is kept.
+$('startBtn').onclick=()=>{if(NET.role==='host'){showLobby();sendLobby();return;}const duel=!!lent&&'mode'in lent&&'bots'in lent&&cfg.players===1;if(lent&&!duel){lent=null;saveCfg();}start(duel&&'duel');}; $('againBtn').onclick=rematch; $('menuBtn').onclick=toMenu; $('quitBtn').onclick=()=>NET.role?leaveOnline():toMenu();
 $('resumeBtn').onclick=()=>setPause(false); $('pauseBtn').onclick=()=>setPause(!(paused||NET.menuOpen));$('matchOptions').onclick=()=>{syncSettings();showScreen('settings');};
 $('mixMute').onclick=()=>$('muteBtn').click();
 $('muteBtn').onclick=()=>{ muted=!muted;
@@ -6603,6 +6647,12 @@ function menuNav(dx,dy){ const sc=visibleScreen(); if(!sc) return; const els=men
  if(dx&&cur.parentElement?.matches('.seg[data-w=visor]')){const choices=[...cur.parentElement.querySelectorAll('button')],next=choices[clamp(choices.indexOf(cur)+Math.sign(dx),0,choices.length-1)];next.focus();next.scrollIntoView({block:'nearest'});return;}
  if(dx&&cur.tagName==='SELECT'){const options=[...cur.options],index=options.findIndex(o=>o.value===cur.value),next=options[clamp(index+Math.sign(dx),0,options.length-1)];if(next&&next.value!==cur.value){cur.value=next.value;cur.dispatchEvent(new Event('change',{bubbles:true}));}return;}
  if(dx&&cur.matches('input[type=range]')){const before=cur.value;dx>0?cur.stepUp():cur.stepDown();if(cur.value!==before){cur.dispatchEvent(new Event('input',{bubbles:true}));cur.dispatchEvent(new Event('change',{bubbles:true}));}return;}
+ // The party screen goes row by row, however short a row is. The bar at its foot comes last.
+ if(dy&&sc.id==='party'){
+  const at=e=>{const r=e.getBoundingClientRect();return {e,x:r.left+r.width/2,y:r.top+r.height/2+(e.closest('.partygo')?1e5:0)};},from=at(cur),gap=p=>(p.y-from.y)*Math.sign(dy);
+  const ahead=els.map(at).filter(p=>gap(p)>8),near=Math.min(...ahead.map(gap)),next=ahead.filter(p=>gap(p)<near+12).sort((a,b)=>Math.abs(a.x-from.x)-Math.abs(b.x-from.x))[0]?.e;
+  if(next){next.focus();next.scrollIntoView({block:'nearest'});}return;
+ }
  // The heat row is one step up or down. Left and right stay inside it.
  const heat=cur.closest('#quickRoute .heat');
  if(heat&&dx){const all=[...heat.querySelectorAll('button')];all[clamp(all.indexOf(cur)+Math.sign(dx),0,all.length-1)].focus();return;}
@@ -7018,8 +7068,8 @@ function showCup(){if(!CUP||CUP.status==='playing')return;
  // The last swing of a round must not ready anybody up for the next one.
  if($('cupResults').hidden){cupRover=null;cupCalm=performance.now()+1200;cupHeat.clear();}
  $('end').hidden=true;const resultCue=musicCue;showScreen('cupResults');cueMusic(CUP.status==='complete'?(CKCup.winners(CUP).some(k=>cupLocalKeys().includes(k))?'victory':'defeat'):resultCue);cupUI.render(CUP);
+ if(sofaTally&&cupLocalKeys().length>1){const p=document.createElement('p');p.className='sofaLine';p.textContent=CKSofaTally.line(sofaTally);$('cupResults').querySelector('.cupLead')?.after(p);}
  if(CUP.status==='complete'){
-  if(sofaTally&&cupLocalKeys().length>1){const p=document.createElement('p');p.className='sofaLine';p.textContent=CKSofaTally.line(sofaTally);$('cupResults').querySelector('.cupLead')?.after(p);}
   const winners=CKCup.winners(CUP),locals=cupLocalKeys();
   $('cupResults').classList.toggle('lit',winners.some(k=>locals.includes(k)));
   const key=e=>e.human?cupKey(e):'rival:'+e.id;

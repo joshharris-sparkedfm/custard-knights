@@ -8,6 +8,9 @@ const layout=env.CKTournamentArt.brawlPlates;
 function entry(id,x,y,span=56,head=y-90,above=48,below=13){
  return Object.freeze({e:Object.freeze({id,x,y}),head,span,above,below});
 }
+// Is the middle of the painted bar, or of the P1 above it, on some other knight? A bar
+// worn round your own middle can only cover somebody stood in front of you.
+const lands=(p,q,entries)=>entries.find(o=>o!==p&&!(q.worn&&o.e.y<p.e.y)&&Math.abs(o.e.x-q.x)<22&&[q.y-4,q.y-30].some(y=>y>o.head&&y<o.e.y-22));
 // Every tag that shows: inside the view, off every other tag, and plainly over (or under) its own knight.
 function verify(entries,right=1200){
  const slots=layout(entries,30,right,90,760);
@@ -58,6 +61,7 @@ test('eight knights in one spot show the bars that fit and no wrong ones',()=>{
 test('no crowd, wall or ribbon ever puts a tag on somebody else',()=>{
  let s=345;
  const roll=n=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s%n;};
+ let own=0,wrong=0;
  for(let k=0;k<500;k++){
   const row=[],people=roll(5);
   for(let i=0;i<8;i++){
@@ -65,8 +69,10 @@ test('no crowd, wall or ribbon ever puts a tag on somebody else',()=>{
    const p=entry(i,32+roll(805),y,56+roll(61),y-72-roll(20),i<people?48:13,3+roll(20));
    row.push(i<people?Object.freeze({...p,mine:true}):p);
   }
-  verify(row,850);
+  const slots=verify(row,850);
+  for(const p of row)if(p.mine){own++;if(lands(p,slots.get(p.e),row))wrong++;}
  }
+ assert.ok(own>900&&wrong<=3,wrong+' of '+own+' players’ own tags sat on somebody else');
 });
 test('a crowd costs a rival their name before their health',()=>{
  const named=(id,x,y)=>Object.freeze({...entry(id,x,y,84,undefined,34,3),name:true,slim:{name:false,span:56,above:13}});
@@ -77,20 +83,24 @@ test('a crowd costs a rival their name before their health',()=>{
 });
 test('your own tag stays on your own knight in a pile, and rivals keep off your body',()=>{
  let seed=9;const roll=(a,b)=>{seed=seed*48271%2147483647;return a+seed/2147483647*(b-a)};
- let hidden=0,shown=0;
+ let hidden=0,shown=0,overhead=0,wrong=0;
  for(let n=0;n<400;n++){
-  const x=roll(180,1020),y=roll(260,640),own=entry(0,x,y);
+  const x=roll(180,1020),y=roll(190,640),own=entry(0,x,y);
   const all=[Object.freeze({...own,mine:true})];
   for(let i=1;i<8;i++)all.push(Object.freeze({...entry(i,x+roll(-150,150),y+roll(-110,110),84,undefined,34,3),name:true,slim:{name:false,span:56,above:13}}));
   const slots=layout(all,30,1200,90,760),mine=slots.get(own.e);
-  assert.ok(!mine.hidden);assert.ok(Math.abs(mine.x-x)<1);assert.ok(Math.abs(mine.y-own.head)<20,'above the head');
+  // Eight in a heap leave no gap at all once in a few hundred. Your tag still shows.
+  assert.ok(!mine.hidden);if(lands(all[0],mine,all))wrong++;
+  assert.ok(Math.abs(mine.x-x)<=52.01&&mine.y>own.head-20&&mine.y<y+69,'within reach of its own knight');
+  if(!mine.under&&!mine.worn&&Math.abs(mine.x-x)<=27)overhead++;
   for(const p of all.slice(1)){
    const q=slots.get(p.e);if(q.hidden){hidden++;continue;}shown++;
    const across=Math.abs(q.x-x),apart=(q.span+mine.span)/2;
-   assert.ok(across>=apart-.01||q.y+q.below<=mine.y-mine.above||q.y-q.above>=mine.y+mine.below);
+   assert.ok(Math.abs(q.x-mine.x)>=apart-.01||q.y+q.below<=mine.y-mine.above||q.y-q.above>=mine.y+mine.below);
    assert.ok(across>=(q.worn?49:q.span/2+27)-.01||q.y+q.below<=own.head-6||q.y-q.above>=y||q.worn&&p.e.y>=y,'over the body');
   }
  }
+ assert.ok(wrong<=2,'your own tag sat on somebody else in '+wrong+' of 400 piles');assert.ok(overhead>200,'and it mostly stays overhead: '+overhead);
  assert.ok(shown>hidden*2.5,'most rivals still show their health: '+shown+' / '+hidden);
 });
 test('a knight in front of another wears his bar instead of hanging it on the one behind',()=>{
@@ -111,6 +121,21 @@ test('with one friend in front of the other, the front tag hangs under its own b
  assert.ok(!at(75,'',700)[0].under,'a friend off to the side is no reason to move');
  // On the edge a tag stays where it was, so it does not flicker.
  assert.ok(!at(15,'')[0].under);assert.ok(at(15,'under')[0].under);assert.ok(!at(5,'under')[0].under);
+});
+test('your own tag never sits on a rival: it slides clear, drops to your boots or steps aside',()=>{
+ const own=(x,y,was,keep,head)=>Object.freeze({...entry(0,x,y,56,head),mine:true,was,keep}),bot=(id,x,y)=>entry(id,x,y,56,undefined,13,3);
+ const at=(p,...rest)=>{const all=[p,...rest],q=layout(all,30,1200,90,760).get(p.e);assert.ok(!q.hidden);assert.equal(lands(p,q,all),undefined,q.at+' tag on another knight');return q;};
+ // Stood in front of a rival, copied from a real fight: he is 40 behind and 7 to the side.
+ const front=at(own(600,440),bot(1,593,400));assert.ok(front.under&&front.x===600&&front.y-front.above>440);
+ // Off to one side the tag slides just far enough, and no further.
+ const slid=at(own(600,440),bot(1,575,400));assert.ok(!slid.under&&slid.x>618&&slid.x<=627&&slid.y===own(600,440).head-16);
+ // At the top wall there is no room overhead, and here the rival is stood at your boots too.
+ const wall=own(300,150,undefined,false,60);assert.ok(at(wall).under);
+ const beside=at(wall,bot(1,290,235));assert.ok(!beside.under&&Math.abs(beside.x-300)>40&&beside.min>=90);
+ // Hemmed in above, below and on both sides it is worn, and it still shows.
+ const worn=at(own(600,440),bot(1,602,385),bot(2,598,520),bot(3,548,400),bot(4,652,400),bot(5,600,300));assert.ok(worn.worn&&worn.x===600);
+ // After a hop it stays a moment, so a rival running past never makes it blink.
+ assert.ok(at(own(600,440,'under',true)).under);assert.ok(!at(own(600,440,'under',false)).under);
 });
 test('two people on one sofa both keep their tags',()=>{
  const a=Object.freeze({...entry(0,600,400),mine:true}),b=Object.freeze({...entry(1,612,410),mine:true}),c=entry(2,606,430);

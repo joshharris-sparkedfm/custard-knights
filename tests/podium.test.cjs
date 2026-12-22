@@ -85,7 +85,7 @@ test('a sofa split across both teams is told whose knight won, to match the pict
  a.equal(say([{...p1,human:1,team:'blue',score:1},{...bot,team:'red',score:2}],'heist'),'Red 2, Blue 1 pie on Frosty Keep. Not your side this time.');
 });
 test('two people on one sofa are told who won by name',()=>{
- const code=slice(' let title,sub; const me=G.ents.find(isMine)','if(LIVES_MODES.has(m)) title='),sofa=page.match(/function sofa\(\)\{.*\}/)[0];
+ const code=slice(' let title,sub; const me=G.ents.find(isMine)','if(LIVES_MODES.has(m)&&(m==='),sofa=page.match(/function sofa\(\)\{.*\}/)[0];
  const title=humans=>{const w={name:'Player 2',human:2},c={w,G:{ents:[w,...Array(humans-1).fill({human:1})]},isMine:e=>!!e.human};vm.createContext(c);
   vm.runInContext(sofa+'\n'+code.split('\n')[0]+"\ntitle="+code.match(/title=(you\(w\)[^;]+);/)[1]+';this.said=title',c);return c.said};
  a.equal(title(1),'You win!');a.equal(title(2),'Player 2 wins!');

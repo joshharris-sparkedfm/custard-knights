@@ -44,7 +44,7 @@ function desk(){const nodes={};return {$:id=>nodes[id]??=new Node(id),document:{
 const L=require('../game/ledger.js'),A=require('../game/silly-awards.js'),P=require('../game/podium.js');
 test('one of anything in the results table is one, in every mode',()=>{
  const code=between(' const roster=G.horde?G.ents:sorted;','\n tallySofa();writeLedger(roster);');
- const rows=(mode,ents,horde=null)=>{const d=desk(),c={...d,G:{mode,horde,ents},sorted:ents,ol:d.$('board'),isMine:e=>!!e.human,LIVES_MODES:new Set(['lks','hotpie']),some:L.count};vm.createContext(c);vm.runInContext(code,c);return d.$('board').children.map(li=>li.children[3].textContent+' / '+li.children[4].textContent)};
+ const rows=(mode,ents,horde=null)=>{const d=desk(),c={...d,G:{mode,horde,ents},sorted:ents,ol:d.$('board'),isMine:e=>!!e.human,LIVES_MODES:new Set(['lks','hotpie']),some:L.count,placeOf:(list,e)=>list.indexOf(e)+1};vm.createContext(c);vm.runInContext(code,c);return d.$('board').children.map(li=>li.children[3].textContent+' / '+li.children[4].textContent)};
  const e=(o={})=>({name:'x',score:0,deaths:0,laps:0,lives:0,color:'#fff',...o});
  a.deepEqual(rows('race',[e({laps:1}),e({laps:2}),e({finished:61,laps:3}),e()]),['1 lap / ','2 laps / ','done / ','0 laps / ']);
  a.deepEqual(rows('heist',[e({score:1}),e({score:2}),e()]),['1 / 1 pie','2 / 2 pies','0 / 0 pies']);
@@ -91,7 +91,7 @@ test('the loser hangs their head under a cloud of their own, with their name at 
  a.equal(of('cloud').length,1);a.ok(Math.abs(of('cloud')[0].x-spots[1].x)<1);a.ok(of('cloud')[0].y<spots[1].y-spots[1].size*70,'over the head');
  a.deepEqual(of('tag').map(t=>[t.text,t.x]),[['YOU',spots[1].x]]);
  a.equal(drawStage([{won:true}]).log.filter(e=>e.what!=='knight').length,0,'no cloud and no arrow for a win');
- // Names go under the boots only when nobody is sulking, so they never sit on an arrow.
+ // Names go under the boots only when nobody wears an arrow, so the two never collide.
  a.equal(of('names').length,0);const pair=drawStage([{won:true},{won:true}]);a.deepEqual(pair.log.filter(e=>e.what==='names')[0].xs,pair.spots.map(s=>s.x));
 });
 test('with four sulking friends every name is drawn on top of every knight',()=>{

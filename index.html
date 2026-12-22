@@ -6333,6 +6333,12 @@ CKTournamentArt.drawKnight=(target,p)=>{
  }
  if(p.rideSteve)e.fx.steve=true;
  if(p.attack){e.swingKind='light';e.swingDur=SWINGS.light.dur;e.swing=SWINGS.light.dur*.48;}target.save();try{ctx=target;G={...oldG,clock:p.stageTime??p.walk??0,demo:true,over:false,ev:null,mode:'ffa'};target.translate(p.x,p.y-16*p.scale);target.scale(p.scale*1.03,p.scale*1.03);drawKnight(e);return !!(liveCast()&&CKArmour.has(e));}finally{target.restore();ctx=old;G=oldG;}};
+// The key or button for a Story action, on whatever the player last used.
+function storyKey(action){
+ if(INPUT==='touch')return '';const dev=(SEATS?.[0]||classicDevices.get(1))?.dev,pad=INPUT==='pad'||dev==='pad';
+ const keys=pad?CONTROLS.pads[0]:CONTROLS.keyboard[dev==='kb1'||dev==='kb2'?dev:'solo'];
+ return CKControls.label(keys[action][0]).replace(/^(Left|Right) Shift$/,'Shift');
+}
 ADVENTURE=CKCampaignIntegration.connect({
  makeKnight:mkKnight,steer,hurt,redraw:drawBg,showBanner,clearBanner,drawBakeryActor,
  gateBell:(gate,relay)=>sfx('gateBell',gate,1,relay),
@@ -6340,7 +6346,8 @@ ADVENTURE=CKCampaignIntegration.connect({
  drawSteve:CKTournamentArt.drawSteve,drawStoryKnight:CKTournamentArt.drawKnight,
  boot:map=>{firstFightFinish('abandoned');collectionUnlocks=[];cancelCup();SEATS=null;partyGo=false;clearArenaInput();const saved={...cfg};Object.assign(cfg,{players:1,map,mode:'ffa',diff:'chill',length:360,chaosPlus:false,chaosSpeed:'normal',arenaSize:'classic'});audio();menuMusic(false);newGame(false);for(const e of G.ents)if(e.human)e.house='custardia';Object.assign(cfg,saved);return G;},
  isPaused:()=>paused,
- interactLabel:()=>{if(INPUT==='touch')return 'Interact';const seat=SEATS?.[0]||classicDevices.get(1);if(INPUT==='pad'||seat?.dev==='pad')return CKControls.label(CONTROLS.pads[0].atk[0]);const profile=seat?.dev==='kb2'?'kb2':seat?.dev==='kb1'?'kb1':'solo';return CKControls.label(CONTROLS.keyboard[profile].atk[0])+(profile==='kb2'?'':' / left click');},
+ interactLabel:()=>{if(INPUT==='touch')return 'Interact';const seat=SEATS?.[0]||classicDevices.get(1);return storyKey('atk')+(INPUT==='pad'||['pad','kb2'].includes(seat?.dev)?'':' / left click');},
+ controlLabel:storyKey,
  sceneStarted:()=>{clearArenaInput();if(G)G.over=true;paused=false;$('pauseBtn').hidden=true;showTouch(false);showScreen(null);},
  sceneMusic:(id,phase,t)=>cueMusic(CKCinema.storyMusic(id,phase,t)),
  phaseMusic:matchMusic,

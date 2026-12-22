@@ -162,12 +162,26 @@ void main(){
   color+=vec3(.42,.31,.24)*smoothstep(.83,.92,abs(R.x))*(.35+.65*f);
   if(link==6&&m!=7)color+=vec3(.28,.34,.42)*(.42+.58*abs(n.x));
  }
- // Basted skin. A broad wet highlight, and a deeper amber where it turns away.
- if(m==27||m==28){
-  float wet=pow(max(dot(normalize(L+V),n),0.),26.);
-  color=mix(color,color*vec3(.86,.58,.40),smoothstep(.35,1.,1.-dot(n,V))*.55);
+ // Crackling. Gold where the light lands, mahogany where it turns away, with
+ // blisters that break up the shine and darker patches that caught the heat.
+ if(m==27){
+  vec3 s=local*27.+1.9*sin(local.yzx*8.);
+  n=normalize(n+.17*vec3(cos(s.x)*sin(s.y),cos(s.y)*sin(s.z),cos(s.z)*sin(s.x)));
+  vec3 w=local*7.3+1.6*sin(local.yzx*5.1+vec3(0.,2.1,4.2));
+  float heat=smoothstep(.16,.62,sin(w.x)*sin(w.y)*sin(w.z)),lit=smoothstep(-.34,.94,dot(n,L));
+  color=mix(vec3(.50,.17,.055),vec3(.96,.48,.115),smoothstep(0.,.52,lit));
+  color=mix(color,vec3(1.,.73,.29),smoothstep(.50,1.,lit));
+  color=mix(color,color*vec3(.76,.49,.32),heat*.62);
+  color=mix(color,color*vec3(.66,.38,.22),clamp(cavity*1.45,0.,.9));
+  vec3 H=normalize(L+V);float h=max(dot(H,n),0.);
+  color+=vec3(1.,.86,.58)*(.78*pow(h,58.)+.20*pow(h,11.));
+  color+=vec3(.60,.62,.72)*.42*pow(max(dot(normalize(V+vec3(.74,.55,-.30)),n),0.),44.);
+ }
+ // Gravy and burnt edges. Dark, and very shiny.
+ if(m==28){
+  float h=max(dot(normalize(L+V),n),0.);
   color=mix(color,color*vec3(.80,.50,.30),clamp(cavity*1.5,0.,.85));
-  color+=vec3(1.,.83,.50)*wet*(m==27?.40:.20);
+  color+=vec3(1.,.80,.52)*(.62*pow(h,46.)+.12*pow(h,9.));
  }
  // Distinguish the three orders even with team-dyed tabards. Keep the
  // player's base alloy, weapon, visor and cloth unchanged.
@@ -228,7 +242,7 @@ void main(){
   float beam=max(0.,dot(n,normalize(vec3(-.66,.71,-.4))));
   color*=1.+pool.x*(.09+.17*beam);
   color+=mix(vec3(1.,.61,.23),skylight,pool.y)*pool.x*(.16*beam+(shiny?.135:.035)*rim);
-  color*=1.-.49*cavity;
+  color*=1.-(m==27?.22:.49)*cavity;
   color*=1.-.47*rim;
   // A grazing reflection on the lit side of a unit. Keep the shadow
   // side dark between two adjacent helmets, even in warm sunlight.
@@ -251,7 +265,7 @@ void main(){
    // Recede the chestnut coat under the brighter enamel of the rider.
    float value=dot(color,vec3(.2126,.7152,.0722));
    color=mix(color,vec3(value),.35)*(.86-.075*cavity);
-  }else if(field>.5&&link>=10&&m!=24){
+  }else if(field>.5&&link>=10&&m!=24&&m!=27){
    float value=dot(color,vec3(.2126,.7152,.0722));
    color=mix(color,vec3(value),.13)*(.95-.088*cavity);
   }
@@ -1242,7 +1256,9 @@ function lookOut(turn,pitch,most){
  if(n<1e-4)return pose();
  a/=n;b/=n;c/=n;
  const w=Math.min(most,.82*Math.atan2(n,y0*y+z0*z)),k=cos(w),s=sin(w),q=1-k;
- return times(times(pose(0,0,1.44),[k+a*a*q,b*a*q+c*s,c*a*q-b*s,0,a*b*q-c*s,k+b*b*q,c*b*q+a*s,0,a*c*q+b*s,b*c*q-a*s,k+c*c*q,0,0,0,0,1]),pose(0,0,-1.44));
+ // Lower down the breast is fuller. Ride up over it, and over the string.
+ const down=z0*k+(a*y0)*s,out=.15*clamp(.1-down);
+ return times(times(pose(0,-out*.8,1.44-out*.4),[k+a*a*q,b*a*q+c*s,c*a*q-b*s,0,a*b*q-c*s,k+b*b*q,c*b*q+a*s,0,a*c*q+b*s,b*c*q-a*s,k+c*c*q,0,0,0,0,1]),pose(0,0,-1.44));
 }
 function roastPose(e,t,motion,pitch){
  const face=e.face||0,heading=Math.atan2(-Math.sin(face)/.42,Math.cos(face))+PI/2,still=motion?1:0;
@@ -1287,9 +1303,9 @@ function roastPose(e,t,motion,pitch){
  for(const s of [-1,1]){
   // Drumsticks. Stamping, folded, spread like a star, then waving for help.
   const kick=still*over*sin(t*(beaten?3.2:15)+s*1.5)*(beaten?.08:.30),paddle=still*star*(1-dive)*.16*sin(t*24+s);
-  const swing=-s*.66*step*still-.62*tell*(1-spring)+.20*star+.35*dive-.30*flat-1.42*over+kick+paddle;
-  const spread=.05+.34*tell+.62*star-.14*dive+.62*flat+(beaten?.40:.46)*over;
-  let hip=pivot(body,s*.45,.05,1.12,swing,-s*spread,0);
+  const swing=-s*.66*step*still-.62*tell*(1-spring)+.20*star+.35*dive-.30*flat-(beaten?1.95:2.10)*over+kick+paddle;
+  const spread=.05+.34*tell+.62*star-.14*dive+.62*flat+.16*over;
+  let hip=pivot(body,s*.45,.05,1.12,swing,-s*spread,s*(beaten?.86:.74)*over);
   if(walk||tell)hip=times(hip,pose(0,0,.15*Math.max(0,s*step)*still+.30*tell*(1-spring)));
   joints.set(hip,s<0?176:192);
   // Arms pump, wind up behind, reach for the rafters, then go out wide.
@@ -1299,7 +1315,7 @@ function roastPose(e,t,motion,pitch){
   joints.set(pivot(body,s*.70,-.03,1.57,0,-s*raise,-s*reach),s<0?208:224);
  }
  // The gravy boat is only resting there. It comes along a moment later.
- const hop=(flying?.16*star+.34*sin(PI*air):0)+.30*flat*Math.abs(cos(lain*9))+.05*Math.abs(quake)+.03*bob;
+ const land=clamp(lain/.42),hop=(flying?.12*star+.30*sin(PI*air)+.26*dive:0)+(down&&e.flopped?.38*(1-land)+.85*sin(PI*land):0)+.03*bob;
  const x=body[8]*2.13+body[12],y=body[9]*2.13+body[13],z=body[10]*2.13+body[14];
  const level=flying||flat?.34:over?.55:.9;
  const seat=times(times(pose(x,y,z+hop*ROAST),pose(0,0,0,level*(lean+drive*-dy),level*(drive*dx+(spin?spin*side*PI*2.6:bank))+.10*still*sin(phase-.8)*walk+.07+.08*over*still*sin(t*13)+(beaten?.34:0),yaw*.8,ROAST)),pose(0,0,-2.15));

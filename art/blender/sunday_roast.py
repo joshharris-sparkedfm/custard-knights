@@ -67,7 +67,7 @@ def face(p):
  return CORE+Vector((math.sin(a)*math.cos(b),-math.cos(a)*math.cos(b),math.sin(b)))*r
 def girth(z):
  """How wide the bird is at a height, with a belly and a string biting in."""
- t=(z-CORE.z)/ROUND;w=1+(.12*math.sin(math.pi*min(1,-t*1.15)) if t<0 else -.04*t*t)
+ t=(z-CORE.z)/ROUND;w=1+(.09*math.sin(math.pi*min(1,-t*1.15)) if t<0 else -.04*t*t)
  return w-.085*math.exp(-((z-.90)/.055)**2)+.03*math.exp(-((z-.79)/.07)**2)+.02*math.exp(-((z-1.02)/.07)**2)
 def carcass(d):
  v,f=globe(32,24);out=[]
@@ -79,7 +79,7 @@ def carcass(d):
  # Butcher's string and a bow, off centre.
  r=[.80*math.sqrt(1-((.90-CORE.z)/ROUND)**2)*girth(.90)]
  pipe(d,[(math.cos(a)*r[0],math.sin(a)*r[0],.90,.036) for a in (math.tau*k/24 for k in range(24))],'twine',BODY_,5,1,loop=True)
- a=-math.pi/2+.62;at=Vector((math.cos(a)*(r[0]+.05),math.sin(a)*(r[0]+.05),.90));side=Vector((-math.sin(a),math.cos(a),0));out=Vector((math.cos(a),math.sin(a),0))
+ a=-math.pi/2+1.02;at=Vector((math.cos(a)*(r[0]+.05),math.sin(a)*(r[0]+.05),.90));side=Vector((-math.sin(a),math.cos(a),0));out=Vector((math.cos(a),math.sin(a),0))
  ball(d,at,(.07,.06,.06),'twine',BODY_,8,6)
  for s in (-1,1):
   loop=[at+side*s*.05,at+side*s*.17+Vector((0,0,.10))+out*.05,at+side*s*.24+Vector((0,0,.02))+out*.05,at+side*s*.13-Vector((0,0,.05))+out*.04,at]
@@ -105,42 +105,43 @@ def wing(d,s,joint):
   x,z=math.cos(a),math.sin(a);p=Vector((s*1.53,-.13,1.59))
   pipe(d,[(p.x+s*x*k*n,p.y-.02*k,p.z+z*k*n,r*w) for k,w in ((.30,.9),(.62,1.05),(.95,1),(1.12,.55))],'crisp',joint,6,2)
  # Half a roast potato on each shoulder, tied on.
- ball(d,(s*.80,-.03,1.79),(.25,.215,.185),'spud',joint,12,7,(0,s*.30,0),.85)
- pipe(d,[(s*(.80+math.cos(a)*.262),-.03+.02*math.sin(3*a),1.79-s*0+math.sin(a)*.197-.30*math.cos(a)*.24,.024) for a in (math.tau*k/12 for k in range(12))],'twine',joint,4,1,loop=True)
+ ball(d,(s*.86,.05,1.77),(.235,.205,.180),'spud',joint,12,7,(0,s*.30,0),.85)
+ pipe(d,[(s*(.86+math.cos(a)*.245),.05+.02*math.sin(3*a),1.77+math.sin(a)*.190-.30*math.cos(a)*.22,.024) for a in (math.tau*k/12 for k in range(12))],'twine',joint,4,1,loop=True)
 def boat(d):
  """A real sauce boat, brim full. Spout one side, handle the other."""
- rows=[(2.15,.235,0),(2.185,.225,0),(2.215,.150,0),(2.250,.165,0),(2.295,.285,.05),(2.360,.400,.16),(2.430,.468,.32),(2.490,.500,.48),(2.560,.522,.70),(2.635,.545,1)]
+ rows=[(2.12,.270,0),(2.165,.255,0),(2.195,.170,0),(2.225,.190,0),(2.275,.330,.03),(2.350,.430,.10),(2.440,.478,.24),(2.520,.500,.40),(2.590,.512,.58),(2.690,.530,1)]
  seg=24;v=[];f=[];m=[]
  def ring(z,r,t,grow=0):
   out=[]
   for k in range(seg):
    a=math.tau*k/seg;b=min(a,math.tau-a);pull=math.exp(-(b/.40)**2)*t*t
-   out.append(Vector(((math.cos(a)*(r*1.10+grow)+.30*pull),math.sin(a)*(r*.80+grow)*(1-.30*pull),z+.13*pull+.045*t*t*math.exp(-((math.pi-b)/.6)**2))))
+   out.append(Vector(((math.cos(a)*(r*1.10+grow)+.30*pull),math.sin(a)*(r*.72+grow)*(1-.30*pull),z+.13*pull+.045*t*t*math.exp(-((math.pi-b)/.6)**2))))
   return out
  for z,r,t in rows:v+=ring(z,r,t)
  for i in range(len(rows)-1):
   for k in range(seg):
-   a=i*seg+k;b=i*seg+(k+1)%seg;f.append((a,b,b+seg,a+seg));m.append('fish' if i==6 else 'linen')
+   a=i*seg+k;b=i*seg+(k+1)%seg;f.append((a,b,b+seg,a+seg));m.append('fish' if i in (6,7) else 'linen')
  # Shift the whole boat so it sits level under its own weight, handle and all.
  for mat in ('linen','fish'):d.add(v,[q for q,w in zip(f,m) if w==mat],mat,BOAT)
- inner=ring(2.60,.505,.92);d.add(inner+[Vector((.05,0,2.625))],[(k,(k+1)%seg,seg) for k in range(seg)],'crisp',BOAT)
- pipe(d,[(*p,.034) for p in ring(2.638,.545,1,.008)],'gold',BOAT,5,1,loop=True)
- pipe(d,[(*p,.026) for p in ring(2.165,.235,0,.008)[::2]],'gold',BOAT,4,1,loop=True)
- pipe(d,[(-.53,0,2.60,.045),(-.72,0,2.74,.050),(-.90,0,2.66,.052),(-.88,0,2.46,.050),(-.70,0,2.34,.045),(-.40,0,2.36,.045)],'linen',BOAT,6,2)
+ swell=[ring(2.660,.505,.94),ring(2.735,.36,.45),ring(2.770,.19,.1)];pour=[p for q in swell for p in q]
+ d.add(pour+[Vector((.03,0,2.780))],[(i*seg+k,i*seg+(k+1)%seg,(i+1)*seg+(k+1)%seg,(i+1)*seg+k) for i in range(2) for k in range(seg)]+[(2*seg+k,2*seg+(k+1)%seg,3*seg) for k in range(seg)],'crisp',BOAT)
+ pipe(d,[(*p,.038) for p in ring(2.692,.530,1,.010)],'gold',BOAT,5,1,loop=True)
+ pipe(d,[(*p,.026) for p in ring(2.130,.272,0,.008)[::2]],'gold',BOAT,4,1,loop=True)
+ pipe(d,[(-.52,0,2.66,.052),(-.72,0,2.80,.058),(-.92,0,2.70,.060),(-.90,0,2.48,.058),(-.72,0,2.34,.052),(-.42,0,2.36,.050)],'linen',BOAT,6,2)
  # It has already slopped over the side.
- for a,n in ((-1.86,.27),(-1.50,.17),(-1.13,.36)):
+ for a,n in ((-2.02,.24),(-1.28,.40)):
   c,q=math.cos(a),math.sin(a);p=[]
-  for t,w in ((0,.055),(.25,.058),(.6,.052),(1,.082)):
-   z=2.655-n*t;r=.545-.10*max(0,(2.62-z)/.25)**1.4;p.append((c*(r*1.10+.035),q*(r*.80+.040),z,w))
-  p.insert(0,(c*.52,q*.36,2.61,.05));pipe(d,p,'crisp',BOAT,7,2)
+  for t,w in ((0,.062),(.25,.064),(.6,.056),(1,.090)):
+   z=2.715-n*t;r=.530-.12*max(0,(2.50-z)/.25)**1.4;p.append((c*(r*1.10+.040),q*(r*.72+.050),z,w))
+  p.insert(0,(c*.50,q*.32,2.69,.055));pipe(d,p,'crisp',BOAT,7,2)
 def rosemary(d):
- for bx,by,lean,tall in ((-.16,.06,-.18,.36),(.00,.10,.20,.30)):
-  stem=[(bx+lean*t*t,by+.05*t,2.58+tall*t,.022-.008*t) for t in (0,.35,.7,1)];pipe(d,stem,'herb',SPRIG,4,1)
+ for bx,by,lean,tall in ((-.16,.04,-.24,.24),(.02,.08,.26,.20)):
+  stem=[(bx+lean*t*t,by+.05*t,2.70+tall*t,.022-.008*t) for t in (0,.35,.7,1)];pipe(d,stem,'herb',SPRIG,4,1)
   for i in range(9):
-   t=.16+.82*i/8;x,y,z=bx+lean*t*t,by+.05*t,2.58+tall*t;a=i*2.4;up=.55+.5*t
-   w=Vector((math.cos(a)*math.cos(up),math.sin(a)*math.cos(up),math.sin(up)));n=.15-.05*t;p=Vector((x,y,z))
+   t=.16+.82*i/8;x,y,z=bx+lean*t*t,by+.05*t,2.70+tall*t;a=i*2.4;up=.55+.5*t
+   w=Vector((math.cos(a)*math.cos(up),math.sin(a)*math.cos(up),math.sin(up)));n=.17-.05*t;p=Vector((x,y,z))
    if (p+w*n).z>2.97:n=max(.05,(2.97-z)/max(.2,w.z))
-   pipe(d,[(*p,.008),(*(p+w*n*.5),.026),(*(p+w*n),.006)],'herb',SPRIG,4,1)
+   pipe(d,[(*p,.008),(*(p+w*n*.5),.036),(*(p+w*n),.006)],'herb',SPRIG,4,1)
 EYE=(.262,.195,.255,.200)
 def features(d):
  x0,z0,r,bulge=EYE
@@ -170,24 +171,24 @@ def features(d):
  frown=lambda x:-.62*x*x
  n=20;half=.42;v=[];f=[]
  for i in range(n+1):
-  x=-half+2*half*i/n;e=math.sqrt(max(0,1-(x/half)**4));v+=[face(Vector((x,-.012,-.115+frown(x)))),face(Vector((x,-.030,-.37+frown(x)*.8))),face(Vector((x,-.012,-.115+frown(x)-.52*e)))]
+  x=-half+2*half*i/n;e=math.sqrt(max(0,1-(x/half)**4));v+=[face(Vector((x,-.050,-.115+frown(x)))),face(Vector((x,-.066,-.37+frown(x)*.8))),face(Vector((x,-.050,-.115+frown(x)-.52*e)))]
  for i in range(n):
   a=i*3;f+=[(a,a+1,a+4,a+3),(a+1,a+2,a+5,a+4)]
  d.add(v,f,'umber',FACE)
  for i,(x,w,h) in enumerate(((-.335,.056,.050),(-.225,.062,.064),(-.100,.068,.072),(.035,.068,.066),(.160,.060,.074),(.275,.058,.058),(.365,.040,.042))):
-  ball(d,(x,-.075,-.118+frown(x)-h*.80),(w,.050,h),'linen',FACE,8,5,(0,frown(x)*1.6*(1 if x<0 else -1),0),.55,face)
- pipe(d,[(x,-.052,-.095+frown(x),.046+.012*(1-abs(x)/.46)) for x in (-.46,-.36,-.24,-.12,0,.12,.24,.36,.46)],'crisp',FACE,7,1,place=face)
+  ball(d,(x,-.095,-.118+frown(x)-h*.80),(w,.050,h),'linen',FACE,8,5,(0,frown(x)*1.6*(1 if x<0 else -1),0),.55,face)
+ pipe(d,[(x,-.070,-.095+frown(x),.046+.012*(1-abs(x)/.46)) for x in (-.46,-.36,-.24,-.12,0,.12,.24,.36,.46)],'crisp',FACE,7,1,place=face)
  # The jaw slides down the breast. It hides the back of the mouth until it does.
  v,f=globe(18,10);chin=[]
  for p in v:
   q=lambda c,e:math.copysign(abs(c)**e,c);x=q(p.x,.80)*.47
-  chin.append(face(Vector((x,-.030+q(p.y,.9)*.105,-.505+q(p.z,.72)*.155+frown(x)*.62))))
+  chin.append(face(Vector((x,-.045+q(p.y,.9)*.110,-.505+q(p.z,.72)*.155+frown(x)*.62))))
  d.add(chin,f,'roast',JAW)
  for i,(x,w,h,mat) in enumerate(((-.300,.056,.056,'linen'),(-.185,.060,.070,'linen'),(-.062,.064,.062,'linen'),(.066,.066,.074,'gold'),(.195,.062,.064,'linen'),(.305,.050,.052,'linen'))):
-  ball(d,(x,-.095,-.335+frown(x)*.85+h*.55),(w,.050,h),mat,JAW,8,5,(0,frown(x)*1.6*(1 if x<0 else -1),0),.55,face)
- pipe(d,[(x,-.088,-.372+frown(x)*.72,.046) for x in (-.44,-.34,-.22,-.11,0,.11,.22,.34,.44)],'crisp',JAW,7,1,place=face)
+  ball(d,(x,-.110,-.335+frown(x)*.85+h*.55),(w,.050,h),mat,JAW,8,5,(0,frown(x)*1.6*(1 if x<0 else -1),0),.55,face)
+ pipe(d,[(x,-.108,-.372+frown(x)*.72,.046) for x in (-.44,-.34,-.22,-.11,0,.11,.22,.34,.44)],'crisp',JAW,7,1,place=face)
  # Tongue. Mostly for afterwards.
- pipe(d,[(.02,-.030,-.40,.10),(.03,-.050,-.50,.13),(.05,-.060,-.62,.125),(.06,-.055,-.70,.07)],'rouge',TONGUE,8,2,place=face,flat_=.42)
+ pipe(d,[(.02,-.075,-.36,.10),(.03,-.090,-.48,.14),(.05,-.095,-.62,.14),(.06,-.090,-.72,.08)],'rouge',TONGUE,8,2,place=face,flat_=.42)
  # Sage and onion, everywhere but in the bird.
  for s in (-1,1):
   for x,z,r_,mat in ((.455,-.235,.060,'sage'),(.500,-.310,.050,'herb'),(.440,-.330,.048,'cream'),(.520,-.215,.040,'sage')):ball(d,(s*x,-.045,z),(r_,.050,r_*.95),mat,FACE,7,4,place=face)
@@ -203,17 +204,25 @@ def sunday_roast():
  import bmesh
  bm=bmesh.new();bm.from_mesh(me);bmesh.ops.recalc_face_normals(bm,faces=bm.faces);bm.to_mesh(me);bm.free()
  ob=bpy.data.objects.new('SundayRoast',me);bpy.context.scene.collection.objects.link(ob)
-def roast_brown(part,materials):
- """Oven browning rides in the same byte as the contact shade: darker over the
- crown, along the back and down at the knuckles."""
- data=bytearray(base64.b64decode(part[0]));roast=materials.index('roast');clamp=lambda x:max(0,min(1,x))
+def roast_shade(part,materials):
+ """Contact shade for the bird and for its face, each on its own: the face
+ slides, so it must never leave its shadow behind on the breast. The oven
+ browning then rides in the same byte."""
+ from plate_shade import bake
+ data=bytearray(base64.b64decode(part[0]));index=[q[0] for q in struct.iter_unpack('<H',base64.b64decode(part[1]))]
+ for i in range(11,len(data),12):data[i]=0
+ for own in (True,False):
+  keep=[k for k in range(0,len(index),3) if (data[index[k]*12+7]<BODY_)==own];some=b''.join(struct.pack('<3H',*index[k:k+3]) for k in keep)
+  half=[base64.b64encode(data).decode(),base64.b64encode(some).decode()];bake({'face' if own else 'bird':half});shade=base64.b64decode(half[0])
+  for i in range(0,len(data),12):
+   if (data[i+7]<BODY_)==own:data[i+11]=shade[i+11]
+ roast=materials.index('roast');clamp=lambda x:max(0,min(1,x))
  for i in range(0,len(data),12):
-  if data[i+6]!=roast:continue
+  if data[i+6]!=roast:data[i+11]=round(data[i+11]*.7);continue
   x,y,z=[c/4096 for c in struct.unpack_from('<hhh',data,i)];j=data[i+7]
-  if j in (BROW_L,BROW_R):brown=.16
-  elif j==JAW:brown=.05
-  elif j in (WING_L,WING_R):brown=.65*clamp((abs(x)-1.10)/.45)+.15
-  else:brown=.60*clamp((z-1.88)/.34)+.50*clamp((y-.30)/.45)+.60*clamp((.66-z)/.24)
-  data[i+11]=min(215,data[i+11]+round(150*clamp(brown)))
+  if j<BODY_:brown=0
+  elif j in (WING_L,WING_R):brown=.80*clamp((abs(x)-1.05)/.45)
+  else:brown=.55*clamp((z-1.98)/.26)+.62*clamp((y-.36)/.44)+.70*clamp((.62-z)/.22)
+  data[i+11]=min(215,round(data[i+11]*.75)+round(150*clamp(brown)))
  part[0]=base64.b64encode(data).decode()
 group('sundayRoast',sunday_roast)

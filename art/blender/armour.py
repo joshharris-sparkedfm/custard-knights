@@ -462,6 +462,7 @@ fittings={'held_crossbow','bow_bridle','bow_quarrel'}
 if quarrel_only:
  out={k:out[k] for k in fittings}
 bake(out)
+if 'sundayRoast' in out:roast_shade(out['sundayRoast'],materials)
 if throws or quarrel_only or cloth or keys_only or ram or dinner or bread or lunch or tally or supper or roost or hinge or arms or companies or '--tray-only' in sys.argv:
  dest=repo/'game/armour-kit.js'
  stored=json.loads(dest.read_text().split('window.CKArmourKit=')[1].strip().rstrip(';'))

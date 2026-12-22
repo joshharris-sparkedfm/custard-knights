@@ -212,10 +212,10 @@ function create(fetchMesh){
     const s2=spec*spec,s4=s2*s2,s8=s4*s4,s16=s8*s8,g2=glint*glint,g4=g2*g2;
     shine=190*s16*s16*s8+87*g4*g4*g4*g2+35*max(0,1-abs(-2*nz*ny-.08)*3.1)+(link===6&&material!==7?50:0);
    }
-   // Basted skin keeps its wet highlight on the software path too.
+   // Crackling and gravy keep their wet highlight on the software path too.
    if(material===27||material===28){
     const spec=max(0,-.302*nx+.428*ny-.852*nz),s4=spec*spec*spec*spec,s8=s4*s4;
-    shine=(material===27?92:46)*s8*s8*s4;
+    shine=(material===27?150:120)*s8*s8*s8*s8+(material===27?40:24)*s8;
    }
    if(metal&&link===7&&house){
     const band=ease((cos(z*38)-.975)/.023);
@@ -232,6 +232,13 @@ function create(fetchMesh){
    out[k+3]=lit?colour>>16:fill*((colour>>16)*visor*(.379+.80*f)+shine+down*46+warm*111+top*149+edge*edgeR+lightR*light+sun);
    out[k+4]=lit?(colour>>8)&255:fill*(((colour>>8)&255)*visor*(.372+.69*f)+shine*.9+down*23+warm*51+top*94+edge*edgeG+lightG*light+sun*.78);
    out[k+5]=lit?colour&255:fill*((colour&255)*visor*(.54+.42*f)+shine*.83+down*13+warm*19+top*59+edge*edgeB+lightB*light+sun*.41);
+   // The same mahogany to gold as the shader, once per vertex.
+   if(material===27){
+    const low=ease(f/.52),high=ease((f-.5)/.5),burnt=min(.9,(b[i+11]&255)/176),keep=1-.12*rim;
+    out[k+3]=keep*(1-.34*burnt)*(128+117*low+10*high)+shine;
+    out[k+4]=keep*(1-.62*burnt)*(43+79*low+64*high)+shine*.86;
+    out[k+5]=keep*(1-.78*burnt)*(14+15*low+45*high)+shine*.58;
+   }
    // Match the house enamel and dyed cloth on the live arena models.
    // Sample folds at the undeformed vertex, so the weave moves with it.
    if(field&&enamel){

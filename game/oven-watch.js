@@ -987,12 +987,79 @@ const LEAP=watch.LEAP;
 const lift=b=>b.state==='air'?LEAP.height*4*(1-b.timer/LEAP.air)*(b.timer/LEAP.air):0;
 // Gravy and the landing shadow lie on the floor, under every pair of boots.
 function pool(c,p,grow){
+ const n=18,at=i=>{const a=i/n*Math.PI*2,r=p.r*grow*(.9+.10*Math.sin(a*3+p.seed)+.07*Math.sin(a*5+p.seed*1.7));return [p.x+Math.cos(a)*r,p.y+Math.sin(a)*r*.66]};
  c.beginPath();
- for(let i=0;i<=22;i++){
-  const a=i/22*Math.PI*2,r=p.r*grow*(.9+.10*Math.sin(a*3+p.seed)+.07*Math.sin(a*5+p.seed*1.7));
-  c[i?'lineTo':'moveTo'](p.x+Math.cos(a)*r,p.y+Math.sin(a)*r*.66);
+ for(let i=0;i<=n;i++){
+  const [x,y]=at(i),[u,v]=at(i+1);
+  if(i)c.quadraticCurveTo(x,y,(x+u)/2,(y+v)/2);else c.moveTo((x+u)/2,(y+v)/2);
  }
  c.closePath();
+}
+// Everything loose about the Roast: steam, slops, a crown of gravy where it
+// lands and the stars it sees afterwards. All of it is worked out from the
+// boss itself, so a paused, slowed or quiet screen always agrees with it.
+let mist=null;
+function steam(c,x,y,r,a){
+ if(!mist){
+  mist=document.createElement('canvas');mist.width=mist.height=64;const m=mist.getContext('2d'),g=m.createRadialGradient(32,32,2,32,32,32);
+  g.addColorStop(0,'rgba(255,246,228,.95)');g.addColorStop(.45,'rgba(255,240,220,.5)');g.addColorStop(1,'rgba(255,236,214,0)');m.fillStyle=g;m.fillRect(0,0,64,64);
+ }
+ c.globalAlpha=a;c.drawImage(mist,x-r,y-r,2*r,2*r);
+}
+function blob(c,x,y,r,dx,dy){
+ const long=Math.min(1.9,1+Math.hypot(dx,dy)/420),a=Math.atan2(dy,dx);
+ c.fillStyle='#4a1d0a';c.beginPath();c.ellipse(x,y,r*long+1.6,r/Math.sqrt(long)+1.6,a,0,7);c.fill();
+ c.fillStyle='#9c4d1d';c.beginPath();c.ellipse(x,y,r*long,r/Math.sqrt(long),a,0,7);c.fill();
+ c.fillStyle='#ffd9a0';c.beginPath();c.arc(x-r*.3,y-r*.35,r*.28,0,7);c.fill();
+}
+function star(c,x,y,r,turn,col){
+ c.beginPath();for(let i=0;i<10;i++){const a=turn+i*Math.PI/5,d=i%2?r*.46:r;c[i?'lineTo':'moveTo'](x+Math.sin(a)*d,y-Math.cos(a)*d)}
+ c.closePath();c.fillStyle=col;c.strokeStyle='#4b2216';c.lineWidth=2;c.lineJoin='round';c.stroke();c.fill();
+}
+function trimmings(c,b,t,front,motion){
+ const r=b.r,down=b.stun>0,lain=down?Math.max(0,(b.stunFor||1.7)-b.stun):9,fresh=down&&b.flopped&&motion;
+ c.save();
+ if(!front){
+  // A comic burst, then the plume it leaves in the air on the way down.
+  if(fresh&&lain<.16){
+   const k=lain/.16;c.globalAlpha=.9*(1-k*k);c.fillStyle='#fff0c8';c.beginPath();
+   for(let i=0;i<30;i++){const a=i/30*Math.PI*2,d=(i%2?1.5:2.3+.3*Math.sin(i*2.7))*r*(.8+.4*k);c[i?'lineTo':'moveTo'](Math.cos(a)*d,-.5*r+Math.sin(a)*d*.72)}
+   c.closePath();c.fill();
+  }
+  if(b.state==='air'&&motion&&b.from&&b.mark){
+   const u=1-b.timer/LEAP.air;c.lineCap='round';c.strokeStyle='#ffe3b4';
+   for(let i=0;i<7;i++){const x=(i-3)*r*.42,n=(26+(i*37)%40)*Math.min(1,u*3),y=-lift(b)-r*(u<.5?-.2:2.1)-(i*53)%30;
+    c.globalAlpha=.34*Math.min(1,u*4);c.lineWidth=2+i%3;c.beginPath();c.moveTo(x,y);c.lineTo(x-(b.mark.x-b.from.x)*.06,y-(u<.5?-n:n));c.stroke();}
+  }
+ }
+ // Gravy goes up in a crown and comes down as rain. Far side first.
+ if(fresh&&lain<.78)for(let i=0;i<22;i++){
+  const a=i/22*Math.PI*2+.3*Math.sin(i*5.1),away=Math.sin(a)<0;if(away===front)continue;
+  const v=150+(i*61)%130,up=250+(i*97)%210,z=up*lain-560*lain*lain;if(z<4)continue;
+  const d=r*1.2+v*lain;blob(c,Math.cos(a)*d,Math.sin(a)*d*.6-z,(3.2+(i*7)%4)*(1-.45*lain),Math.cos(a)*v,-(up-1120*lain));
+ }
+ if(front&&b.state==='air'&&motion&&b.from&&b.mark){
+  // The boat slops all the way across the kitchen.
+  const u=1-b.timer/LEAP.air;
+  for(let i=0;i<8;i++){const born=.10+i*.085,age=(u-born)*LEAP.air;if(age<0||age>.42)continue;
+   const z=LEAP.height*4*born*(1-born)+2.7*r+60*age-520*age*age;blob(c,(b.mark.x-b.from.x)*(born-u)+(i%2?1:-1)*(10+i*3),(b.mark.y-b.from.y)*(born-u)-z,3.4+i%3,0,1040*age-60);}
+ }
+ if(front){
+  // Hot from the oven, and out of both ears when it loses its temper.
+  const cross=b.state==='tell'?Math.min(1,(1-b.timer/LEAP.wind)*2.4):0,high=lift(b);
+  for(let i=0;i<5;i++){
+   const u=motion?(t*.42+i*.2)%1:.2+i*.15,s=i%2?1:-1;
+   steam(c,s*r*(.30+.16*i)+Math.sin(u*5+i*2)*7,-high-r*(down?.8:1.5)-u*58,8+u*19,.44*Math.sin(Math.PI*u)*(b.state==='air'?.4:1));
+  }
+  if(cross&&motion)for(let i=0;i<10;i++){const u=(t*2.3+i*.1)%1,s=i%2?1:-1;steam(c,s*r*(.86+u*1.35),-r*1.34-u*24+Math.sin(i*9)*5,6+u*17,.72*cross*(1-u));}
+ }
+ if(down&&lain>.46&&(b.stun>.36||b.fed))for(let i=0;i<4;i++){
+  const a=i*Math.PI/2+(motion?t*4.2:.6);if(Math.sin(a)>0!==front)continue;
+  const x=Math.cos(a)*r*1.02,y=-r*1.95+Math.sin(a)*r*.27,k=1+.18*Math.sin(a);c.globalAlpha=1;
+  if(i%2)star(c,x,y,9*k,motion?t*3+i:.2*i,'#ffd35c');
+  else{c.fillStyle='#38511f';c.beginPath();c.arc(x,y,6.4*k,0,7);c.fill();c.fillStyle='#9cc152';c.beginPath();c.arc(x-.8,y-.9,4.9*k,0,7);c.fill();}
+ }
+ c.restore();
 }
 watch.paintFloor=function(c,g,t){
  const s=g.horde,b=s.boss;
@@ -1002,6 +1069,7 @@ watch.paintFloor=function(c,g,t){
   pool(c,{...p,y:p.y+4},grow);c.fillStyle='#2c1009';c.fill();
   pool(c,p,grow);const wet=c.createRadialGradient(p.x-p.r*.25,p.y-p.r*.2,4,p.x,p.y,p.r);
   wet.addColorStop(0,'#a75a24');wet.addColorStop(.55,'#7b3a16');wet.addColorStop(1,'#5a260f');c.fillStyle=wet;c.fill();
+  c.globalAlpha=fade*.30;pool(c,{...p,x:p.x-p.r*.07,y:p.y-p.r*.08,r:p.r*.78},grow);c.fillStyle='#d98a45';c.fill();c.globalAlpha=fade*.30;pool(c,{...p,x:p.x-p.r*.01,y:p.y+p.r*.02,r:p.r*.76},grow);c.fillStyle='#6b3013';c.fill();
   c.globalAlpha=fade*.5;c.strokeStyle='#ffd59a';c.lineCap='round';c.lineWidth=3.4;
   c.beginPath();c.ellipse(p.x-p.r*.2,p.y-p.r*.13,p.r*.48,p.r*.24,0,3.4,4.7);c.stroke();
   c.lineWidth=2.2;c.beginPath();c.ellipse(p.x+p.r*.22,p.y+p.r*.17,p.r*.3,p.r*.13,0,.2,1.3);c.stroke();
@@ -1021,7 +1089,7 @@ watch.paintFloor=function(c,g,t){
  }
 };
 // The best silver, out of the cupboard for once.
-function platter(c,b,motion){
+function platter(c,b,t,motion){
  const drop=motion?Math.max(0,1-b.age*4.5):0,pop=motion?1+.16*Math.sin(Math.min(1,b.age*3.2)*Math.PI):1;
  c.save();c.globalAlpha=Math.min(1,b.life/.7);shadow(c,b.x,b.y+6,b.r*1.9);c.translate(b.x,b.y+4);
  const w=b.r*1.62,h=w*.56;
@@ -1038,18 +1106,25 @@ function platter(c,b,motion){
   c.fillStyle=pea?'#8fb04a':'#f2c25c';c.beginPath();c.arc(x-.8,y-.7,pea?3.7:6.5,0,7);c.fill();
  }
  const size=b.r*1.0*b.size*pop;
- // It lies backwards from the way it was facing. Slide it to the middle.
- c.translate(Math.cos(b.face)*.52*size,Math.sin(b.face)*.3*size-.3*size-drop*70);
- if(root.CKArmour.has(b))root.CKArmour.draw(c,b,size,false);
+ c.translate(0,-.10*b.r-drop*70);
+ if(root.CKArmour.has(b)){trimmings(c,b,t,false,motion);c.save();c.translate(0,-.30*b.r);root.CKArmour.draw(c,b,size*.80,false);c.restore();trimmings(c,b,t,true,motion);}
+ // It knows when it is done.
+ const wave=motion?Math.sin(t*5):.4,x=b.r*(1.62+.06*wave),y=-b.r*2.15;
+ c.lineCap='round';c.strokeStyle='#5d3a20';c.lineWidth=5;c.beginPath();c.moveTo(b.r*1.46,-b.r*.52);c.lineTo(x,y);c.stroke();c.strokeStyle='#e0b06a';c.lineWidth=2.4;c.stroke();
+ c.fillStyle='#fffaf0';c.strokeStyle='#5d3a20';c.lineWidth=2;c.lineJoin='round';c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+13,y-5*wave-3,x+26,y+3+4*wave);c.quadraticCurveTo(x+22,y+11,x+27,y+20+4*wave);c.quadraticCurveTo(x+13,y+13-5*wave,x-1,y+19);c.closePath();c.fill();c.stroke();
  c.restore();
 }
 watch.paintEnemy=function(c,g,b,fallback,motion=true){
  const boss=g.horde.boss===b,high=lift(b);
- if(g.horde.feast===b){platter(c,b,motion);return;}
+ if(g.horde.feast===b){platter(c,b,g.clock,motion);return;}
  c.save();shadow(c,b.x,b.y,b.r*(1.66-.7*high/LEAP.height));c.translate(b.x,b.y);
   if(b.flop&&b.stun>0)c.rotate(-1.25*Math.min(1,b.stun*6)); // Flat on its beak until it finds its feet.
  if(b.id==='roast'){
-  if(root.CKArmour.has(b)){c.translate(0,-high-.36*b.r);root.CKArmour.draw(c,b,b.r*.87,motion);}
+  if(root.CKArmour.has(b)){
+   trimmings(c,b,g.clock,false,motion);
+   c.save();c.translate(0,-high-.36*b.r);root.CKArmour.draw(c,b,b.r*.87,motion);c.restore();
+   trimmings(c,b,g.clock,true,motion);
+  }
   else{c.translate(0,-high);if(b.stun>0)c.scale(1,-1);c.scale(b.r/10,b.r/10);fallback({x:0,y:-6,p:b.walk||0,vx:b.vx});}
   c.restore();return;
  }

@@ -10,7 +10,7 @@ const BOSSES=Object.freeze({
 // A guest at the table. It borrows the strength of the boss whose wave it
 // takes, and needs more of it: it spends half the fight lying on its back.
 const HEARTY=1.65;
-const ROAST=Object.freeze({id:'roast',name:'The Sunday Roast',warning:'Stay out of its shadow. Carve it while its legs are in the air.'});
+const ROAST=Object.freeze({id:'roast',name:'The Sunday Roast',warning:'Too crispy to cut! Dodge its flop, then carve it on its back.'});
 const TYPES=Object.freeze({
  wall:{name:'Barricade',cost:3,max:12},
  trap:{name:'Pie trap',cost:4,max:6},

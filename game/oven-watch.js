@@ -168,6 +168,13 @@ function clear(id){
 // the air. A timed shield anywhere under it sends it somewhere better.
 const LEAP=Object.freeze({wind:.8,air:.85,height:178,radius:112,rest:1.9});
 const GRAVY=Object.freeze({life:9,most:4});
+// Crackling as thick as plate armour. On its feet nothing gets through, so the fight is always about the next flop.
+// On its back, one splat is one helping and then it rolls up cross. Helpers and the kitchen only ever nibble at
+// theirs, so the more of it you carve the sooner it is served. Shares of its whole strength, however big it is,
+// and a little smaller for each friend at the table.
+const HELPING=Object.freeze({splat:.29,parry:.1,staff:.165,friend:.12,cross:2.6,rest:4.4,plain:38});
+const helping=(b,share)=>Math.ceil(b.max*share-1e-9);
+const crisp=b=>b.id==='roast'&&(!(b.stun>0)||(b.nibbled||0)>=helping(b,HELPING.staff));
 const greasy=(g,e)=>!!g.horde?.gravy?.some(p=>Math.hypot(p.x-e.x,(p.y-e.y)*1.35)<p.r*Math.min(1,p.life/1.2));
 function install(api){
  function message(s,txt,t=2,must){if(!must&&fury?.hush(s))return;s.message=txt;s.show=t}
@@ -183,6 +190,25 @@ function install(api){
   api.sound('crow');api.music(w.boss?'marshal':'factory');
   (w.boss?warn:message)(s,w.boss||!s.sites.some(p=>p.hp)||s.wave>=3?w.warning:'Block + Swing by a defence to stoke it for 1 wood',3.6);
  }
+ // What a blow takes off the Sunday Roast. Nothing, most of the time. See HELPING.
+ const serve=(g,b,share)=>{b.serves=helping(b,share*(1-HELPING.friend*Math.max(0,g.ents.filter(e=>e.human).length-1)));b.lost=b.nibbled=0};
+ function carve(b,hp,e){
+  const big=Math.max(1,b.max/HELPING.plain);
+  if(b.bounced)return hp*big;
+  const most=b.serves||0,mine=!!e?.human;
+  const left=Math.min(most-(b.lost||0),mine?Infinity:helping(b,HELPING.staff)-(b.nibbled||0));
+  if(!(b.stun>0)||left<=0)return 0;
+  const cost=Math.min(left,Math.round(hp*2*big));
+  b.lost=(b.lost||0)+cost;if(!mine)b.nibbled=(b.nibbled||0)+cost;
+  if(b.lost>=most){b.stun=Math.min(b.stun,.34);b.special=Math.min(b.special,HELPING.cross);}
+  return cost;
+ }
+ function shrug(s,b,e){
+  if(b.pinged>s.time)return;
+  b.pinged=s.time+1.1;b.pings=(b.pings||0)+1;
+  api.float(b.x,b.y-b.r*2.2,['Too crispy!','Crunch!','Clonk!'][b.pings%3],cream);
+  if(e?.human&&!b.told&&!(s.loud>0)){b.told=true;message(s,'Too crispy! Dodge the flop, then carve it.',2);}
+ }
  // Each defender debounces independently on the wave clock. Traps,
  // shells and wall charges already have one impact of their own.
  function hit(s,b,hp,player,credit=player,cut=false){
@@ -193,11 +219,9 @@ function install(api){
    until[player.id]=s.time+.16;
   }
   if(hp&&player&&b===s.boss&&rules.has(s,'mustard'))hp++;
-  const cost=b===s.boss&&b.stun>0?hp*2:hp;
+  const cost=b.id==='roast'?carve(b,hp,player||credit):b===s.boss&&b.stun>0?hp*2:hp;
+  if(hp&&!cost){hp=0;shrug(s,b,player||credit);}
   b.hp-=cost;if(hp)b.flash=.14;
-  // One splat never ends the whole dinner. A third gone and it rolls back up,
-  // cross, and goes again.
-  if(b.id==='roast'&&b.stun>.34&&(b.lost=(b.lost||0)+cost)>=b.max/3){b.stun=.34;b.special=Math.min(b.special,.9);}
   if(b!==s.boss)b.stun=Math.max(b.stun||0,b.type==='runner'?.10:.19);
   api.spark(b.x,b.y-12);
   if(cut&&hp&&player.cutStep&&api.cut){
@@ -374,7 +398,7 @@ function install(api){
   // Keep distant birds in the next lane from pulling every helper
   // off post. Close threats, a charge and stragglers past the wall
   // still need immediate attention.
-  threat??=waveTargets(s).filter(b=>b.hp>0&&(b.x<762||fury?.stray(b))&&!fury?.leave(b)&&(
+  threat??=waveTargets(s).filter(b=>b.hp>0&&!crisp(b)&&(b.x<762||fury?.stray(b))&&!fury?.leave(b)&&(
    post===undefined||b.lane===lane||b===s.boss||b.x<510||distance(e,b)<94
   )).sort((a,b)=>pressure(a)-pressure(b))[0];
   const goal=threat||home,dx=goal.x-e.x,dy=goal.y-e.y,d=Math.hypot(dx,dy)||1;
@@ -464,7 +488,7 @@ function install(api){
    if(!parry)target.guard=Math.max(0,target.guard-.28);
    api.block(target,target.x+(b.x-target.x)*t,target.y+(b.y-target.y)*t,parry);
    if(parry){
-    b.stun=b.stunFor=boss?2:1.2;b.flopped=false;b.lost=0;b.state='walk';target.riposte=api.riposteTime??1.5;g.stats.parries++;
+    b.stun=b.stunFor=boss?2:1.2;b.flopped=false;serve(g,b,HELPING.parry);b.state='walk';target.riposte=api.riposteTime??1.5;g.stats.parries++;
     api.sound('parry');
     // Parry damage grants credit without starting a sword hit lock.
     if(!boss)hit(s,b,1,null,target);
@@ -506,7 +530,8 @@ function install(api){
  }
  function flop(g,b){
   const s=g.horde,owner=g.ents.find(e=>e.id===b.batter),near=o=>Math.hypot(o.x-b.x,(o.y-b.y)*1.12);
-  b.state='walk';b.special=5.4;b.flopped=true;
+  b.state='walk';b.special=HELPING.rest;b.flopped=true;b.stun=b.stunFor=b.bounced?2.7:LEAP.rest;
+  serve(g,b,HELPING.splat);
   api.sound('boom');api.sound('slip');api.thud?.(b.x,b.y,LEAP.radius);
   if(!b.bounced){
    // A timed shield saves everyone under it. The nearest one takes the credit.
@@ -530,7 +555,7 @@ function install(api){
    p.shove={x:Math.cos(a)*620,y:Math.sin(a)*620,age:0,owner:b.batter,bash:false};p.windTarget=null;p.stun=.6;
   }
   s.gravy=[...(s.gravy||[]),{x:b.x,y:b.y,r:LEAP.radius*.9,life:GRAVY.life,seed:Math.round(b.x*7+b.y*3)}].slice(-GRAVY.most);
-  b.stun=b.stunFor=b.bounced?2.7:LEAP.rest;b.bounced=false;b.batter=null;b.lost=0;
+  b.bounced=false;b.batter=null;
   warn(s,'Legs in the air! Carve it!',1.5);
  }
  // Hot and Extra hot hens have ideas of their own. See hen-attacks.js.
@@ -657,7 +682,7 @@ function install(api){
     if(trap&&p.cd)continue;
     // Track before the bird enters range. The original nearest target
     // and 400-pixel firing limit remain authoritative, even behind us.
-    const nearby=foes.filter(b=>b.hp>0&&!(trap&&b.state==='air')&&distance(b,p)<(trap?74:520)).sort((a,b)=>distance(p,a)-distance(p,b));
+    const nearby=foes.filter(b=>b.hp>0&&!crisp(b)&&!(trap&&b.state==='air')&&distance(b,p)<(trap?74:520)).sort((a,b)=>distance(p,a)-distance(p,b));
     if(!nearby.length)continue;
     if(!trap){
      if(pose.age>.18)turnTo(pose,p,nearby[0],dt);
@@ -761,7 +786,7 @@ function install(api){
  }
  return {step,swing,bot};
 }
-root.CKWatch={install,reset,briefing,greasy,LEAP,waveTargets,onFloor,atOven,mechanism:p=>movement.get(p),art,lanes,pack,unpack,resume,read,remember,jot,clear};
+root.CKWatch={install,reset,briefing,greasy,LEAP,HELPING,crisp,waveTargets,onFloor,atOven,mechanism:p=>movement.get(p),art,lanes,pack,unpack,resume,read,remember,jot,clear};
 })(globalThis);
 
 (function(root){
@@ -1283,7 +1308,7 @@ watch.hud=function(c,g){
  const counter=s.boss?.stun>0;
  const warning=watch.warning(g);
  const action=counter?'Strike now · '+(Math.ceil(s.boss.stun*10)/10).toFixed(1)+'s':
-  warning|| (offer?'Choose a recipe':callLesson?'On the call, bash the boss':build?'Build or repair':s.boss?'Protect the oven':candidate?'Stoke a defence':'Keep the flock out');
+  warning|| (offer?'Choose a recipe':callLesson?'On the call, bash the boss':build?'Build or repair':s.boss?s.boss.id==='roast'?'Too crispy! Wait for the flop':'Protect the oven':candidate?'Stoke a defence':'Keep the flock out');
  const centre=(x,y,t,px,w,tint=cream)=>{
   c.textAlign='center';c.textBaseline='middle';c.fillStyle=tint;
   c.font=px+'px "Lilita One",sans-serif';c.fillText(t,x,y,w);

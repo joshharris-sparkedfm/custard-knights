@@ -966,6 +966,17 @@ const MAPS={
  roof:{name:'Rooftop Rumble',theme:'roof',q:["S.......S......","..x.........x..","....#..........","..oo.......ooo.","..oo.......ooo.","......j..#.....","...x..oo....W..","......oo..oo..."]},
  bog:{name:'Custard Bog',theme:'bog',q:["S....mm.S......",".....mm...hhh..",".....mmm.......","..p...mmm..x...","..hh....mmo....",".........mo..p.","....x.....W....","......^........"]}
 };
+// Chicken Racing starts by the last gate. Eight marks an arena, counted in tiles.
+// They are staggered like a running track: each is the same time from gate 1,
+// ice, mud and belts included. tests/arena-fairness checks the distances.
+const RACE_MARKS={
+ courtyard:[[1.625,1.875],[2.375,3.375],[3.125,4.625],[3.125,5.875],[4.375,6.375],[3.875,9.375],[4.625,10.375],[5.875,10.375]],
+ frost:[[2.375,3.625],[3.375,4.375],[2.625,5.375],[3.875,5.625],[3.125,6.625],[4.375,7.125],[6.625,8.625],[7.875,8.875]],
+ factory:[[2.375,7.125],[1.625,8.125],[2.875,8.375],[2.375,9.625],[4.375,11.125],[5.625,11.375],[6.625,12.125],[6.625,13.375]],
+ dungeon:[[3.375,4.875],[1.875,5.875],[3.125,6.125],[3.625,7.625],[2.875,8.625],[4.375,10.375],[5.625,10.375],[6.875,10.875]],
+ roof:[[1.875,7.125],[1.625,8.375],[2.875,8.375],[2.375,9.625],[3.625,9.625],[3.375,10.875],[5.875,12.625],[7.125,12.625]],
+ bog:[[3.625,6.625],[2.125,7.125],[4.375,7.625],[3.125,7.875],[5.125,8.625],[3.875,8.875],[6.125,9.625],[4.625,9.875]]
+};
 const THEMES={
  grass:{f1:'#7CC46A',f2:'#76BF64',top:'#9C8CBC',side:'#6A5A8C',line:'#8676A8'},
  ice:{f1:'#D6EAF7',f2:'#CCE3F3',top:'#EEF7FF',side:'#7F9CC0',line:'#C9DDF0'},
@@ -1285,7 +1296,8 @@ function newGame(demo,setup){ heraldStage.clear();
  if(mode==='flags'){ G.flags=flagSpots(78).map((f,i)=>({x:f.x,y:f.y,r:78,cap:0,own:null,name:'ABC'[i],tick:0})); G.teamPts={red:0,blue:0}; }
  if(mode==='heist'){ const mid=pts=>pts.reduce((a,p)=>({x:a.x+p.x/pts.length,y:a.y+p.y/pts.length}),{x:0,y:0}); const rh=nearestFloor(Math.min(...left.map(p=>p.x))+T,mid(left).y), bh=nearestFloor(Math.max(...right.map(p=>p.x))-T,mid(right).y);
   G.pies=[{team:'red',hx:rh.x,hy:rh.y,x:rh.x,y:rh.y,carrier:null,home:true,dropT:0},{team:'blue',hx:bh.x,hy:bh.y,x:bh.x,y:bh.y,carrier:null,home:true,dropT:0}]; }
- if(mode==='race'){ G.cps=[nearestFloor(W/2,OY+T*1.5),nearestFloor(W-T*1.5,OY+(H-OY)/2),nearestFloor(W/2,H-T*1.5),nearestFloor(T*1.5,OY+(H-OY)/2)]; }
+ if(mode==='race'){ G.cps=[nearestFloor(W/2,OY+T*1.5),nearestFloor(W-T*1.5,OY+(H-OY)/2),nearestFloor(W/2,H-T*1.5),nearestFloor(T*1.5,OY+(H-OY)/2)]; G.marks=RACE_MARKS[mapKey].map(([x,y])=>({x:x*T,y:OY+y*T}));
+  if(!setup){ const lane=shuffle([...G.marks]); ents.forEach((e,i)=>{ const p=lane[i%lane.length]; e.x=p.x; e.y=p.y; e.face=Math.atan2(G.cps[0].y-p.y,G.cps[0].x-p.x); }); } }
  if(!setup){for(const e of ents.filter(e=>e.human&&e.netId)){const rp=remote.find(p=>p.id===e.netId);if(rp&&rp.kit)applyKit(e,rp.kit,ents,mode);}for(const e of ents.filter(e=>e.human&&!e.netId))applyKit(e,SEATS?seatLook(e.human-1):loadProfile(e.human),ents,mode);}
  for(let i=0;i<46;i++) G.amb.push({x:Math.random()*W,y:OY+Math.random()*(H-OY),s:rand(1.5,3.5),p:Math.random()*6});
  drawBg();
@@ -3734,6 +3746,15 @@ function objectiveEdges(x,y,rx,ry,col){
  for(let i=0;i<8;i++){ctx.rotate(Math.PI/4);ctx.fillRect(-.11,-1,.22,.055)}
  ctx.restore();
 }
+// A chequered box round each starting mark, open at the back.
+function drawStartLine(){
+ for(const p of G.marks){
+  ctx.save();ctx.globalAlpha=.88;ctx.translate(p.x,p.y+9);ctx.rotate(Math.atan2(G.cps[0].y-p.y,G.cps[0].x-p.x));
+  ctx.strokeStyle=CREAM;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-14,-21);ctx.lineTo(17,-21);ctx.moveTo(-14,21);ctx.lineTo(17,21);ctx.stroke();
+  for(let i=0;i<6;i++)for(let j=0;j<2;j++){ctx.fillStyle=(i+j)%2?INK:CREAM;ctx.fillRect(17+j*7,-22.5+i*7.5,7.3,7.8);}
+  ctx.restore();
+ }
+}
 function drawGate(c,i){ const me=G.ents.find(isMine), next=me&&!me.finished&&me.cp===i, col=next?CUST:'#C9B9E6'; ctx.save(); ctx.translate(c.x,c.y);
  if(silk.naturalWidth===1152){
   if(next)litTextile(0,-18,90,62,'#ffc44d',.42);
@@ -4292,7 +4313,7 @@ function draw(){
  for(const b of G.bananas) drawBanana(b);
  if(G.mode==='kotp'&&G.hill) drawHill(G.hill);
  if(G.mode==='flags'&&G.flags) G.flags.forEach(drawFlag);
- if(G.mode==='race'&&G.cps) G.cps.forEach((c,i)=>drawGate(c,i));
+ if(G.mode==='race'&&G.cps){ if(G.marks)drawStartLine(); G.cps.forEach((c,i)=>drawGate(c,i)); }
  if(G.mode==='heist'&&G.pies) for(const pie of G.pies){
   if(!pie.carrier)drawPie(pie.x,pie.y,pie.team,1);
   if(!pie.home&&!silk.naturalWidth)drawPie(pie.hx,pie.hy,pie.team,.35);

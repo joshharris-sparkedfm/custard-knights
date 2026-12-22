@@ -1234,7 +1234,7 @@ function heraldClock(){
 function heraldResult(){
  if(SET.herald===false)return;
  const mine=G.winners.some(isMine)||sofa()&&G.winners.some(e=>e.human);
- const s=G.horde;heraldMatch(s?s.night?s.record?.beaten?'win':'goose':mine?'ovenwon':'goose':G.level?'level':mine?'win':'lose',true);
+ const s=G.horde;heraldMatch(s?s.night?s.record?.beaten?'win':'goose':mine?'ovenwon':'goose':G.level||!G.winners.length?'level':mine?'win':'lose',true);
 }
 function heraldShow(x){
  const e=G?.ents.find(o=>o.id===x.by),call=CKHerald.CALLS[x.call];if(!e||!call||SET.herald===false)return;
@@ -5250,7 +5250,7 @@ function noteBonk(b,a,o){
   crown:!!by&&b.score>=3&&G.ents.every(e=>e===b||e===by||e.score<b.score),last:lives&&b.chick&&G.ents.filter(e=>!e.chick).length<=1,bird:isChicken(b),...o});
 }
 function showBonk(){
- const clip=BONK?.finish(G.clock);BONK=null;
+ const clip=BONK?.finish(G.clock,G.finalWord?.bonk);BONK=null;
  if(!clip||clip.verdict.score<30||document.hidden)return false;
  bonkSaid.push(clip.verdict.title);if(bonkSaid.length>5)bonkSaid.shift();
  const copy=o=>({...o}),first=clip.frames[0];
@@ -6633,11 +6633,11 @@ function tallySofa(){
   deeds:(G.deeds||[]).filter(d=>!d.self&&seat(d.byId)&&seat(d.victimId)).map(d=>({by:seat(d.byId),who:seat(d.victimId)}))});
  $('sofaLine').textContent=CKSofaTally.line(sofaTally);$('sofaLine').hidden=false;
 }
-// Titles are handed out on every screen from what that screen saw.
+// Titles are handed out by the host, and every screen shows the same ones.
 function writeLedger(roster){
  $('ledgerLine').hidden=true;
  if(G.horde||G.campaign||G.practice)return;
- const deeds=G.deeds||[],titles=CKAwards.award(G.ents.map(e=>({id:e.id,name:e.name,human:isMine(e),score:e.score,parries:e.parries,walk:e.walk})),deeds);
+ const deeds=G.deeds||[],titles=G.finalWord?.titles||CKAwards.award(G.ents.map(e=>({id:e.id,name:e.name,human:!!e.human,score:e.score,parries:e.parries,walk:e.walk})),deeds);
  [...$('board').children].forEach((li,i)=>{const t=titles.get(roster[i].id),s=document.createElement('small'),n=document.createElement('i');s.className='silly';n.textContent=t.name;n.title=t.why;s.append(n);li.children[2].append(s);if(isMine(roster[i])){const why=document.createElement('em');why.textContent=t.why;s.append(why);}});
  const mine=G.ents.filter(isMine);if(!mine.length)return;
  const bot=id=>{const e=G.ents[id];return e&&!e.human&&NAMES.includes(e.name)?e.name:null;},met=[];
@@ -6705,6 +6705,12 @@ function openLedger(){
  $('ledgerTitles').replaceChildren(...seals.filter(li=>li.children[1]));$('ledgerBare').replaceChildren(...seals.filter(li=>!li.children[1]));
  showScreen('ledger');
 }
+// What the host settled at the whistle, down to the silly titles and the replay.
+function finalWord(sorted){
+ const best=BONK?.finish(G.clock);
+ G.finalWord={titles:CKAwards.award(G.ents.map(e=>({id:e.id,name:e.name,human:!!e.human,score:e.score,parries:e.parries,walk:e.walk})),G.deeds||[])};
+ return CKOnlineRecovery.sealResult(G.ents,{order:sorted,winners:G.winners,level:G.level,titles:G.finalWord.titles,bonk:best?.verdict.score>=30?best:null});
+}
 function finalResults(sorted){
  return G.ents.filter(e=>e.human).map(e=>{
   const place=placeOf(sorted,e),won=G.winners.includes(e),m=G.mode;
@@ -6757,10 +6763,11 @@ function endMatch(remoteResults){
  endRareEvent(false);G.over=true;clearBanner();heraldStage.rest();sfxMixer?.stopWarnings(); $('pauseBtn').hidden=true; showTouch(false);
  $('setupBtn').textContent=G.horde?'Change players':'Change setup';
  $('againBtn').hidden=$('setupBtn').hidden=NET.role==='client';$('againBtn').textContent='Rematch'; $('menuBtn').textContent=NET.role==='host'?'Back to lobby':NET.role==='client'?'Leave':'Menu';
- const m=G.mode,order=finalOrder(m),sorted=G.ents.slice().sort((a,b)=>order(a,b)||Number(!!b.human)-Number(!!a.human));
+ const m=G.mode,order=finalOrder(m),word=G.finalWord,sorted=word?word.order:G.ents.slice().sort((a,b)=>order(a,b)||Number(!!b.human)-Number(!!a.human));
  // "You" only means one person when one person is playing.
  let title,sub; const me=G.ents.find(isMine), you=e=>isMine(e)&&!sofa();
  if(isTeams(m)){ let rs=0,bs=0; G.ents.forEach(e=>e.team==='red'?rs+=e.score:bs+=e.score); G.winners=rs===bs?[]:G.ents.filter(e=>e.team===(rs>bs?'red':'blue')); G.level=sidesDraw(sorted); } else{G.level=wholeDraw(sorted);G.winners=G.level?[]:[sorted[0]];}
+ if(word){G.winners=word.winners;G.level=word.level;}
  if(isTeams(m)){ let rs=0,bs=0; G.ents.forEach(e=>e.team==='red'?rs+=e.score:bs+=e.score); const unit=m==='heist'?'pie':m==='flags'?'point':'KO'; title=rs===bs?'Dead heat!':(rs>bs?'Red team wins!':'Blue team wins!'); sub=`Red ${rs}, Blue ${some(bs,unit)} on ${G.map.name}.`+(CKPodium.sides(G.ents.filter(isMine),G.winners)||(G.level?' Rematch?':'')); }
  else if(G.level){
   title='It’s a draw!';const names=G.level.slice().sort((a,b)=>Number(you(b))-Number(you(a))).map(e=>you(e)?'You':e.name);
@@ -6783,7 +6790,7 @@ function endMatch(remoteResults){
  // A phone leaves this line out, unless it is the only thing that explains the winner.
  $('endSub').classList.toggle('why',!!G.level||sub.includes(', but '));
  const results=NET.role==='client'?remoteResults:finalResults(sorted);
- if(NET.role==='host'){broadcast(snapshot());broadcast({t:'end',roundId:G.roundId,results});}
+ if(NET.role==='host'){broadcast(netFrame());broadcast({t:'end',roundId:G.roundId,results,final:finalWord(sorted)});}
  // Walking straight back out of the night is not another finished round.
  const idle=G.horde?.night&&G.horde.completed<=CKHorde.LAST;if(idle)CKWatch.clear(G.roundId);
  const award=G.firstFight||idle?{applied:false}:CKProgress.apply(PROG,G.roundId,(Array.isArray(results)?results:[]).filter(r=>r&&G.ents[r.id]&&isMine(G.ents[r.id])));
@@ -7092,13 +7099,17 @@ async function hostOnline(){
   peer.on('connection',conn=>{
    conn.on('open',()=>{ if(NET.peer!==peer){conn.close();return;} const inMatch=G&&!G.demo&&!G.over;
     if(NET.players.length+cfg.players>8){ try{ conn.send({t:'full',why:'That room is full.'}); }catch(e){} setTimeout(()=>conn.close(),500); return; }
-    NET.conns.set(conn.peer,conn); if(inMatch) try{ conn.send({t:'wait'}); }catch(e){} });
+    whenLineDies(conn,()=>{if(NET.peer!==peer||NET.conns.get(conn.peer)!==conn)return;hostDrop(conn.peer);conn.close();});
+    NET.conns.set(conn.peer,conn); if(inMatch&&!CUP) try{ conn.send({t:'wait',next:true}); }catch(e){} });
    conn.on('data',d=>{if(NET.peer===peer)hostRecv(conn,d);});
    conn.on('close',()=>{if(NET.peer===peer&&NET.conns.get(conn.peer)===conn)hostDrop(conn.peer);});
    conn.on('error',()=>{if(NET.peer===peer&&NET.conns.get(conn.peer)===conn)hostDrop(conn.peer);});
   }); };
  try{open();}catch(e){if(onlineRecovery.isCurrent(token))onlineFailure('Could not open online play. Try again or play locally.');}
 }
+// A device that dies says nothing. The browser waits about 15 seconds before it calls the line failed, and PeerJS
+// does not listen for that. A hiccup of a few seconds comes back by itself, so nobody is thrown out for one.
+function whenLineDies(conn,gone){const line=conn.peerConnection;line?.addEventListener?.('connectionstatechange',()=>{if(line.connectionState==='failed')gone();});}
 function acceptSequence(state,seq){
  // Old peers omit sequence numbers. Once numbered, never fall back mid-round.
  return seq===undefined?state.wireSeq===undefined:Number.isSafeInteger(seq)&&seq>(state.wireSeq||0);
@@ -7107,7 +7118,7 @@ function hostRecv(conn,d){
  if(!d||typeof d!=='object'||NET.role!=='host'||NET.conns.get(conn.peer)!==conn) return;
  if(d.t==='kit'){const player=NET.players.find(p=>p.id===conn.peer);if(player&&d.kit&&typeof d.kit==='object'&&!Array.isArray(d.kit))player.kit=cleanKit(d.kit);return;}
  if(d.t==='cup-ready'){if(CUP&&d.cupId===CUP.id&&d.round===CUP.round&&typeof d.ready==='boolean'){CKCup.ready(CUP,'peer:'+conn.peer,d.choice,d.ready);syncCup();}return;}
- if(d.t==='hello'){ if(NET.players.some(p=>p.id===conn.peer)) return; if(NET.players.length+cfg.players>8){NET.conns.delete(conn.peer);conn.send({t:'full',why:'That room is full.'});setTimeout(()=>conn.close(),500);return;} NET.players.push({id:conn.peer,name:String(d.name||'Knight').slice(0,14),kit:cleanKit(d.kit),arenaSizeVersion:d.arenaSizeVersion===1?1:0,rosterVersion:d.rosterVersion===1?1:0}); sendLobby(); if(G&&!G.demo)conn.send({t:'wait'}); }
+ if(d.t==='hello'){ if(NET.players.some(p=>p.id===conn.peer)) return; if(NET.players.length+cfg.players>8){NET.conns.delete(conn.peer);conn.send({t:'full',why:'That room is full.'});setTimeout(()=>conn.close(),500);return;} NET.players.push({id:conn.peer,name:String(d.name||'Knight').slice(0,14),kit:cleanKit(d.kit),arenaSizeVersion:d.arenaSizeVersion===1?1:0,rosterVersion:d.rosterVersion===1?1:0}); const cup=CUP&&CUP.status!=='complete';if(cup)cupReturn(); sendLobby(); if(G&&!G.demo&&(!cup||cupAllowsPeer(conn.peer)))conn.send({t:'wait',next:true}); if(cup)syncCup(); }
  else if(d.t==='in'&&G&&!G.demo&&!G.over&&d.roundId===G.roundId&&G.ents.some(e=>e.netId===conn.peer)&&Array.isArray(d.i)&&(d.i.length===7||d.i.length===8)&&d.i.every(Number.isFinite)&&(d.i.length===7||Math.abs(d.i[7])<=Math.PI||d.i[7]===4)){ const i=d.i;
   if(!Number.isSafeInteger(i[5])||i[5]<0||!Number.isSafeInteger(i[6])||i[6]<0)return;
   const L=NET.latch[conn.peer]||(NET.latch[conn.peer]={an:0,dn:0});
@@ -7137,7 +7148,7 @@ function hostDrop(id){
  if(!NET.conns.has(id)) return; NET.conns.delete(id); delete NET.inputs[id]; delete NET.latch[id];
  const p=NET.players.find(x=>x.id===id); NET.players=NET.players.filter(x=>x.id!==id);
  if(G&&!G.demo&&!G.over){ const e=G.ents.find(x=>x.netId===id); if(e){ e.netId=null; e.human=0; e.name=e.name.slice(0,14)+' (bot)'; feed(`${p?p.name:'A knight'} left. A bot takes over.`); } }
- if(CUP){CKCup.disconnect(CUP,'peer:'+id);syncCup();}
+ if(CUP){CKCup.disconnect(CUP,'peer:'+id);cupReturn();syncCup();}
  sendLobby();
 }
 function netSetup(){ return {cup:CUP,roundId:G.roundId,mapKey:G.mapKey,arenaSize:G.arenaSize,mode:G.mode,chaosSpeed:G.chaosPolicy?.name||'normal',ents:G.ents.map(e=>({house:e.house,name:e.name,color:e.color,plume:e.plume,team:e.team,kit:e.kit,emblem:e.emblem,cape:e.ownCape||e.cape,blade:e.blade,pose:e.pose||'plain',chickSkin:e.chickSkin,human:e.human,netId:e.netId||null}))}; }
@@ -7145,7 +7156,10 @@ const r1=v=>Math.round(v*10)/10;
 // Wire frames are ordered per game. Keep isolated replay snapshots unnumbered.
 function netFrame(){
  G.frameNumber=(G.frameNumber||0)+1;
- return {...snapshot(),seq:G.frameNumber};
+ const frame={...snapshot(),seq:G.frameNumber},best=BONK?.best;
+ // Say which bonk is the best so far while everybody still has the pictures of it.
+ if(best&&best!==G.bonkTold){G.bonkTold=best;frame.bk=CKOnlineRecovery.sealBonk(best);}
+ return frame;
 }
 function wireCast(p){
  if(p.k==='blob'&&p.banked)return ['bank'];
@@ -7208,6 +7222,7 @@ async function joinOnline(raw){
  peer.on('open',()=>{
   if(!onlineRecovery.isCurrent(token)||NET.peer!==peer)return;
   let conn;try{conn=peer.connect(PEER_PREFIX+code,{serialization:'json',reliable:true});}catch(e){onlineFailure('Could not connect to room '+code+'. Try again.');return;}NET.conn=conn;
+  conn.on('open',()=>whenLineDies(conn,()=>{if(NET.peer===peer)onlineFailure('Connection to the host was lost. '+onlineRoundStatus(),'disconnected');}));
   conn.on('open',()=>{if(NET.peer!==peer){conn.close();return;}try{conn.send({t:'hello',name:myName(),kit:loadProfile(1),arenaSizeVersion:1,rosterVersion:1});lobbyMsg('Room reached. Waiting for the host to admit you… You can cancel.');}catch(e){onlineFailure('Could not reach the host. Try again.');}});
   conn.on('data',d=>{if(NET.peer===peer&&NET.conn===conn)clientRecv(d);});
   conn.on('error',()=>{if(NET.peer===peer)onlineFailure('Connection to the host was lost. '+onlineRoundStatus(),'disconnected');});
@@ -7215,30 +7230,42 @@ async function joinOnline(raw){
  });
  peer.on('error',err=>{if(NET.peer!==peer)return;if(['network','server-error','socket-error','socket-closed'].includes(err.type)&&signalingIssue(peer))return;onlineFailure(err.type==='peer-unavailable'?'There is no room with the code '+code+'. Check the code and try again.':'Connection problem ('+err.type+'). Try again or play locally.',err.type==='peer-unavailable'?'unavailable':'network');});
 }
+// What somebody hears while the others play. An older host does not say who is in the next match, so nor do we.
+function waitLine(){
+ if(CUP?.status!=='playing')return NET.waiting==='next'?'You are in for the next round. Waiting for the host; hang tight.':'You are in the room. Waiting for the host; hang tight.';
+ const round=CUP.round+1,mine=CUP.players.find(p=>p.peer===NET.peer?.id&&p.connected);
+ return `The Custard Cup is on round ${round} of 3. `+(!mine?'You can join the next Cup.':'Your seat '+(mine.points?'and '+some(mine.points,'point')+' are':'is')+' safe.'+(round<3?' You play again in round '+(round+1)+'.':''));
+}
+function showWaiting(){NET.waiting||=true;cupUI.hide();showLobby();lobbyMsg(waitLine());}
 function validNetSetupShape(s){ return s&&(s.arenaSize===undefined||s.arenaSize==='classic'||s.arenaSize==='roomier')&&typeof s.roundId==='string'&&s.roundId.length>0&&s.roundId.length<=100&&Object.hasOwn(MAPS,s.mapKey)&&Object.hasOwn(MODES,s.mode)&&Array.isArray(s.ents)&&s.ents.length>=2&&s.ents.length<=8&&s.ents.every(e=>e&&typeof e==='object'&&Number.isInteger(e.human)&&e.human>=0&&e.human<=8)&&(!s.cup||CKCup.validState(s.cup)); }
 function validNetSetup(s){return validNetSetupShape(s)&&s.ents.filter(e=>e.netId===NET.peer.id).length===1;}
 function clientRecv(d){
  if(NET.role!=='client'||!d||typeof d!=='object') return;
  if(d.t==='cup'){receiveCup(d.state);return;}
- if(d.t==='lobby'){admitOnline();productJoinEnd('join_succeeded');NET.code=String(d.code||NET.code);NET.players=(Array.isArray(d.players)?d.players:[]).map(p=>({name:String(p&&p.name||'Knight').slice(0,14)}));renderLobby();lobbyMsg('Connected. Waiting for the host to start. You can leave at any time.');}
+ if(d.t==='lobby'){admitOnline();productJoinEnd('join_succeeded');NET.code=String(d.code||NET.code);NET.players=(Array.isArray(d.players)?d.players:[]).map(p=>({name:String(p&&p.name||'Knight').slice(0,14)}));renderLobby();lobbyMsg(NET.waiting?waitLine():'Connected. Waiting for the host to start. You can leave at any time.');}
  else if(d.t==='full'){onlineFailure(String(d.why||'That room is full.'),'full');}
- else if(d.t==='wait'){ NET.waiting=true;lobbyMsg('You are in for the next round. Waiting for the host; hang tight.'); }
- else if(d.t==='start'&&validNetSetupShape(d.setup)&&d.setup.cup&&!d.setup.ents.some(e=>e.netId===NET.peer.id)){receiveCup(d.setup.cup);NET.waiting=true;lobbyMsg('This Cup has started. You can enter the next Cup.');}
+ else if(d.t==='wait'){ NET.waiting=d.next===true?'next':true;lobbyMsg(waitLine()); }
+ else if(d.t==='start'&&validNetSetupShape(d.setup)&&d.setup.cup&&!d.setup.ents.some(e=>e.netId===NET.peer.id)){receiveCup(d.setup.cup);showWaiting();}
  else if(d.t==='start'&&validNetSetup(d.setup)&&d.setup.roundId!==G.roundId&&!PROG.receipts.includes(d.setup.roundId)){admitOnline();NET.menuOpen=false;NET.waiting=false;NET.lastIn='';NET.lastInT=0;NET.inputNumber=NET.an=NET.dn=NET.bn=0;NET.pa=NET.pd=NET.pb=false;CUP=d.setup.cup||null;cupUI.hide();newGame(false,d.setup);initArenaChaos(d.setup.chaosSpeed);NET.me=d.setup.ents.findIndex(x=>x.netId===NET.peer.id);productJoinEnd('join_succeeded');productArenaStart();if(G.ents[NET.me])G.ents[NET.me].spot=2.6;matchMusic();showScreen(null);$('pauseBtn').textContent='Menu';$('pauseBtn').hidden=false;showTouch(true);watchHost();}
  else if(d.t==='s'&&G&&!G.demo&&!G.over&&d.roundId===G.roundId) applySnap(d);
- else if(d.t==='end'&&G&&!G.demo&&!G.over&&d.roundId===G.roundId&&CKProgress.validRows(d.results)&&d.results.every(r=>r.mode===G.mode&&G.ents[r.id]&&G.ents[r.id].human)&&d.results.some(r=>r.id===NET.me)) endMatch(d.results);
+ else if(d.t==='end'&&G&&!G.demo&&!G.over&&d.roundId===G.roundId&&CKProgress.validRows(d.results)&&d.results.every(r=>r.mode===G.mode&&G.ents[r.id]&&G.ents[r.id].human)&&d.results.some(r=>r.id===NET.me)){
+  // A Beta 147 host sends its last picture without a number. It counts now, and only now.
+  if(G.lastPicture)applySnap({...G.lastPicture,seq:(G.wireSeq||0)+1});
+  G.finalWord=CKOnlineRecovery.readResult(d.final,G.ents,CKAwards.TITLES);G.finalWord?.rows.forEach((row,i)=>Object.assign(G.ents[i],row));
+  endMatch(d.results);
+ }
  else if(d.t==='tolobby'){onlineRecovery.stopWatch();NET.menuOpen=false;NET.waiting=false;newGame(true);showLobby();menuMusic(true);lobbyMsg('Connected. Waiting for the host to start. You can leave at any time.');}
 }
 const GUEST_PREDICTION_SECONDS=.15;
 const guestRadius=e=>Math.min(e.r*sizeMul(e)*.8,T*.48);
 function applySnap(s){
- if(!acceptSequence(G,s.seq))return;
+ if(!acceptSequence(G,s.seq)){if(s.seq===undefined&&s.cl>=G.wireClock)G.lastPicture=s;return;}
  // Require the matching actor count and finite motion before refreshing the budget.
  if(!Array.isArray(s.e)||s.e.length!==G.ents.length||s.e.some(a=>!Array.isArray(a)||![a[0],a[1],a[2],a[3]].every(Number.isFinite)))return;
  // Validate before advancing the sequence or resetting the host watchdog.
  if(![s.pk,s.pr,s.bo,s.mi,s.be,s.fk,s.ho,s.ba,s.de,s.bu,s.fx,s.md?.flags,s.md?.pies].every(rows=>rows==null||Array.isArray(rows)&&rows.every(Array.isArray)))return;
  if(s.pa!=null&&!Array.isArray(s.pa))return;
- if(s.seq!==undefined)G.wireSeq=s.seq;
+ if(s.seq!==undefined){G.wireSeq=s.seq;G.wireClock=Number(s.cl)||0;G.lastPicture=null;}
  if(!G.replay)watchHost();
  const beforeSync=G.clock;
  // Resolve host drift before dating release animations. Correcting the
@@ -7262,7 +7289,7 @@ function applySnap(s){
   e.fx={}; if(a[16]) for(const k of String(a[16]).split(',')) e.fx[k]=1;
   e.wpn=a[17]?{kind:a[17][0],lvl:a[17][1],ammo:a[17][2]}:null; e.walk=a[18]; e.name=String(a[19]); e.human=a[20]; e.netId=a[21]||null;
   e.swingKind=SWINGS[a[22]]?a[22]:'light'; e.swingDur=SWINGS[e.swingKind].dur; e.charge=a[23]||0; e.protect=a[24]||0; e.stun=a[25]||0; e.guard=a[26]!==undefined?a[26]:1.5;
-  e.lives=a[27]||0; e.chick=!!a[28]; e.laps=a[29]||0; e.cp=a[30]||0; e.carry=a[31]||null; e.finished=a[32]||0; if(a[33]) e.lastKO={how:String(a[33][0]),src:String(a[33][1]),by:a[33][2]?String(a[33][2]):null}; if(a[6]&&!wasDead&&!G.replay&&e.lastKO)noteBonk(e,G.ents.find(o=>o.name===e.lastKO.by)||null,{self:/themselves/.test(e.lastKO.how),src:e.lastKO.src}); e.lvl={big:a[34]||0};e.heavyReach=!!a[35];e.guardLock=a[36]||0;e.whiffT=a[37]||0;
+  e.lives=a[27]||0; e.chick=!!a[28]; e.laps=a[29]||0; e.cp=a[30]||0; e.carry=a[31]||null; e.finished=a[32]?e.finished||G.clock||1:0; if(a[33]) e.lastKO={how:String(a[33][0]),src:String(a[33][1]),by:a[33][2]?String(a[33][2]):null}; if(a[6]&&!wasDead&&!G.replay&&e.lastKO)noteBonk(e,G.ents.find(o=>o.name===e.lastKO.by)||null,{self:/themselves/.test(e.lastKO.how),src:e.lastKO.src}); e.lvl={big:a[34]||0};e.heavyReach=!!a[35];e.guardLock=a[36]||0;e.whiffT=a[37]||0;
   e.releaseCharge=e.swingKind==='heavy'&&Number.isFinite(a[39])?clamp(a[39],0,1):0;
   const shot=a[38];
   if(Array.isArray(shot)&&typeof shot[0]==='string'&&(Object.hasOwn(WEAPONS,shot[0])||Object.hasOwn(CKWeapons.eventDefinitions,shot[0]))&&Number.isFinite(shot[1])){
@@ -7299,6 +7326,7 @@ function applySnap(s){
  G.banner=CKWarnings.clean(s.bn);if(!G.replay)syncWarningAudio(); G.feed=Array.isArray(s.fd)?s.fd:[]; G.floaters=Array.isArray(s.fl)?s.fl:[];
  G.bubbles=(s.bu||[]).map(b=>({e:G.ents[b[0]],text:String(b[1]),t:b[2],max:b[3]})).filter(b=>b.e);
  for(const f of s.fx||[]){ const fn=FXF[f[0]]; if(fn&&Array.isArray(f[1])) try{ fn(...f[1]); }catch(e){} }
+ if(s.bk&&!G.replay)BONK?.follow(CKOnlineRecovery.readBonk(s.bk));
  G.predictionAge=0;
  for(const e of G.ents){
   // Collision response belongs to presentation only; retain host velocities.
@@ -7380,6 +7408,9 @@ syncSegs(); menuHintText();
 let CUP=null,cupStarting=false,partyCupRequested=false,cupRules=null;
 const cupKey=e=>e.netId?'peer:'+e.netId:'local:'+e.human;
 const cupLocalKeys=()=>NET.role==='client'?['peer:'+NET.peer.id]:(CUP?CUP.players.filter(p=>!p.peer&&p.connected&&localSeatNumbers().includes(p.seat)).map(p=>p.key):[]);
+// A friend who dropped out of a Cup and came back takes their own seat. Only the name comes back with them, so
+// that is what the seat is found by.
+function cupReturn(){for(const p of NET.players.slice(1))if(!CUP.players.some(x=>x.peer===p.id)){const seat=CUP.players.find(x=>x.peer&&!x.connected&&x.name===p.name);if(seat)CKCup.reseat(CUP,seat.key,p.id);}}
 function cupAllowsPeer(id){return !CUP||CUP.players.some(p=>p.peer===id&&p.connected);}
 const cupUI=CKCupUI.mount({root:$('stage'),localKeys:cupLocalKeys,isHost:()=>NET.role!=='client',canLeave:()=>!!SEATS,canReplay:()=>localSeatNumbers(true).length+(NET.role==='host'?NET.players.length-1:0)>0,onLeave:key=>partyLeave(Number(key.split(':')[1])-1),keysFor:cupKeysFor,onReady:cupReady,onNext:nextCupRound,onReplay:()=>{if(G)productEvent('rematch_selected',{roundId:G.roundId,source:'results'});partyGo=!!SEATS;startCup(CUP?.solo===true);},onExit:()=>{if(CUP?.status!=='between'||performance.now()>=cupCalm)toMenu();},mapName:k=>MAPS[k].name,mapThumb});
 function showCup(){if(!CUP||CUP.status==='playing')return;
@@ -7405,7 +7436,9 @@ function receiveCup(state){
  if(!state){CUP=null;cupUI.hide();return;}
  if(!CKCup.validState(state)||state.solo)return;
  if(CUP&&(state.id!==CUP.id||state.round<CUP.round||state.history.length<CUP.history.length))return;
- CUP=state;if(CUP.status==='complete'&&G)productEvent('cup_completed',{roundId:G.roundId,eventId:'cup:'+CUP.id,format:'cup'});showCup();
+ CUP=state;if(CUP.status==='complete'&&G)productEvent('cup_completed',{roundId:G.roundId,eventId:'cup:'+CUP.id,format:'cup'});
+ // The next round starts without anybody who has only just come in. The last round's card is out of date by then.
+ if(CUP.status==='playing'&&G?.demo)showWaiting();else showCup();
 }
 function startCup(solo=false){
  if(missingDevices().length){askForSeat(()=>startCup(solo));return;}

@@ -42,9 +42,13 @@
  function options(state){const r=rounds[state.round+1];return r?r.maps.map(map=>({map,mode:r.mode,name:r.name})):[];}
  function compare(mode,a,b){return mode==='hotpie'?Number(!!a.chick)-Number(!!b.chick)||num(b.lives)-num(a.lives)||num(b.out)-num(a.out)||num(b.score)-num(a.score)||num(a.deaths)-num(b.deaths):num(b.score)-num(a.score)||num(a.deaths)-num(b.deaths);}
  function awards(rows){
-  const specs=[['Parry artist','parries','perfectly timed parries'],['Mind the gap','ringouts','credited ring-outs'],['Pantry raider','pickups','power-ups collected']];
-  return specs.flatMap(([title,field,unit])=>{const best=Math.max(0,...rows.map(r=>num(r[field])));if(best<=0)return[];return [{title,keys:rows.filter(r=>num(r[field])===best).map(r=>r.key),value:best,unit}];});
+  const specs=[['Parry artist','parries'],['Mind the gap','ringouts'],['Pantry raider','pickups']];
+  return specs.flatMap(([title,field])=>{const best=Math.max(0,...rows.map(r=>num(r[field])));if(best<=0)return[];return [{title,keys:rows.filter(r=>num(r[field])===best).map(r=>r.key),value:best,unit:words(title,best)}];});
  }
+ // In plain words, and right for one as well as for many. An older host sends its own words, so go by the title.
+ const DEEDS={'Parry artist':['perfect block','perfect blocks'],'Mind the gap':['knight sent down a hole','knights sent down a hole'],'Pantry raider':['power-up grabbed','power-ups grabbed']};
+ const words=(title,n)=>DEEDS[title][n===1?0:1];
+ const deed=a=>a.value+' '+(Object.hasOwn(DEEDS,a.title)?words(a.title,a.value):a.unit);
  function finish(state,roundId,rows){
   if(!state||state.status!=='playing'||typeof roundId!=='string'||!roundId||state.history.some(r=>r.id===roundId)||!Array.isArray(rows))return false;
   const byKey=new Map();for(const r of rows)if(r&&state.players.some(p=>p.key===r.key&&p.connected)&&!byKey.has(r.key))byKey.set(r.key,r);
@@ -63,7 +67,14 @@
  function canAdvance(state){const active=state.players.filter(p=>voter(state,p));return state.status==='between'&&active.length>0&&active.every(p=>state.ready[p.key]);}
  function advance(state){if(!canAdvance(state))return false;const votes=[0,0];for(const p of state.players)if(voter(state,p))votes[state.votes[p.key]||0]++;state.choice=votes[1]>votes[0]?1:0;state.round++;state.status='playing';state.ready={};state.votes={};return true;}
  function disconnect(state,key){if(!state)return;const p=state.players.find(p=>p.key===key);if(p)p.connected=false;delete state.ready[key];delete state.votes[key];}
+ // Somebody who dropped out and came back takes the seat they left, with its points and its history.
+ function reseat(state,key,peer){
+  const p=state?.players.find(p=>p.key===key),next='peer:'+peer;
+  if(!p||p.connected||!p.peer||state.players.some(q=>q.key===next))return false;
+  for(const h of state.history){for(const r of h.points)if(r.key===key)r.key=next;for(const a of h.awards)a.keys=a.keys.map(k=>k===key?next:k);}
+  Object.assign(p,{key:next,peer,connected:true});return true;
+ }
  function standings(state){return state.players.slice().sort((a,b)=>b.points-a.points||a.key.localeCompare(b.key));}
  function winners(state){if(state.status!=='complete')return[];const order=standings(state);return order.filter(p=>p.points===order[0].points).map(p=>p.key);}
- return {rounds,validState,create,dressRivals,config,options,finish,ready,canAdvance,advance,disconnect,standings,winners};
+ return {rounds,validState,create,dressRivals,config,options,finish,ready,canAdvance,advance,disconnect,reseat,deed,standings,winners};
 });

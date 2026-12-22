@@ -40,15 +40,22 @@
   return {score:(reasons[0].score+extra)*(k.byHuman||k.victimHuman?1:.7)+(k.byHuman?48:0)+(k.victimHuman?30:0)+(TOYS.has(k.src)?6:0)-(said?0:24),title:name.title,line:name.line};
  }
  function create(stale=[]){
-  let frames=[],effects=[],recent=[],next=0,best=null,waiting=[];
+  let frames=[],effects=[],recent=[],next=0,best=null,waiting=[],told=null;
   // The whistle can cut the match short. The knight still finishes the flight.
   const take=k=>({start:Math.max(k.t-BEFORE,frames[0]?.cl??k.t),end:k.t+AFTER,
    frames:frames.filter(f=>f.cl>=k.t-BEFORE-GAP*1.5&&f.cl<=k.t+AFTER+GAP*1.5),effects:effects.filter(f=>f.t>=k.t-BEFORE&&f.t<=k.t+AFTER)});
+  const whole=clip=>clip.frames.length>=12&&clip.end-clip.start>.8;
+  // A guest shows the knockout its host chose, from its own pictures of it.
+  function follow(h){
+   const k=h&&recent.find(r=>r.victimId===h.victimId&&Math.abs(r.t-h.t)<1),clip=k&&take(k);
+   if(clip&&whole(clip))told={...k,byId:h.byId,host:h.t,...clip,verdict:{score:99,title:h.title,line:h.line}};
+  }
+  const same=h=>!!told&&told.victimId===h.victimId&&Math.abs(told.host-h.t)<.02;
   function settle(clock,all=false){
    for(const k of waiting.slice())if(all||clock>=k.t+AFTER+GAP*2){
     waiting.splice(waiting.indexOf(k),1);
     if(best&&k.verdict.score<best.verdict.score)continue;
-    const clip=take(k);if(clip.frames.length>=12&&clip.end-clip.start>.8)best={...k,...clip};
+    const clip=take(k);if(whole(clip))best={...k,...clip};
    }
   }
   return {
@@ -63,7 +70,9 @@
    ko(k){recent=recent.filter(r=>k.t-r.t<30&&k.t>=r.t);const verdict=judge(k,recent,stale);recent.push(k);
     // A second knockout retitles the pair it completes, not a stale single.
     if(!best||verdict.score>=best.verdict.score)waiting.push({...k,verdict});if(waiting.length>6)waiting.shift()},
-   finish(clock){settle(clock,true);return best},
+   follow,
+   // h is what the host showed: null for nothing, and nothing at all for an older host.
+   finish(clock,h){settle(clock,true);if(h===undefined)return best;if(h===null)return null;if(!same(h))follow(h);return same(h)?told:best},
    get best(){return best}
   };
  }

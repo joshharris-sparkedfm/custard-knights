@@ -180,7 +180,7 @@ test('Horde is opened once, and the Roast is announced whenever it is served',()
 });
 test('the result is said after the last shout has finished, and matches what happened to you',()=>{
  const end=(G,more={})=>{const {c,said}=matchCalls(more);Object.assign(c.G,G);c.heraldResult();return said[0];},me={human:1},bot={human:0},pal={human:2};
- a.equal(end({winners:[me]}),'win');a.equal(end({winners:[bot]}),'lose');a.equal(end({winners:[],level:[me,bot]}),'level');
+ a.equal(end({winners:[me]}),'win');a.equal(end({winners:[bot]}),'lose');a.equal(end({winners:[],level:[me,bot]}),'level');a.equal(end({winners:[],level:null}),'level','alone in a side that drew');
  a.equal(end({winners:[pal]},{sofa:()=>true}),'win');a.equal(end({winners:[me]},{SET:{herald:false}}),undefined);
  a.equal(end({winners:[me],horde:{phase:'won'}}),'ovenwon');a.equal(end({winners:[],horde:{phase:'lost'}}),'goose');
  a.equal(end({winners:[me],horde:{phase:'lost',night:{},record:{beaten:true}}}),'win');a.equal(end({winners:[me],horde:{phase:'lost',night:{},record:{}}}),'goose');

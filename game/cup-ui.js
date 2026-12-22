@@ -48,7 +48,7 @@ window.CKCupUI={mount({root,localKeys,isHost,canLeave=()=>false,canReplay=()=>tr
   if(last?.mode==='hotpie')ledger.append(make('p','Hot Pie places whoever lasted longest first.','note'));
   if(last?.awards.length){
    ledger.append(make('h3','Mischief awards'));
-   for(const a of last.awards)ledger.append(make('p',a.title+' · '+names(a.keys)+' · '+a.value+' '+a.unit,'note'));
+   for(const a of last.awards)ledger.append(make('p',a.title+' · '+names(a.keys)+' · '+CKCup.deed(a),'note'));
   }
   const stage=make('div',undefined,'rostrum'),c=make('canvas');c.id='cupCast';c.width=800;c.height=600;
   c.setAttribute('aria-label',done?'Cup winners':'Your Cup knights');stage.append(c);
@@ -80,7 +80,7 @@ window.CKCupUI={mount({root,localKeys,isHost,canLeave=()=>false,canReplay=()=>tr
     ready.classList.add('cupReady');ready.setAttribute('aria-pressed',String(!!state.ready[p.key]));
     ready.dataset.cupFocus=p.key+'-ready';actions.append(ready);row.append(actions);nextRound.append(row);
    }
-   if(!locals.length)nextRound.append(make('p',isHost()?'No local seats remain in this Cup. Vacant seats can join the next Cup.':'You joined after this Cup began. You can join the next Cup.','note'));
+   if(!locals.length)nextRound.append(make('p',isHost()?'No local seats remain in this Cup. Vacant seats can join the next Cup.':'You are not in this Cup. You can join the next one.','note'));
    if(!state.players.some(p=>p.connected))nextRound.append(make('p','Every Cup entrant has left. Leave Cup to return to the room.','note'));
   }
   const prize=make('div');prize.id='cupPrizes';nextRound.append(prize);

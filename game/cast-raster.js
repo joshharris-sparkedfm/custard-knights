@@ -65,7 +65,7 @@ function create(fetchMesh){
    let data=fetchMesh(key);
    if(data&&lod&&data.idx.length>330&&!key.startsWith('bow_')){
     // Keep the grip, arrow and cutting edges at a finer spacing.
-    const cell=/^(held_|blade_|forged|hilt)/.test(key)?110:key==='bird_face'?170:lod;
+    const cell=/^(held_|blade_|forged|hilt)/.test(key)?110:key.endsWith('_face')?170:lod;
     data=simplify(data,cell);
    }
    if(!data)return null;

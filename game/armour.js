@@ -381,7 +381,7 @@ surface.addEventListener('webglcontextrestored',()=>{if(root.location?.protocol=
 });
 // Archers stow the buckler while drawing, then bring it back for a block.
 const twoHandBow=e=>e.wpn?.kind==='bow'&&!e.blocking&&!(e.swing>0);
-function outfit(e,mount,inspect){
+function outfit(e,mount,inspect,flock){
  if(e.visitor)return packed(['visitor',...(e.load==='bun'?[e.half?'halfBun':'portion']:e.load==='spoon'?['blade_spoon']:[])]);
  if(e.chef!=null)return packed(['cook','cook'+staff[e.chef].name,...(e.parcel?[e.parcel]:[])]);
  if(e.scenery==='relic'||e.scenery==='lodged')return packed(['blade_spoon']);
@@ -451,12 +451,15 @@ function outfit(e,mount,inspect){
   if(mount==='bird')arr.length=0;
   else arr.push('rooster_saddle');
   const k=mount==='steve'?'rooster':e.chickSkin;
-  arr.push('bird_base',mount==='steve'?'bird_stare':'bird_face',...(e.broodQueen?[]:[k==='rooster'?'bird_rtail':'bird_tail']),k==='knight'?'bird_helm':k==='rooster'?'bird_crest':'bird_comb');
+  arr.push('bird_base',...(e.broodQueen?[]:[k==='rooster'?'bird_rtail':'bird_tail']),k==='knight'?'bird_helm':k==='rooster'?'bird_crest':'bird_comb');
   if(mount==='bird'&&k==='knight')arr.push('bird_plate');
   if(mount==='bird'&&e.kit)arr.push('bird_scarf');
   if(k==='custard')arr.push('bird_custard');
   if(e.broodQueen)arr.push('bird_mother');
   if(mount==='bird'&&e.bundle)arr.push('bird_kindling');
+  // The face goes last. The contour pass stops before it.
+  arr.push(mount==='steve'?'bird_stare':'bird_face');
+  if(flock)return packed(arr.map(k=>kit.parts[k.replace('bird_','lite_')]?k.replace('bird_','lite_'):k));
  }
  if(inspect)inspect(arr);
  if((e.assist!=null||e.rescue||twoHandBow(e))&&!bran)return packed(arr.filter(k=>k!=='shield'&&k!=='edging'&&!k.startsWith('emb_')));
@@ -477,7 +480,8 @@ function packed(arr){
  // One hundred distinct fighters can be visible at once. A smaller LRU
  // evicts every entry on each traversal. Reserve extra slots for UI and props.
  if(outfits.size>=128){const oldest=outfits.keys().next().value;gl.deleteBuffer(outfits.get(oldest).buffer);outfits.delete(oldest);}
- entry={buffer,count:merged.length};outfits.set(id,entry);return entry;
+ const last=arr[arr.length-1],face=/_face$/.test(last)?parts[last]?.length||0:0;
+ entry={buffer,count:merged.length,rim:merged.length-face};outfits.set(id,entry);return entry;
 }
 // Column major affine matrices. Rotate each plate about its actual socket.
 function pose(x=0,y=0,z=0,rx=0,ry=0,rz=0,s=1){
@@ -1284,8 +1288,8 @@ function coopPose(e,t,motion){
  skin.wide=true;skin.pull=-1;skin.bird=0;skin.ride=0;
  sendRig(0,0,0,0);
 }
-function poseActor(e,t,mount,options,detail){
-   skin.wide=false;skin.tight=!detail&&mount==='bird'&&!(e.id==='coop'&&e.broodBoss);
+function poseActor(e,t,mount,options,far){
+   skin.wide=false;skin.tight=!far&&mount==='bird'&&!(e.id==='coop'&&e.broodBoss);
    if(e.id==='coop'&&e.broodBoss){
     coopPose(e,t,options.motion!==false);
     return packed(['siegeCoop']);
@@ -1318,7 +1322,7 @@ function poseActor(e,t,mount,options,detail){
      actor={...actor,face,castAge:age,emptyGrip:regrip<=0,regrip};
     }
    }
-   const entry=outfit(actor,mount,options.inspect);
+   const entry=outfit(actor,mount,options.inspect,skin.tight&&!e.broodBoss&&!e.kit);
    if(e.droppedHelm)tumble(e,t);else if(e.visitor)visitorPose(e,t);else if(e.chef!=null)cookPose(e,t);else if(e.scenery)stagePose(e);else animate(actor,t,mount,options.winner(e),e.swing>0?options.beat(e):null);
    skin.coat=skin.bird?breed(e,mount):null;
    // The opening's bun uses the tip of Blender mesh cbeak on head joint 17.
@@ -1354,14 +1358,14 @@ function partyCells(actors,options,used,side,height=1440){
 function flocks(actors,detail,options){
  if(detail)return {rest:actors,flock:[]};
  const rest=[],flock=[];
- for(const e of actors)(options.mounted(e)==='bird'&&!(e.id==='coop'&&e.broodBoss)?flock:rest).push(e);
+ for(const e of actors)(options.mounted(e)==='bird'?flock:rest).push(e);
  return {rest,flock};
 }
 const magnify=1.3;
 function flockCells(flock,top,bottom,density){
- const wide=surface.width,seen=e=>(e.r||22)*magnify*1.28*2*lens({tight:true})[0]*density;
+ const wide=surface.width,seen=e=>(e.r||22)*1.28*2*density*(e.id==='coop'&&e.broodBoss?.62*lens({wide:true})[0]:magnify*lens({tight:true})[0]);
  const order=flock.map((e,i)=>({e,i,size:seen(e)})).sort((a,b)=>b.size-a.size||a.i-b.i);
- for(let k=1.45;k>.04;k*=.92){
+ for(let k=1.25;k>.04;k*=.92){
   const cells=new Map(),sharp=new Map();let x=0,y=top,shelf=0,fits=true;
   for(const {e,size} of order){
    const side=Math.max(24,Math.min(640,Math.ceil(size*k)));
@@ -1451,32 +1455,39 @@ function prepare(actors,clock,detail,options){
   // actor would cause a single-character retry to erase every staged pose.
   // A rider occupies 6.46 units rather than 5.12. Keep the same
   // texel density for small mounted parties without growing the atlas.
-  const {rest,flock}=flocks(actors,detail,options);
-  const mountedParty=!detail&&rest.length<=56&&rest.some(e=>{
-   const mount=options.mounted(e);
-   return mount==='pony'||mount==='steve';
-  });
-  const limit=detail?4:mountedParty?56:100,edge=detail?720:mountedParty?182:144;
-  let side=edge,columns=detail?2:mountedParty?8:10,rows=detail?2:mountedParty?7:10;
-  // Give the charging boss extra pixels without reallocating a GPU surface.
-  if(!detail&&rest.length<=36&&rest.some(e=>e.broodBoss)){
-   side=240;columns=6;rows=6;
-  }
-  if(rest.length>limit){
-   side=Math.min(edge,Math.floor(1440/Math.ceil(Math.sqrt(rest.length))));
-   if(side<1)return false;
-   columns=Math.floor(1536/side);rows=Math.floor(1440/side);
-  }
-  if(!resolution){surface.width=1536;surface.height=1440;resolution=side;}
+  let {rest,flock}=flocks(actors,detail,options),side,columns,rows,used,party,coop;const border=2;
+  const grid=()=>{
+   const mountedParty=!detail&&rest.length<=56&&rest.some(e=>{
+    const mount=options.mounted(e);
+    return mount==='pony'||mount==='steve';
+   });
+   const limit=detail?4:mountedParty?56:100,edge=detail?720:mountedParty?182:144;
+   side=edge;columns=detail?2:mountedParty?8:10;rows=detail?2:mountedParty?7:10;
+   // Give the charging boss extra pixels without reallocating a GPU surface.
+   // The oven's defenders get the same on a sharp screen, where 144 looked soft.
+   if(!detail&&rest.length<=36&&(actors.some(e=>e.broodBoss)||flock.length&&rest.length<=12&&options.density>1.3)){
+    side=240;columns=6;rows=6;
+   }
+   if(rest.length>limit){
+    side=Math.min(edge,Math.floor(1440/Math.ceil(Math.sqrt(rest.length))));
+    columns=Math.floor(1536/side);rows=Math.floor(1440/side);
+   }
+   used=side*Math.min(rows,Math.ceil(rest.length/columns));
+   party=!detail&&partyCells(rest,options,used,gpuSeat);
+   coop=flock.length?flockCells(flock,used+border,surface.height-(party?gpuSeat+4:0),options.density||1.2):null;
+  };
+  if(!resolution){surface.width=1536;surface.height=1440;}
+  grid();
+  // No shelf left beside a full army. Everyone shares the plain grid, hens included.
+  if(flock.length&&!coop){rest=actors;flock=[];grid();}
+  if(side<1)return false;
+  resolution||=side;
   // A filtered Canvas draw can sample just beyond the fractional edge of
   // a source rectangle. Clear a narrow border too, so a smaller formation
   // cannot pick up a line of the previous menu portrait or boss batch.
   gl.enable(gl.SCISSOR_TEST);
-  const used=side*Math.min(rows,Math.ceil(rest.length/columns)),border=2;
   gl.scissor(0,surface.height-used-border,columns*side+border,used+border);
   gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-  const party=!detail&&partyCells(rest,options,used,gpuSeat);
-  const coop=flock.length?flockCells(flock,used+border,surface.height-(party?gpuSeat+4:0),options.density||1.2):null;
   if(coop){gl.scissor(0,surface.height-coop.bottom,surface.width,coop.bottom-used);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);}
   if(party){
    gl.scissor(0,0,party.size*(gpuSeat+4),gpuSeat+4);
@@ -1494,7 +1505,7 @@ function prepare(actors,clock,detail,options){
    gl.scissor(x,surface.height-size-y,size,size);
    const t=Number.isFinite(clock)?clock:0;
    const mount=options.mounted(e);
-   const entry=poseActor(e,t,mount,options,detail);
+   const entry=poseActor(e,t,mount,options,detail||!coop);
    if(skin.bird){rgb(locations.coat,skin.coat[0]);rgb(locations.accent,skin.coat[1]);}
    gl.uniform1f(locations.sunset,e.storyPose?1:0);
    gl.uniform1f(locations.waterDepth,e.waterDepth||0);
@@ -1508,7 +1519,7 @@ function prepare(actors,clock,detail,options){
    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,entry.buffer);gl.drawElements(gl.TRIANGLES,entry.count,gl.UNSIGNED_INT,0);
    if(skin.tight){
     // A pale hen on pale stone needs an edge. The line keeps its weight at every size.
-    gl.uniform1f(locations.ink,2*1.35*coop.sharp.get(e)/size);gl.drawElements(gl.TRIANGLES,entry.count,gl.UNSIGNED_INT,0);gl.uniform1f(locations.ink,0);
+    gl.uniform1f(locations.ink,2*1.35*coop.sharp.get(e)/size);gl.drawElements(gl.TRIANGLES,entry.rim,gl.UNSIGNED_INT,0);gl.uniform1f(locations.ink,0);
    }
    frames.set(e,{x,y,side:size,ride:mount==='pony'||mount==='steve',wide:skin.wide,tight:skin.tight});draws++;
   }

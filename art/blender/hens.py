@@ -18,10 +18,15 @@ MAT={k:i for i,k in enumerate(stored['m'])}
 BODY,LEGS,WINGS,HEAD,TAIL=10,(11,12),(13,14),17,18
 BROW,PUPILS,JAW,EYE=1,(2,5),3,4
 parts={}
+# Twenty hens at the size of a thumbnail do not need the mother hen's topology.
+# The second pass builds the same bird again for the flock with half the triangles.
+LITE=False
 def add(part,verts,faces,mat,link,smooth=True):
  """Vertices are shared, so shading stays soft. mat is a name or one name per face."""
+ if LITE:part=part.replace('bird_','lite_')
  parts.setdefault(part,[]).append((verts,faces,mat,link,smooth))
 def ball(part,loc,scale,mat,link,rot=(0,0,0),seg=12,ring=8,shape=None):
+ if LITE:seg,ring=(13,8) if seg>=16 else (max(5,round(seg*.67)),max(4,round(ring*.62)))
  m=Matrix.Translation(loc)@Matrix.LocRotScale(None,__import__('mathutils').Euler(rot),None)
  v=[];f=[]
  v.append((0,0,-1))
@@ -44,6 +49,9 @@ def ball(part,loc,scale,mat,link,rot=(0,0,0),seg=12,ring=8,shape=None):
  add(part,out,f,mat,link)
 def tube(part,path,radii,mat,link,seg=8,squash=1,cap=True):
  """Sweep an ellipse along a path."""
+ if LITE:
+  seg=max(4,round(seg*.6))
+  if len(path)==3:path,radii=[path[0],path[2]],[max(radii[:2]),radii[2]]
  v=[];f=[];pts=[Vector(p) for p in path]
  for i,p in enumerate(pts):
   d=(pts[min(i+1,len(pts)-1)]-pts[max(i-1,0)]).normalized()
@@ -58,6 +66,7 @@ def tube(part,path,radii,mat,link,seg=8,squash=1,cap=True):
  add(part,v,f,mat,link)
 def plume(part,root,direction,width,length,curl,mat,tip,link,face=(1,0,0),thick=.05,tipAt=.62,n=7,seg=6):
  """One broad curling feather. The last third takes the breed's second colour."""
+ if LITE:n,seg=max(3,n//2),4
  d=Vector(direction).normalized();wide=Vector(face);wide=(wide-d*wide.dot(d)).normalized();lift=wide.cross(d).normalized()
  v=[];f=[];mats=[]
  for i in range(n+1):
@@ -81,7 +90,7 @@ def body():
   return q
  ball('bird_base',(0,.05,.72),(.64,.72,.56),'cream',BODY,seg=16,ring=11,shape=pear)
  # A loose ruff of neck feathers hides the seam at every angle of the head.
- seg=18;v=[];f=[]
+ seg=12 if LITE else 18;v=[];f=[]
  axis=Vector((0,.30,-1)).normalized();side=Vector((1,0,0));fwd=side.cross(axis)
  rows=[(.02,.245),(.10,.330),(.18,.415),(.245,.480)]
  for r,(h,w) in enumerate(rows):
@@ -122,7 +131,7 @@ def eyes(part,pupil,white,brow,jaw):
   if brow is not None:
    # A heavy lid slants down to the bill, so she always means it.
    v=[];f=[]
-   n=7
+   n=4 if LITE else 7
    for j in range(n):
     u=j/(n-1)*2-1;lat=-s*u*.190;z=.215-.095*u+.030*(1-u*u)
     for d,h in ((-.05,.080),(.080,.036),(.074,-.024),(-.05,-.020)):v.append(on(a,d,lat,z+h))
@@ -153,7 +162,7 @@ def helm():
   if q.z<-.02:q.z=-.02
   return q
  ball('bird_helm',(0,-.385,1.375),(.405,.415,.330),'steel',HEAD,seg=16,ring=10,shape=dome)
- seg=18
+ seg=11 if LITE else 18
  for r,z,h,m in ((.418,1.365,.048,'gold'),):
   v=[];f=[]
   for k,(w,q) in enumerate(((r-.03,z-h),(r+.035,z-h*.6),(r+.035,z+h*.6),(r-.03,z+h))):
@@ -169,7 +178,7 @@ def helm():
   plume('bird_helm',(x*.5,-.38,1.70),(x*1.4,.42,1),.115,l,c,'team','team',HEAD,face=(1,0,0) if not x else (1,-x*3,0),thick=.07,n=7)
 def plate():
  # A dented breastplate over the chest, with a rim and one proud rivet.
- seg=14;rows=7;v=[];f=[];c=Vector((0,.05,.72))
+ seg,rows=(8,4) if LITE else (14,7);v=[];f=[];c=Vector((0,.05,.72))
  def at(a,b,k=1.045):
   x=sin(a)*cos(b);y=-cos(a)*cos(b);z=sin(b);q=Vector((x*.655*k,y*.735*k,z*.575*k));q.z-=.02*max(0,-y);return c+q
  A=1.12;lo,hi=-.72,.40
@@ -179,7 +188,8 @@ def plate():
  for i in range(rows):
   for j in range(seg):q=i*(seg+1)+j;f.append((q,q+1,q+seg+2,q+seg+1))
  add('bird_plate',v,f,'steel',BODY)
- for path in ([at(-A+2*A*j/12,hi,1.06) for j in range(13)],[at(-A+2*A*j/12,lo,1.06) for j in range(13)],[at(-A,lo+(hi-lo)*j/6,1.06) for j in range(7)],[at(A,lo+(hi-lo)*j/6,1.06) for j in range(7)]):
+ run=(0,2,4,6,8,10,12) if LITE else range(13);rise=(0,2,4,6) if LITE else range(7)
+ for path in ([at(-A+2*A*j/12,hi,1.06) for j in run],[at(-A+2*A*j/12,lo,1.06) for j in run],[at(-A,lo+(hi-lo)*j/6,1.06) for j in rise],[at(A,lo+(hi-lo)*j/6,1.06) for j in rise]):
   tube('bird_plate',path,[.036]*len(path),'gold',BODY,seg=5)
  ball('bird_plate',at(0,-.12,1.07),(.085,.040,.085),'gold',BODY,seg=8,ring=6)
 def scarf():
@@ -197,8 +207,10 @@ def custard():
  ball('bird_custard',(.04,-.42,1.65),(.16,.16,.105),'custard',HEAD,seg=10,ring=6)
  for i,a in enumerate((-2.2,-1.2,-.4,.6,2.4)):
   ball('bird_custard',(cos(a)*.325,-.40+sin(a)*.325,1.37-.05*(i%2)),(.055,.055,.13),'custard',HEAD,seg=8,ring=6)
-body();legs();wings();head();tail();sickles();combs();helm();plate();scarf();custard()
-eyes('bird_face',PUPILS,EYE,BROW,JAW)
+for LITE in (True,False):
+ body();legs();wings();head();tail();sickles();combs();helm();plate()
+ eyes('bird_face',PUPILS,EYE,BROW,JAW)
+scarf();custard()
 # Steve and the riders keep their own arms on those joints, so his face is fixed.
 eyes('bird_stare',(HEAD,HEAD),HEAD,None,HEAD)
 out={}

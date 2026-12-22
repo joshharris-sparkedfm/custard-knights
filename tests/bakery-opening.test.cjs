@@ -52,3 +52,15 @@ test('aftermath skip and natural continuation clean quiet runtime before the nex
  a.campaign.restore(save);const before=JSON.stringify(a.campaign.save);a.aftermath();hooks.skipQuiet();assert.equal(a.campaign.run,null);assert.equal(current.over,true);assert.deepEqual(briefs,['puddings']);assert.deepEqual(events,[]);assert.equal(JSON.stringify(a.campaign.save),before);
  a.aftermath();for(const [x,y]of [[605,550],[1130,500]]){a.campaign.run.player.x=x;a.campaign.run.player.y=y;a.playerInput({atk:false});a.playerInput({atk:true});a.tick(.016);}assert.equal(a.campaign.run,null);assert.deepEqual(briefs,['puddings','puddings']);assert.deepEqual(events,[]);assert.equal(JSON.stringify(a.campaign.save.results),JSON.stringify(C.normalize(save).results));
 });
+test('following the arrow to the edge always finishes the opening, without a button press',()=>{
+ for(const y of [350,440,500,566,680]){
+  const h=fixture();h.c.beginPrelude(h.g,h.api);h.interact(455,424);h.interact(605,550);
+  const p=h.c.run.player;p.x=1225;p.y=y;h.c.tick(.016);assert.equal(h.calls.prelude,0,'waits for Mabel and Steve');
+  h.c.tick(2);h.c.tick(.016);assert.equal(h.calls.prelude,1,'edge at '+y);assert.equal(h.c.run.tray.state,'delivered');
+ }
+ const h=fixture();h.c.beginPrelude(h.g,h.api);h.c.run.player.x=1225;h.c.run.player.y=500;h.c.tick(5);assert.equal(h.calls.prelude,0,'no skipping the tray');
+});
+test('Mabel can be spoken to from the road in front of her',()=>{
+ for(const x of [385,432,455,520]){const h=fixture();h.c.beginPrelude(h.g,h.api);h.interact(x,500);assert.equal(h.c.run.phase,1,'from '+x);}
+ const h=fixture();h.c.beginPrelude(h.g,h.api);h.interact(300,500);assert.equal(h.c.run.phase,0);
+});

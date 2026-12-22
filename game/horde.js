@@ -27,7 +27,7 @@ const RECIPES=Object.freeze([
  {id:'crumbs',name:'Crumb trail',bonus:'+3 wood every wave',night:true},
  {id:'glaze',name:'Hot glaze',bonus:'Walls burn attackers',night:true},
  {id:'leftovers',name:'Leftovers',bonus:'Oven mends 3 a wave',night:true},
- {id:'mustard',name:'Hot mustard',bonus:'Swords hurt bosses more',night:true}
+ {id:'mustard',name:'Hot mustard',bonus:'Hit bosses harder',night:true}
 ]);
 const has=(s,id)=>Object.values(s.picks).includes(id);
 // The Long Night. Wave 15 is a complete win and always pays first. A crew that

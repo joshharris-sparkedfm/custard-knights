@@ -52,8 +52,10 @@ function pack(g){
  return JSON.stringify({v:1,...night,...(s.menu?{menu:s.menu.seed}:null),...(s.spice?{spice:s.spice}:null),id:g.roundId,wave:s.wave,seed:s.seed,next:s.nextId,
   oven:s.oven.hp,wood:s.wood,earned:s.earned,kills:s.kills,builds:s.builds,repairs:s.repairs,stokes:s.stokes||0,
   sites:s.sites.map(b=>b.hp),books:[s.picks[6]||null,s.picks[11]||null],
-  crew:g.ents.map(e=>[e.human||0,e.score||0,e.work||0,e.deaths||0])});
+  crew:g.ents.map(e=>[e.human||0,e.score||0,e.work||0,e.deaths||0]),...lessons(s)});
 }
+// The hen lessons this crew has had. Left out until there is one, so older versions and older saves agree.
+function lessons(s){const had=root.CKHenAttacks?.learned(s);return had?{lessons:had}:null}
 // Gate boards count runners twice and armoured hens three times for
 // planning. Helpers see only what the crew saw at the break.
 const gateWeight=r=>r.total+r.runner+2*r.heavy+(r.perCall||0);
@@ -123,6 +125,8 @@ function unpack(raw,paid=[]){
   }
   for(const k of ['wood','earned','kills','builds','repairs','stokes','wave'])s[k]=data[k];
   s.oven.hp=data.oven;s.nextId=data.next;s.completed=s.wave-1;
+  // Beta 147 had no hens that fight back, so a save without this has everything still to learn, once.
+  if(data.lessons!==undefined)root.CKHenAttacks?.recall(s,data.lessons);
   s.time=rules.recipes(s).length?30:20;
   s.show=4;s.message=briefing(s);
   return {id:data.id,crew:data.crew,state:s};
@@ -149,6 +153,14 @@ function remember(g){
   return true;
  }catch{return false}
 }
+// A lesson learned half way through a wave joins the break already on the shelf, so leaving now does not repeat it.
+function jot(g){
+ try{
+  const raw=root.localStorage.getItem(saveKey);
+  if(unpack(raw)?.id!==g.roundId)return;
+  root.localStorage.setItem(saveKey,JSON.stringify({...JSON.parse(raw),...lessons(g.horde)}));
+ }catch{}
+}
 function clear(id){
  try{if(read()?.id===id)root.localStorage.removeItem(saveKey)}catch{}
 }
@@ -159,6 +171,8 @@ const GRAVY=Object.freeze({life:9,most:4});
 const greasy=(g,e)=>!!g.horde?.gravy?.some(p=>Math.hypot(p.x-e.x,(p.y-e.y)*1.35)<p.r*Math.min(1,p.life/1.2));
 function install(api){
  function message(s,txt,t=2,must){if(!must&&fury?.hush(s))return;s.message=txt;s.show=t}
+ // What a boss is about to do always gets said. A lesson about hens gives way, and waits until it is over.
+ function warn(s,txt,t=2){fury?.giveWay(s);s.message=txt;s.show=s.loud=t}
  function spawn(s){
   const w=rules.now(s);
   if(s.boss){
@@ -167,7 +181,7 @@ function install(api){
    Object.assign(b,{broodBoss:true,broodQueen:b.id==='mother',x:1154,y:440,r:b.id==='mother'?55:b.id==='roast'?50:45,face:Math.PI,vx:0,vy:0,walk:0,flash:0,color:'#ffdb76',chick:true,chickSkin:b.id==='mother'?'hen':'knight',fx:{},batch:0,special:b.id==='roast'?2.2:3,state:'walk'});
   }
   api.sound('crow');api.music(w.boss?'marshal':'factory');
-  message(s,w.boss||!s.sites.some(p=>p.hp)||s.wave>=3?w.warning:'Block + Swing by a defence to stoke it for 1 wood',3.6);
+  (w.boss?warn:message)(s,w.boss||!s.sites.some(p=>p.hp)||s.wave>=3?w.warning:'Block + Swing by a defence to stoke it for 1 wood',3.6);
  }
  // Each defender debounces independently on the wave clock. Traps,
  // shells and wall charges already have one impact of their own.
@@ -199,7 +213,7 @@ function install(api){
    }
    else api.pluck?.(b.x,b.y,b===s.boss?46:b.type==='heavy'?20:13,player?Math.atan2(b.y-player.y,b.x-player.x):null);
    s.kills++;if(credit){credit.score++;api.felled?.(credit);}
-   if(b===s.boss){s.boss=null;message(s,b.name+(b.id==='roast'?' is served!':' retreats!'),2.5)}
+   if(b===s.boss){s.boss=null;warn(s,b.name+(b.id==='roast'?' is served!':' retreats!'),2.5)}
    else if(s.kills%(rules.lean(s)?.every||9)===0&&s.wood<rules.WOOD_LIMIT){s.wood++;api.float(b.x,b.y-35,'+1 wood',colour)}
   }
   return true;
@@ -278,7 +292,7 @@ function install(api){
     }
     if(e.human&&e.swingKind==='bash'&&rules.holdCall(s,b)){
      api.sound('gateBell',2);
-     message(s,(b.state==='tell'?'Dodge now!  ':'')+'Both side gates delayed  +'+rules.callHold+'s',1.15);
+     warn(s,(b.state==='tell'?'Dodge now!  ':'')+'Both side gates delayed  +'+rules.callHold+'s',1.15);
     }
     const counter=api.counter?.(e);
     if(b.hp>0&&b!==s.boss&&kb>0){
@@ -454,7 +468,7 @@ function install(api){
     api.sound('parry');
     // Parry damage grants credit without starting a sword hit lock.
     if(!boss)hit(s,b,1,null,target);
-    else message(s,b.name+' is stunned!');
+    else warn(s,b.name+' is stunned!');
    }
    return;
   }
@@ -488,7 +502,7 @@ function install(api){
   b.stun=0;launch(b,landing(s,to.x,to.y),true);b.batter=e.id;
   api.sound('parry');api.sound('spring');
   e.riposte=api.riposteTime??1.5;g.stats.parries++;
-  message(s,(e.human?'P'+e.human+' b':'B')+'ounced the Roast!',1.6);
+  warn(s,(e.human?'P'+e.human+' b':'B')+'ounced the Roast!',1.6);
  }
  function flop(g,b){
   const s=g.horde,owner=g.ents.find(e=>e.id===b.batter),near=o=>Math.hypot(o.x-b.x,(o.y-b.y)*1.12);
@@ -517,7 +531,7 @@ function install(api){
   }
   s.gravy=[...(s.gravy||[]),{x:b.x,y:b.y,r:LEAP.radius*.9,life:GRAVY.life,seed:Math.round(b.x*7+b.y*3)}].slice(-GRAVY.most);
   b.stun=b.stunFor=b.bounced?2.7:LEAP.rest;b.bounced=false;b.batter=null;b.lost=0;
-  message(s,'Legs in the air! Carve it!',1.5);
+  warn(s,'Legs in the air! Carve it!',1.5);
  }
  // Hot and Extra hot hens have ideas of their own. See hen-attacks.js.
  const fury=root.CKHenAttacks?.install({api,hit,strike,message,exposed});
@@ -550,7 +564,7 @@ function install(api){
     const aim=target||{x:b.x-250,y:lanes[b.lane??1]},d=Math.max(1,distance(aim,b)),reach=Math.min(d,430)/d;
     b.mark=landing(s,b.x+(aim.x-b.x)*reach,b.y+(aim.y-b.y)*reach);
     b.face=Math.atan2(b.mark.y-b.y,b.mark.x-b.x);b.state='tell';b.timer=LEAP.wind;b.vx=b.vy=0;
-    api.sound('crow');message(s,'Belly flop! Get out of its shadow!',1.5);return;
+    api.sound('crow');warn(s,'Belly flop! Get out of its shadow!',1.5);return;
    }
   }else if(boss){
    if(b.state==='tell'){
@@ -562,7 +576,7 @@ function install(api){
     b.timer-=dt;
     b.x+=Math.cos(b.face)*dt*504;b.y+=Math.sin(b.face)*dt*504;b.walk+=dt*17;
     const wall=s.sites.find(p=>p.kind==='wall'&&p.hp>0&&distance(p,b)<b.r+35);
-    if(wall){strike(g,b,wall,3,true);if(b.hp<=0)return;b.stun=1.9;b.state='walk';message(s,'Beak stuck! Strike now.',b.stun);return}
+    if(wall){strike(g,b,wall,3,true);if(b.hp<=0)return;b.stun=1.9;b.state='walk';warn(s,'Beak stuck! Strike now.',b.stun);return}
     rush(g,b);if(b.stun)return;
     if(b.timer<=0||b.x<180||b.x>1170||b.y<175||b.y>704){b.state='walk';b.stun=1.45}
     return;
@@ -571,14 +585,14 @@ function install(api){
     b.special=b.id==='mother'?7.4:5.6;
     const called=rules.rally(s);
     if(called&&ram){
-     b.signal=1;api.sound('clang');message(s,'The bell! Hens at both side gates!',1.9);
+     b.signal=1;api.sound('clang');warn(s,'The bell! Hens at both side gates!',1.9);
     }
     if(b.id!=='coop'){
      const target=g.ents.filter(api.alive).sort((a,c)=>distance(a,b)-distance(c,b))[0]||s.oven;
      // Aim and call the same lane once. Dodging never steers the charge.
      b.chargeSeat=target.human||0;
      b.face=Math.atan2(target.y-b.y,target.x-b.x);b.state='tell';b.timer=1.12;b.rushed=[];b.vx=b.vy=0;
-     message(s,b.id==='mother'?(called?'Dodge '+b.name+'! Hens at both side gates!':b.name+' charges! Dodge now.'):b.name+' is lining up a charge!',1.1);return;
+     warn(s,b.id==='mother'?(called?'Dodge '+b.name+'! Hens at both side gates!':b.name+' charges! Dodge now.'):b.name+' is lining up a charge!',1.1);return;
     }
    }
   }
@@ -629,8 +643,8 @@ function install(api){
  function step(g,dt){
   const s=g.horde;
   for(const p of s.sites)mechanics(p).age+=dt;
-  s.show=Math.max(0,s.show-dt);s.heat=Math.max(0,(s.heat||0)-dt);
-  fury?.step(g,dt);
+  s.show=Math.max(0,s.show-dt);s.heat=Math.max(0,(s.heat||0)-dt);s.loud=Math.max(0,(s.loud||0)-dt);
+  fury?.step(g,dt);if(s.fury?.news){s.fury.news=false;api.saveLessons?.(g)}
   if(s.phase==='attack'){
    if(!assignments.has(s))deploy(g);
    hen(s,rules.sideHatch(s),1158);
@@ -747,7 +761,7 @@ function install(api){
  }
  return {step,swing,bot};
 }
-root.CKWatch={install,reset,briefing,greasy,LEAP,waveTargets,onFloor,atOven,mechanism:p=>movement.get(p),art,lanes,pack,unpack,resume,read,remember,clear};
+root.CKWatch={install,reset,briefing,greasy,LEAP,waveTargets,onFloor,atOven,mechanism:p=>movement.get(p),art,lanes,pack,unpack,resume,read,remember,jot,clear};
 })(globalThis);
 
 (function(root){

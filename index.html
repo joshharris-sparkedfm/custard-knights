@@ -4994,10 +4994,12 @@ const THUMBS={left:152,right:178,low:156,high:190};
 function underThumb(x,y,room=0){return thumbsOn()&&(y>stH-THUMBS.high-room&&x>stW-THUMBS.right-room||y>stH-THUMBS.low-room&&x<THUMBS.left+room);}
 // The one thing to reach next: a gate, a flag, a cook, the pudding under attack.
 function nextGoal(me){return !me||me.dead?null:G.campaign?ADVENTURE?.campaign.goal?.()||null:CKMatchRibbon.orders(G,me)[1]||null;}
+// One against one, the rival matters most. They must never start or fight under a button.
+function soleRival(me){return me&&!me.dead&&G.ents.length===2?G.ents.find(e=>e!==me&&!e.dead)||null:null;}
 // Slide the view until you and your goal are both clear of the thumbs. When the
 // goal is too far away for that, the view stays put and edgeGuide points to it.
 function leanView(me){
- const goal=thumbsOn()?nextGoal(me):null,fresh=cam.leaning!==G.roundId,dt=fresh?0:clamp(G.clock-cam.leanAt,0,.1);
+ const goal=thumbsOn()?nextGoal(me)||soleRival(me):null,fresh=cam.leaning!==G.roundId,dt=fresh?0:clamp(G.clock-cam.leanAt,0,.1);
  if(fresh){cam.leaning=G.roundId;cam.lean={x:0,y:0};}
  cam.leanAt=G.clock;let want={x:0,y:0},best=Infinity;
  const px=offX+scale*me.x,py=offY+scale*me.y,buried=!me.dead&&underThumb(px,py,8);

@@ -14,7 +14,7 @@ function view({w=844,h=390,input='touch',mode='race',me={x:640,y:440},extra={}})
   ctx:{save(){},restore(){},translate(x,y){turn=[x,y]},rotate(){},beginPath(){},moveTo(){},lineTo(){},closePath(){},stroke(){},fill(){arrows.push([c.hudX+turn[0]*hudS,c.hudY+turn[1]*hudS])}},
   G:{ents:[me],mode,clock:9,roundId:'r',cps:[{x:540,y:140},{x:1220,y:420},{x:540,y:740},{x:60,y:420}],...extra}};
  Object.assign(me,{laps:0,cp:me.cp||0,dead:false});vm.createContext(c);
- vm.runInContext(cut('function thumbsOn(){','}\n')+cut('const THUMBS=',';\n')+cut('function underThumb(','}\n')+cut('function nextGoal(','}\n')+cut('function leanView(')+cut('function edgeGuide(')+cut('function updateCamera(){'),c);
+ vm.runInContext(cut('function thumbsOn(){','}\n')+cut('const THUMBS=',';\n')+cut('function underThumb(','}\n')+cut('function nextGoal(','}\n')+cut('function soleRival(','}\n')+cut('function leanView(')+cut('function edgeGuide(')+cut('function updateCamera(){'),c);
  return {c,arrows,settle(){for(let i=0;i<60;i++){c.G.clock+=.1;vm.runInContext('updateCamera()',c)}arrows.length=0;},
   at:o=>[c.offX+c.scale*o.x,c.offY+c.scale*o.y]};
 }
@@ -44,6 +44,23 @@ test('you are never left standing under a button, with or without a goal, on a p
   const v=view({w,h,mode,me:{x,y}});vm.runInContext('updateCamera()',v.c);assert.ok(!under(v.at({x,y:y-18}),w,h,2),[mode,w,'covered in the first frame at',x,y].join(' '));
   v.settle();assert.ok(!under(v.at({x,y:y-18}),w,h,2),[mode,w,'covered at',x,y].join(' '));
  }
+});
+test('one against one, the rival is never under a button while they are near enough to show',()=>{
+ for(const [w,h] of [[844,390],[667,375],[740,360]]){
+  let near=0;
+  for(let x=140;x<=1140;x+=125)for(let y=170;y<=730;y+=112)for(const [dx,dy] of [[90,0],[-90,0],[170,60],[-170,60],[0,90],[230,0],[-230,0]]){
+   const me={x,y},foe={x:x+dx,y:y+dy};if(foe.x<50||foe.x>W-50||foe.y>H-50)continue;
+   const v=view({w,h,mode:'lks',me,extra:{ents:[me,foe]}}),name=[w,'you',x,y,'rival',foe.x,foe.y].join(' ');near++;
+   vm.runInContext('updateCamera()',v.c);assert.ok(!under(v.at({x:foe.x,y:foe.y-18}),w,h,2),'covered at the start: '+name);
+   v.settle();assert.ok(!under(v.at({x:foe.x,y:foe.y-18}),w,h,2),'covered: '+name);assert.ok(!under(v.at({x,y:y-18}),w,h,2),'you are covered: '+name);
+  }
+  assert.ok(near>200);
+ }
+});
+test('a crowd, or a rival who is down, never pulls the view about',()=>{
+ const run=ents=>{const me=ents[0],v=view({mode:'ffa',me,extra:{ents}});v.settle();return {...v.c.cam.lean};},me=()=>({x:640,y:300});
+ assert.notDeepEqual(run([me(),{x:900,y:460}]),{x:0,y:0},'this rival does need the view to move');
+ assert.deepEqual(run([me(),{x:900,y:460,dead:true}]),{x:0,y:0});assert.deepEqual(run([me(),{x:900,y:460},{x:200,y:200}]),{x:0,y:0});
 });
 test('the view slides, it never jumps, when the next gate changes',()=>{
  const me={x:700,y:180,cp:0},v=view({me});v.settle();me.cp=1;let last=v.at(me),most=0;

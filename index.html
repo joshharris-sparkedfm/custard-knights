@@ -1374,9 +1374,9 @@ function quietNet(run){const was=netMuted;netMuted=true;try{run();}finally{netMu
 // A beaten hen leaves in a hurry and forgets most of her coat.
 function feathers(x,y,n,dir=null,coat='hen'){
  netfx('feathers',arguments);if(G.parts.length>340)return;
- // They are bigger and lie about for a while now, so fewer do the job, and fewer still on a busy floor.
- const lying=G.parts.reduce((t,p)=>t+(p.kind==='feather'),0);
- G.parts.push(...CKFlockFx.shed({x,y,n:Math.min(40,Math.ceil(n*(lying>90?.3:.75))),dir,coat}));
+ // A burst at the hit, then a clear floor. Small screens get by on half as many.
+ const room=CKFlockFx.ROOM[touchFirst?'small':'big'],some=Math.min(room>>1,Math.ceil(n*(touchFirst?.9:1.8)));
+ CKFlockFx.sweep(G.parts,some,room);G.parts.push(...CKFlockFx.shed({x,y,n:some,dir,coat}));
 }
 // Then the hen herself goes, end over end, and never quite gets home with dignity.
 function henOff(x,y,vx,vy,facts,sky){
@@ -1402,8 +1402,9 @@ function watchPluck(x,y,n,dir=null){
  if(!b||b.hp>0)return;
  const by=swinger(x,y,150),big=!by||by.swingKind==='heavy'||by.cutStep===3;
  const {sky,speed,word}=CKFlockFx.throwOf(b,{power:big?1.6:1,roll:Math.random()}),a=dir??rand(-.7,.7);
- const star=()=>bonkStar(x,y-b.r*(word?1.8:.95),b===G.horde.boss?72:word?42+b.r*.2:b.r*2.05,word?Math.floor(Math.random()*CKFlockFx.WORDS.length):-1);
- // A plain star bursts behind her face. A word goes on top, or nobody can read it.
+ const star=()=>bonkStar(x,y-b.r*(word?1.8:.95)-(word?25:0),b===G.horde.boss?word?58:72:word?34+b.r*.16:b.r*2.05,word?Math.floor(Math.random()*CKFlockFx.WORDS.length):-1);
+ // A plain star bursts behind her face. A word goes on top, or nobody can read it,
+ // and sits well above the blow so it never covers the knight who landed it.
  if(!word)star();
  dust(x-Math.cos(a)*8,y+6,5);henOff(x,y,Math.cos(a)*speed,Math.sin(a)*speed,CKFlockFx.parcel(b),sky);
  if(word)star();
@@ -2148,7 +2149,7 @@ function botInput(e,dt){
 function updateParts(dt){
  for(const p of G.parts.slice()){ p.life-=dt; if(p.sendOff){stepSendOff(p,dt);continue;} p.x+=p.vx*dt; p.y+=p.vy*dt;
   if(p.kind==='helmet'){ p.vz-=1100*dt; p.z+=p.vz*dt; if(p.z<0){p.z=0;p.vz=-p.vz*.45;p.vx*=.6;p.vy*=.6} p.rot+=p.vr*dt; p.vr*=.99; }
-  else if(p.kind==='feather')CKFlockFx.drift(p,dt);
+  else if(p.kind==='feather')CKFlockFx.drift(p,dt,{left:T+10,right:W-T-10,top:OY+T+8,bottom:H-T-8});
   else { const fr=p.kind==='puff'?3:2.2; p.vx-=p.vx*fr*dt; p.vy-=p.vy*fr*dt; if(p.rot!==undefined)p.rot+=p.vr*dt; } }
  G.parts=G.parts.filter(p=>p.life>0);
  for(const a of G.amb){ if(G.map.theme==='ice'){a.y+=a.s*18*dt;a.x+=Math.sin(G.clock+a.p)*12*dt; if(a.y>H){a.y=OY;a.x=Math.random()*W}} else {a.y-=a.s*(G.map.theme==='dungeon'?22:6)*dt;a.x+=Math.sin(G.clock*.7+a.p)*8*dt; if(a.y<OY){a.y=H;a.x=Math.random()*W}} }
@@ -4518,9 +4519,12 @@ function drawTwinkle(p,lf){
  ctx.restore();
 }
 // Feathers that have landed belong to the floor, under every boot and claw.
-function drawFallen(){for(const p of G.parts)if(p.kind==='feather'&&p.rest)CKFlockFx.drawFeather(ctx,p);ctx.globalAlpha=1;}
+// So does any feather in the air that would hide a hen or a boss winding up.
+let plain=[];
+function drawFallen(){plain=CKFlockFx.warnings(G.horde);CKFlockFx.paint(ctx,G.parts,true,plain);}
 function drawParts(){
- for(const p of G.parts){ const lf=clamp(p.life/p.max,0,1), a=clamp(lf*1.5,0,1); ctx.globalAlpha=a;
+ CKFlockFx.paint(ctx,G.parts,false,plain);
+ for(const p of G.parts){ if(p.kind==='feather')continue;const lf=clamp(p.life/p.max,0,1), a=clamp(lf*1.5,0,1); ctx.globalAlpha=a;
   if(p.sendOff){drawSendOff(p);}
   else if(p.kind==='twinkle'){drawTwinkle(p,lf);}
   else if(p.droppedHelm&&liveCast()&&CKArmour.has(p)){
@@ -4532,7 +4536,6 @@ function drawParts(){
    ctx.fillStyle=metalR(p.metal||'steel',0,0,14); ctx.lineWidth=3; ctx.beginPath(); ctx.arc(0,4,14,Math.PI,0); ctx.closePath(); ctx.fill(); ctx.stroke();
    ctx.fillStyle='#120C1C'; ctx.fillRect(-9,-2,18,3.5); ctx.restore(); }
   else if(p.kind==='lightning'){ctx.save();ctx.globalAlpha=lf*(SET.flash?1:.45);ctx.strokeStyle='#9DDCFF';ctx.lineWidth=SET.flash?4:2;ctx.beginPath();ctx.moveTo(p.x,p.y);for(let i=1;i<=5;i++)ctx.lineTo(p.x+(p.tx-p.x)*i/5+(i<5?(i%2?8:-8):0),p.y+(p.ty-p.y)*i/5);ctx.stroke();ctx.restore();}
-  else if(p.kind==='feather'){if(!p.rest)CKFlockFx.drawFeather(ctx,p);}
   else if(p.kind==='bonk')CKFlockFx.drawStar(ctx,p,SET.flash,quietScenery.matches);
   else if(p.kind==='conf'){const d=p.size*(1.8-lf);ctx.globalAlpha=lf*.42;ctx.drawImage(impactDust.flour,p.x-d,p.y-d*.7,2*d,d*1.4)}
   else if(p.kind==='spark'){ ctx.save(); ctx.globalCompositeOperation='lighter'; ctx.strokeStyle=p.col; ctx.lineCap='round'; ctx.lineWidth=p.size*.5*lf+1; ctx.beginPath(); ctx.moveTo(p.x,p.y); ctx.lineTo(p.x-p.vx*.035,p.y-p.vy*.035); ctx.stroke(); ctx.restore(); }

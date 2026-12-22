@@ -44,3 +44,13 @@ test('flying hens are posed with the flock when knights are drawn by hand',()=>{
  vm.runInNewContext(line,{liveCast:()=>false,G:{horde:{},clock:1,parts:[{sendOff:'hen',ghost},{sendOff:'tumble',ghost:{}},{kind:'feather'}]},SET:{},kitchen:[],flock:[{}],CKArmour:{prepare:list=>{posed=list}}});
  assert.equal(posed.length,2);assert.equal(posed[1],ghost);
 });
+test('a word star sits over the blow and leaves the knight in view',()=>{
+ const stars=[],hen={type:'hen',r:16,x:752,y:440,hp:0},knight={x:706,y:440,r:16};
+ const c={G:{horde:{boss:null},shake:0,clock:9,bonkAt:0},SET:{},rand:()=>0,henAt:()=>hen,swinger:()=>knight,feathers(){},dust(){},henOff(){},isMine:()=>false,
+  CKFlockFx:{throwOf:()=>({sky:false,speed:300,word:true}),parcel:b=>b,WORDS:['BONK!']},bonkStar:(x,y,size,word)=>stars.push({x,y,size,word})};
+ vm.runInNewContext(cut('function watchPluck(')+'watchPluck(752,440,13,0)',c);
+ const [s]=stars;assert.equal(s.word,0);
+ assert.ok(s.size<=38,'about a fifth smaller, not '+s.size);
+ // Its lowest point stays above the middle of the knight, whose face is about 34 up.
+ assert.ok(s.y+s.size<=knight.y-14,'it hangs to '+(s.y+s.size-knight.y));
+});

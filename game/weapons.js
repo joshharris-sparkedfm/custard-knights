@@ -61,6 +61,50 @@
 
   function expire(projectile) { projectile.life = 0; return false; }
 
+  // Sweep to the next tile face, including the remainder after a bank.
+  // Guests can predict up to 150 ms at once. Only the host supplies onBank.
+  // The cell reader returns a solid material or null for open ground.
+  function cannonFlight(p, dt, tile, top, cell, onBank) {
+    let c = Math.floor(p.x / tile), r = Math.floor((p.y - top) / tile);
+    if (cell(c, r)) return { c, r };
+    // A normal prediction crosses at most four faces. Bound malformed input.
+    for (let n = 0; dt > 0 && n < 8; n++) {
+      const sx = Math.sign(p.vx), sy = Math.sign(p.vy);
+      const tx = sx ? ((c + (sx > 0 ? 1 : 0)) * tile - p.x) / p.vx : Infinity;
+      const ty = sy ? (top + (r + (sy > 0 ? 1 : 0)) * tile - p.y) / p.vy : Infinity;
+      const step = Math.min(tx, ty, dt);
+      p.x += p.vx * step;
+      p.y += p.vy * step;
+      if (tx > dt && ty > dt) break;
+      dt -= step;
+      const corner = Math.abs(tx - ty) < 1e-9;
+      const x = tx < ty || corner ? cell(c + sx, r) : null;
+      const y = ty < tx || corner ? cell(c, r + sy) : null;
+      const diagonal = corner && cell(c + sx, r + sy);
+      if (!x && !y && !diagonal) {
+        if (tx <= ty || corner) c += sx;
+        if (ty <= tx || corner) r += sy;
+        continue;
+      }
+      // At a seam only a continuous wall has an unambiguous normal.
+      const wall = (x || y) === '#' && (!corner || (diagonal === '#' && !(x && y)));
+      const normal = Math.abs(x ? p.vx : p.vy);
+      const along = Math.abs(x ? p.vy : p.vx);
+      if (!wall || p.banked || normal > along + 1e-7) {
+        return { c: x || !y ? c + sx : c, r: x ? r : r + sy };
+      }
+      p.banked = true;
+      p.vx *= x ? -0.8 : 0.8;
+      p.vy *= y ? -0.8 : 0.8;
+      if (onBank) onBank(p.x, p.y, Math.atan2(p.vy, p.vx), p.r);
+      // Round-trip the open side through the guest's 0.1 px coordinates.
+      if (x) p.x -= sx * 0.06;
+      else p.y -= sy * 0.06;
+      if (corner) { if (x) r += sy; else c += sx; }
+    }
+    return null;
+  }
+
   // Call before the arena's normal position update. The total age never resets,
   // even if its normal reflection handler extends p.life or changes p.owner.
   function updateProjectile(projectile, dt, onCatch) {
@@ -182,7 +226,7 @@
   }
 
   return Object.freeze({
-    definitions, eventDefinitions, crossbowCycle, createShot, updateProjectile, drawWeapon, drawProjectile,
+    definitions, eventDefinitions, crossbowCycle, createShot, updateProjectile, cannonFlight, drawWeapon, drawProjectile,
     isRanged: known, ai: kind => known(kind) ? ranges[kind] : null,
     tip: kind => known(kind) ? (definitions[kind] || eventDefinitions[kind]).tip : null,
     maxReturnLife: MAX_RETURN_LIFE

@@ -219,3 +219,46 @@ test('a reflected pastry returns to the defender and retains earlier hits', () =
   assert.deepEqual(seen, [7]);
   assert.deepEqual(p.hit, [3]);
 });
+
+test('a custard bank sweeps both axes, keeps the remaining flight and works on keyboard diagonals',()=>{
+ for(const tile of [40,44])for(const vertical of [true,false])for(const normal of [-1,1])for(const tangent of [-1,1]){
+  const wall=(c,r)=>(vertical?c:r)===(normal>0?4:2)?'#':null;
+  const p={x:3.5*tile,y:80+3.5*tile,vx:400*(vertical?normal:tangent),vy:400*(vertical?tangent:normal),r:20};
+  const q={...p},events=[];
+  assert.equal(Weapons.cannonFlight(p,.15,tile,80,wall,(...args)=>events.push(args)),null);
+  for(let i=0;i<9;i++)assert.equal(Weapons.cannonFlight(q,1/60,tile,80,wall),null);
+  assert.equal(events.length,1);assert.ok(p.banked&&q.banked);
+  assert.ok(Math.abs(p.x-q.x)<1e-6&&Math.abs(p.y-q.y)<1e-6);
+  assert.equal(vertical?p.vx:p.vy,-320*normal);
+  assert.equal(vertical?p.vy:p.vx,320*tangent);
+  const end=(vertical?p.x:p.y-80)-tile*(normal>0?4:3);
+  assert.ok(Math.abs(end+normal*((60-tile*.5)*.8+.06))<1e-6);
+ }
+});
+test('only a clean stone face skips custard, once even if a defender redirects it',()=>{
+ const launch=()=>({x:74,y:55,vx:100,vy:180,r:16});
+ for(const material of ['x','w','h','edge']){
+  const p=launch();
+  assert.deepEqual(Weapons.cannonFlight(p,.1,40,0,c=>c===2?material:null),{c:2,r:1});
+  assert.ok(!p.banked);
+ }
+ const wall=c=>c===2?'#':null,steep={...launch(),vy:98};
+ assert.deepEqual(Weapons.cannonFlight(steep,.1,40,0,wall),{c:2,r:1});
+ const p=launch(),owner={id:1};Object.assign(p,{life:.7,owner});
+ assert.equal(Weapons.cannonFlight(p,.1,40,0,wall),null);
+ assert.ok(p.banked&&p.owner===owner&&p.life===.7);
+ Object.assign(p,{vx:100,vy:-180,owner:{id:2}});
+ assert.deepEqual(Weapons.cannonFlight(p,.1,40,0,wall),{c:2,r:1});
+});
+test('a corner splats, a flat seam banks, and a long prediction cannot leap a crate',()=>{
+ const launch=()=>({x:60,y:60,vx:400,vy:400});
+ for(const tile of [(c,r)=>c===2&&r===2?'#':null,(c,r)=>c===2||r===2?'#':null]){
+  const p=launch();assert.ok(Weapons.cannonFlight(p,.1,40,0,tile));assert.ok(!p.banked);
+ }
+ const p=launch();
+ assert.equal(Weapons.cannonFlight(p,.1,40,0,c=>c===2?'#':null),null);
+ assert.ok(p.banked&&p.vx<0&&p.vy>0);
+ const q={x:70,y:61,vx:560,vy:0};
+ assert.deepEqual(Weapons.cannonFlight(q,.15,40,0,c=>c===2?'x':null),{c:2,r:1});
+ assert.equal(q.x,80);
+});

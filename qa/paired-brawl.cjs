@@ -424,6 +424,36 @@ app.whenReady().then(async()=>{
  })()`);
  console.log('guest catch',jitter.pastry);
  assert.deepEqual(jitter.pastry,[true,0,true,1,1,1]);
+ // The guest predicts the turn over six ticks. Only the host may send
+ // the spray, floor mark and sound, including after a reordered frame.
+ const custard=await host(`(()=>{
+  const g=CK.G(),a=g.ents[1];
+  CK.freeze(false);g.proj=[];g.decals=[];g.hitstop=0;g.ts=1;
+  Object.assign(a,{x:402,y:460,face:-Math.PI/4,wpn:{kind:'cannon',lvl:1,ammo:4}});
+  CK.fire(a);
+  const p=g.proj[0];
+  Object.assign(p,{x:569,y:325});
+  const approaching=CK.netFrame();
+  CK.adv(6);CK.freeze(true);
+  return JSON.stringify([approaching,CK.netFrame()]);
+ })()`);
+ await wait(100);
+ jitter.cannon=await guest(`(()=>{
+  const [approach,bank]=${custard},g=CK.G();
+  CK.clientRecv(approach);
+  CK.clientTick(.05,.1);
+  const p=g.proj[0],turn=[p?.x,p?.y,p?.banked];
+  const predictedFx=g.parts.filter(e=>e.kind==='skipCustard').length;
+  CK.clientRecv(bank);CK.clientRecv(approach);CK.clientRecv(bank);CK.draw();
+  const q=g.proj[0];
+  return {turn,at:[q?.x,q?.y,q?.banked],predictedFx,
+   spray:g.parts.filter(p=>p.kind==='skipCustard').length,stains:g.decals.length,
+   sound:bank.fx.filter(f=>f[0]==='sfx'&&f[1][0]==='skipCustard').length};
+ })()`);
+ console.log('guest bank',jitter.cannon);
+ const {turn,at,predictedFx,spray,stains,sound}=jitter.cannon;
+ assert.deepEqual([turn[2],at[2],predictedFx,spray,stains,sound],[true,true,0,1,1,1]);
+ assert.ok(Math.hypot(turn[0]-at[0],turn[1]-at[1])<.15);
  assert.deepEqual(errors,[]);
 }).catch(e=>{errors.push(String(e.stack));console.error(e)}).finally(async()=>{
  clearTimeout(deadline);

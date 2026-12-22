@@ -2035,6 +2035,9 @@ let ws;chrome.stderr?.on('data',d=>diagnostics+=d);process.on('exit',()=>chrome.
   }
   ws.close();chrome.kill();return;
  }
+ if(process.argv.includes('--cannon-study')){
+  await require('./cannon-study.cjs')({run,snap,errors,software,OUT});ws.close();chrome.kill();return;
+ }
  if(process.argv.includes('--catch-study')){
   await require('./catch-study.cjs')({run,snap,errors,software,OUT});ws.close();chrome.kill();return;
  }

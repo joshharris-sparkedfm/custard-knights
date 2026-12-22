@@ -1,13 +1,13 @@
 # Custard Knights • Windows production and launch brief
 
-22 December 2026 | Sparked FM Ltd | 0.3.0-beta.144 | PRIVATE PLAYTEST · STEAM HOLD
+22 December 2026 | Sparked FM Ltd | 0.3.0-beta.145 | PRIVATE PLAYTEST · STEAM HOLD
 This is the working record. The October beta.5 handoff describes an earlier export.
 
 ## Continue the current build
 
 [Resume on another PC](CONTINUE.md) · [Playtest tour and before and after pictures](PLAYTEST.md) · [Fitting room preview](../docs/fitting-room.webp)
 
-[Overnight priorities](OVERNIGHT.md) · [Latest local Windows build](../build/night/Beta144/Custard%20Knights.exe) · [Timed return comparison](../docs/timed-return.webp)
+[Overnight priorities](OVERNIGHT.md) · [Latest local Windows build](../build/night/Beta145/Custard%20Knights.exe) · [Timed return comparison](../docs/timed-return.webp)
 
 The following archives are the previous Beta 111 baseline. On the review PC, [play the verified Windows build](../build/Steam-Gatehouse/extracted/Custard%20Knights-win32-x64/Custard%20Knights.exe), [copy the portable ZIP](../build/Steam-Gatehouse/Custard-Knights-0.3.0-beta.111-Windows.zip), [compare outfits](../build/Steam-Gatehouse/FittingRoom/index.html) or watch [Oven Watch](../build/Steam-Gatehouse/Oven-Watch-111.mp4) and [Faction Front](../build/Steam-Gatehouse/Faction-Front-111.mp4). These large local files stay outside GitHub. Extract the entire ZIP before playing.
 
@@ -2841,3 +2841,13 @@ The first three probes include model preparation and drawing. The last isolates 
 - **Recovery.** Record collection progress first. Its own round receipt prevents double credit on retry. The coin receipt then closes the run. Only after both writes succeed can the game clear the matching checkpoint, announce coins and offer a restart. On failure the focused action becomes Retry save. The player can also leave and replay from the last saved break. Without a previous save, leaving loses the result.
 - **Checks.** Six isolated cases on each renderer covered rejected coin and collection writes, repeated failures, retry, page reload, leaving by Menu, a first-wave defeat and failed checkpoint removal. After recovery and reload, each run had one of each receipt. The six runs paid 130 coins total. Verified the warning and action at 640 × 360, 390 × 844 and 1280 × 720. Rechecked breaks 2, 6, 11 and 15. Two scripted seats won all 15 waves with 11 builds and 36 repairs. Both delayed local peer suites passed.
 - **Windows.** 716 tests passed. Verified 238 packaged files, 23 tracks, isolated restart, simulated hang recovery and all 73 preserved files. Archive SHA-256 `4ec5b77ec87bafe82090114e18763214d0ed648d1d252a90885dd1bd9258b23c`. Next try a glancing Custard Cannon shot off masonry. The original intermittent crash remains unconfirmed. Physical pads, a slower PC, independent networks, rights, signing and Steam review remain open.
+
+## Loop 379 - Skip custard around cover
+
+[Play Beta 145](../build/night/Beta145/Custard%20Knights.exe) · [Before and after on the rooftop](../docs/bank-shot.webp) · [Try firing and defending](PLAYTEST.md#bank-a-shot)
+
+- **New shot.** Aim the handheld Custard Cannon at a stone face at 45 degrees to the wall or shallower. The first bank retains 80% speed, with the same remaining flight time, damage, ammunition and recoil. An ordinary block returns the shot. A well-timed one lets you aim it. Neither restores the bank. Bots retain their direct aim. The automated Oven Watch emplacement has its own rules.
+- **Presentation.** The [Blender render](../art/blender/cannon_flight.py) gives the liquid three flight poses and a splash in sixteen directions. A short wet sound and a smear mark the turn. Reduced motion keeps a single flight pose. No aiming guide or extra input.
+- **Before and after.** On the same diagonal across a rooftop pillar, Beta 144 hit the second knight in zero of 18 attempts. Beta 145 hit in all 18 across three levels, two arena sizes, keyboard, synthetic pad and duplicate guest commands. The level one classic shot banked on tick 23, slowed from 560 to 448 and struck on tick 50. A direct shot still stopped. Each renderer passed 54 live trials and 3,728 single-tick checks across the six map grids and two sizes. The latter included 1,624 banked shots. Tested head-on impacts, seams, exposed corners, hedges, crates, wells and both defences.
+- **Multiplayer.** After 100 ms of prediction the delayed guest was within 0.05 pixels of the host. Duplicate and reordered frames produced one spray, one mark and one sound. Both paired suites passed locally. Rechecked guard holds, bomb returns, catches and landing thrusts. A keyboard Story route with film skips returned to Angel Delight in Brawl.
+- **Windows.** 719 tests passed. Verified 239 packaged files, 23 tracks, isolated restart, simulated hang recovery and all 73 preserved files. Archive SHA-256 `060a9f5077571c85dcda73f61f96459971048c097ff665cd177bf82ac3b466d0`. Next teach banking and returning a shot in practice. The reported intermittent crash, physical controllers, independent networks, slower hardware, rights, signing and Steam review remain open.

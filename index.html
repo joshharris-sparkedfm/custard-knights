@@ -1298,9 +1298,9 @@ function quietNet(run){const was=netMuted;netMuted=true;try{run();}finally{netMu
 // A beaten hen leaves in a hurry and forgets most of her coat.
 function feathers(x,y,n,dir=null,coat='hen'){
  netfx('feathers',arguments);if(G.parts.length>340)return;
- // They lie about for a while now, so a busy floor drops fewer new ones.
+ // They are bigger and lie about for a while now, so fewer do the job, and fewer still on a busy floor.
  const lying=G.parts.reduce((t,p)=>t+(p.kind==='feather'),0);
- G.parts.push(...CKFlockFx.shed({x,y,n:Math.min(60,lying>150?Math.ceil(n/3):n),dir,coat}));
+ G.parts.push(...CKFlockFx.shed({x,y,n:Math.min(40,Math.ceil(n*(lying>90?.3:.75))),dir,coat}));
 }
 // Then the hen herself goes, end over end, and never quite gets home with dignity.
 function henOff(x,y,vx,vy,facts,sky){
@@ -4221,6 +4221,8 @@ function draw(){
  ctx.setTransform(dpr*scale,0,0,dpr*scale,dpr*(offX+sx*scale),dpr*(offY+sy*scale));
  if(G.punch>0&&SET.shake>0){ const k=1+.045*(G.punch/.28)*SET.shake; ctx.translate(G.px,G.py); ctx.scale(k,k); ctx.translate(-G.px,-G.py); }
  ctx.drawImage(bg,0,0,W,H);
+ // Litter goes down first, so every mark, puddle and pie press is painted over it.
+ drawFallen();
  if(G.horde)CKWatch.light(ctx,G,SET.flash&&SET.shake?G.clock:0);
  const fitted=!G.campaign&&grounds[G.map.theme]?.naturalWidth;
  if(!G.horde&&fitted)galleryLights(ctx,W,H,G.map.theme,SET.flash&&SET.shake?G.clock:0);
@@ -4264,7 +4266,6 @@ function draw(){
  const benches=G.horde?CKWatch.props(G):[];
  // A pie press is a floor hazard. Keep hen feet and defenders above it.
  for(const p of benches)if(p.kind==='trap')CKWatch.paintProp(ctx,G,p,SET.flash&&SET.shake?G.clock:0);
- drawFallen();
  const cast=G.ents.filter(e=>!e.dead);
  const kitchen=G.horde?CKWatch.kitchen(G,SET.flash&&SET.shake?G.clock:0):[];
  cast.push(...kitchen);

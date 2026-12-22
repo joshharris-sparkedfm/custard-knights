@@ -100,7 +100,7 @@ function paint(c,g,api){
  const chaos=Math.max(0,Math.min(1,g.chaos||0));
  // The named tier is announced as it changes. Leave the permanent
  // meter below the score, with a single label for its purpose.
- text('CHAOS',399,57,14,gold,'left',65,true);
+ text('CHAOS',399,57,18,gold,'left',65,true);
  for(let j=0;j<3;j++){
   const left=472+123*j;
   c.fillStyle='#67402f';c.fillRect(left,54,117,7);
@@ -115,14 +115,14 @@ function paint(c,g,api){
   }
   if(g.mode==='flags'&&g.flags){
    g.flags.forEach((flag,i)=>text(flag.name+(flag.contested?' !':''),921+i*87,25,22,flag.own==='red'?red:flag.own==='blue'?blue:paper,'center',68));
-   text(me?me.team.toUpperCase()+' TEAM   /   FLAGS':'FLAG CONTROL',1009,53,16,me?(me.team==='red'?red:blue):gold,'center',232,true);
+   text(me?me.team.toUpperCase()+' TEAM   /   FLAGS':'FLAG CONTROL',1009,53,18,me?(me.team==='red'?red:blue):gold,'center',232,true);
   }else{
    text(g.map.name,1009,25,21,paper,'center',240);
-   text(me?me.team.toUpperCase()+' TEAM':'TEAM MATCH',1009,52,17,me?.team==='red'?red:me?.team==='blue'?blue:gold,'center',238,true);
+   text(me?me.team.toUpperCase()+' TEAM':'TEAM MATCH',1009,52,18,me?.team==='red'?red:me?.team==='blue'?blue:gold,'center',238,true);
   }
  }else{
-  text(hot?'FUSE':lives?'SURVIVAL':race?'RACE':'TIME',455,27,17,hot?red:gold,'center',135,true);
-  text(lives?g.ents.filter(p=>!p.chick).length+' LEFT':race?'4 LAPS':g.mode==='kotp'?'FIRST TO 60':'KNOCKOUTS',763,27,17,gold,'center',143,true);
+  text(hot?'FUSE':lives?'SURVIVAL':race?'RACE':'TIME',455,27,18,hot?red:gold,'center',135,true);
+  text(lives?g.ents.filter(p=>!p.chick).length+' LEFT':race?'4 LAPS':g.mode==='kotp'?'FIRST TO 60':'KNOCKOUTS',763,27,18,gold,'center',143,true);
   const ranked=g.ents.slice().sort(race?raceRank:lives?(a,b)=>Number(a.chick)-Number(b.chick)||b.lives-a.lives||b.score-a.score:(a,b)=>b.score-a.score);
   const top=ranked.slice(0,3);
   if(me&&ranked.indexOf(me)>2)top[2]=me;
@@ -133,7 +133,7 @@ function paint(c,g,api){
     c.fillStyle=gold;c.fillRect(884,y-9,3,19);
    }
    const label=mine(p)?(me?'YOU':'P'+p.human)+(p.name==='You'?'':'   '+p.name):p.name;
-   text((ranked.indexOf(p)+1)+'. '+label,894,y,17,tint,'left',166,true);
+   text((ranked.indexOf(p)+1)+'. '+label,894,y,18,tint,'left',166,true);
    text(lives?(p.chick?'OUT':p.lives+' lives'):race?(p.finished?'Done':'Lap '+Math.min(4,p.laps+1)):String(p.score),1128,y,18,tint,'right',64);
   });
  }

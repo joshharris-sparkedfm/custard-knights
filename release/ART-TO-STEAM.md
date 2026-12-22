@@ -2864,6 +2864,21 @@ The first three probes include model preparation and drawing. The last isolates 
 - **Fixes found on the way.** Tapping Skip on a phone also pressed Menu underneath. A bakery branch could not be finished. The rescue marker did not point at Pip.
 - **Windows.** 787 tests passed. Verified 257 packaged files, restart, simulated hang recovery, both delayed local peer suites and four packaged visits. Two scripted seats won all 15 waves with 11 builds and 36 repairs. Archive SHA-256 `a6a88d8a9155d9eb6366144bb859dcde89e5641e42a47081eecd262a91b0a523`. Next look at small text, the first Horde waves and the boundary of rooftop holes. The reported intermittent crash, physical controllers, independent networks, slower hardware, rights, signing and Steam review remain open.
 
+## Loop 381 - A hotter Horde and a phone you can read
+
+[Choose the heat](../docs/heat.webp) · [Before and after on a phone](../docs/phone-147.webp) · [Try it](PLAYTEST.md#how-hot)
+
+- **Why.** The AI testers of Beta 145 found the early Horde quiet, mistook rooftop holes for scenery, struggled with small text and lost their knight under the buttons on a phone.
+- **Horde heat.** Mild, Hot or Extra hot, on Quick Brawl and the party screen. Hot is the default. Mild matches the old watch. Hotter means more hens, sooner, never tougher ones. A first win pays 30, 38 or 45 coins. Each heat keeps its own records and older ones count as Mild. One hot hen in four trips on the way out. The break shortens to eight seconds once nobody can buy anything.
+- **Measured.** Eight seeds, scripted players. For one skilled player, hens per second in waves 1 to 4 rose from 0.92 to 1.39 and 1.62. Quiet time fell from 35% to 22% and 16%. An unattended kitchen fell about two waves sooner on Hot. The skilled player still won 8, 8 and 7 of 8 and lost no oven health before wave 10. Hotter is busier. It isn’t yet a real threat to an expert.
+- **Holes.** Rooftop pits are broken slates over a dark drop. The opening line names them before the first fall.
+- **Phones.** Larger text. The view runs past the bottom and right walls so your knight stays clear of the stick and buttons. A test checks 231 positions at 844 by 390 and fails on Beta 146.
+- **Parties.** The Cup says which round it is. Hot Pie places whoever lasted longest. Last place among people still earns a point. Change setup returns a couch party to its own screen.
+- **Menus.** The heat row is one step for arrow keys and a pad. Hidden mode buttons can no longer take the selection.
+- **Checks.** 803 tests passed. The Windows package, restart, recovery, two-player Brawl and Faction Front pairs, and five packaged runs passed. Checked by eye at 1280 by 720 and 844 by 390.
+- **Limits.** AI testers and scripted players only. No real phone, pad or iPhone was used. At 667 by 375 some text is still about 9 px. The intermittent crash remains open.
+- **Next.** Rate this build again. Give experts a reason to fear Extra hot. The Sunday Roast boss waits on its own branch for approval of its look.
+
 ## Sunday Roast branch - A guest boss for the Horde
 
 22nd December 2026. On `claude/sunday-roast`, waiting for sign-off on the look. Not merged.
@@ -2873,6 +2888,8 @@ The first three probes include model preparation and drawing. The last isolates 
 **The fight.** It squats over a fixed landing mark for 0.8 seconds, leaves the floor for 0.85, and flattens every knight and hen underneath for 2. Stepping out of the shadow is always safe. A held shield costs guard. A timed block bounces it into the biggest crowd of hens in reach, once per leap. It leaves gravy that sends knights and hens sliding, then lies on its back and takes double damage. Each third of its health lost puts it back on its feet, cross, and it leaps again. Beaten, it is served on a platter and each hungry knight nearby gets one heart.
 
 **Measured, not played by people.** 64 fights, jumping straight to the wave with a full oven, 8 seeds a row. All 64 were won. Mean life on wave 5 was 5.8 to 10.4 seconds and on wave 10 it was 7.6 to 22.0. Helpers never block, so these figures say nothing about how often a person will manage the bounce.
+
+**With Horde heat.** Main's Beta 147 is merged into this branch. The same rows ran again on Mild, Hot and Extra hot: 192 fights, all won. An unhelped crew in a bare kitchen on wave 10 needed 22.0, 23.6 and 25.9 seconds, with 4.4, 5.3 and 5.5 knockouts. The Mild rows match the first run. 814 tests passed.
 
 **Art source.** Concept image from Meshy nano-banana-pro, task 01a29cb0-2332-7318-929a-5459d5e850d7, 9 credits. Model from Meshy T2.5 smart topology, 8,000 face target, task 01a29cb0-86ef-7565-bf73-b82ed4685394, 15 credits. Blender 5.2 then removed the texture, sorted the faces into the game's flat materials, cut the model into seven moving parts and added the browning. No bought rig or animation: the squat, leap, flop, kicking legs and gravy boat wobble are drawn in `roastPose` in `game/armour.js`. Rebuild from `art/blender/sunday-roast.glb` with `blender -b --factory-startup -P art/blender/roast_export.py`. Custom Blender attributes survive a glTF export only if the name starts with an underscore, which is why the part tag is `_JOINT`. Prompt follows.
 

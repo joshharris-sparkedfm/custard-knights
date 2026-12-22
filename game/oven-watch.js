@@ -46,7 +46,7 @@ function pack(g){
  const s=g.horde;
  if(!s||s.phase!=='build'||s.wave<2||s.completed!==s.wave-1)return null;
  const night=s.night?{night:[s.night.seed,...Object.entries(s.picks).filter(([w])=>w>rules.LAST).map(([w,id])=>[Number(w),id])]}:null;
- return JSON.stringify({v:1,...night,...(s.menu?{menu:s.menu.seed}:null),id:g.roundId,wave:s.wave,seed:s.seed,next:s.nextId,
+ return JSON.stringify({v:1,...night,...(s.menu?{menu:s.menu.seed}:null),...(s.spice?{spice:s.spice}:null),id:g.roundId,wave:s.wave,seed:s.seed,next:s.nextId,
   oven:s.oven.hp,wood:s.wood,earned:s.earned,kills:s.kills,builds:s.builds,repairs:s.repairs,stokes:s.stokes||0,
   sites:s.sites.map(b=>b.hp),books:[s.picks[6]||null,s.picks[11]||null],
   crew:g.ents.map(e=>[e.human||0,e.score||0,e.work||0,e.deaths||0])});
@@ -86,7 +86,7 @@ function unpack(raw,paid=[]){
   if(night&&(!Array.isArray(night)||night.length>40||!valid(night[0],4294967295)||
    !night.slice(1).every(row=>Array.isArray(row)&&row.length===2&&valid(row[0],rules.NIGHT_LAST,rules.LAST+1)&&row[0]<data.wave)))return null;
   if(!data||data.v!==1||typeof data.id!=='string'||!(/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(data.id))||
-   paid.includes(data.id)||!valid(data.wave,night?rules.NIGHT_LAST:rules.LAST,night?rules.LAST+1:2)||!valid(data.oven,night||data.menu!==undefined?48:36,1)||data.menu!==undefined&&!valid(data.menu,4294967295)||!valid(data.seed,4294967295)||
+   paid.includes(data.id)||!valid(data.wave,night?rules.NIGHT_LAST:rules.LAST,night?rules.LAST+1:2)||!valid(data.oven,night||data.menu!==undefined?48:36,1)||data.menu!==undefined&&!valid(data.menu,4294967295)||data.spice!==undefined&&!valid(data.spice,rules.SPICES.length-1)||!valid(data.seed,4294967295)||
    !valid(data.next,count,1)||!['wood','earned','kills','builds','repairs','stokes'].every(k=>valid(data[k],count)))return null;
   if(!Array.isArray(data.books)||data.books.length!==2||!Array.isArray(data.sites)||data.sites.length!==6||
    !Array.isArray(data.crew)||data.crew.length!==4||
@@ -94,6 +94,8 @@ function unpack(raw,paid=[]){
   // Recompute max durability and recipe bonuses from the shipped rules.
   const game={grid:[],ents:[{},{},{},{}]};reset(game,data.seed);
   const s=game.horde;if(data.menu!==undefined)s.menu={seed:data.menu};
+  // A break saved before there was a choice was a Mild one.
+  s.spice=data.spice||0;
   for(const [i,w] of [6,11].entries()){
    const id=data.books[i];
    if(w>=data.wave){if(id!==null)return null;continue;}
@@ -239,7 +241,8 @@ function install(api){
    if(!rules.build(s,site)){message(s,'Need '+price.cost+' wood for '+price.name);return}
    movement.delete(site);
    e.work=(e.work||0)+1;
-   api.sound('clang');api.spark(site.x,site.y);api.float(site.x,site.y-46,'−'+price.cost+' wood',cream);return;
+   api.sound('clang');api.spark(site.x,site.y);api.float(site.x,site.y-46,'−'+price.cost+' wood',cream);
+   if(s.time===rules.LAST_ORDERS)message(s,'Wood all spent. The bell rings in '+s.time+'.',3);return;
   }
   if(e.swingKind==='bash'&&e.human){
    const p=rules.stoke(s,e);
@@ -501,6 +504,7 @@ function install(api){
   b.peckWind=0;
   b.flutter=b.state==='tell'?.95:b.state==='rush'?.6:Math.min(1,(b.peck||0)*3);
   if(b.hp<=0||b.stun>0){b.vx=b.vy=0;b.windTarget=null;b.peckStrike=b.peck=0;return}
+  b.flop=false;
   if(boss&&b.id==='roast'){
    if(b.state==='tell'){
     b.timer-=dt;
@@ -587,9 +591,12 @@ function install(api){
     strike(g,b,goal,boss?4:b.type==='heavy'?3:2,boss);
    }
   }else{
-   const speed=(boss?(b.id==='coop'?37:51):b.speed)*(b.sticky>0?.46:1);
+   const bolt=s.spice>0&&!boss&&b.x>930;
+   const speed=(boss?(b.id==='coop'?37:51):b.speed)*(b.sticky>0?.46:1)*(bolt?1.7:1);
    b.vx=Math.cos(b.face)*speed;b.vy=Math.sin(b.face)*speed;
    b.x+=b.vx*dt;b.y+=b.vy*dt;b.walk+=speed*dt*.072;
+   // They burst out faster than their own feet. Every fourth one goes over, and is a free hit.
+   if(bolt&&b.x<=930&&b.id%4===2){b.stun=.7;b.flop=true;api.pluck?.(b.x,b.y,9,Math.PI);api.float(b.x,b.y-44,'Whoops!',cream);}
   }
  }
  function step(g,dt){
@@ -942,7 +949,7 @@ watch.paintProp=function(c,g,p,t=0){
 };
 // Draw prices after the cast. Reserve space for the banner, oven, crew
 // and previously placed signs before falling back to a side label.
-watch.paintOffers=function(c,g){
+watch.paintOffers=function(c,g,least=0){
  const s=g.horde;
  if(s.phase!=='build')return;
  const occupied=g.ents.filter(e=>!e.dead).map(e=>[e.x,e.y-39,40,e.human?79:52]);
@@ -958,7 +965,7 @@ watch.paintOffers=function(c,g){
   const near=g.ents.some(e=>e.human&&!e.dead&&Math.hypot(x-e.x,y-e.y)<78);
   const text=bell?(books.length?'Start · Skip for 3 wood':'Swing to start'):!q?'Mabel’s oven':
    (q.verb==='Repair'?'Fix ':'')+q.name+' · '+q.cost;
-  const size=near?20:17;
+  const size=Math.max(near?20:17,least);
   c.font=size+'px "Lilita One",sans-serif';
   const half=c.measureText(text).width/2+6;
   let best=Infinity,px=x,py=y+25;
@@ -1040,6 +1047,7 @@ watch.paintEnemy=function(c,g,b,fallback,motion=true){
  const boss=g.horde.boss===b,high=lift(b);
  if(g.horde.feast===b){platter(c,b,motion);return;}
  c.save();shadow(c,b.x,b.y,b.r*(1.66-.7*high/LEAP.height));c.translate(b.x,b.y);
+  if(b.flop&&b.stun>0)c.rotate(-1.25*Math.min(1,b.stun*6)); // Flat on its beak until it finds its feet.
  if(b.id==='roast'){
   if(root.CKArmour.has(b)){c.translate(0,-high-.5*b.r);root.CKArmour.draw(c,b,b.r*1.06,motion);}
   else{c.translate(0,-high);if(b.stun>0)c.scale(1,-1);c.scale(b.r/10,b.r/10);fallback({x:0,y:-6,p:b.walk||0,vx:b.vx});}
@@ -1127,7 +1135,7 @@ watch.hud=function(c,g){
   c.textAlign='center';c.textBaseline='middle';c.fillStyle=tint;
   c.font=px+'px "Lilita One",sans-serif';c.fillText(t,x,y,w);
  };
- centre(186,25,s.night?'Long Night   /   Wave '+s.wave+(s.best>rules.LAST?'   ·   Best '+s.best:''):'Oven Watch   /   Wave '+s.wave+' of '+rules.LAST,23,322,gold);
+ centre(186,25,s.night?'Long Night   /   Wave '+s.wave+(s.best>rules.LAST?'   ·   Best '+s.best:''):(s.spice?rules.spice(s).name:'Oven')+' Watch   /   Wave '+s.wave+' of '+rules.LAST,23,322,gold);
  centre(186,51,action,19,322,counter?gold:cream);
  centre(485,25,'Oven   '+s.oven.hp+' / '+s.oven.max,21,196);
  meter(c,394,47,182,s.oven.hp/s.oven.max,s.oven.hp<12?rose:gold);

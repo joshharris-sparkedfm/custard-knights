@@ -51,7 +51,7 @@
 #end #board li>.ko{width:auto;height:auto;background:none;box-shadow:none;font:900 1em Nunito,sans-serif;color:#ffcd79;justify-content:start}
 #end #board .dot{height:70%;width:5px;border-radius:1px;border:none}
 #end #board li span:nth-child(3){overflow-wrap:anywhere}
-#end #board .dd{font-size:.82em;color:#e7c9b0;opacity:1}
+#end #board .dd{font-size:max(12px,.82em);color:#e7c9b0;opacity:1}
 #end #showPlaces{align-self:flex-start;font-size:14px;background:transparent;padding:1px 0;color:#ffd18d;border:none;text-decoration:underline;text-underline-offset:3px}
 #end #endReward:not([hidden]){background:none;border:none;box-shadow:none;font:800 clamp(13px,1.83vh,17px)/1.35 Nunito,sans-serif;color:#f8cf8c;padding:4px 0;margin:0;text-align:left}
 #nextUnlock{display:flex;align-items:center;gap:10px;color:#ecd7bc;font-size:14px}

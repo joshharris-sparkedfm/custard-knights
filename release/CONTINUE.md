@@ -1,8 +1,10 @@
 # Pick up Custard Knights on another PC
 
-**22 December 2026 · Windows 0.3.0-beta.146 · Private playtest · Steam on hold**
+**22 December 2026 · Windows 0.3.0-beta.147 · Private playtest · Steam on hold**
 
 [Play the preserved Windows copy on the review PC](../build/night/Beta145/Custard%20Knights.exe) · [Current work and launch checks](OVERNIGHT.md) · [Gameplay tour](PLAYTEST.md)
+
+**Beta 147 answers what the AI testers complained about.** Oven Watch now asks how hot you want it: [Mild, Hot or Extra hot](../docs/heat.webp). Hotter means more hens, sooner, and one in four falls over on its way out. Mild is the watch as it was. Holes on the rooftops look like holes and are named before your first fall. [On a phone](../docs/phone-147.webp) the text is larger and your knight is never hidden under your thumbs. The Cup says which round it is, and a couch party returns to its own setup. [Try it](PLAYTEST.md#how-hot).
 
 **Beta 146 is sillier and gives you reasons to come back.** Knocked out knights cartwheel off walls or vanish into the sky. Each match ends on the [Bonk of the Match](../docs/bonk-replay.webp), a slow motion replay of its daftest moment, and every knight gets a silly title. The [King’s Ledger](../docs/kings-ledger.webp) keeps personal bests, grudges and titles found. After wave 15 you can stay for the Long Night. After your first Oven Watch, [each run is different](../docs/watch-menu.webp). A friend can [scan a square and join on a phone](../docs/phone-join.webp), and Faction Front has touch controls. [Try it all](PLAYTEST.md#bonk-of-the-match)
 
@@ -71,7 +73,7 @@ Start on `main`. [PR 75](https://github.com/joshharris-sparkedfm/custard-knights
 
 ### Brief for the next development session
 
-> Read this handoff and the latest entries in ART-TO-STEAM.md, including loops 378–380. Check the current main branch and the working tree before editing. Start with the unresolved crash and capture a repeatable case before claiming a fix. Preserve the story, controls and house rules below. Work in isolated saves. For each change, record before and after evidence, run the relevant packaged checks and the test suite, then update the Steam plan with results, limits and the next step. Merge tested project changes to main and verify the remote revision. Leave Steam uploads pending.
+> Read this handoff and the latest entries in ART-TO-STEAM.md, including loops 378–381. Check the current main branch and the working tree before editing. Start with the unresolved crash and capture a repeatable case before claiming a fix. Preserve the story, controls and house rules below. Work in isolated saves. For each change, record before and after evidence, run the relevant packaged checks and the test suite, then update the Steam plan with results, limits and the next step. Merge tested project changes to main and verify the remote revision. Leave Steam uploads pending.
 
 ## Verified baseline
 

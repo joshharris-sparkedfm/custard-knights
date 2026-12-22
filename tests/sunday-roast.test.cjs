@@ -40,7 +40,7 @@ test('in the Long Night it takes one boss wave in three and leaves Grandma alone
   const s={night:{seed}};
   for(let n=20;n<95;n+=15){
    const at=[n,n+5,n+10].filter(k=>H.guest(s,k));assert.equal(at.length,1);assert.notEqual(at[0],n+10);
-   const boss=H.wave(at[0],null,true).boss;assert.equal(boss.id,'roast');assert.ok(boss.hp>H.wave(at[0]).boss.hp);assert.ok(boss.name.length<26,boss.name);
+   const boss=H.wave(at[0],null,undefined,true).boss;assert.equal(boss.id,'roast');assert.ok(boss.hp>H.wave(at[0]).boss.hp);assert.ok(boss.name.length<26,boss.name);
   }
  }
 });

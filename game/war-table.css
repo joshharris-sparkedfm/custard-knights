@@ -200,7 +200,7 @@
 .ck-battle .ck-muster[data-pick=role] button.ck-fitted[aria-checked=true]{background:radial-gradient(ellipse at 50% 37%,#ab6658,transparent 70%),linear-gradient(#653748,#38213c)}
 .ck-battle .ck-muster[data-pick=role] button.ck-fitted::before{position:absolute;bottom:39%;right:4%;width:clamp(19px,3.15vh,38px);z-index:1}
 .ck-battle .ck-muster[data-pick=role] img{width:clamp(62px,9vh,102px);max-width:100%;aspect-ratio:1;filter:drop-shadow(0 2px 2px #120716ad)}
-.ck-battle .ck-muster[data-pick=role] small{font-size:clamp(11px,1.4vh,14px);color:#ecc18e;font-weight:800;margin-top:2px}
+.ck-battle .ck-muster[data-pick=role] small{font-size:clamp(12px,1.4vh,14px);color:#ecc18e;font-weight:800;margin-top:2px}
 .ck-battle .ck-muster-kit .ck-battle-role{font-weight:800;color:#ffe1aa}
 .ck-battle .ck-muster [data-piece=custardia],.ck-battle .ck-front-pair [data-house=custardia]{--helm:0%}
 .ck-battle .ck-muster [data-piece=rice],.ck-battle .ck-front-pair [data-house=rice]{--helm:66.6667%}

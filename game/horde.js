@@ -34,6 +34,14 @@ const RECIPES=Object.freeze([
  {id:'mustard',name:'Hot mustard',bonus:'Hit bosses harder',night:true}
 ]);
 const has=(s,id)=>Object.values(s.picks).includes(id);
+// How hot the crew asked for it. Mild is the watch everybody played before there was a choice, so older
+// saves and records keep their meaning. Hotter sends more hens sooner. Nobody hits harder or lives longer.
+const SPICES=Object.freeze([
+ {name:'Mild',birds:0,pace:1,crowd:0,pay:1},
+ {name:'Hot',birds:5,pace:.8,crowd:2,pay:1.25},
+ {name:'Extra hot',birds:10,pace:.6,crowd:5,pay:1.5}
+]);
+const spice=s=>SPICES[s.spice]||SPICES[0];
 // The Long Night. Wave 15 is a complete win and always pays first. A crew that
 // stays keeps its kitchen and faces waves without end, so every night is lost
 // eventually and the score is how long the oven stayed lit.
@@ -114,7 +122,7 @@ function choose(s,index){
 function earnings(s){
  // Waves 1 to 15 were already paid when the crew won them.
  if(s.night){const held=Math.max(0,s.completed-LAST);return held*2+Math.floor(held/5)*6;}
- return Math.min(LAST,s.completed)+Math.floor(s.completed/5)*3+(s.phase==='won'?6:0);
+ return Math.round((Math.min(LAST,s.completed)+Math.floor(s.completed/5)*3+(s.phase==='won'?6:0))*spice(s).pay);
 }
 const RANKS=['Sergeant','Captain','Major','Colonel','General','Field Marshal'];
 const SERVINGS=['','The Bank Holiday Roast','The Christmas Dinner','The Second Helping','The Third Helping'];
@@ -134,11 +142,12 @@ function nightWave(n,kind,visit){
   interval:Math.max(.17,.33-k*.008)*(boss?1.34:1),cap:Math.min(34,20+k),
   warning:boss?boss.warning:MOODS[kind]?.warning||'The Long Night goes on.'};
 }
-function wave(number,kind=null,visit=false){
+// The Long Night is the same for every crew, whatever heat got them there.
+function wave(number,kind=null,hot=SPICES[0],visit=false){
  if(Number.isInteger(number)&&number>LAST&&number<=NIGHT_LAST)return nightWave(number,kind,visit);
  if(!Number.isInteger(number)||number<1||number>LAST)throw RangeError('Unknown wave');
  const usual=BOSSES[number]||null,boss=usual&&visit?{...ROAST,hp:Math.round(usual.hp*HEARTY)}:usual;
- return {number,boss,total:Math.round((4+number*2)*(kind==='feathers'?1.35:kind==='iron'?.85:1)),interval:Math.max(.34,1.36-number*.073)*(boss?1.34:1),cap:5+number,
+ return {number,boss,total:Math.round((4+number*2+hot.birds)*(kind==='feathers'?1.35:kind==='iron'?.85:1)),interval:Math.max(.34,1.36-number*.073)*(boss?1.34:1)*hot.pace,cap:5+number+hot.crowd,
   warning:boss?boss.warning:MOODS[kind]?MOODS[kind].warning:number<3?'Stop the hens reaching the oven.':number===3?'Runners take two hits. Bash one into another hen!':number===4?'Block + Swing knocks hens into each other.':'Armoured hens take three hits.'};
 }
 function create(oven,sockets,seed=136){
@@ -154,12 +163,16 @@ function quote(s,site){
  const type=TYPES[site.kind];
  return {verb:site.hp?'Repair':'Build',name:type.name,cost:site.hp?2:type.cost,amount:site.max};
 }
+const LAST_ORDERS=8;
 function build(s,site){
  const q=quote(s,site);
  if(!q||s.wood<q.cost)return false;
  s.wood-=q.cost;
  if(site.hp)s.repairs++;else s.builds++;
  site.hp=Math.min(site.max,site.hp+q.amount);
+ // Nothing left that anybody can buy: ring in eight seconds. A crew that saves its wood keeps the whole break.
+ const can=p=>{const n=quote(s,p);return n&&n.cost<=s.wood};
+ if(s.time>LAST_ORDERS&&!recipes(s).length&&![s.oven,...s.sites].some(can))s.time=LAST_ORDERS;
  return true;
 }
 // Each site can take one deliberate shield bash per wave. Nearby enemies
@@ -203,7 +216,7 @@ function stay(s,seed=s.seed){
  pay(s,10);
  return true;
 }
-const now=s=>wave(s.wave,mood(s),guest(s));
+const now=s=>wave(s.wave,mood(s),spice(s),guest(s));
 function start(s){
  if(s.phase!=='build')return false;
  const w=now(s);
@@ -285,7 +298,9 @@ function hatch(s,lanes=3){
  const w=now(s),order=s.hatched||0;
  const {seed,lane,type,bundle}=peek(s,order,s.seed,lanes);
  s.seed=seed;s.hatched=order+1;
- s.pending--;s.spawnIn=s.wave>=4&&order%3!==2?.21:w.interval*(s.wave>=4&&s.wave<10?1.55:s.wave>=10?1.92:1);
+ // Mild waits until wave 4 before the hens arrive in threes. Hotter watches do it from the first bell.
+ const bunch=s.wave>=4||s.spice>0;
+ s.pending--;s.spawnIn=bunch&&order%3!==2?.21:w.interval*(s.wave>=10?1.92:bunch?1.55:1);
  const b=bird(s,lane,type);
  if(bundle)b.bundle=true;
  return b;
@@ -321,6 +336,6 @@ function tick(s,dt){
  s.phase='build';s.time=recipes(s).length?30:20;
  return 'build';
 }
-const api={LAST,NIGHT_LAST,MOODS,ROAST,guest,mood,menu,stay,now,has,WOOD_LIMIT,intercept,BOSSES,TYPES,RECIPES,recipes,choose,earnings,wave,create,quote,build,stokeTarget,stoke,start,peek,forecast,hatch,rally,firstPair,holdCall,callHold,sideHatch,tick};
+const api={SPICES,spice,LAST,NIGHT_LAST,MOODS,ROAST,guest,mood,menu,stay,now,has,LAST_ORDERS,WOOD_LIMIT,intercept,BOSSES,TYPES,RECIPES,recipes,choose,earnings,wave,create,quote,build,stokeTarget,stoke,start,peek,forecast,hatch,rally,firstPair,holdCall,callHold,sideHatch,tick};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.CKHorde=api;
 })(globalThis);

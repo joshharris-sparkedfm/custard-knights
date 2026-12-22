@@ -63,7 +63,7 @@ test('INTERACT shows exactly where Interact works, at the flour, the water and t
  assert.ok(shown>20,'the sign was really drawn: '+shown);
 });
 test('a solo knight is You, so the words around it change too',()=>{
- const c={};vm.runInNewContext(cut('const nm=(e,mid)','function logEv')+';this.did=did;this.some=some;',c);
+ const c={CKLedger:require('../game/ledger.js')};vm.runInNewContext(cut('const nm=(e,mid)','function logEv')+';this.did=did;this.some=some;',c);
  const lines={'was chased out by hens':'You were chased out by hens','was flattened by Big Cluck':'You were flattened by Big Cluck','blew themselves up':'You blew yourself up',
   'is out. Cluck cluck.':'You are out. Cluck cluck.','has one life left.':'You have one life left.','is a chicken. They can still peck people.':'You are a chicken. You can still peck people.',
   'takes the crown':'You take the crown','took a lava bath':'You took a lava bath','got spiked':'You got spiked'};

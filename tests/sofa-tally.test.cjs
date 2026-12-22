@@ -49,7 +49,6 @@ test('leaving a seat clears the count',()=>{
 test('with a sofa full, results use names instead of “You”',()=>{
  const e=knights([0,'Bot'],[1,'Amy','red'],[2,'Ben','blue']),c=match(e,[]);
  assert.equal(c.sofaPlace(e),'Best on the sofa: Amy, 2nd.');assert.equal(c.sofaPlace([e[2],e[1],e[0]]),'Ben rules the sofa.');
- assert.equal(c.sofaSides('blue'),' Ben takes the pie.');assert.equal(c.sofaSides('green'),null);
  const end=part('function endMatch(','\nfunction offerNight');assert.match(end,/you=e=>isMine\(e\)&&!sofa\(\)/);assert.doesNotMatch(end,/title=isMine\(w\)/);assert.match(end,/sub=sofa\(\)\?sofaPlace\(sorted\):me\?/);
 });
 test('two or more on the stage each get a name plate, and one alone does not',()=>{

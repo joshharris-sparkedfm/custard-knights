@@ -182,7 +182,8 @@ test('revocation after launch remains ineligible; whole-roster abandonment recor
   store.revoked.clear();
   const again = await launch(connect);
   for (const c of again.clients) c.ws.close();
-  await delay(120);
+  // Wait for the forfeit itself. A busy PC can take longer than any fixed pause.
+  for (let i = 0; i < 200 && store.records.length < 2; i++) await delay(20);
   assert.equal(store.records.length, 2);
   assert.equal(store.records[1].eligible, true);
   assert.equal(store.records[1].participants.length, 8);

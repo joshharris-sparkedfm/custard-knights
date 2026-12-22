@@ -117,18 +117,28 @@ kbd{font-family:Nunito,sans-serif;font-weight:900;font-size:11px;background:var(
 
 
 .home-utilities:has(#tQuit[hidden]){grid-template-columns:repeat(3,minmax(0,1fr))}
-#cinema{z-index:55;background:radial-gradient(ellipse at top,#51314a,#160f22 70%);overflow:auto;align-items:safe center}
-.ck-reel{display:grid;gap:12px;width:min(96%,1120px);margin:auto;padding:16px 0;text-align:center}
+/* Films hang in the same crimson and gold hall as the ledger. */
+#cinema{position:fixed;inset:0;z-index:55;background:linear-gradient(110deg,#100811ce,#24091788 62%,#160b16ac),url(game/great-hall.webp) 69% center/cover;overflow:auto;align-items:safe center;scrollbar-width:thin;scrollbar-color:#bb8051 #24121e}
+.ck-reel{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;width:min(96%,1120px);box-sizing:border-box;margin:auto;padding:16px clamp(12px,2vw,28px);text-align:center;background:linear-gradient(130deg,#421a22ed,#23111af7 45%,#140c16f7);border:1px solid #bd8750;border-radius:5px;box-shadow:0 20px 55px #0a050b91,inset 0 0 0 4px #13091380}
 .ck-reel header .btn,.ck-reel header select{font-size:clamp(13px,1.32vw,18px);padding:7px 10px}
 .ck-reel header,.ck-reel footer{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}
 .ck-reel .btn,.ck-reel select{font:18px 'Lilita One',Impact,sans-serif;padding:10px 16px;min-height:40px}
-.ck-reel .btn[aria-pressed=true]{background:#ffcf62;color:#342039}
-.ck-reel select{color:var(--cream);background:#392650;border:2px solid #af8395;border-radius:12px;max-width:100%}
-#cinemaFrame{margin:auto;width:min(100%,calc((100vh - 216px)*1.778));min-width:min(420px,100%);height:auto;aspect-ratio:16/9;background:#20142b;border:2px solid #c69a66;border-radius:18px;box-shadow:0 8px 32px #13081888}
+.ck-reel :is(.btn,select){color:#fff0d0;background:linear-gradient(110deg,#48202a,#30151f);border:1px solid #c88854;border-radius:4px;box-shadow:none;max-width:100%}
+.ck-reel .btn:hover{background:#762735;border-color:#ffd490;color:#ffebc0;transform:none}
+.ck-reel .btn[aria-pressed=true]{background:linear-gradient(110deg,#932a27,#5d1c2a);border-color:#ffd891;box-shadow:inset 0 -4px #ffd891;color:#fff0ce}
+.ck-reel #cinemaPlay{background:linear-gradient(100deg,#b63329,#771731);border-color:#ffd48a;box-shadow:inset 0 0 0 3px #621427}
+.ck-reel select{background:#160c14;border-color:#e1a8708f}
+.ck-reel select option{background:#23111a;color:#fff0d0}
+.ck-reel :is(.btn,select,input):focus-visible{outline:3px solid #ffe6a0;outline-offset:2px}
+#cinemaFrame{margin:auto;width:min(100%,calc((100vh - 216px)*1.778));min-width:min(420px,100%);height:auto;box-sizing:border-box;aspect-ratio:16/9;background:#1b0c14;border:2px solid #ffdb91;border-radius:3px;box-shadow:0 0 0 5px #6e1c2a,0 0 0 6px #bd8750,0 12px 34px #0a050bb0}
 #cinemaLine{font:800 clamp(16px,2.2vh,24px) Nunito,sans-serif;min-height:1.6em;margin:0;color:#fff3d4}
-#cinemaSeek{flex:1;min-width:90px;accent-color:#ffcf62}
+#cinemaSeek{flex:1;min-width:90px;accent-color:#ffd184;color-scheme:dark}
 #cinemaTime{font:800 15px Nunito,sans-serif;color:#ffdeb2;font-variant-numeric:tabular-nums}
-@media(max-height:580px),(max-width:780px){.ck-reel{gap:6px;padding:6px 0}.ck-reel header,.ck-reel footer{gap:5px}.ck-reel .btn,.ck-reel select{font-size:15px;min-height:32px;padding:6px 9px}#cinemaFrame{width:min(100%,calc((100vh - 156px)*1.778));min-width:min(305px,100%)}}
+@media(max-height:580px),(max-width:780px){.ck-reel{gap:9px;padding:6px 13px}.ck-reel header,.ck-reel footer{gap:6px}.ck-reel .btn,.ck-reel select{font-size:15px;min-height:36px;padding:6px 9px}.ck-reel select{flex:1 1 180px}#cinemaLine{margin-block:-4px}#cinemaFrame{width:min(100%,calc((100vh - 156px)*1.778));min-width:min(305px,100%)}}
+/* A small phone held sideways keeps the scenes on one line, so the film keeps its height. */
+@media(max-height:580px) and (min-width:600px) and (max-width:800px){.ck-reel header{flex-wrap:nowrap}.ck-reel header :is(.btn,select){padding:6px clamp(4px,.9vw,7px);white-space:nowrap}.ck-reel header select{flex:1 1 80px;min-width:0;text-overflow:ellipsis}}
+/* The smallest ones have no room for a line of them. They go down the side, and the film grows. */
+@media(max-height:420px) and (max-width:599px) and (orientation:landscape){.ck-reel{grid-template-columns:minmax(0,1fr) 140px;column-gap:14px}.ck-reel header{grid-area:1/2/4/3;flex-direction:column;flex-wrap:nowrap;align-items:stretch}.ck-reel header .btn{line-height:1.05}.ck-reel header select{flex:none;width:100%;text-overflow:ellipsis}#cinemaFrame{width:min(100%,calc((100vh - 130px)*1.778));min-width:0}#cinemaLine{display:grid;place-content:center;height:36px;min-height:0;margin:0;font-size:15px;line-height:1.2}}
 .route-panel h2{margin:0;font:36px 'Lilita One',Impact,sans-serif;color:var(--custard)}
 .route-panel .mbtn small{line-height:1.4}
 .route-summary{margin:0;padding:12px 14px;background:var(--ink);border-radius:14px;font-size:15px;line-height:1.5;color:var(--cream)}
@@ -724,12 +734,10 @@ select{font:inherit;font-weight:800;border:3px solid var(--ink);border-radius:12
   </div>
   <div id="ledger" class="overlay" hidden>
     <div class="panel wide">
-      <div class="head"><h2>The King’s Ledger</h2><button class="btn" type="button" data-back>Back</button></div>
-      <div id="ledgerSum"></div>
-      <div class="ledgerCols">
-        <section><h3>Personal bests</h3><ul id="ledgerBest"></ul></section>
-        <section><h3>Scores to settle <small>you : them</small></h3><ul id="ledgerRivals"></ul></section>
-        <section><h3>Silly titles</h3><ul id="ledgerTitles"></ul></section>
+      <div class="book">
+        <div class="head"><h2>The King’s Ledger</h2><button class="btn" type="button" data-back>Back</button></div>
+        <section class="leaf"><div id="ledgerSum"></div><h3>Personal bests</h3><ul id="ledgerBest"></ul></section>
+        <section class="leaf"><h3>Scores to settle <small>you : them</small></h3><ul id="ledgerRivals"></ul><h3>Silly titles</h3><ul id="ledgerTitles"></ul><ul id="ledgerBare" aria-label="Titles still to win"></ul></section>
       </div>
     </div>
   </div>
@@ -946,6 +954,7 @@ select{font:inherit;font-weight:800;border:3px solid var(--ink);border-radius:12
 <script src="game/send-off.js"></script>
 <script src="game/flock-fx.js"></script>
 <script src="game/kitchen-floor.js"></script>
+<script src="game/podium.js"></script>
 <script src="game/bonk-replay.js"></script>
 <script src="game/herald.js"></script>
 <script src="game/thumb-pad.js"></script>
@@ -1340,7 +1349,7 @@ const nm=(e,mid)=>e.name==='You'&&mid?'you':e.name;
 // A solo knight is called You, so "Rose was chased out" becomes "You were chased out".
 const did=(who,how)=>who+' '+(who==='You'?how.replace(/^(was|is|has|takes|commands)\b/,v=>({was:'were',is:'are',has:'have',takes:'take',commands:'command'}[v]))
  .replace(/\bthemselves\b/,'yourself').replace(/\bThey can\b/,'You can'):how);
-const some=(n,thing)=>n+' '+thing+(n===1?'':'s');
+const some=CKLedger.count;
 function logEv(k,d){ if(G.campaign&&ADVENTURE)ADVENTURE.event(k,d); if(G.demo||G.log.length>=20000) return; if(k==='pickup')productAction(G.ents.find(e=>e.id===d.id),'pickup');d.k=k; d.t=Math.round(G.clock*100)/100; G.log.push(d); }
 const hb=e=>e.human?'h':'b';
 function burst(x,y,n,cols,spd=260,kind='conf'){ netfx('burst',arguments); if(kind==='conf'){n=Math.min(9,Math.ceil(n/3));spd*=.54} for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,s=rand(.3,1)*spd; G.parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:rand(.5,1.1),max:1.1,col:pick(cols),size:rand(4,8),kind,rot:Math.random()*6,vr:rand(-12,12)})} }
@@ -3493,7 +3502,7 @@ const sprS={};
 function sprScratch(cell){ return sprS[cell]||(sprS[cell]=[0,1,2].map(()=>{ const c=document.createElement('canvas'); c.width=c.height=cell; return c; })); }
 // the menus draw from a high-resolution idle + win set (sprites/hero.js), loaded after the page so it never slows the first load
 let SPRH=null,portraitPending=true; { const hs=document.createElement('script'); hs.src='sprites/hero.js'; hs.async=true; hs.onload=()=>{ SPRH=(window.CK_SPRITES&&window.CK_SPRITES.hero)||null;
- sprLoadSet(SPRH).finally(()=>{portraitPending=false;});
+ sprLoadSet(SPRH).finally(()=>{portraitPending=false;if(!liveCast())repaintModes();});
  }; hs.onerror=()=>{portraitPending=false;};document.head.appendChild(hs); }
 function sprFrame(e,moving){ let a=Math.atan2(Math.sin(e.face),Math.cos(e.face))*180/Math.PI, mir=false; if(Math.abs(a)>92){ mir=true; a=180-a; if(a>180)a-=360; }
  const di=clamp(Math.round((90-a)/45),0,4), A=SPR.anims; let an='idle',k=0;
@@ -4858,7 +4867,7 @@ function showBonk(){
   flags:G.flags?.map(copy),pies:G.pies?.map(copy),hill:G.hill&&copy(G.hill),hot:G.hot&&copy(G.hot),holes:[],parts:[],decals:[],bombs:[],proj:[],pickups:[],mines:[],bees:[],flock:[],bananas:[],floaters:[],bubbles:[],feed:[],
   banner:null,ev:null,mayhem:null,rareEvent:null,over:false,winners:[],wireSeq:undefined,shake:0,punch:0,clock:clip.start};
  bonkShow={clip,scene,t:clip.start,i:-1,fx:0,wall:0,phase:'play',u:0,view:null,byId:clip.byId,victimId:clip.victimId};scene.replay=bonkShow;
- $('bonkTitle').textContent=clip.verdict.title;$('bonkLine').textContent=clip.verdict.line;$('bonk').className='';$('bonk').hidden=false;$('stage').classList.add('bonking');
+ $('bonkTitle').textContent=clip.verdict.title;$('bonkTitle').style.setProperty('--fit',Math.min(1,18/clip.verdict.title.length).toFixed(2));$('bonkLine').textContent=clip.verdict.line;$('bonk').className='';$('bonk').hidden=false;$('stage').classList.add('bonking');
  return true;
 }
 function stopBonk(){
@@ -4896,7 +4905,7 @@ function stepBonk(dt){
    for(;b.fx<clip.effects.length&&clip.effects[b.fx].t<=b.t;b.fx++){const {name,args}=clip.effects[b.fx],fn=FXF[name];if(fn&&args[1]!=='warning')try{fn(...args);}catch{}}
    updateParts(d);G.shake*=Math.pow(.02,d);if(G.punch>0)G.punch-=d;
   });
-  if(b.t>=clip.t-.02&&!b.hit){b.hit=true;$('bonk').className='hit';}
+  if(b.t>=clip.t-.02&&!b.hit){b.hit=true;$('bonk').classList.add('hit');}
   if(b.t>=clip.end){
    const e=b.scene.ents.find(o=>o.id===clip.victimId),calm=!SET.shake||!SET.flash||quietScenery.matches;
    if(e&&!clip.bird&&!calm){b.phase='splat';b.ghost={...e,id:e.id+800,hero:1,human:0,x:0,y:0,vx:0,vy:0,dead:false,falling:0,face:Math.PI/2,swing:0,charge:0,dashT:0,stun:.6,flash:0,inv:0,protect:0,blocking:false,wpn:null,fx:{},lvl:{},hot:false,spot:0,pose:'plain'};}
@@ -4909,21 +4918,64 @@ function stepBonk(dt){
  b.scene.shake*=Math.pow(.02,dt);
  if(b.u>(b.phase==='splat'?1.75:.7))stopBonk();
 }
+// Watch the whole knockout once, before it plays, and put the caption where
+// neither knight will be. It stays there, so nobody has to chase the words.
+// This runs the replay's own camera, so change frameBonk and this together.
+function captionBonk(b){
+ const {clip,scene}=b,[by,who]=[clip.byId,clip.victimId].map(id=>scene.ents.findIndex(e=>e.id===id)),boxes=[],r=16;
+ const row=(i,t)=>{const p=i>=0&&CKBonk.pair(clip,t),e=p&&p.a.e[i];return e&&{x:e[0],y:e[1],gone:!!e[6],shown:!e[6]&&!(e[7]>0)};};
+ // Two knights can leave at once. Follow the one this replay is about.
+ const sent=clip.effects.find(f=>f.name==='sendOff'&&f.args[4]===clip.victimId&&Math.abs(f.t-clip.t)<.2);
+ let fly=null,mark=null,view=null,looks=0,wall=0;
+ for(let t=clip.start,dt;t<clip.end;t+=dt){
+  dt=CKBonk.pace(t,clip.t)/60;
+  if(fly){CKSendOff.step(fly,dt,{left:T+r,right:W-T-r,top:OY+T+r,bottom:H-T-r});if(fly.done)fly=null;}
+  else if(sent&&!mark?.sent&&t>=sent.t){const [x,y,vx,vy,,kind]=sent.args;fly=CKSendOff.launch({x,y,vx,vy,kind,calm:!SET.shake||!SET.flash||quietScenery.matches});}
+  const lost=row(who,t),won=row(by,t);
+  if(lost&&!lost.gone)mark={x:lost.x,y:lost.y};
+  if(fly)mark={x:fly.x,y:fly.y-Math.min(fly.z,190)*.6,sent:true};
+  const end=mark||{x:W/2,y:H/2},aim=aimBonk(b,t,won&&!won.gone?won:end,end);
+  view??=aim;for(const k in aim)view[k]+=(aim[k]-view[k])*.14;
+  // The words are only up from the hit. Ten looks a second are plenty.
+  if(t<clip.t||wall++%6)continue;
+  const lens=lensBonk(view),add=(x,y,w,h,worth)=>boxes.push({x:lens.x+(x-w/2)*lens.scale,y:lens.y+(y-h)*lens.scale,w:w*lens.scale,h:h*lens.scale,worth});looks++;
+  // Whoever did it, with the name and hearts that float above the helm.
+  if(won?.shown){add(won.x,won.y+22,52,94,1);add(won.x,won.y-72,62,40,.35);}
+  // Whoever it was done to, turning over and shrinking as they go.
+  if(fly){const wide=84*fly.size;add(fly.x,fly.y-fly.z-26+wide/2,wide,wide,fly.size*fly.size);}
+  else if(who!==by&&lost?.shown)add(lost.x,lost.y+22,52,94,1);
+ }
+ clip.at=0;
+ // Try the words in every corner, in the order we like them, and let the page
+ // say where they land. bonk.css is the only place that knows the corners.
+ const area=$('bonk'),card=$('bonkCard'),spots=['','right','high','high right'].map(name=>{
+  area.className=name;
+  return {name,rows:['bonkTitle','bonkLine'].map($).map(e=>({x:card.offsetLeft+e.offsetLeft,y:card.offsetTop+e.offsetTop,w:e.offsetWidth,h:e.offsetHeight}))};
+ });
+ area.className='';
+ return CKBonk.caption(boxes,spots,{w:stW,h:stH},looks);
+}
+function aimBonk(b,t,from,end){
+ const s=CKBonk.shot(t,b.clip,from,end),chase=clamp((t-b.clip.t)/.45,0,1)*.7;
+ return {x:s.x+(end.x-s.x)*chase,y:s.y+(end.y-s.y)*chase-24,zoom:SET.shake?s.zoom:1.3};
+}
+function lensBonk(v){
+ const k=Math.max(fitS,.62)*v.zoom,hold=(want,room,size)=>size<=room?(room-size)/2:clamp(want,room-size,0);
+ return {scale:k,x:hold(stW/2-k*v.x,stW,W*k),y:hold(stH*.52-k*v.y,stH,H*k)};
+}
 // Close in on the pair, then chase whoever left the ground.
 function frameBonk(){
  const b=bonkShow,at=id=>G.ents.find(e=>e.id===id),who=at(b.victimId),by=at(b.byId)||who,fly=G.parts.find(p=>p.sendOff&&p.ghost.id===b.victimId+400);
  const end=fly?{x:fly.x,y:fly.y-Math.min(fly.z,190)*.6}:b.mark||{x:who?.x??W/2,y:who?.y??H/2};if(who&&!who.dead)b.mark={x:who.x,y:who.y};else if(fly)b.mark=end;
- const s=CKBonk.shot(b.t,b.clip,by&&!by.dead?by:end,end),chase=clamp((b.t-b.clip.t)/.45,0,1)*.7;
- const x=s.x+(end.x-s.x)*chase,y=s.y+(end.y-s.y)*chase-24,zoom=SET.shake?s.zoom:1.3,v=b.view||(b.view={x,y,zoom});
+ if(b.side===undefined){b.side=captionBonk(b);if(b.side)$('bonk').classList.add(...b.side.split(' '));}
+ const {x,y,zoom}=aimBonk(b,b.t,by&&!by.dead?by:end,end),v=b.view||(b.view={x,y,zoom});
  v.x+=(x-v.x)*.14;v.y+=(y-v.y)*.14;v.zoom+=(zoom-v.zoom)*.14;
- const fit=Math.max(fitS,.62);scale=fit*v.zoom;
- const hold=(want,room,size)=>size<=room?(room-size)/2:clamp(want,room-size,0);
- offX=hold(stW/2-scale*v.x,stW,W*scale);offY=hold(stH*.52-scale*v.y,stH,H*scale);
+ const lens=lensBonk(v);scale=lens.scale;offX=lens.x;offY=lens.y;
 }
 // The victim comes back for the camera, sticks to the glass and slides off.
 function drawSplat(){
  const b=bonkShow;if(!b?.ghost)return;
- const u=b.u,hit=.17,near=clamp(u/hit,0,1),e=b.ghost,r=e.r,big=Math.min(stH,stW)*.0118*(.08+.92*near*near),cx=stW*(stW>stH?.62:.5),after=Math.max(0,u-hit);
+ const u=b.u,hit=.17,near=clamp(u/hit,0,1),e=b.ghost,r=e.r,big=Math.min(stH,stW)*.0118*(.08+.92*near*near),cx=stW*(stW<=stH?.5:/right/.test(b.side)?.38:.62),after=Math.max(0,u-hit);
  const give=after?Math.exp(-7*after)*Math.cos(after*26):0,slide=u>.62?Math.min(1,(u-.62)/1.1):0,drop=slide*slide*stH*1.05;
  ctx.setTransform(dpr,0,0,dpr,0,0);
  if(after){ctx.save();ctx.globalAlpha=1;
@@ -5295,18 +5347,51 @@ function mapThumb(key){
  return c;
 }
 const modeIcons={};
-function modeIcon(k){ if(modeIcons[k]) return modeIcons[k].cloneNode?copyCanvas(modeIcons[k]):modeIcons[k]; const c=document.createElement('canvas'); c.width=320; c.height=170; c.className='icon'; const x=c.getContext('2d'); const keep=ctx; ctx=x;
- try{ x.setTransform(2,0,0,2,0,0); const K=(o)=>mkKnight(o), red='#FF5A4E', blue='#4DA8FF';
-  const put=(e,px,py,sc=.82)=>{ x.setTransform(2*sc,0,0,2*sc,px*2,(py+12)*2); drawKnight(e); x.setTransform(2,0,0,2,0,0); };
-  if(k==='ffa'){ put(K({face:0,color:red,swing:.12,kit:{helm:'great',plume:'feather',metal:'steel'}}),48,52); put(K({id:34,face:Math.PI,color:'#9BE564',emblem:'bolt',kit:{helm:'horned',plume:'twin',metal:'gold'},blocking:true}),112,52); }
-  else if(k==='teams'||k==='flags'){ if(k==='flags') drawFlag({x:80,y:60,r:40,cap:.4,own:'red',name:'A',contested:false,tick:0}); put(K({face:.3,color:red,emblem:'crown'}),k==='flags'?40:52,56); put(K({id:35,face:Math.PI-.3,color:blue,emblem:'moon',kit:{helm:'barbute',plume:'mohawk',metal:'steel'}}),k==='flags'?120:108,56); }
-  else if(k==='lks'){ put(K({face:.4,color:'#FF9F43',kit:{helm:'kettle',plume:'brush',metal:'steel'}}),56,54); put(K({id:36,chick:true,face:Math.PI,chickSkin:'rooster'}),112,62); for(let i=0;i<3;i++) heart(100+i*14,18,6,TOM); }
-  else if(k==='kotp'){ drawHill({x:80,y:70,r:44,t:20,king:null,contested:false}); put(K({face:Math.PI/2,color:'#FF8FB1',emblem:'heart'}),80,50); }
-  else if(k==='heist'){ drawPie(46,60,'blue',1); put(K({face:0,color:red,carry:'blue'}),100,52); }
-  else if(k==='race'){ drawGate({x:120,y:66},0); put(K({chick:true,face:0,chickSkin:'golden'}),52,52,1.1); put(K({id:37,chick:true,face:0,chickSkin:'rubber'}),88,60,.95); }
-  else if(k==='hotpie'){ put(K({face:.2,color:'#9B7BFF',hot:true}),70,56); drawPie(112,40,'hot',1); fuseSpark(128,24,7); }
- }catch(err){} finally{ ctx=keep; } modeIcons[k]=c; return copyCanvas(c); }
-function copyCanvas(c){ const d=document.createElement('canvas'); d.width=c.width; d.height=c.height; d.className=c.className; d.getContext('2d').drawImage(c,0,0); return d; }
+// One small scene for each mode, 160 x 85 in its own units. wide is the number
+// of real pixels across, so a card is as sharp as the screen it is shown on.
+// It is painted large and halved until it fits, so every pixel is an average.
+// Armour drawn straight to this size has stairs along every edge.
+function modeIcon(k,wide=320){
+ // Keep the usual size and the latest other one, however often a window is dragged.
+ const id=wide===320?k:k+' to fit';if(modeIcons[id]?.width===wide)return copyCanvas(modeIcons[id]);
+ const c=document.createElement('canvas');c.width=wide;c.height=Math.round(wide*85/160);c.className='icon';c.dataset.icon=k;
+ let big=document.createElement('canvas'),over=2;while(wide*over<900)over*=2;big.width=c.width*over;big.height=c.height*over;
+ const x=big.getContext('2d'),z=big.width/160,keep=ctx,red='#FF5A4E',blue='#4DA8FF',cast=[],back=[],front=[];
+ const put=(o,px,py,sc=.9)=>cast.push([mkKnight({hero:1,...o}),px,py,sc]),prop=(px,py,sc,draw)=>()=>{ctx.save();ctx.translate(px,py);ctx.scale(sc,sc);draw();ctx.restore();};
+ if(k==='ffa'){put({id:40,face:.35,color:red,cape:'plain'},50,57);put({id:41,face:Math.PI-.35,color:'#9BE564',emblem:'bolt',house:'angel',kit:{helm:'horned',plume:'twin',metal:'gold'}},112,57);}
+ else if(k==='teams'){put({id:42,face:.62,color:red,emblem:'crown',kit:{helm:'sallet',plume:'feather',metal:'steel'}},27,49,.7);put({id:43,face:Math.PI-.62,color:blue,emblem:'moon',kit:{helm:'kettle',plume:'brush',metal:'steel'}},133,49,.7);
+  put({id:44,face:.4,color:red,emblem:'crown'},56,61,.82);put({id:45,face:Math.PI-.4,color:blue,emblem:'moon',kit:{helm:'barbute',plume:'mohawk',metal:'steel'}},105,61,.82);}
+ else if(k==='flags'){back.push(()=>drawFlag({x:80,y:62,r:40,cap:1,own:'red',name:'A',contested:false,tick:0}));put({id:46,face:.45,color:red,emblem:'crown'},36,60,.82);put({id:47,face:Math.PI-.45,color:blue,emblem:'moon',kit:{helm:'barbute',plume:'mohawk',metal:'steel'}},125,60,.82);}
+ else if(k==='lks'){put({id:48,face:.7,color:'#FF9F43',kit:{helm:'kettle',plume:'brush',metal:'steel'}},52,59,.94);put({id:49,chick:true,face:Math.PI-.5,chickSkin:'rooster'},115,66,.84);front.push(()=>{for(let i=0;i<3;i++)heart(98+i*17,16,7,i<2?TOM:'#4a3a55');});}
+ // The live pie carries a clock above it. A picture of the pie does not need one.
+ else if(k==='kotp'){back.push(prop(80,66,2.3,()=>drawPie(0,0,'hot',1)));put({id:50,face:Math.PI*.5,color:'#FF8FB1',emblem:'heart',kit:{helm:'crest',plume:'feather',metal:'gold'}},80,54,.87);}
+ else if(k==='heist'){put({id:51,face:.5,color:red,walk:1.2,vx:140},100,59,.94);front.push(prop(47,56,1.35,()=>drawPie(0,0,'blue',1)));}
+ else if(k==='race'){back.push(()=>drawGate({x:122,y:66},0));put({id:52,chick:true,face:.4,chickSkin:'golden',walk:1.1,vx:150},42,58,1.05);put({id:53,chick:true,face:.4,chickSkin:'rubber',walk:2.4,vx:150},86,68,.92);}
+ else if(k==='hotpie'){put({id:54,face:.5,color:'#9B7BFF'},66,59,.94);front.push(prop(116,42,1.4,()=>{drawPie(0,0,'hot',1);fuseSpark(11,-14,7);}));}
+ try{ctx=x;const at=(px,py,sc)=>x.setTransform(z*sc,0,0,z*sc,px*z,(py+12)*z);x.setTransform(z,0,0,z,0,0);for(const f of back)f();
+  const actors=cast.map(a=>a[0]);stageCast(actors,0,true);
+  for(const [e,px,py,sc] of cast){carpetShadow(x,px*z,(py+24)*z,46*sc*z);at(px,py,sc);drawKnight(e);}
+  x.setTransform(z,0,0,z,0,0);for(const f of front)f();
+ }catch(err){}finally{ctx=keep;}
+ for(;over>1;over/=2){const half=over===2?c:document.createElement('canvas');half.width=big.width/2;half.height=big.height/2;half.getContext('2d').drawImage(big,0,0,half.width,half.height);big=half;}
+ // Do not keep a picture made before its props had arrived.
+ if([silk,joinery].every(i=>i.complete)&&(liveCast()||!portraitPending))modeIcons[id]=c;return copyCanvas(c);
+}
+// Pies, flags and gates can come in after a card is up. Paint it again in place,
+// so the button, its focus and its size are left alone.
+function repaintModes(){
+ for(const c of document.querySelectorAll('canvas.icon[data-icon]')){const x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);x.drawImage(modeIcon(c.dataset.icon,c.width),0,0);}
+}
+for(const art of [silk,joinery])art.addEventListener('load',repaintModes,{once:true});
+// Repaint any card whose picture is not the size it is shown at.
+function sharpenModeCards(){
+ for(const c of document.querySelectorAll('#modeCards canvas.icon')){
+  const wide=Math.round(c.clientWidth*Math.min(3,window.devicePixelRatio||1));
+  if(wide>=40&&c.width!==wide)c.replaceWith(modeIcon(c.dataset.icon,wide));
+ }
+}
+try{new ResizeObserver(sharpenModeCards).observe($('modeCards'));}catch(e){}
+function copyCanvas(c){ const d=document.createElement('canvas'); d.width=c.width; d.height=c.height; d.className=c.className; if(c.dataset.icon)d.dataset.icon=c.dataset.icon; d.getContext('2d').drawImage(c,0,0); return d; }
 function modeLine(m){const b=CKLedger.read(localStorage).best[CKLedger.slot(m,cfg.length)];return MODES[m].name+' · '+MODES[m].desc+(b?' Your best: '+CKLedger.show(m,b.mark)+'.':'');}
 function buildSetup(){
  const mc=$('modeCards'); mc.innerHTML=''; for(const k in MODES){ const b=document.createElement('button'); b.type='button'; b.className='card'; b.dataset.mode=k; b.appendChild(modeIcon(k)); const s1=document.createElement('span'), s2=document.createElement('small'); b.appendChild(s1); b.appendChild(s2); s1.textContent=MODES[k].name; s2.textContent=MODES[k].desc;b.setAttribute('aria-label',MODES[k].name+'. '+MODES[k].desc);
@@ -5678,7 +5763,8 @@ function showCollectionReward(panel,unlocks=collectionUnlocks){if(!panel)return;
   if(local){const kit=loadProfile(1);local.showCape=local.cape!==kit.cape;Object.assign(local,knightAppearance(kit),{pose:kit.pose});honoursStart=performance.now();honoursFrame=-1}
  };
  if(panel.id==='endPrizes')adapters.onChange=()=>{
-  const e=honoursCast[0],kit=loadProfile(1);
+  // The winner may be standing in front of you. Only dress your own knight.
+  const e=honoursCast.find(k=>k.seat===1),kit=loadProfile(1);
   if(e){e.showCape=e.cape!==kit.cape;Object.assign(e,knightAppearance(kit),{pose:kit.pose});honoursStart=performance.now();honoursFrame=-1;}
   queueMicrotask(()=>focusScreen($('end')));
  };
@@ -5689,7 +5775,7 @@ function showCollectionReward(panel,unlocks=collectionUnlocks){if(!panel)return;
  }let podium=panel.querySelector('.collectionPodium');if(!podium){podium=document.createElement('canvas');podium.width=180;podium.height=150;podium.className='collectionPodium';podium.setAttribute('aria-label','Your result costume and victory pose');(panel.querySelector('.result-banner')||panel).append(podium);} }
 // Private presentation actors. Match snapshots, winner flags and equipped gear
 // stay intact even when a guest is viewing results while the host moves on.
-let honoursCast=[],honoursStart=0,honoursFrame=-1;
+let honoursCast=[],honoursStart=0,honoursFrame=-1;const sulkCloud=new Image();
 function standings(full){
  $('board').classList.toggle('abridged',!full);
  $('showPlaces').textContent=full?'Show leaders':'Full standings';
@@ -5726,10 +5812,12 @@ function prepareHonours(result){
   if(s?.changedCrew)$('endSub').textContent+=' · Personal scores since return';
   if(s&&!win)$('endSub').textContent+=' · '+(s.boss?'Block just before the boss strikes.':s.builds<2?'Build a barricade on each side.':'Repair the oven between waves.');
  }
- honoursCast=people.map((p,i)=>mkKnight({
+ const roll=CKPodium.cast(people,result?G.winners:[]),spots=CKPodium.places(roll),beaten=roll.some(m=>m.won)&&roll.some(m=>!m.won);
+ honoursCast=roll.map((m,i)=>{const p=m.e;return mkKnight({
   id:200+i,hero:1,house:p.house,kit:{...p.kit},emblem:p.emblem,color:p.color,plume:p.plume,cape:p.cape,blade:p.blade,
-  pose:p.pose,honour:result&&G.winners.includes(p),face:Math.PI*.5,plate:p.name
- }));
+  pose:p.pose,honour:m.won,sulk:beaten&&!m.won,seat:m.here?people.indexOf(p)+1:0,tag:beaten&&m.here?youLabel(p):'',place:spots[i],face:Math.PI*.5,plate:p.name
+ });});
+ $(result?'endCast':'pauseCast').setAttribute('aria-label',beaten?roll.filter(m=>m.won).map(m=>m.e.name).join(', ')+' on the winner’s step. '+roll.filter(m=>!m.won).map(m=>m.e.name).join(', ')+' sulking beside them.':'Your knights');
  honoursStart=performance.now();honoursFrame=-1;
  drawHonours();
 }
@@ -5791,28 +5879,35 @@ function drawHonours(){
  if(honoursFrame>0&&now-honoursFrame<(quiet?240:1000/30))return;
  honoursFrame=now;
  if(!cup&&!welcome&&G?.horde&&drawBakehouse(px,honoursCast,t,result&&G.horde.phase==='won',quiet)){stageNames(px,honoursCast,[[],[396],[320,524],[292,442,592],[333,499,242,584]][n],468);return;}
- const centres=[[],[400],[274,526],[192,400,608],[319,481,205,595]][n];
- const size=[0,3.85,3.02,2.65,2.13][n];
+ // The Cup and the welcome bring their own cast, with nobody sulking in it.
+ const spots=honoursCast.every(e=>e.place)?honoursCast.map(e=>e.place):CKPodium.places(honoursCast.map(()=>({won:true})));
  for(let i=0;i<n;i++){
   const e=honoursCast[i];
   const strut=e.honour&&e.pose==='steveStrut'&&!quiet;
   e.walk=strut?t*7:0;e.vx=strut?128:0;
   const back=e.showCape?(quiet?1:Math.max(0,Math.min(1,(2.4-t)*1.6))):0;
-  e.face=Math.PI*.5-.16+(400-centres[i])*.001+Math.PI*back+(quiet?0:(strut?.48:.16)*Math.sin(t*(strut?3.5:1.35)+i));
+  e.face=Math.PI*.5-.16+(400-spots[i].x)*.001+Math.PI*back+(quiet?0:(strut?.48:.16)*Math.sin(t*(strut?3.5:1.35)+i));
+  if(e.sulk){const s=CKPodium.sulk(t,i,spots[i].x>400?1:-1,quiet);e.bowRespect=s.bow;e.glance=s.glance;e.guardLock=.52;e.face=s.face+Math.PI*back;}
  }
  const posed=liveCast()&&CKArmour.prepare(honoursCast,t,true,{mounted:()=>'',winner:e=>e.honour,beat:combatBeat});
  px.clearRect(0,0,c.width,c.height);
- for(let i=n-1;i>=0;i--){
-  const e=honoursCast[i],x=centres[i],y=n===4?(i>1?440:513):n===3&&i===1?506:478;
-  const sc=n===4&&i>1?size*.9:size;
+ const over=i=>[spots[i].x,spots[i].y-spots[i].size*93,spots[i].size*.72];
+ honoursCast.forEach((e,i)=>{if(e.sulk){if(!sulkCloud.src)sulkCloud.src='game/sulk-cloud.webp';CKPodium.gloom(px,...over(i));}});
+ // Furthest back first, so a sulking knight at the front is never covered.
+ for(const i of spots.map((s,i)=>i).sort((a,b)=>spots[a].y-spots[b].y||b-a)){
+  const e=honoursCast[i],{x,y,size:sc}=spots[i];
   carpetShadow(px,x,y,sc*58);
   px.save();px.translate(x,y);px.scale(sc,sc);
   const r=KV*e.r;px.translate(0,-r*.79);
   if(posed&&CKArmour.has(e))CKArmour.draw(px,e,r,false);
   else{const keep=ctx;ctx=px;try{drawKnight(e)}finally{ctx=keep}}
   px.restore();
+  if(e.sulk)CKPodium.cloud(px,...over(i),t,quiet,sulkCloud);
  }
- stageNames(px,honoursCast,centres,506);
+ // The arrow points up at the boots. They go on last, so no shield hides a name.
+ honoursCast.forEach((e,i)=>{if(e.tag){const {x,y,size:sc}=spots[i];px.save();px.translate(x,y+sc*10+62);px.scale(1.9,1.9);CKTournamentArt.marker(px,0,0,e.tag,e.color,true);px.restore();}});
+ // Nobody sulking: the names go under the boots.
+ if(!honoursCast.some(e=>e.sulk))stageNames(px,honoursCast,spots.map(s=>s.x),506);
 }
 function drawCollectionPodiums(){for(const c of document.querySelectorAll('.collectionPodium'))if(c.getClientRects().length)drawCollectionPreview(c,loadProfile(1),{time:quietHall()?2.1:performance.now()/1000,pose:true});}
 
@@ -6066,7 +6161,6 @@ addEventListener('keydown',ev=>{ if(ev.code==='Escape'&&!(G&&!G.demo&&!G.over)){
 // Two people or more on this PC: say who by name, and keep the evening's score between them.
 let sofaTally=null;
 function sofaPlace(sorted){const i=sorted.findIndex(isMine),n=i+1;return i?'Best on the sofa: '+sorted[i].name+', '+(['1st','2nd','3rd'][i]||n+'th')+'.':sorted[0].name+' rules the sofa.';}
-function sofaSides(won){const all=G.ents.filter(isMine),names=all.filter(e=>e.team===won).map(e=>e.name);return names.length&&names.length<all.length?' '+names.join(names.length>2?', ':' and ')+(names.length>1?' take':' takes')+' the pie.':null;}
 function tallySofa(){
  const people=G.ents.filter(isMine),seat=id=>{const e=G.ents[id];return e&&isMine(e)?e.human:0;};$('sofaLine').hidden=true;
  if(people.length<2||G.horde||G.campaign||G.practice||G.firstFight)return;
@@ -6079,7 +6173,7 @@ function writeLedger(roster){
  $('ledgerLine').hidden=true;
  if(G.horde||G.campaign||G.practice)return;
  const deeds=G.deeds||[],titles=CKAwards.award(G.ents.map(e=>({id:e.id,name:e.name,human:isMine(e),score:e.score,parries:e.parries,walk:e.walk})),deeds);
- [...$('board').children].forEach((li,i)=>{const t=titles.get(roster[i].id),s=document.createElement('small');s.className='silly';s.textContent=t.name;s.title=t.why;li.children[2].append(s);if(isMine(roster[i])){const why=document.createElement('em');why.textContent=t.why;s.append(why);}});
+ [...$('board').children].forEach((li,i)=>{const t=titles.get(roster[i].id),s=document.createElement('small'),n=document.createElement('i');s.className='silly';n.textContent=t.name;n.title=t.why;s.append(n);li.children[2].append(s);if(isMine(roster[i])){const why=document.createElement('em');why.textContent=t.why;s.append(why);}});
  const mine=G.ents.filter(isMine);if(!mine.length)return;
  const bot=id=>{const e=G.ents[id];return e&&!e.human&&NAMES.includes(e.name)?e.name:null;},met=[];
  for(const d of deeds){if(d.self||d.byId<0)continue;const by=G.ents[d.byId],who=G.ents[d.victimId];if(isMine(who)&&bot(d.byId))met.push({you:false,name:by.name});else if(isMine(by)&&bot(d.victimId))met.push({you:true,name:who.name});}
@@ -6089,19 +6183,58 @@ function writeLedger(roster){
  const line=$('ledgerLine'),add=(text,cls)=>{if(!text)return;const s=document.createElement('span');s.className=cls;s.textContent=text;line.append(s);};
  line.textContent='';add(r.news?.text,r.news?.beaten?'best':'near');add(r.rival?.text,'rival');line.hidden=!line.children.length;
 }
+// A court portrait for each rival, painted once from the knights themselves.
+// Bots dress differently every match, so here each of them sits in their best:
+// pudding, helm, plume, metal, cloth, plume colour, emblem and the wall behind.
+const COURT={
+ 'Sir Loin':['custardia','horned','brush','steel','#FF5A4E','#FF5A4E','heart','#4a78ad'],
+ 'Lady Bug':['angel','sallet','twin','dark','#d8263a','#2a1a2e','sun','#6c9a45'],
+ 'Sir Prize':['rice','horned','flame','gold','#9B7BFF','#9BE564','star','#d99a2b'],
+ 'Dame Crumpet':['rice','great','twin','gold','#FF8FB1','#FF8FB1','heart','#a53a5e'],
+ 'Baron Von Bap':['angel','horned','flame','dark','#2b2530','#16101a','skull','#7d1c26'],
+ 'Lord Nibbles':['angel','barbute','brush','gold','#9BE564','#FFD23F','bolt','#51306b'],
+ 'Squire Squish':['angel','great','feather','steel','#2EC4B6','#4DA8FF','star','#79c2b1'],
+ 'Count Custard':['custardia','crest','feather','gold','#FFD23F','#fff3cf','crown','#25397a'],
+ 'Sir Cumference':['custardia','kettle','brush','gold','#FF9F43','#2EC4B6','pie','#c2603a'],
+ 'Duchess Dumpling':['rice','crest','twin','steel','#9B7BFF','#c9a8ff','crown','#a78bcb'],
+ 'Earl Grey':['rice','kettle','feather','steel','#8fa0a8','#dfe6e8','moon','#6f7a7c'],
+ 'Sir Render':['custardia','sallet','mohawk','steel','#f6eedb','#ffffff','sun','#1f6266']
+};
+const rivalFaces={};
+function rivalFace(names){
+ const size=Math.round(50*Math.min(3,Math.max(1.5,window.devicePixelRatio||1))),due=names.filter(n=>!rivalFaces[n]);
+ const cast=due.map((n,j)=>{const [house,helm,plume,metal,color,tuft,emblem]=COURT[n]||COURT['Sir Loin'];
+  return mkKnight({id:230+j,hero:1,house,kit:{helm,plume,metal},color,plume:tuft,emblem,face:Math.PI*(NAMES.indexOf(n)%2?.42:.58)});});
+ const drawn={},keep=ctx;
+ try{
+  if(cast.length)stageCast(cast,0,true);
+  cast.forEach((e,i)=>{const c=document.createElement('canvas'),x=c.getContext('2d');c.width=c.height=size;c.setAttribute('aria-hidden','true');
+   x.fillStyle=(COURT[due[i]]||COURT['Sir Loin'])[7];x.fillRect(0,0,size,size);
+   const lamp=x.createRadialGradient(size*.4,size*.3,2,size*.5,size*.5,size*.75);lamp.addColorStop(0,'#fff6d855');lamp.addColorStop(.45,'#fff6d800');lamp.addColorStop(1,'#1c0b1c99');x.fillStyle=lamp;x.fillRect(0,0,size,size);
+   const z=size/80;x.setTransform(z,0,0,z,size*.49,size*1.04);ctx=x;drawKnight(e);drawn[due[i]]=c;});
+ }catch(err){}finally{ctx=keep;}
+ // Keep them only once the real models have arrived.
+ if(liveCast())Object.assign(rivalFaces,drawn);
+ return n=>rivalFaces[n]||drawn[n]||document.createElement('canvas');
+}
 function openLedger(){
  const t=CKLedger.read(localStorage),oven=CKWatchRecords.read(localStorage),sum=o=>Object.values(o).reduce((n,v)=>n+v,0),make=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
  const fill=(id,rows,none)=>{const box=$(id);box.textContent='';if(rows.length)box.append(...rows);else box.append(make('p','note',none));};
  const arenas=Object.keys(MAPS).filter(k=>t.arenas[k]).length,earned=CKAwards.TITLES.filter(x=>t.titles[x.id]).length;
- fill('ledgerSum',[[t.rounds,'rounds'],[sum(t.wins),'wins'],[arenas+'/'+Object.keys(MAPS).length,'arenas won'],[earned+'/'+CKAwards.TITLES.length,'titles']].map(([n,l])=>{const d=make('div');d.append(make('b','',n),make('span','',l));return d;}));
+ fill('ledgerSum',[[t.rounds,CKLedger.plural(t.rounds,'round')],[sum(t.wins),CKLedger.plural(sum(t.wins),'win')],[arenas+'/'+Object.keys(MAPS).length,'arenas won'],[earned+'/'+CKAwards.TITLES.length,'titles']].map(([n,l])=>{const d=make('div');d.append(make('b','',n),make('span','',l));return d;}));
  const rows=Object.keys(MODES).map(m=>{const slots=Object.keys(t.best).filter(k=>k===m||k.startsWith(m+':')),top=slots.map(k=>t.best[k]).sort((a,b)=>CKLedger.LOW.has(m)?a.mark-b.mark:b.mark-a.mark)[0],li=make('li',top?'':'empty');
-  li.append(make('b','',MODES[m].name),make('span','',top?CKLedger.show(m,top.mark):t.plays[m]?'No mark yet':'Not played yet'),make('small','',t.wins[m]?t.wins[m]+(t.wins[m]===1?' win':' wins'):''));return li;});
+  li.append(make('b','',MODES[m].name),make('span','',top?CKLedger.show(m,top.mark):t.plays[m]?'No mark yet':'Not played yet'),make('small','',t.wins[m]?t.wins[m]+' '+CKLedger.plural(t.wins[m],'win'):''));return li;});
  // The furthest wave at any heat. A tie goes to the hotter one.
  const [long,spice]=[0,1,2].map(n=>[Math.max(...CKWatchRecords.rows(oven,n).map(b=>b.wave)),n]).sort((a,b)=>b[0]-a[0]||b[1]-a[1])[0],li=make('li',long?'':'empty');
  li.append(make('b','','Horde'),make('span','',long?'Wave '+long:'Not played yet'),make('small','',long?CKHorde.SPICES[spice].name:''));rows.push(li);fill('ledgerBest',rows,'');
- const rivals=Object.entries(t.rivals).sort((a,b)=>(b[1].you+b[1].them)-(a[1].you+a[1].them)).slice(0,6);
- fill('ledgerRivals',rivals.map(([n,r])=>{const p=make('li',r.them>r.you?'owed':r.you>r.them?'ahead':''),bar=make('i');bar.style.setProperty('--you',r.you/(r.you+r.them)*100+'%');p.append(make('b','',n),make('span','',r.you+' : '+r.them),bar);return p;}),'Nobody has it in for you yet. Play a brawl and that will change.');
- fill('ledgerTitles',CKAwards.TITLES.map(x=>make('li',t.titles[x.id]?'':'empty',t.titles[x.id]?x.name+(t.titles[x.id]>1?' ×'+t.titles[x.id]:''):'?')),'');
+ const rivals=Object.entries(t.rivals).sort((a,b)=>(b[1].you+b[1].them)-(a[1].you+a[1].them)).slice(0,6),face=rivalFace(rivals.map(([n])=>n));
+ fill('ledgerRivals',rivals.map(([n,r])=>{const p=make('li',r.them>r.you?'owed':r.you>r.them?'ahead':''),bar=make('i');p.append(face(n));bar.style.setProperty('--you',r.you/(r.you+r.them)*100+'%');p.append(make('b','',n),make('span','',r.you+' : '+r.them),bar);return p;}),'Nobody has it in for you yet. Play a brawl and that will change.');
+ // Won titles are sealed in wax. The rest are only pressed into the paper, so
+ // the page shows how many are left without naming them.
+ const seals=CKAwards.TITLES.map((x,i)=>{const n=t.titles[x.id]||0,li=make('li'),seal=make('i');
+  seal.style.setProperty('--x',i%8);seal.style.setProperty('--y',(i>>3)+(n?0:3));seal.style.setProperty('--turn',(i*37%19-9)+'deg');li.append(seal);
+  if(n){const b=make('b','',x.name);if(n>1)b.append(make('small','',' ×'+n));li.append(b);}return li;});
+ $('ledgerTitles').replaceChildren(...seals.filter(li=>li.children[1]));$('ledgerBare').replaceChildren(...seals.filter(li=>!li.children[1]));
  showScreen('ledger');
 }
 function finalResults(sorted){
@@ -6144,7 +6277,7 @@ function grantMatch(award){
  if(pinned||next>=0&&!got.length){
   const bar=$('nextUnlock').querySelector('progress'),towards=PROG.earned-tierOf()*TIER_COST;
   bar.max=pinned?pinned.goal:(next+1-tierOf())*TIER_COST;bar.value=pinned?COLLECTION.progress[pinned.id]||0:towards;
-  $('nextUnlock').querySelector('span').textContent=pinned?pinned.name+' · '+bar.value+' of '+bar.max+' rounds':(bar.max-towards)+' coins to '+nm2(TRACK[next]);
+  $('nextUnlock').querySelector('span').textContent=pinned?pinned.name+' · '+bar.value+' of '+bar.max+' rounds':CKLedger.count(bar.max-towards,'coin')+' to '+nm2(TRACK[next]);
   $('nextUnlock').hidden=false;
  }
  $('endReward').hidden=false; if(got.length){ const keep=G.demo; G.demo=false; try{ sfx('unlock'); }catch(e){} G.demo=keep; }
@@ -6159,9 +6292,9 @@ function endMatch(remoteResults){
  $('againBtn').hidden=$('setupBtn').hidden=NET.role==='client';$('againBtn').textContent='Rematch'; $('menuBtn').textContent=NET.role==='host'?'Back to lobby':NET.role==='client'?'Leave':'Menu';
  const m=G.mode, sorted=G.ents.slice().sort((a,b)=>LIVES_MODES.has(m)?((b.chick?0:1)-(a.chick?0:1)||b.lives-a.lives||b.score-a.score||a.deaths-b.deaths):m==='race'?raceRank(a,b):b.score-a.score||a.deaths-b.deaths);
  // "You" only means one person when one person is playing.
- let title,sub; const me=G.ents.find(isMine), myTeam=me?me.team:null, you=e=>isMine(e)&&!sofa();
+ let title,sub; const me=G.ents.find(isMine), you=e=>isMine(e)&&!sofa();
  if(isTeams(m)){ let rs=0,bs=0; G.ents.forEach(e=>e.team==='red'?rs+=e.score:bs+=e.score); G.winners=rs===bs?[]:G.ents.filter(e=>e.team===(rs>bs?'red':'blue')); } else G.winners=[sorted[0]];
- if(isTeams(m)){ let rs=0,bs=0; G.ents.forEach(e=>e.team==='red'?rs+=e.score:bs+=e.score); const unit=m==='heist'?'pies':m==='flags'?'points':'KOs'; title=rs===bs?'Dead heat!':(rs>bs?'Red team wins!':'Blue team wins!'); const won=(rs>bs?'red':rs<bs?'blue':null); sub=`Red ${rs}, Blue ${bs} ${unit} on ${G.map.name}.`+(won&&myTeam?(sofaSides(won)??(won===myTeam?' Your side takes the pie.':' Not your side this time.')):''); }
+ if(isTeams(m)){ let rs=0,bs=0; G.ents.forEach(e=>e.team==='red'?rs+=e.score:bs+=e.score); const unit=m==='heist'?'pie':m==='flags'?'point':'KO'; title=rs===bs?'Dead heat!':(rs>bs?'Red team wins!':'Blue team wins!'); sub=`Red ${rs}, Blue ${some(bs,unit)} on ${G.map.name}.`+CKPodium.sides(G.ents.filter(isMine),G.winners); }
  else { const w=sorted[0]; title=you(w)?'You win!':w.name+' wins!'; if(LIVES_MODES.has(m)) title=you(w)?(m==='hotpie'?'You dodged the hot pie!':'You are the last knight standing!'):w.name+(m==='hotpie'?' survived the hot pie!':' is the last knight standing!'); if(m==='race') title=you(w)?'You win the race!':w.name+' wins the race!';
   sub=sofa()?sofaPlace(sorted):me?(LIVES_MODES.has(m)?`You finished #${sorted.indexOf(me)+1} with ${some(me.score,'KO')}.`:m==='kotp'?`You finished #${sorted.indexOf(me)+1} with ${some(me.score,'point')} on the pie.`:m==='race'?`You finished #${sorted.indexOf(me)+1}, ${me.finished?'over the line':some(me.laps,'lap')+' done'}.`:`You finished #${sorted.indexOf(me)+1} with ${some(me.score,'KO')} on ${G.map.name}.`):''; }
  if(G.horde){
@@ -6334,8 +6467,9 @@ addEventListener('gamepaddisconnected',ev=>loseDevice(ev.gamepad.index));
 function visibleScreen(){ const overlays=[...document.querySelectorAll('.overlay')].filter(o=>!o.hidden);return overlays.find(o=>o.getAttribute('aria-modal')==='true')||overlays.at(-1); }
 function menuNav(dx,dy){ const sc=visibleScreen(); if(!sc) return; const els=menuControls(sc); if(!els.length) return;
  let cur=document.activeElement; if(!els.includes(cur)){ els[0].focus(); return; }
- // Sliders and selectors own left/right. Vertical navigation must reach both columns.
- if(dy&&sc.id==='settings'){
+ // Sliders and selectors own left/right, so up and down step past them in order.
+ // Settings has them in both columns and steps through everything that way.
+ if(dy&&(sc.id==='settings'||cur.matches('select,input[type=range]'))){
   const next=els[clamp(els.indexOf(cur)+Math.sign(dy),0,els.length-1)];
   next.focus();next.scrollIntoView({block:'nearest'});return;
  }
@@ -6345,10 +6479,17 @@ function menuNav(dx,dy){ const sc=visibleScreen(); if(!sc) return; const els=men
  // The heat row is one step up or down. Left and right stay inside it.
  const heat=cur.closest('#quickRoute .heat');
  if(heat&&dx){const all=[...heat.querySelectorAll('button')];all[clamp(all.indexOf(cur)+Math.sign(dx),0,all.length-1)].focus();return;}
+ // Edge to edge, so a wide button is as near as it looks. Middles only settle a
+ // tie, or stand in when two overlap, as with a button pinned over the rest.
+ const gap=(a,b,c,d)=>Math.max(0,c-b,a-d);
  const cr=(heat||cur).getBoundingClientRect(), cx0=cr.left+cr.width/2, cy0=cr.top+cr.height/2; let best=null,bs=1e9;
  for(const el of els){ if(el===cur) continue; const row=el.closest('#quickRoute .heat');if(row&&(dx||row===heat)||!el.matches('summary')&&el.closest('details:not([open])'))continue;
-  const r=(row||el).getBoundingClientRect(), ex=dy&&(row||sc.id==='quickRoute'&&el.matches('.mbtn'))&&cx0>=r.left&&cx0<=r.right?0:r.left+r.width/2-cx0, ey=r.top+r.height/2-cy0; const along=ex*dx+ey*dy, across=Math.abs(ex*dy)+Math.abs(ey*dx); if(along<8) continue; const sc2=heat?along*4+across:along+across*(dx?5:2.5); if(sc2<bs-1){bs=sc2;best=el} } // Two as near as each other: the first one, so rounding never picks.
- best=best?.closest('#quickRoute .heat')?.querySelector('[aria-pressed=true]')||best;if(best){ best.focus(); best.scrollIntoView({block:'nearest'}); } }
+  const r=(row||el).getBoundingClientRect(), ex=dy&&(row||sc.id==='quickRoute'&&el.matches('.mbtn'))&&cx0>=r.left&&cx0<=r.right?0:r.left+r.width/2-cx0, ey=r.top+r.height/2-cy0; const along=ex*dx+ey*dy, across=Math.abs(ex*dy)+Math.abs(ey*dx); if(along<8) continue;
+  const wide=gap(cr.left,cr.left+cr.width,r.left,r.left+r.width),high=gap(cr.top,cr.top+cr.height,r.top,r.top+r.height),over=dx?Math.min(cr.left+cr.width-r.left,r.left+r.width-cr.left):Math.min(cr.top+cr.height-r.top,r.top+r.height-cr.top);
+  const sc2=(over>4?along:dx?wide:high)+(dx?high*5:wide*2.5)+(along+across*2)*.05; if(sc2<bs-.1){bs=sc2;best=el} } // Two as near as each other: the first one, so rounding never picks.
+ best=best?.closest('#quickRoute .heat')?.querySelector('[aria-pressed=true]')||best;if(best){ best.focus(); best.scrollIntoView({block:'nearest'}); }
+ // Nothing further that way, but there may be more to read. The ledger has one button.
+ else if(dy)sc.querySelector?.('.panel')?.scrollBy({top:Math.sign(dy)*110}); }
 function menuActivate(){ const sc=visibleScreen(),el=document.activeElement,recovery=$('deviceRecovery'); if(sc&&(sc.contains(el)||recovery&&!recovery.hidden&&recovery.contains(el))&&!el.disabled&&(el.tagName==='BUTTON'||el.tagName==='SUMMARY'||el.matches('input[type=checkbox],input[type=radio]'))) el.click(); }
 function menuBack(){ const sc=visibleScreen(); if(!sc) return;if(sc.id==='ovenReturn'&&cancelReplacement())return;if(sc.id==='pause'){setPause(false);return;}if(sc.id==='end'){if($('showPlaces').getAttribute('aria-expanded')==='true'){standings(false);$('showPlaces').focus();return;}toMenu();return;}if(sc.id==='lobby'){leaveOnline();return;} const b=sc.querySelector('[data-back]'); if(b) b.click(); }
 addEventListener('keydown',ev=>{
@@ -7029,7 +7170,7 @@ if(new URLSearchParams(location.search).has('qa')){
  portraitReady:()=>!portraitPending&&!!SPRH&&sprReady,
  scoreCue:()=>musicCue,practice:()=>practice?practice.lesson.state():null,arenaGeometry:()=>({size:G.arenaSize,W,H,T,COLS,ROWS,OY,WB,worldFit:{scale:fitS,x:fitX,y:fitY},hudFit:{scale:hudS,x:hudX,y:hudY},camera:{...cam,scale,offX,offY},backings:{bg:[bg.width,bg.height],wl:[wl.width,wl.height],darkness:[dk.width,dk.height],custard:[custCv.width,custCv.height]}}),mapThumb,validNetSetupShape,firstFight:()=>firstFight?Object.freeze({...firstFightFields(firstFight),config:Object.freeze({...firstFight.assignment.config})}):null,productReport:()=>productEvents?.report()||null,initArenaChaos,startRareEvent,endRareEvent,updateRareEvent,syncRareMusic,ko,startFall,setPause,spriteCacheEnabled:value=>{if(value!==undefined){sprFactionCacheEnabled=!!value;clearFactionSprites();}return sprFactionCacheEnabled;},spriteCompose: (e,i,open=false)=>sprCompose(e,i,open?SPR_OPEN.knight:SPR),spriteFrameCount:()=>SPR.per*5,spriteCache:spritePool.stats,clearFactionSprites,botInput,DIFFS,speedOf,MODES,massBattle:()=>massBattleUI,menuNav,menuActivate,combatBeat,bladeSweep,swingArc,sprFrame,headTop,applySnap,clientTick,clientSend,netFrame,presentationSettings:o=>{Object.assign(SET,o);setMusicVolume();syncWarningAudio();return {...SET};},collection:()=>COLLECTION,setCollection:saveCollection,awardCollection,campaignCollectionReward,reloadWardrobeSaves,drawCollectionPreview,openWardrobe,owned,cleanKit,collectionUI:()=>collectionUI,adventure:ADVENTURE,hurt,startSwing,hitCrate,clang,doHit,fire,draw,toMenu,cup:()=>CUP,startCup,cupReady,nextCupRound,cancelCup,musicState:()=>({cue:musicCue,wanted:musicWant,src:music.getAttribute('src'),saved:SET.music,base:musicBaseVolume,duck:warningDuck,warningFactor:warningDuck,volume:music.volume,muted}),cueMusic,showBanner,clearBanner,stepBanner,syncWarningAudio,audioStats:()=>({...sfxMixer?.stats(),max:MAX_AUDIO_VOICES,cueKeys:warningCueKeys.size}),sfx,hostOnline,joinOnline,leaveOnline,G:()=>G,PROG,NET,clientRecv,hostRecv,hostDrop,snapshot,humanInput,endMatch,netSetup,rematch,seats:()=>SEATS,setSeats:v=>{SEATS=v;partyGo=true;},cfg,keys,touch,update,newGame,start,loadProfile,saveProfile,drawKnight:e=>drawKnight(e),sprites:v=>{ SET.classic=!v; },spritesReady:()=>sprReady,sprLoadAll:()=>sprLoadSet(SPR),sprLoadVisors:loadOpenVisors,visorAssets:()=>({requested:!!SPR_OPEN.promise,knightReady:SPR_OPEN.knightReady,heroReady:SPR_OPEN.heroReady}),mkKnight:o=>mkKnight(o),withCtx:(c,fn)=>{ const k=ctx; ctx=c; try{ fn(); }finally{ ctx=k; } },startEvent,startMayhem,applyPU,giveWeapon,spawnPickup,MAYHEM,PU,MAPS,WEAPONS,
   controls:()=>CKControls.normalize(CONTROLS),controlLine,deviceRecovery:()=>({selected:recoverySeat,missing:missingDevices().map(x=>({seat:x.seat,dev:x.st.dev,idx:x.st.idx})),paused,menuOpen:NET.menuOpen}),partySeats:()=>PARTY.seats,partyJoin,partyLeave,openParty,cupLocalKeys,localSeatNumbers,reclaimDevice,inputAim:e=>{const a=localAim.get(e);return a?{source:a.source,angle:a.angle,padIndex:a.padIndex}:null;},arenaAimCue,pollPads,padState,
-  bonk:{show:()=>showBonk(),state:()=>bonkShow&&{t:bonkShow.t,phase:bonkShow.phase,u:bonkShow.u,wall:bonkShow.wall,verdict:bonkShow.clip.verdict,at:bonkShow.clip.t,frames:bonkShow.clip.frames.length},best:()=>BONK?.best?.verdict,stop:stopBonk},
+  bonk:{show:()=>showBonk(),state:()=>bonkShow&&{side:bonkShow.side,t:bonkShow.t,phase:bonkShow.phase,u:bonkShow.u,wall:bonkShow.wall,verdict:bonkShow.clip.verdict,at:bonkShow.clip.t,frames:bonkShow.clip.frames.length},best:()=>BONK?.best?.verdict,stop:stopBonk},
   adv:n=>{for(let i=0;i<n;i++)update(1/60)},freeze:v=>{paused=v;syncWarningAudio();},
   herald:()=>({live:heraldStage.live,waiting:heraldStage.waiting,voices:Object.keys(heraldVoice),speaking:!!heraldPlaying,duck:heraldDuck}),
   begin:(o={})=>{ Object.assign(cfg,o); if(o.humans!==undefined) cfg.players=o.humans; $('menu').hidden=true; audio(); menuMusic(false); newGame(false); paused=true; $('pauseBtn').hidden=true; clearBanner();initArenaChaos(); return G; },

@@ -6,6 +6,8 @@ const cap=(x,a,b)=>Math.min(b,Math.max(a,x)),distance=(a,b)=>Math.hypot(a.x-b.x,
 const lanes=[240,440,640],colour='#ffdc88',cream='#ffefdb',rose='#ff9583';
 const atOven=(s,b)=>b.hp>0&&distance(b,s.oven)<169;
 const waveTargets=s=>s.boss?[s.boss,...s.hens]:s.hens;
+// Everything the flock leaves on the floor, dinner included. Drawing only.
+const onFloor=s=>s.feast?[...waveTargets(s),s.feast]:waveTargets(s);
 // Presentation state is deliberately separate from cooldowns, save data
 // and the seeded hatch stream. A stoke must not reset the last animation.
 const movement=new WeakMap();
@@ -58,6 +60,7 @@ function briefing(s){
  const boss=rules.now(s).boss;
  const mood=rules.MOODS[rules.mood(s)];
  const rows=rules.forecast(s),names=['top','middle','bottom'];
+ if(boss?.id==='roast')return 'Stay out of its shadow. Time a block to bounce it.';
  if(boss?.id==='peck')return 'Lure '+boss.name+' into a barricade, then strike.';
  if(rows[0].perCall)return boss.name+' calls '+rows[0].perCall+' hens per side. '+(boss.id==='coop'?'Parry its ram.':'Dodge her charge.');
  if(mood&&s.oven.hp>12)return mood.warning;
@@ -140,6 +143,11 @@ function remember(g){
 function clear(id){
  try{if(read()?.id===id)root.localStorage.removeItem(saveKey)}catch{}
 }
+// The Sunday Roast. It picks a landing place as it squats and never steers in
+// the air. A timed shield anywhere under it sends it somewhere better.
+const LEAP=Object.freeze({wind:.8,air:.85,height:178,radius:112,rest:1.9});
+const GRAVY=Object.freeze({life:9,most:4});
+const greasy=(g,e)=>!!g.horde?.gravy?.some(p=>Math.hypot(p.x-e.x,(p.y-e.y)*1.35)<p.r*Math.min(1,p.life/1.2));
 function install(api){
  function message(s,txt,t=2){s.message=txt;s.show=t}
  function spawn(s){
@@ -147,7 +155,7 @@ function install(api){
   if(s.boss){
    s.doors[1].hold=1.25;
    const b=s.boss;
-   Object.assign(b,{broodBoss:true,broodQueen:b.id==='mother',x:1154,y:440,r:b.id==='mother'?55:45,face:Math.PI,vx:0,vy:0,walk:0,flash:0,color:'#ffdb76',chick:true,chickSkin:b.id==='mother'?'hen':'knight',fx:{},batch:0,special:3,state:'walk'});
+   Object.assign(b,{broodBoss:true,broodQueen:b.id==='mother',x:1154,y:440,r:b.id==='mother'?55:b.id==='roast'?50:45,face:Math.PI,vx:0,vy:0,walk:0,flash:0,color:'#ffdb76',chick:true,chickSkin:b.id==='mother'?'hen':'knight',fx:{},batch:0,special:b.id==='roast'?2.2:3,state:'walk'});
   }
   api.sound('crow');api.music(w.boss?'marshal':'factory');
   message(s,w.boss||!s.sites.some(p=>p.hp)||s.wave>=3?w.warning:'Block + Swing by a defence to stoke it for 1 wood',3.6);
@@ -162,7 +170,10 @@ function install(api){
    until[player.id]=s.time+.16;
   }
   if(hp&&player&&b===s.boss&&rules.has(s,'mustard'))hp++;
-  b.hp-=b===s.boss&&b.stun>0?hp*2:hp;if(hp)b.flash=.14;
+  const cost=b===s.boss&&b.stun>0?hp*2:hp;
+  b.hp-=cost;if(hp)b.flash=.14;
+  // One splat never ends the whole dinner. A third gone and it rolls back up.
+  if(b.id==='roast'&&b.stun>.34&&(b.lost=(b.lost||0)+cost)>=b.max/3)b.stun=.34;
   if(b!==s.boss)b.stun=Math.max(b.stun||0,b.type==='runner'?.10:.19);
   api.spark(b.x,b.y-12);
   if(cut&&hp&&player.cutStep&&api.cut){
@@ -170,9 +181,14 @@ function install(api){
    if(b.hp<=0)api.sound('bawk');
   }else api.sound(b.hp<=0?'bawk':hp?'hit':'clang');
   if(b.hp<=0){
-   api.pluck?.(b.x,b.y,b===s.boss?46:b.type==='heavy'?20:13,player?Math.atan2(b.y-player.y,b.x-player.x):null);
+   if(b.id==='roast'&&b===s.boss){
+    // Beaten, basted and on a silver platter. Hungry knights get a heart each.
+    s.feast={id:'roast',broodBoss:true,chick:true,x:b.x,y:b.y,r:b.r,face:b.face,vx:0,vy:0,walk:0,state:'walk',stun:1,stunFor:2.6,fx:{},hp:0,life:12,age:0,size:1,fed:[]};
+    api.serve?.(b.x,b.y);
+   }
+   else api.pluck?.(b.x,b.y,b===s.boss?46:b.type==='heavy'?20:13,player?Math.atan2(b.y-player.y,b.x-player.x):null);
    s.kills++;if(credit)credit.score++;
-   if(b===s.boss){s.boss=null;message(s,b.name+' retreats!',2.5)}
+   if(b===s.boss){s.boss=null;message(s,b.name+(b.id==='roast'?' is served!':' retreats!'),2.5)}
    else if(s.kills%9===0&&s.wood<rules.WOOD_LIMIT){s.wood++;api.float(b.x,b.y-35,'+1 wood',colour)}
   }
   return true;
@@ -238,7 +254,7 @@ function install(api){
   const order=e.riposte>0?targets.slice().sort((a,b)=>distance(e,a)-distance(e,b)||(a.id>b.id?1:a.id<b.id?-1:0)):targets;
   for(const b of order){
    const d=distance(e,b);
-   if(d>range+b.r||e.hitSet.includes(b.id))continue;
+   if(b.state==='air'||d>range+b.r||e.hitSet.includes(b.id))continue;
    const angle=api.angle(Math.atan2(b.y-e.y,b.x-e.x),a0),pad=Math.asin(Math.min(1,b.r/Math.max(1,d)));
    if(!(angle>=-pad&&angle<=a1-a0+pad)&&(d>b.r+e.r+6||e.swingKind==='stab'||e.swingKind==='bash'))continue;
    if(hit(s,b,dmg,e,e,true)){
@@ -285,7 +301,18 @@ function install(api){
   }
   team.forEach((e,i)=>posts.set(e.id,selected[i]??1));
  }
+ // Helpers do look up. Some of them take a moment to believe it.
+ function scatter(s,e){
+  const b=s.boss;
+  if(b?.id!=='roast'||b.bounced||b.state!=='air'&&b.state!=='tell'||b.state==='tell'&&b.timer>.35)return null;
+  if(e.id%3===2&&(b.state==='tell'||b.timer>.42))return null;
+  const dx=e.x-b.mark.x,dy=e.y-b.mark.y,d=Math.hypot(dx,dy);
+  if(d>LEAP.radius+34)return null;
+  const a=d>4?Math.atan2(dy,dx):e.id*2.1;
+  return {mx:Math.cos(a),my:Math.sin(a),faceTo:a,atk:false,block:false,dash:false};
+ }
  function bot(g,e){
+  const run=scatter(g.horde,e);if(run)return run;
   const s=g.horde,post=assignments.get(s)?.get(e.id);
   const lane=post??(e.id+2)%3,home={x:470+e.id*32,y:lanes[lane]};
   if(s.phase==='build'){
@@ -386,7 +413,7 @@ function install(api){
    if(target.kind==='wall'&&target.fuel>0){
     target.fuel=target.hp?target.fuel-1:0;hit(s,b,2);api.spark(b.x,b.y);
    }else if(target.kind==='wall'&&!boss&&rules.has(s,'glaze')){hit(s,b,1);api.spark(b.x,b.y);}
-   if(target===s.oven){s.heat=.28;if(s.boss?.state!=='tell')message(s,'Hens at the oven!',1.1)}
+   if(target===s.oven){s.heat=.28;if(!['tell','air'].includes(s.boss?.state))message(s,'Hens at the oven!',1.1)}
    return;
   }
   if(!exposed(target))return;
@@ -395,7 +422,7 @@ function install(api){
    if(!parry)target.guard=Math.max(0,target.guard-.28);
    api.block(target,target.x+(b.x-target.x)*t,target.y+(b.y-target.y)*t,parry);
    if(parry){
-    b.stun=boss?2:1.2;b.state='walk';target.riposte=api.riposteTime??1.5;g.stats.parries++;
+    b.stun=b.stunFor=boss?2:1.2;b.flopped=false;b.state='walk';target.riposte=api.riposteTime??1.5;g.stats.parries++;
     api.sound('parry');
     // Parry damage grants credit without starting a sword hit lock.
     if(!boss)hit(s,b,1,null,target);
@@ -404,6 +431,65 @@ function install(api){
    return;
   }
   api.damage(target,null,amount,{dx:target.x-b.x,dy:target.y-b.y,kb:boss?455:245,src:'peck',how:boss?'was flattened by '+b.name:'was chased out by hens'});
+ }
+ // It wants the oven, but it will not sit on it. Land beside the bricks.
+ function landing(s,x,y){
+  let p={x:cap(x,150,1150),y:cap(y,205,690)};
+  const d=distance(p,s.oven),least=LEAP.radius+66;
+  if(d<least){
+   const a=d>1?Math.atan2(p.y-s.oven.y,p.x-s.oven.x):0;
+   p={x:cap(s.oven.x+Math.cos(a)*least,150,1150),y:cap(s.oven.y+Math.sin(a)*least,205,690)};
+   if(distance(p,s.oven)<least)p={x:s.oven.x+least,y:p.y};
+  }
+  return p;
+ }
+ function launch(b,mark,bounced){
+  b.from={x:b.x,y:b.y};b.mark=mark;
+  b.state='air';b.timer=LEAP.air;b.bounced=!!bounced;b.windTarget=null;b.vx=b.vy=0;
+ }
+ // Send it at the biggest crowd of hens in reach, or the way the shield faces.
+ function bounce(g,b,e){
+  const s=g.horde;let best=null,most=0;
+  for(const p of s.hens){
+   const d=distance(p,e);
+   if(p.hp<=0||d<120||d>430||distance(p,s.oven)<230)continue;
+   const n=s.hens.filter(q=>q.hp>0&&distance(q,p)<LEAP.radius).length;
+   if(n>most){most=n;best=p;}
+  }
+  let to=best||{x:e.x+Math.cos(e.face)*270,y:e.y+Math.sin(e.face)*270};
+  b.stun=0;launch(b,landing(s,to.x,to.y),true);b.batter=e.id;
+  api.sound('parry');api.sound('spring');
+  e.riposte=api.riposteTime??1.5;g.stats.parries++;
+  message(s,(e.human?'P'+e.human+' b':'B')+'ounced the Roast!',1.6);
+ }
+ function flop(g,b){
+  const s=g.horde,owner=g.ents.find(e=>e.id===b.batter),near=o=>Math.hypot(o.x-b.x,(o.y-b.y)*1.12);
+  b.state='walk';b.special=5.4;b.flopped=true;
+  api.sound('boom');api.sound('slip');api.thud?.(b.x,b.y,LEAP.radius);
+  if(!b.bounced){
+   // A timed shield saves everyone under it. The nearest one takes the credit.
+   const hero=g.ents.filter(e=>api.alive(e)&&exposed(e)&&e.blocking&&api.parry(e)&&near(e)<LEAP.radius).sort((p,q)=>near(p)-near(q)||p.id-q.id)[0];
+   if(hero){bounce(g,b,hero);return;}
+   for(const e of g.ents){
+    if(!api.alive(e)||!exposed(e)||near(e)>=LEAP.radius)continue;
+    const dx=e.x-b.x||1,dy=e.y-b.y;
+    if(e.blocking){e.guard=Math.max(0,e.guard-.9);api.block(e,e.x,e.y,false);continue;}
+    api.damage(e,null,2,{dx,dy,kb:470,src:'flop',how:'was flattened by '+b.name});
+   }
+   for(const p of s.sites)if(p.hp>0&&near(p)<LEAP.radius*.86)strike(g,b,p,3,true);
+  }else if(owner)hit(s,b,3,owner);
+  // A stoked barricade underneath can finish it on the way down.
+  if(b.hp<=0||s.boss!==b)return;
+  // It has never looked where it is landing. Its own flock pays for that.
+  for(const p of s.hens){
+   if(p.hp<=0||near(p)>=LEAP.radius)continue;
+   const a=Math.atan2(p.y-b.y,p.x-b.x);
+   hit(s,p,b.bounced?4:2,null,b.bounced?owner:null);
+   p.shove={x:Math.cos(a)*620,y:Math.sin(a)*620,age:0,owner:b.batter,bash:false};p.windTarget=null;p.stun=.6;
+  }
+  s.gravy=[...(s.gravy||[]),{x:b.x,y:b.y,r:LEAP.radius*.9,life:GRAVY.life,seed:Math.round(b.x*7+b.y*3)}].slice(-GRAVY.most);
+  b.stun=b.stunFor=b.bounced?2.7:LEAP.rest;b.bounced=false;b.batter=null;b.lost=0;
+  message(s,'Legs in the air! Carve it!',1.5);
  }
  function walk(g,b,dt){
   const s=g.horde,boss=s.boss===b,ram=boss&&b.id==='coop',warning=ram?.4:.22;
@@ -414,7 +500,27 @@ function install(api){
   b.peckWind=0;
   b.flutter=b.state==='tell'?.95:b.state==='rush'?.6:Math.min(1,(b.peck||0)*3);
   if(b.hp<=0||b.stun>0){b.vx=b.vy=0;b.windTarget=null;b.peckStrike=b.peck=0;return}
-  if(boss){
+  if(boss&&b.id==='roast'){
+   if(b.state==='tell'){
+    b.timer-=dt;
+    if(b.timer<=0){launch(b,b.mark);api.sound('spring');}
+    return;
+   }
+   if(b.state==='air'){
+    b.timer=Math.max(0,b.timer-dt);
+    const u=1-b.timer/LEAP.air;
+    b.x=b.from.x+(b.mark.x-b.from.x)*u;b.y=b.from.y+(b.mark.y-b.from.y)*u;
+    if(!b.timer)flop(g,b);
+    return;
+   }
+   if(!b.special&&b.windTarget==null){
+    const target=g.ents.filter(e=>api.alive(e)&&distance(e,b)<560).sort((a,c)=>distance(a,b)-distance(c,b)||a.id-c.id)[0];
+    const aim=target||{x:b.x-250,y:lanes[b.lane??1]},d=Math.max(1,distance(aim,b)),reach=Math.min(d,430)/d;
+    b.mark=landing(s,b.x+(aim.x-b.x)*reach,b.y+(aim.y-b.y)*reach);
+    b.face=Math.atan2(b.mark.y-b.y,b.mark.x-b.x);b.state='tell';b.timer=LEAP.wind;b.vx=b.vy=0;
+    api.sound('crow');message(s,'Belly flop! Get out of its shadow!',1.5);return;
+   }
+  }else if(boss){
    if(b.state==='tell'){
     b.timer-=dt;
     if(b.timer<=0){b.state='rush';b.timer=.5;api.sound('crow')}
@@ -501,7 +607,7 @@ function install(api){
     if(trap&&p.cd)continue;
     // Track before the bird enters range. The original nearest target
     // and 400-pixel firing limit remain authoritative, even behind us.
-    const nearby=foes.filter(b=>b.hp>0&&distance(b,p)<(trap?74:520)).sort((a,b)=>distance(p,a)-distance(p,b));
+    const nearby=foes.filter(b=>b.hp>0&&!(trap&&b.state==='air')&&distance(b,p)<(trap?74:520)).sort((a,b)=>distance(p,a)-distance(p,b));
     if(!nearby.length)continue;
     if(!trap){
      if(pose.age>.18)turnTo(pose,p,nearby[0],dt);
@@ -571,6 +677,24 @@ function install(api){
    d.lift=cap(d.lift+dt*(open?5.6:bar?-6.5:-3.6),0,1);
    d.brace=bar&&!open&&!d.lift?Math.min((d.brace||0)+dt*7,1,(call.delay-.36)*7):0;
   }
+  const dish=s.feast;
+  if(dish){
+   dish.age+=dt;dish.life-=dt;
+   for(const e of g.ents)if(dish.age>.4&&api.alive(e)&&!dish.fed.includes(e.id)&&distance(e,dish)<88&&api.feed?.(e))dish.fed.push(e.id);
+   dish.size+=(1-.19*dish.fed.length-dish.size)*Math.min(1,dt*9);
+   if(dish.life<=0)s.feast=null;
+  }
+  if(s.gravy){
+   for(const p of s.gravy)p.life-=dt;
+   s.gravy=s.phase==='attack'?s.gravy.filter(p=>p.life>0):null;
+   // Hens have no grip at all. One skid sends a bird spinning past its mark.
+   if(s.gravy)for(const b of s.hens){
+    b.skid=Math.max(0,(b.skid||0)-dt);
+    if(b.skid||b.shove||b.stun>0||!greasy(g,b))continue;
+    b.skid=2.4;b.windTarget=null;b.stun=.75;
+    const a=b.face+(b.id%2?.7:-.7);b.shove={x:Math.cos(a)*430,y:Math.sin(a)*430,age:0,owner:null,bash:false};
+   }
+  }
   const event=rules.tick(s,dt);
   if(event==='start'){spawn(s);deploy(g);}
   if(event==='build'){
@@ -587,7 +711,7 @@ function install(api){
  }
  return {step,swing,bot};
 }
-root.CKWatch={install,reset,briefing,waveTargets,atOven,mechanism:p=>movement.get(p),art,lanes,pack,unpack,resume,read,remember,clear};
+root.CKWatch={install,reset,briefing,greasy,LEAP,waveTargets,onFloor,atOven,mechanism:p=>movement.get(p),art,lanes,pack,unpack,resume,read,remember,clear};
 })(globalThis);
 
 (function(root){
@@ -850,9 +974,76 @@ watch.paintOffers=function(c,g){
  }
  c.restore();
 };
+// Height of the Sunday Roast above the floor, in court pixels.
+const LEAP=watch.LEAP;
+const lift=b=>b.state==='air'?LEAP.height*4*(1-b.timer/LEAP.air)*(b.timer/LEAP.air):0;
+// Gravy and the landing shadow lie on the floor, under every pair of boots.
+function pool(c,p,grow){
+ c.beginPath();
+ for(let i=0;i<=22;i++){
+  const a=i/22*Math.PI*2,r=p.r*grow*(.9+.10*Math.sin(a*3+p.seed)+.07*Math.sin(a*5+p.seed*1.7));
+  c[i?'lineTo':'moveTo'](p.x+Math.cos(a)*r,p.y+Math.sin(a)*r*.66);
+ }
+ c.closePath();
+}
+watch.paintFloor=function(c,g,t){
+ const s=g.horde,b=s.boss;
+ for(const p of s.gravy||[]){
+  const grow=Math.min(1,(9-p.life)*5+.35),fade=Math.min(1,p.life/1.2);
+  c.save();c.globalAlpha=fade*.94;
+  pool(c,{...p,y:p.y+4},grow);c.fillStyle='#2c1009';c.fill();
+  pool(c,p,grow);const wet=c.createRadialGradient(p.x-p.r*.25,p.y-p.r*.2,4,p.x,p.y,p.r);
+  wet.addColorStop(0,'#a75a24');wet.addColorStop(.55,'#7b3a16');wet.addColorStop(1,'#5a260f');c.fillStyle=wet;c.fill();
+  c.globalAlpha=fade*.5;c.strokeStyle='#ffd59a';c.lineCap='round';c.lineWidth=3.4;
+  c.beginPath();c.ellipse(p.x-p.r*.2,p.y-p.r*.13,p.r*.48,p.r*.24,0,3.4,4.7);c.stroke();
+  c.lineWidth=2.2;c.beginPath();c.ellipse(p.x+p.r*.22,p.y+p.r*.17,p.r*.3,p.r*.13,0,.2,1.3);c.stroke();
+  // Two peas, for honesty.
+  for(let i=0;i<3;i++){const a=p.seed+i*2.3,x=p.x+Math.cos(a)*p.r*.5*grow,y=p.y+Math.sin(a)*p.r*.3*grow;
+   c.globalAlpha=fade;c.fillStyle='#38511f';c.beginPath();c.arc(x,y+1.5,4.6,0,7);c.fill();c.fillStyle='#8fb04a';c.beginPath();c.arc(x-.6,y-.6,3.9,0,7);c.fill();}
+  c.restore();
+ }
+ if(b?.id==='roast'&&b.mark&&(b.state==='tell'||b.state==='air')){
+  const k=b.state==='tell'?.42*(1-b.timer/LEAP.wind):.42+.58*(1-b.timer/LEAP.air),r=LEAP.radius*(.35+.65*k);
+  c.save();c.translate(b.mark.x,b.mark.y);c.scale(1,.66);
+  const dark=c.createRadialGradient(0,0,0,0,0,r);
+  dark.addColorStop(0,'rgba(18,6,16,'+(.35+.5*k)+')');dark.addColorStop(.72,'rgba(24,8,18,'+(.25+.45*k)+')');dark.addColorStop(1,'rgba(24,8,18,0)');
+  c.fillStyle=dark;c.beginPath();c.arc(0,0,r,0,7);c.fill();
+  c.globalAlpha=.35+.6*k;c.strokeStyle=b.bounced?'#8ff0dd':'#ffb052';c.lineWidth=4;c.setLineDash([17,13]);c.lineDashOffset=-t*46;
+  c.beginPath();c.arc(0,0,LEAP.radius,0,7);c.stroke();c.restore();
+ }
+};
+// The best silver, out of the cupboard for once.
+function platter(c,b,motion){
+ const drop=motion?Math.max(0,1-b.age*4.5):0,pop=motion?1+.16*Math.sin(Math.min(1,b.age*3.2)*Math.PI):1;
+ c.save();c.globalAlpha=Math.min(1,b.life/.7);shadow(c,b.x,b.y+6,b.r*1.9);c.translate(b.x,b.y+4);
+ const w=b.r*1.62,h=w*.56;
+ c.fillStyle='#4b4a68';c.beginPath();c.ellipse(0,6,w,h,0,0,7);c.fill();
+ const rim=c.createLinearGradient(-w,-h,w,h);
+ rim.addColorStop(0,'#fffaf0');rim.addColorStop(.38,'#c3c9dc');rim.addColorStop(.62,'#8e94b2');rim.addColorStop(1,'#f4efe4');
+ c.fillStyle=rim;c.beginPath();c.ellipse(0,0,w,h,0,0,7);c.fill();
+ c.strokeStyle='#ffffffb0';c.lineWidth=2;c.beginPath();c.ellipse(0,-1,w*.95,h*.94,0,3.3,5.6);c.stroke();
+ c.fillStyle='#9ba1bd';c.beginPath();c.ellipse(0,1,w*.8,h*.77,0,0,7);c.fill();
+ c.fillStyle='#d9dcea';c.beginPath();c.ellipse(0,3,w*.77,h*.73,0,0,7);c.fill();
+ for(let i=0;i<14;i++){
+  const a=i/14*Math.PI*2+.2,x=Math.cos(a)*w*.66,y=3+Math.sin(a)*h*.6,pea=i%3;
+  c.fillStyle=pea?'#38511f':'#a8641c';c.beginPath();c.arc(x,y+1.6,pea?4.4:7.4,0,7);c.fill();
+  c.fillStyle=pea?'#8fb04a':'#f2c25c';c.beginPath();c.arc(x-.8,y-.7,pea?3.7:6.5,0,7);c.fill();
+ }
+ const size=b.r*1.0*b.size*pop;
+ // It lies backwards from the way it was facing. Slide it to the middle.
+ c.translate(Math.cos(b.face)*.52*size,Math.sin(b.face)*.3*size-.3*size-drop*70);
+ if(root.CKArmour.has(b))root.CKArmour.draw(c,b,size,false);
+ c.restore();
+}
 watch.paintEnemy=function(c,g,b,fallback,motion=true){
- const boss=g.horde.boss===b;
- c.save();shadow(c,b.x,b.y,b.r*1.66);c.translate(b.x,b.y);
+ const boss=g.horde.boss===b,high=lift(b);
+ if(g.horde.feast===b){platter(c,b,motion);return;}
+ c.save();shadow(c,b.x,b.y,b.r*(1.66-.7*high/LEAP.height));c.translate(b.x,b.y);
+ if(b.id==='roast'){
+  if(root.CKArmour.has(b)){c.translate(0,-high-.5*b.r);root.CKArmour.draw(c,b,b.r*1.06,motion);}
+  else{c.translate(0,-high);if(b.stun>0)c.scale(1,-1);c.scale(b.r/10,b.r/10);fallback({x:0,y:-6,p:b.walk||0,vx:b.vx});}
+  c.restore();return;
+ }
  if(b.state==='tell'){
   const wind=Math.min(1,Math.max(0,1-b.timer/1.12));
   if(motion){
@@ -909,6 +1100,7 @@ watch.coverPlates=function(live,headTop,left,right,ceiling){
 watch.warning=function(g){
  const s=g.horde,b=s.boss;
  if(!b||b.stun>0)return '';
+ if(b.id==='roast')return b.state==='tell'||b.state==='air'?b.bounced?'Boing!':'Time Block or get clear':'';
  if(b.state==='tell')return b.chargeSeat?'P'+b.chargeSeat+' · Dodge the charge':'Dodge the charge';
  if(b.id!=='coop'||b.windTarget==null)return '';
  if(b.windTarget==='oven')return 'Ram aimed at the oven';
@@ -957,7 +1149,7 @@ watch.hud=function(c,g){
  }
  const hens=s.pending+s.hens.length+(s.brood?.left||0);
  centre(1008,25,build?Math.ceil(s.time)+'s to prepare':hens===1?'1 hen':!hens&&s.boss?'Boss only':hens+' hens',22,227);
- const canCover=warning&&(typeof s.boss.windTarget==='string'||g.ents.filter(e=>e.human&&!e.dead).length>1);
+ const canCover=warning&&s.boss.id!=='roast'&&(typeof s.boss.windTarget==='string'||g.ents.filter(e=>e.human&&!e.dead).length>1);
  centre(1008,51,canCover?'Time Block to cover':s.wood+' wood',canCover?18:20,227,gold);
  if(s.show>0){
   c.font='19px "Lilita One",sans-serif';

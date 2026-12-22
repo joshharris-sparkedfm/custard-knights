@@ -6,7 +6,7 @@
 const {min,max,abs,cos,sin,sqrt,floor,ceil}=Math;
 const clamp=x=>max(0,min(1,x));
 function ease(x){x=clamp(x);return x*x*(3-2*x);}
-const colours=['d43d40','adb9d4','6e82a6','444861','632e20','ffab21','ffe6ad','f29424','e81f19','b05c28','f29c47','1c9ebd','ffedcc','d9212e','0f091b','fff5d3','0f0319','542429','f55954','21617a','c26e2f','fff8e8','4d375e','784e7d','ffbd29','0c081b','372346'];
+const colours=['d43d40','adb9d4','6e82a6','444861','632e20','ffab21','ffe6ad','f29424','e81f19','b05c28','f29c47','1c9ebd','ffedcc','d9212e','0f091b','fff5d3','0f0319','542429','f55954','21617a','c26e2f','fff8e8','4d375e','784e7d','ffbd29','0c081b','372346','f27f1e','732b12','f7bf54','457d2e','ada145','e6b880'];
 const parse=s=>parseInt(String(s||'ebad42').replace('#',''),16);
 // Narrow figures occupy only a few dozen pixels. Cluster vertices within
 // each material and bone, keeping the rig and full-resolution contact data.
@@ -211,6 +211,11 @@ function create(fetchMesh){
     const glint=max(0,.8*nx+.458*ny-.39*nz);
     const s2=spec*spec,s4=s2*s2,s8=s4*s4,s16=s8*s8,g2=glint*glint,g4=g2*g2;
     shine=190*s16*s16*s8+87*g4*g4*g4*g2+35*max(0,1-abs(-2*nz*ny-.08)*3.1)+(link===6&&material!==7?50:0);
+   }
+   // Basted skin keeps its wet highlight on the software path too.
+   if(material===27||material===28){
+    const spec=max(0,-.302*nx+.428*ny-.852*nz),s4=spec*spec*spec*spec,s8=s4*s4;
+    shine=(material===27?92:46)*s8*s8*s4;
    }
    if(metal&&link===7&&house){
     const band=ease((cos(z*38)-.975)/.023);

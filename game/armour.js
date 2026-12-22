@@ -128,15 +128,16 @@ uniform vec3 skylight;
 uniform vec2 pool;
 uniform vec4 motion;
 out vec4 result;
-const vec3 colors[27]=vec3[27](
+const vec3 colors[33]=vec3[33](
 vec3(.83,.24,.25),vec3(.68,.73,.83),vec3(.43,.51,.65),vec3(.265,.282,.38),vec3(.39,.18,.125),
 vec3(1.,.67,.13),vec3(1.,.90,.68),vec3(.95,.58,.14),vec3(.91,.12,.1),vec3(.69,.36,.156),
 vec3(.95,.61,.28),vec3(.11,.62,.74),vec3(1.,.93,.8),vec3(.85,.13,.18),vec3(.06,.035,.104),vec3(1.),vec3(.06,.01,.1),
 vec3(.33,.143,.157),vec3(.96,.35,.33),vec3(.13,.38,.48),vec3(.76,.43,.184),vec3(.999,.972,.91),
-vec3(.301,.216,.37),vec3(.471,.322,.49),vec3(1.,.74,.16),vec3(.046,.031,.104),vec3(.215,.137,.287));
+vec3(.301,.216,.37),vec3(.471,.322,.49),vec3(1.,.74,.16),vec3(.046,.031,.104),vec3(.215,.137,.287),
+vec3(.98,.50,.12),vec3(.45,.17,.07),vec3(.97,.75,.33),vec3(.27,.49,.18),vec3(.68,.63,.27),vec3(.90,.72,.50));
 void main(){
  int m=material;
- vec3 base=m==0?team:m==8?plumage:colors[clamp(m,0,26)];
+ vec3 base=m==0?team:m==8?plumage:colors[clamp(m,0,32)];
  if(link>=10&&bird>0.&&m==6)base=bird>2.?vec3(.98,.58,.11):bird>1.?vec3(1.,.85,.20):vec3(.98,.91,.80);
  if(m==1&&link!=6)base=alloy;
  if(m==2&&link!=6)base=alloy*vec3(.65,.69,.81);
@@ -160,6 +161,13 @@ void main(){
   color+=vec3(.54,.63,.93)*pow(max(dot(n,normalize(vec3(.82,.47,-.40))),0.),18.)*.52;
   color+=vec3(.42,.31,.24)*smoothstep(.83,.92,abs(R.x))*(.35+.65*f);
   if(link==6&&m!=7)color+=vec3(.28,.34,.42)*(.42+.58*abs(n.x));
+ }
+ // Basted skin. A broad wet highlight, and a deeper amber where it turns away.
+ if(m==27||m==28){
+  float wet=pow(max(dot(normalize(L+V),n),0.),26.);
+  color=mix(color,color*vec3(.86,.58,.40),smoothstep(.35,1.,1.-dot(n,V))*.55);
+  color=mix(color,color*vec3(.80,.50,.30),clamp(cavity*1.5,0.,.85));
+  color+=vec3(1.,.83,.50)*wet*(m==27?.40:.20);
  }
  // Distinguish the three orders even with team-dyed tabards. Keep the
  // player's base alloy, weapon, visor and cloth unchanged.
@@ -1215,11 +1223,57 @@ function coopPose(e,t,motion){
  skin.wide=true;skin.pull=-1;skin.bird=0;skin.ride=0;
  sendRig(0,0,0,0);
 }
+// Stretch a joint without moving its anchor. Keeps the volume of the bird.
+function squash(parent,x,y,z,k){
+ const wide=1/Math.sqrt(k);
+ return times(parent,[wide,0,0,0,0,wide,0,0,0,0,k,0,x*(1-wide),y*(1-wide),z*(1-k),1]);
+}
+// The Sunday Roast waddles, squats, leaps and lands on its belly. Then it
+// rolls over with both drumsticks in the air. The leap height is drawn by the
+// arena, so the shadow and the landing mark stay on the floor.
+function roastPose(e,t,motion){
+ const face=e.face||0,heading=Math.atan2(-Math.sin(face)/.42,Math.cos(face))+PI/2;
+ const root=pose(0,0,0,0,0,heading),still=motion?1:0;
+ const down=e.stun>0,span=e.stunFor||1.7,lain=down?Math.max(0,span-e.stun):0;
+ const tell=e.state==='tell'?ease(clamp(1-(e.timer||0)/(e.windFor||.8))):0;
+ const air=e.state==='air'?clamp(1-(e.timer||0)/(e.airFor||.85)):0;
+ const wind=down?0:ease(e.peckWind||0),strike=down?0:ease(e.peckStrike||0);
+ const phase=(e.walk||0)*1.7,step=down||tell||air?0:sin(phase),bob=down||tell||air?0:Math.abs(Math.cos(phase));
+ // Splat first, then over onto the back, and up again for the last third of a second.
+ const over=down?ease(clamp((lain-.16)/.26))*ease(clamp(e.stun/.34)):0;
+ const splat=down&&e.flopped?Math.max(0,1-lain/.2):0;
+ const jitter=tell*still*.035*sin(t*47);
+ let lean=.22*strike-.2*wind-.12*tell+1.32*ease(clamp(air*2.1))+1.32*splat*(1-over)-1.5*over;
+ let body=pivot(root,0,0,.62,lean,jitter+.1*step*still,0);
+ body=times(body,pose(0,0,-.34*tell+.07*bob*still+(down?.12*over:0)));
+ body=squash(body,0,0,.5,1-.23*tell+.13*sin(PI*air)-.34*splat+.035*still*sin(t*9)*over);
+ joints.set(body,160);
+ for(const s of [-1,1]){
+  const kick=over*still*.55*sin(t*17+s*1.4);
+  const leg=-s*.62*step*still-.55*tell+.95*sin(PI*Math.min(1,air*1.2))+kick+.24*over;
+  let hip=pivot(body,s*.44,0,1.1,leg,0,s*.05*step*still);
+  if(!air&&!down)hip=times(hip,pose(0,0,.11*Math.max(0,s*step)*still+.24*tell));
+  joints.set(hip,s<0?176:192);
+  const flap=.2*still*sin(phase*2)*(1-tell)+.95*tell+(air?.75+.5*still*sin(t*31):0)+over*(.35+.5*still*sin(t*15+s))-.5*wind+.7*strike;
+  joints.set(pivot(body,s*.6,-.05,1.44,0,-s*flap,s*.25*strike),s<0?208:224);
+ }
+ // The gravy boat is only resting there.
+ const tip=.09*still*sin(phase-.7)*(down||tell?0:1)+.1*over*still*sin(t*13);
+ const hat=pivot(times(body,pose(0,0,.3*sin(PI*air)+.12*splat)),0,0,2,-.16*tell+.24*splat,tip,0);
+ joints.set(hat,272);
+ joints.set(pivot(hat,.02,-.03,2.36,.22*sin(PI*air),1.5*tip+.05*still*sin(t*3.4),0),288);
+ skin.wide=true;skin.pull=-1;skin.bird=0;skin.ride=0;
+ sendRig(0,0,0,0);
+}
 function poseActor(e,t,mount,options){
    skin.wide=false;
    if(e.id==='coop'&&e.broodBoss){
     coopPose(e,t,options.motion!==false);
     return packed(['siegeCoop']);
+   }
+   if(e.id==='roast'&&e.broodBoss){
+    roastPose(e,t,options.motion!==false);
+    return packed(['sundayRoast']);
    }
    // On the last shot combat immediately clears inventory. Finish the
    // release on a render-only copy until the next attack starts.

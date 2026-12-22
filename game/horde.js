@@ -7,6 +7,10 @@ const BOSSES=Object.freeze({
  10:{id:'coop',name:'The Siege Coop',hp:23,warning:'Parry the ram. Its bell calls hens through both side gates.'},
  15:{id:'mother',name:'Motherclukka',hp:30,warning:'Guard the oven. Parry her peck to stun her.'}
 });
+// A guest at the table. It borrows the strength of the boss whose wave it
+// takes, and needs more of it: it spends half the fight lying on its back.
+const HEARTY=1.65;
+const ROAST=Object.freeze({id:'roast',name:'The Sunday Roast',warning:'Stay out of its shadow. Carve it while its legs are in the air.'});
 const TYPES=Object.freeze({
  wall:{name:'Barricade',cost:3,max:12},
  trap:{name:'Pie trap',cost:4,max:6},
@@ -60,6 +64,16 @@ function special(s,n){
  const keys=Object.keys(MOODS),first=deal(seed,3)%keys.length;
  return keys[n===early?first:(first+1+deal(seed,4)%(keys.length-1))%keys.length];
 }
+// The Sunday Roast never comes to a first watch. After that it takes wave 5 or
+// 10, fixed by the run's own seed. In the Long Night it takes one of every
+// three boss waves, and never Motherclukka's.
+function guest(s,n=s.wave){
+ if(n%5)return false;
+ if(n<=LAST)return !!s.menu&&n===(deal(s.menu.seed,7)%2?5:10);
+ if(!s.night)return false;
+ const k=(n-LAST)/5-1,round=Math.floor(k/3);
+ return k%3===deal(s.night.seed+round*17,9)%2;
+}
 function menu(s,seed=s.seed){
  if(s.wave===1&&s.phase==='build'&&!s.menu)s.menu={seed:(seed^0x3c6ef372)>>>0};
  return s.menu;
@@ -103,25 +117,27 @@ function earnings(s){
  return Math.min(LAST,s.completed)+Math.floor(s.completed/5)*3+(s.phase==='won'?6:0);
 }
 const RANKS=['Sergeant','Captain','Major','Colonel','General','Field Marshal'];
-function nightBoss(n){
+const SERVINGS=['','The Bank Holiday Roast','The Christmas Dinner','The Second Helping','The Third Helping'];
+function nightBoss(n,visit=false){
  const base=BOSSES[(n-1)%LAST+1],round=Math.floor((n-1)/LAST);
  if(!base)return null;
+ if(visit)return {...ROAST,name:SERVINGS[round]||'Endless Leftovers',hp:Math.round(base.hp*HEARTY*(1+.5*round))};
  const name=base.id==='peck'?(RANKS[round]||RANKS.at(-1))+' Peck':
   base.id==='coop'?'Siege Coop Mark '+(['','','II','III','IV','V','VI'][round+1]||'VII'):
   (round>1?'Great-':'')+'Grandmotherclukka';
  return {...base,name,hp:Math.round(base.hp*(1+.5*round)),
   warning:base.warning.replace('Parry her peck',"Parry Grandma's peck")};
 }
-function nightWave(n,kind){
- const boss=nightBoss(n),k=n-LAST;
+function nightWave(n,kind,visit){
+ const boss=nightBoss(n,visit),k=n-LAST;
  return {number:n,boss,total:Math.round(boss?22+k*1.6:(36+k*3.4)*(kind==='feathers'?1.4:kind==='iron'?.8:1)),
   interval:Math.max(.17,.33-k*.008)*(boss?1.34:1),cap:Math.min(34,20+k),
   warning:boss?boss.warning:MOODS[kind]?.warning||'The Long Night goes on.'};
 }
-function wave(number,kind=null){
- if(Number.isInteger(number)&&number>LAST&&number<=NIGHT_LAST)return nightWave(number,kind);
+function wave(number,kind=null,visit=false){
+ if(Number.isInteger(number)&&number>LAST&&number<=NIGHT_LAST)return nightWave(number,kind,visit);
  if(!Number.isInteger(number)||number<1||number>LAST)throw RangeError('Unknown wave');
- const boss=BOSSES[number]||null;
+ const usual=BOSSES[number]||null,boss=usual&&visit?{...ROAST,hp:Math.round(usual.hp*HEARTY)}:usual;
  return {number,boss,total:Math.round((4+number*2)*(kind==='feathers'?1.35:kind==='iron'?.85:1)),interval:Math.max(.34,1.36-number*.073)*(boss?1.34:1),cap:5+number,
   warning:boss?boss.warning:MOODS[kind]?MOODS[kind].warning:number<3?'Stop the hens reaching the oven.':number===3?'Runners take two hits. Bash one into another hen!':number===4?'Block + Swing knocks hens into each other.':'Armoured hens take three hits.'};
 }
@@ -183,11 +199,11 @@ function stoke(s,e){
 function stay(s,seed=s.seed){
  if(s.phase!=='won'||s.night)return false;
  s.night={seed:seed>>>0};s.phase='build';s.wave=LAST+1;s.time=30;
- s.hens=[];s.shots=[];s.boss=null;s.brood=null;s.pending=0;s.kindling=null;
+ s.hens=[];s.shots=[];s.boss=null;s.brood=null;s.gravy=null;s.pending=0;s.kindling=null;
  pay(s,10);
  return true;
 }
-const now=s=>wave(s.wave,mood(s));
+const now=s=>wave(s.wave,mood(s),guest(s));
 function start(s){
  if(s.phase!=='build')return false;
  const w=now(s);
@@ -305,6 +321,6 @@ function tick(s,dt){
  s.phase='build';s.time=recipes(s).length?30:20;
  return 'build';
 }
-const api={LAST,NIGHT_LAST,MOODS,mood,menu,stay,now,has,WOOD_LIMIT,intercept,BOSSES,TYPES,RECIPES,recipes,choose,earnings,wave,create,quote,build,stokeTarget,stoke,start,peek,forecast,hatch,rally,firstPair,holdCall,callHold,sideHatch,tick};
+const api={LAST,NIGHT_LAST,MOODS,ROAST,guest,mood,menu,stay,now,has,WOOD_LIMIT,intercept,BOSSES,TYPES,RECIPES,recipes,choose,earnings,wave,create,quote,build,stokeTarget,stoke,start,peek,forecast,hatch,rally,firstPair,holdCall,callHold,sideHatch,tick};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.CKHorde=api;
 })(globalThis);

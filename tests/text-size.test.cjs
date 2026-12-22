@@ -96,4 +96,8 @@ test('on a short screen the gold Story button stays in view at both text sizes',
  // The card starts below the panel edge, its padding and the title row, and ends with the button.
  for(const big of [1,1.2])for(const high of [360,375,390,430])assert.ok(8+62*big+(high/big-card[1])*big<=high-8,high+' at '+big);
  assert.match(short,/#campaignMap \.folio-head h2\{width:auto/,'the title shares its row with Back to menu');
+ // At 568x320 the enlarged title pushed Back to menu onto a second row, and Play off the screen.
+ const narrow=short.split('@media(max-height:480px) and (max-width:660px){')[1]||'';assert.match(narrow,/body\[data-text=large\] #campaignMap \.folio-head\{[^}]*flex-wrap:nowrap/);
+ const title=+narrow.match(/folio-head h2\{font-size:(\d+)px/)[1],least=+short.match(/body\[data-text=large\] #campaignMap \.chapter-hero\{min-height:(\d+)px/)[1];
+ assert.ok(title<=18,'the title leaves room for both buttons');assert.ok(8+62*1.2+Math.max(least,320/1.2-card[1])*1.2<=320-8,'and Play is on screen at 320 high');
 });

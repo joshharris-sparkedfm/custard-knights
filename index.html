@@ -130,15 +130,15 @@ kbd{font-family:Nunito,sans-serif;font-weight:900;font-size:11px;background:var(
 .ck-reel select{background:#160c14;border-color:#e1a8708f}
 .ck-reel select option{background:#23111a;color:#fff0d0}
 .ck-reel :is(.btn,select,input):focus-visible{outline:3px solid #ffe6a0;outline-offset:2px}
-#cinemaFrame{margin:auto;width:min(100%,calc((100vh - 216px)*1.778));min-width:min(420px,100%);height:auto;box-sizing:border-box;aspect-ratio:16/9;background:#1b0c14;border:2px solid #ffdb91;border-radius:3px;box-shadow:0 0 0 5px #6e1c2a,0 0 0 6px #bd8750,0 12px 34px #0a050bb0}
+#cinemaFrame{margin:auto;width:min(100%,calc((100vh/var(--big,1) - 216px)*1.778));min-width:min(420px,100%);height:auto;box-sizing:border-box;aspect-ratio:16/9;background:#1b0c14;border:2px solid #ffdb91;border-radius:3px;box-shadow:0 0 0 5px #6e1c2a,0 0 0 6px #bd8750,0 12px 34px #0a050bb0}
 #cinemaLine{font:800 clamp(16px,2.2vh,24px) Nunito,sans-serif;min-height:1.6em;margin:0;color:#fff3d4}
 #cinemaSeek{flex:1;min-width:90px;accent-color:#ffd184;color-scheme:dark}
 #cinemaTime{font:800 15px Nunito,sans-serif;color:#ffdeb2;font-variant-numeric:tabular-nums}
-@media(max-height:580px),(max-width:780px){.ck-reel{gap:9px;padding:6px 13px}.ck-reel header,.ck-reel footer{gap:6px}.ck-reel .btn,.ck-reel select{font-size:15px;min-height:36px;padding:6px 9px}.ck-reel select{flex:1 1 180px}#cinemaLine{margin-block:-4px}#cinemaFrame{width:min(100%,calc((100vh - 156px)*1.778));min-width:min(305px,100%)}}
+@media(max-height:580px),(max-width:780px){.ck-reel{gap:9px;padding:6px 13px}.ck-reel header,.ck-reel footer{gap:6px}.ck-reel .btn,.ck-reel select{font-size:15px;min-height:36px;padding:6px 9px}.ck-reel select{flex:1 1 180px}#cinemaLine{margin-block:-4px}#cinemaFrame{width:min(100%,calc((100vh/var(--big,1) - 156px)*1.778));min-width:min(190px,100%)}}
 /* A small phone held sideways keeps the scenes on one line, so the film keeps its height. */
-@media(max-height:580px) and (min-width:600px) and (max-width:800px){.ck-reel header{flex-wrap:nowrap}.ck-reel header :is(.btn,select){padding:6px clamp(4px,.9vw,7px);white-space:nowrap}.ck-reel header select{flex:1 1 80px;min-width:0;text-overflow:ellipsis}}
+@media(max-height:580px) and (min-width:600px) and (max-width:960px){.ck-reel header{flex-wrap:nowrap}.ck-reel header :is(.btn,select){padding:6px clamp(4px,.9vw,7px);white-space:nowrap}.ck-reel header select{flex:1 1 80px;min-width:0;text-overflow:ellipsis}}
 /* The smallest ones have no room for a line of them. They go down the side, and the film grows. */
-@media(max-height:420px) and (max-width:599px) and (orientation:landscape){.ck-reel{grid-template-columns:minmax(0,1fr) 140px;column-gap:14px}.ck-reel header{grid-area:1/2/4/3;flex-direction:column;flex-wrap:nowrap;align-items:stretch}.ck-reel header .btn{line-height:1.05}.ck-reel header select{flex:none;width:100%;text-overflow:ellipsis}#cinemaFrame{width:min(100%,calc((100vh - 130px)*1.778));min-width:0}#cinemaLine{display:grid;place-content:center;height:36px;min-height:0;margin:0;font-size:15px;line-height:1.2}}
+@media(max-height:420px) and (max-width:599px) and (orientation:landscape){.ck-reel{grid-template-columns:minmax(0,1fr) 140px;column-gap:14px}.ck-reel header{grid-area:1/2/4/3;flex-direction:column;flex-wrap:nowrap;align-items:stretch}.ck-reel header .btn{line-height:1.05}.ck-reel header select{flex:none;width:100%;text-overflow:ellipsis}#cinemaFrame{width:min(100%,calc((100vh/var(--big,1) - 130px)*1.778));min-width:0}#cinemaLine{display:grid;place-content:center;height:36px;min-height:0;margin:0;font-size:15px;line-height:1.2}}
 .route-panel h2{margin:0;font:36px 'Lilita One',Impact,sans-serif;color:var(--custard)}
 .route-panel .mbtn small{line-height:1.4}
 .route-summary{margin:0;padding:12px 14px;background:var(--ink);border-radius:14px;font-size:15px;line-height:1.5;color:var(--cream)}
@@ -1116,6 +1116,9 @@ cfg.arenaSize='classic';
 try{ const saved=JSON.parse(localStorage.getItem('ck-cfg')||'{}');Object.assign(cfg,CKPreferences.config(saved,Object.keys(MODES),Object.keys(MAPS)));cfg.arenaSize=arenaSize(saved?.arenaSize); }catch(e){} // A Duel lends its rules to the setup screen. The player's own stay saved until they choose others.
 let lent=null;
 function saveCfg(){ try{ localStorage.setItem('ck-cfg',JSON.stringify({...cfg,...lent})); }catch(e){} }
+// The rules still on loan go with the match, so Rematch and Change setup can show the same ones again.
+const loan=()=>lent&&Object.fromEntries(Object.keys(lent).map(k=>[k,cfg[k]]));
+function lend(rules){if(lent)return;lent=Object.fromEntries(Object.keys(rules).map(k=>[k,cfg[k]]));Object.assign(cfg,rules);}
 function returnRules(){if(lent){Object.assign(cfg,lent);lent=null;saveCfg();}}
 let CONTROLS=CKControls.fresh();try{CONTROLS=CKControls.normalize(JSON.parse(localStorage.getItem(CKControls.KEY)||'null'));}catch(_){}
 let rideBindings=CKControls.rideBindings(CONTROLS);
@@ -2025,7 +2028,7 @@ function missingDevices(){return lostSeats().filter(({st})=>!st.away);}
 const seatDevice=n=>SEATS?SEATS[n-1]:classicDevices.get(n);
 function seatAway(e){return e.human>0&&!e.netId&&NET.role!=='client'&&!!seatDevice(e.human)?.away;}
 function padAtRest(pd){return !!pd&&!(pd.buttons?.some(Boolean))&&!['atk','dash','block','shout','pause','up','down','left','right','a','back'].some(k=>pd[k])&&Math.hypot(pd.mx,pd.my)<.22&&Math.hypot(pd.aimX||0,pd.aimY||0)<.22;}
-function loseDevice(idx){cancelReplacement();let changed=false;const all=[...(SEATS||[]),...PARTY.seats,...classicDevices.values()];for(const st of all)if(st?.dev==='pad'&&st.idx===idx&&!st.missing){st.missing=true;changed=true;}delete padPrev[idx];CKControls.dropPad(idx,arenaTaps);blockedArenaPads.delete(idx);recoveryArmed.delete(idx);if(changed&&missingDevices().length){recoveryCalm=lossQuiet=performance.now()+600;if(G&&!G.demo&&!G.over&&!NET.role)setPause(true);renderDeviceRecovery();if(partyOpen())renderParty();}}
+function loseDevice(idx){cancelReplacement();if(recoveryPicked===idx)recoveryPicked=-1;let changed=false;const all=[...(SEATS||[]),...PARTY.seats,...classicDevices.values()];for(const st of all)if(st?.dev==='pad'&&st.idx===idx&&!st.missing){st.missing=true;changed=true;}delete padPrev[idx];CKControls.dropPad(idx,arenaTaps);blockedArenaPads.delete(idx);recoveryArmed.delete(idx);if(changed&&missingDevices().length){recoveryCalm=lossQuiet=performance.now()+600;if(G&&!G.demo&&!G.over&&!NET.role)setPause(true);renderDeviceRecovery();if(partyOpen())renderParty();}}
 function reconcileDevices(){const present=new Map(PADS.map(g=>[g.index,g.id||'']));for(const [idx,id]of knownPads)if(!present.has(idx)||present.get(idx)!==id)loseDevice(idx);for(const {st}of deviceSeats())if(st.dev==='pad'&&!st.missing&&(!present.has(st.idx)||st.padId!==undefined&&st.padId!==present.get(st.idx)))loseDevice(st.idx);if(G&&!G.demo&&!G.over&&[...present.keys()].some(idx=>!knownPads.has(idx)))for(const {seat,st}of lostSeats())if(st.away)feed('Player '+seat+': press A to come back.',true);knownPads.clear();for(const [idx,id]of present)knownPads.set(idx,id);renderDeviceRecovery();}
 // The seat prompt belongs where a lost seat stops play: a live match, the room, the Cup vote,
 // and any screen whose Start was just refused. Everywhere else the seat simply waits.
@@ -2086,7 +2089,7 @@ function renderDeviceRecovery(){
  picks.replaceChildren();picks.hidden=!many;
  if(many)for(const seat of seats){
   const b=document.createElement('button');b.type='button';b.className='btn';b.dataset.seat=seat;b.textContent='Player '+seat;
-  b.setAttribute('aria-pressed',String(seat===recoverySeat));b.onclick=()=>{recoverySeat=seat;renderDeviceRecovery();};picks.appendChild(b);
+  b.setAttribute('aria-pressed',String(seat===recoverySeat));b.onclick=()=>{recoverySeat=seat;recoveryPicked='tap';renderDeviceRecovery();};picks.appendChild(b);
  }
  if(focusSeat)([...picks.children].find(b=>String(b.dataset.seat)===focusSeat)||picks.firstElementChild)?.focus();
  const taken=dev=>deviceSeats().some(x=>!x.st.missing&&x.st.dev===dev);
@@ -2106,9 +2109,27 @@ function carryOnWithout(){
  if(live){for(const {seat}of gone)feed('Player '+seat+' is away. A bot has their sword.',true);if(paused||NET.menuOpen)setPause(false);}
  then?.();return true;
 }
-function reclaimDevice(device){const refs=deviceSeats(),target=refs.find(x=>x.seat===recoverySeat&&x.st.missing),back=!!target?.st.away;if(!target||refs.some(x=>!x.st.missing&&x.st.dev===device.dev&&(device.dev!=='pad'||x.st.idx===device.idx)))return false;if(device.dev==='pad'&&!PADS.some(p=>p.index===device.idx))return false;const old=target.st,oldIdx=old.idx;Object.keys(old).forEach(k=>delete old[k]);Object.assign(old,bindDevice({...device}),{missing:false});if(device.dev==='touch'&&!SEATS&&!partyOpen()&&aloneHere())classicDevices.delete(target.seat);const paired=partyOpen()?SEATS?.[target.seat-1]:PARTY.seats[target.seat-1];if(paired?.missing&&paired.idx===oldIdx){delete paired.away;Object.assign(paired,old);}if(device.dev==='pad'){blockedArenaPads.set(device.idx,new Set(['release']));padPrev[device.idx]={...padStateIdx(device.idx)};}if(device.dev!=='pad'){const codes=[...heldArenaKeys];for(const k of codes){if(heldArenaKeys.has(k))blockedArenaKeys.add(k);keys[k]=false;}if(device.dev==='kb1')resetMouse();if(device.dev==='touch')showTouch(touchWanted);}renderDeviceRecovery();if(partyOpen())renderParty();if(back){sfx('pickup');if(CUP)syncCup();if(G&&!G.demo&&!G.over)feed('Player '+target.seat+' is back.',true);}return true;}
-// Two controllers back at once: each gets its own knight, unless somebody picked with left or right.
-function recoveryPad(idx,e){const missing=missingDevices().length?missingDevices():lostSeats();if(!missing.length||!seatHome()||deviceSeats().some(x=>!x.st.missing&&x.st.dev==='pad'&&x.st.idx===idx))return false;if(!recoveryArmed.has(idx)){if(padAtRest(padStateIdx(idx)))recoveryArmed.add(idx);return true;}let i=Math.max(0,missing.findIndex(x=>x.seat===recoverySeat));recoverySeat=missing[i].seat;if(e.left||e.right){recoveryPicked=idx;i=(i+(e.left?-1:1)+missing.length)%missing.length;recoverySeat=missing[i].seat;renderDeviceRecovery();}if(e.a&&recoveryPicked!==idx){const id=PADS.find(p=>p.index===idx)?.id||'',own=lostSeats().find(x=>x.st.dev==='pad'&&x.st.idx===idx&&(x.st.padId||'')===id);if(own)recoverySeat=own.seat;}if(e.a)reclaimDevice({dev:'pad',idx});return true;}
+function reclaimDevice(device){const refs=deviceSeats(),target=refs.find(x=>x.seat===recoverySeat&&x.st.missing),back=!!target?.st.away;if(!target||refs.some(x=>!x.st.missing&&x.st.dev===device.dev&&(device.dev!=='pad'||x.st.idx===device.idx)))return false;if(device.dev==='pad'&&!PADS.some(p=>p.index===device.idx))return false;if(recoveryPicked==='tap'||recoveryPicked===device.idx)recoveryPicked=-1;const old=target.st,oldIdx=old.idx;Object.keys(old).forEach(k=>delete old[k]);Object.assign(old,bindDevice({...device}),{missing:false});if(device.dev==='touch'&&!SEATS&&!partyOpen()&&aloneHere())classicDevices.delete(target.seat);const paired=partyOpen()?SEATS?.[target.seat-1]:PARTY.seats[target.seat-1];if(paired?.missing&&paired.idx===oldIdx){delete paired.away;Object.assign(paired,old);}if(device.dev==='pad'){blockedArenaPads.set(device.idx,new Set(['release']));padPrev[device.idx]={...padStateIdx(device.idx)};}if(device.dev!=='pad'){const codes=[...heldArenaKeys];for(const k of codes){if(heldArenaKeys.has(k))blockedArenaKeys.add(k);keys[k]=false;}if(device.dev==='kb1')resetMouse();if(device.dev==='touch')showTouch(touchWanted);}renderDeviceRecovery();if(partyOpen())renderParty();if(back){sfx('pickup');if(CUP)syncCup();if(G&&!G.demo&&!G.over)feed('Player '+target.seat+' is back.',true);}return true;}
+// Whose controller is this? The same make in the same slot, or the same make in whatever slot was free.
+function padSeat(idx){
+ const id=PADS.find(p=>p.index===idx)?.id||'',mine=lostSeats().filter(x=>x.st.dev==='pad'&&(x.st.padId||'')===id);
+ return (mine.find(x=>x.st.idx===idx)||id&&(mine.find(x=>x.seat===recoverySeat)||mine[0]))?.seat;
+}
+// Controllers that come back each get their own knight, unless somebody picked one of the players on show.
+function recoveryPad(idx,e){
+ const asked=missingDevices(),missing=asked.length?asked:lostSeats();
+ if(!missing.length||!seatHome()||deviceSeats().some(x=>!x.st.missing&&x.st.dev==='pad'&&x.st.idx===idx))return false;
+ if(!recoveryArmed.has(idx)){if(padAtRest(padStateIdx(idx)))recoveryArmed.add(idx);return true;}
+ let i=Math.max(0,missing.findIndex(x=>x.seat===recoverySeat));recoverySeat=missing[i].seat;
+ if((e.left||e.right)&&asked.length>1&&!$('deviceRecovery').hidden){recoveryPicked=idx;i=(i+(e.left?-1:1)+missing.length)%missing.length;recoverySeat=missing[i].seat;renderDeviceRecovery();}
+ if(e.a){
+  const shown=recoverySeat;if(recoveryPicked!==idx&&recoveryPicked!=='tap')recoverySeat=padSeat(idx)||shown;
+  reclaimDevice({dev:'pad',idx});
+  // Somebody else may be half way through picking.
+  if(recoverySeat!==shown&&missingDevices().some(x=>x.seat===shown)){recoverySeat=shown;renderDeviceRecovery();}
+ }
+ return true;
+}
 for(const type of ['keydown','pointerdown','click'])addEventListener(type,ev=>{if((type!=='keydown'||['Enter','NumpadEnter','Space','Escape'].includes(ev.code))&&lossBusy()){ev.preventDefault();ev.stopImmediatePropagation();}},{capture:true});
 document.getElementById('deviceRecoveryGo').onclick=carryOnWithout;document.getElementById('deviceRecoveryTouch').onclick=()=>reclaimDevice({dev:'touch'});document.getElementById('deviceRecoveryKb1').onclick=()=>reclaimDevice({dev:'kb1'});document.getElementById('deviceRecoveryKb2').onclick=()=>reclaimDevice({dev:'kb2'});
 function seatInput(st,n=1){const o={mx:0,my:0,atk:false,dash:false,block:false,faceTo:null};if(!st||st.missing)return o;if(st.dev==='pad'){const pd=gameplayPad(padStateIdx(st.idx),n);if(pd)Object.assign(o,{mx:pd.mx,my:pd.my,atk:pd.atk,dash:pd.dash,block:pd.block});return o;}if(st.dev==='touch')return aloneHere()?CKControls.keyInput(CONTROLS.keyboard.solo,keys,arenaTaps):o;const solo=st.dev==='kb1'&&!(SEATS||[...classicDevices.values()]).some(x=>x?.dev==='kb2');return CKControls.keyInput(CKControls.keyboard(CONTROLS,st.dev,!solo),keys,arenaTaps);}
@@ -4524,19 +4545,22 @@ function edgeGuide(target){
  ctx.restore();
 }
 // The story panel lies over the arena. Let the player see through it to a person, a pudding or the next goal.
-// New words come first: they stay solid until there has been time to read them, unless you are behind them.
-let panelLook=0,panelSaid='',panelTask='',panelLeft=0,panelAt=0;
+// New words come first: they stay solid until there has been time to read them. Words you have
+// already read this round give way to your own knight.
+let panelLook=0,panelSaid='',panelTask='',panelLeft=0,panelAt=0,panelRound=null,panelNew=false,panelBox=null;const panelRead=new Set();
 function fadeStoryPanel(goal){
  if(panelLook=(panelLook+1)%6)return;
- const hud=$('campaignHUD'),run=ADVENTURE?.campaign.run;if(!hud||hud.hidden||!run)return;
+ const hud=$('campaignHUD'),run=ADVENTURE?.campaign.run;if(!hud||hud.hidden||!run){panelBox=null;return;}
  const r=hud.getBoundingClientRect(),s=cv.getBoundingClientRect();
+ panelBox={left:r.left-s.left,right:r.right-s.left,top:r.top-s.top,bottom:r.bottom-s.top};
  const behind=(o,head,half)=>{const x=s.left+offX+scale*o.x,y=s.top+offY+scale*o.y;return x+half*scale>r.left&&x-half*scale<r.right&&y+8>r.top&&y-head*scale<r.bottom;};
  const news=[hud.dataset.heading,hud.dataset.note].filter(Boolean).join(' '),task=hud.textContent.replace(/\d+/g,'');
- if(news?news!==panelSaid:task!==panelTask)panelLeft=Math.min(4,1+(news||task).length/25);
+ if(panelRound!==G){panelRound=G;panelRead.clear();panelSaid=panelTask='';}
+ if(news?news!==panelSaid:task!==panelTask){panelLeft=Math.min(4,1+(news||task).length/25);panelNew=!panelRead.has(news||task);panelRead.add(news||task);}
  panelSaid=news;if(!news)panelTask=task;
  const passed=clamp(G.clock-panelAt,0,1);panelAt=G.clock;
  const knight=e=>!e.dead&&!(e.falling>0)&&behind(e,G.bubbles.some(b=>b.e===e)?140:92,26);
- if(panelLeft>0&&!G.ents.some(e=>isMine(e)&&knight(e))){panelLeft-=passed;hud.toggleAttribute('data-behind',false);return;}
+ if(panelLeft>0&&(panelNew||!G.ents.some(e=>isMine(e)&&knight(e)))){panelLeft-=passed;hud.toggleAttribute('data-behind',false);return;}
  const covers=G.ents.some(knight)||[...(run.staff||[]),run.rescue?.rind,run.rescue?.guard].some(e=>e&&behind(e,e.waiting?126:78,22))||(run.stands||[]).some(q=>q.hp>0&&behind(q,64,44))||!!goal&&behind(goal,46,40);
  hud.toggleAttribute('data-behind',covers);
 }
@@ -5858,9 +5882,9 @@ $('tHowto').onclick=()=>showScreen('howto');$('tLedger').onclick=openLedger;
 $('tSettings').onclick=()=>{ syncSettings(); showScreen('settings'); };
 $('setupBtn').onclick=()=>{ if(NET.role==='client') return;
  if(G?.horde){toMenu();openParty(true);return;}
- const duel=G?.duel?{...DUEL,diff:Object.keys(DIFFS).find(k=>DIFFS[k]===G.diff)||cfg.diff}:null;
+ const duel=G?.duel?{...DUEL,diff:Object.keys(DIFFS).find(k=>DIFFS[k]===G.diff)||cfg.diff}:G?.loan;
  // A couch party picks its next match where it picked the last one.
- if(SEATS?.filter(Boolean).length>1&&!NET.role){toMenu();openParty();return;} if(ADVENTURE)ADVENTURE.stop();cancelCup();newGame(true); paused=false; $('pauseBtn').hidden=true; showTouch(false); menuMusic(true); if(duel&&!lent){lent={mode:cfg.mode,bots:cfg.bots,diff:cfg.diff};Object.assign(cfg,duel);} buildSetup(); showScreen('setup'); };
+ if(SEATS?.filter(Boolean).length>1&&!NET.role){toMenu();openParty();return;} if(ADVENTURE)ADVENTURE.stop();cancelCup();newGame(true); paused=false; $('pauseBtn').hidden=true; showTouch(false); menuMusic(true); if(duel)lend(duel); buildSetup(); showScreen('setup'); };
 /* ---------- settings ---------- */
 let controlsDraft=null;
 function controlProfile(){const name=$('controlsProfile').value;return {name,pad:name.startsWith('pad'),value:name.startsWith('pad')?controlsDraft.pads[+name.slice(3)-1]:controlsDraft.keyboard[name]};}
@@ -6415,7 +6439,7 @@ function start(watch=false,checkpoint=null,replaceId=null,spice=cfg.spice){ cons
   const saved={mode:cfg.mode,bots:cfg.bots,diff:cfg.diff};
   try{Object.assign(cfg,DUEL,!lent&&quickRules().first?{diff:'easy'}:null);newGame(false);}finally{Object.assign(cfg,saved);}
   G.duel=true;matchMusic();
- }else{newGame(false);matchMusic();}
+ }else{newGame(false);G.loan=loan();matchMusic();}
  showScreen(null); paused=false; $('pauseBtn').hidden=false; showTouch(true); try{ if(!G.firstFight)localStorage.setItem('ck-played',String((+localStorage.getItem('ck-played')||0)+1)); }catch(e){}
  if(!G.horde)initArenaChaos();firstFightAccepted();productArenaStart();
  if(!G.horde)showBanner({title:CUP?'CUP ROUND '+(CUP.round+1)+' OF 3':G.mode==='race'?'RACE!':G.ents.length===2?'DUEL!':'FIGHT!',sub:G.map.name+'. '+(MODES[G.mode]?MODES[G.mode].name:'')+(G.mode==='ffa'&&G.ents.length>2?'. Every knight for themselves.':'.'),col:CUST,t:2,max:2},'objective','match:start','event');
@@ -6427,7 +6451,8 @@ addEventListener('keydown',ev=>{ if(ev.code==='Escape'&&!(G&&!G.demo&&!G.over)){
 // Two people or more on this PC: say who by name, and keep the evening's score between them.
 let sofaTally=null;
 // The order at the final whistle. Fewer times bonked splits a level score, and people go above bots.
-const survival=e=>[e.chick?0:1,e.lives,e.score,-e.deaths],knockouts=e=>[e.score,-e.deaths];
+// Hot Pie is about lasting, so there it goes to whoever was out last, as in the Cup.
+const survival=e=>[e.chick?0:1,e.lives,G.mode==='hotpie'&&e.chick?e.outAt||0:0,e.score,-e.deaths],knockouts=e=>[e.score,-e.deaths];
 function byMarks(marks,a,b){const p=marks(a),q=marks(b),i=p.findIndex((v,n)=>v!==q[n]);return i<0?0:q[i]-p[i];}
 const finalOrder=m=>m==='race'?raceRank:(a,b)=>byMarks(LIVES_MODES.has(m)?survival:knockouts,a,b);
 // Level on everything is a draw between people, or in a duel. A bot never takes a tie off a person.
@@ -6438,14 +6463,15 @@ function wholeDraw(sorted){
 }
 // A dead heat between sides is a draw for whoever faced each other.
 function sidesDraw(sorted){const faced=sorted.length===2?sorted:sorted.filter(e=>e.human);return !G.winners.length&&new Set(faced.map(e=>e.team)).size>1?faced:null;}
-// People in a draw share a place. Two alone are both first.
-function placeOf(sorted,e){return !G.level?.includes(e)?sorted.indexOf(e)+1:sorted.length===2?1:sorted.findIndex(o=>!finalOrder(G.mode)(o,e))+1;}
+// People with the same result share a place. Two alone in a draw are both first.
+function placeOf(sorted,e){return G.level?.includes(e)&&sorted.length===2?1:e.human&&!e.finished?sorted.findIndex(o=>!finalOrder(G.mode)(o,e))+1:sorted.indexOf(e)+1;}
 const nameList=list=>list.slice(0,-1).join(', ')+(list.length>1?' and ':'')+list.at(-1);
 // Why one of two people finished above the other, when the score alone does not say.
 function levelNote(a,b,you=()=>false){
  const lives=LIVES_MODES.has(G.mode),by=!a||!b||G.mode==='race'?-1:(lives?survival:knockouts)(a).findIndex((v,i)=>v!==(lives?survival:knockouts)(b)[i]);
  if(by<(lives?2:1))return '';
- const kos=lives&&by===2,on=!kos?some(a.score,G.mode==='kotp'?'point':'KO'):a.lives+(a.lives===1?' life':' lives'),low=you(b);
+ if(lives&&by===2)return you(b)?' '+a.name+' lasted longer.':' Lasted longer than '+b.name+'.';
+ const kos=lives&&by===3,on=!kos?some(a.score,G.mode==='kotp'?'point':'KO'):a.lives+(a.lives===1?' life':' lives'),low=you(b);
  return (kos&&!a.lives?' Out like ':' Level with ')+(low?a:b).name+(kos&&!a.lives?'':' on '+on)+', but '+(kos?some((low?b:a).score,'KO')+' to '+(low?a:b).score+'.':low?'bonked more often.':'bonked less.');
 }
 function sofaPlace(sorted){
@@ -6590,10 +6616,10 @@ function endMatch(remoteResults){
  if(isTeams(m)){ let rs=0,bs=0; G.ents.forEach(e=>e.team==='red'?rs+=e.score:bs+=e.score); const unit=m==='heist'?'pie':m==='flags'?'point':'KO'; title=rs===bs?'Dead heat!':(rs>bs?'Red team wins!':'Blue team wins!'); sub=`Red ${rs}, Blue ${some(bs,unit)} on ${G.map.name}.`+(CKPodium.sides(G.ents.filter(isMine),G.winners)||(G.level?' Rematch?':'')); }
  else if(G.level){
   title='It’s a draw!';const names=G.level.slice().sort((a,b)=>Number(you(b))-Number(you(a))).map(e=>you(e)?'You':e.name);
-  sub=nameList(names)+' are level on everything.'+(me&&!G.level.some(isMine)?` You finished #${sorted.indexOf(me)+1}.`:' Rematch?');
+  sub=nameList(names)+' are level on everything.'+(me&&!G.level.some(isMine)?` You finished #${placeOf(sorted,me)}.`:' Rematch?');
  }
  else { const w=sorted[0]; title=you(w)?'You win!':w.name+' wins!'; if(LIVES_MODES.has(m)&&(m==='hotpie'||sorted.filter(e=>!e.chick).length<2)) title=you(w)?(m==='hotpie'?'You dodged the hot pie!':'You are the last knight standing!'):w.name+(m==='hotpie'?' survived the hot pie!':' is the last knight standing!'); if(m==='race') title=you(w)?'You win the race!':w.name+' wins the race!';
-  sub=sofa()?sofaPlace(sorted):me?(LIVES_MODES.has(m)?`You finished #${sorted.indexOf(me)+1} with ${some(me.score,'KO')}.`:m==='kotp'?`You finished #${sorted.indexOf(me)+1} with ${some(me.score,'point')} on the pie.`:m==='race'?`You finished #${sorted.indexOf(me)+1}, ${me.finished?'over the line':some(me.laps,'lap')+' done'}.`:`You finished #${sorted.indexOf(me)+1} with ${some(me.score,'KO')} on ${G.map.name}.`)+(sorted[0].human&&sorted[1]?.human&&sorted.indexOf(me)<2?levelNote(sorted[0],sorted[1],isMine):''):''; }
+  sub=sofa()?sofaPlace(sorted):me?(LIVES_MODES.has(m)?`You finished #${placeOf(sorted,me)} with ${some(me.score,'KO')}.`:m==='kotp'?`You finished #${placeOf(sorted,me)} with ${some(me.score,'point')} on the pie.`:m==='race'?`You finished #${placeOf(sorted,me)}, ${me.finished?'over the line':some(me.laps,'lap')+' done'}.`:`You finished #${placeOf(sorted,me)} with ${some(me.score,'KO')} on ${G.map.name}.`)+(sorted[0].human&&sorted[1]?.human&&sorted.indexOf(me)<2?levelNote(sorted[0],sorted[1],isMine):''):''; }
  if(G.horde){
   collectionUnlocks=[];
   const s=G.horde,won=s.phase==='won'||!!s.night;G.winners=won?sorted.slice():[];
@@ -6661,13 +6687,14 @@ function rematch(){
  if(G&&!G.demo&&G.over&&NET.role!=='client')productEvent('rematch_selected',{roundId:G.roundId,source:'results'});partyGo=!!SEATS;
  // Restart keeps the heat just played. A resumed save never changes the setting in the menu.
  if(G?.duel){start('duel');return;}
+ if(G?.loan)lend(G.loan);
  start(!!G?.horde,null,null,G?.horde?.spice);}
 // A match on this PC can be dealt again, or rebuilt, without a trip through the hall.
 function localMatch(){return !!G&&!G.demo&&!G.over&&!NET.role&&!CUP&&!practice&&!G.campaign&&!G.horde&&!G.firstFight;}
 $('pauseRestart').onclick=()=>{if(localMatch())rematch();};
 $('pauseSetup').onclick=()=>{if(localMatch())$('setupBtn').onclick();};
-// Start straight from a Duel's setup is another Duel. Any other choice there is the player's own, so it is kept.
-$('startBtn').onclick=()=>{if(NET.role==='host'){showLobby();sendLobby();return;}const duel=!!lent&&'mode'in lent&&'bots'in lent&&cfg.players===1;if(lent&&!duel){lent=null;saveCfg();}start(duel&&'duel');}; $('againBtn').onclick=rematch; $('menuBtn').onclick=toMenu; $('quitBtn').onclick=()=>NET.role?leaveOnline():toMenu();
+// Start straight from a Duel's setup is another Duel. A rule changed there is kept, and the rest go back after the match.
+$('startBtn').onclick=()=>{if(NET.role==='host'){showLobby();sendLobby();return;}const duel=!!lent&&'mode'in lent&&'bots'in lent&&cfg.players===1;start(duel&&'duel');}; $('againBtn').onclick=rematch; $('menuBtn').onclick=toMenu; $('quitBtn').onclick=()=>NET.role?leaveOnline():toMenu();
 $('resumeBtn').onclick=()=>setPause(false); $('pauseBtn').onclick=()=>setPause(!(paused||NET.menuOpen));$('matchOptions').onclick=()=>{syncSettings();showScreen('settings');};
 $('mixMute').onclick=()=>$('muteBtn').click();
 $('muteBtn').onclick=()=>{ muted=!muted;
@@ -6829,7 +6856,14 @@ for(const t of ['pointerup','pointercancel','lostpointercapture'])joyZone.addEve
 function moveJoy(ev){ const r=joyEl.getBoundingClientRect(); let dx=ev.clientX-(r.left+r.width/2), dy=ev.clientY-(r.top+r.height/2); const d=Math.hypot(dx,dy),m=48; if(d>m){dx=dx/d*m;dy=dy/d*m} joy.mx=dx/m; joy.my=dy/m; knob.style.transform=`translate(${dx}px,${dy}px)`; }
 // A quick tap can start and end between two frames on a slow phone. It is
 // remembered until the next tick, as keys, the mouse and pads already are.
-function hold(el,key){ el.addEventListener('pointerdown',ev=>{ev.preventDefault();touch[key]=true;if(mousePlayable())arenaTaps.add('Touch:'+key);audio()}); ['pointerup','pointercancel','pointerleave'].forEach(t=>el.addEventListener(t,()=>touch[key]=false)); }
+// One thumb works all three buttons, and it can roll from one to the next without lifting:
+// the button under it now is the one that counts, not the one it came down on.
+function hold(el,key){ let on=null,lit=null;
+ const press=(k,b)=>{if(on===k)return;if(on){touch[on]=false;lit.classList?.remove('down');}on=k;lit=b;if(!k)return;touch[k]=true;b.classList?.add('down');if(mousePlayable())arenaTaps.add('Touch:'+k);};
+ el.addEventListener('pointerdown',ev=>{ev.preventDefault();press(key,el);audio()});
+ el.addEventListener('pointermove',ev=>{if(!on)return;const under=document.elementFromPoint(ev.clientX,ev.clientY)?.closest?.('#bSwing,#bDash,#bBlock');if(under)press({bSwing:'atk',bDash:'dash',bBlock:'block'}[under.id],under);});
+ ['pointerup','pointercancel','pointerleave'].forEach(t=>el.addEventListener(t,()=>press(null)));
+}
 hold($('bSwing'),'atk'); hold($('bDash'),'dash'); hold($('bBlock'),'block');
 // Phones: fast taps on the touch controls must never zoom the page (iOS ignores touch-action on quick double taps).
 // The controls are driven by pointer events, so cancelling the browser's own touch gestures on them is safe.
@@ -6997,7 +7031,7 @@ function snapshot(){
    if(e.riposte>0)row[42]=Math.round(e.riposte*100)/100;
    return row;
   }),
-  md:G.mode==='flags'&&G.flags?{flags:G.flags.map(f=>[Math.round(f.cap*100)/100,f.own?(f.own==='red'?1:2):0,f.contested?1:0])}:G.mode==='hotpie'&&G.hot?{hot:[G.hot.holder?G.hot.holder.id:-1,r1(G.hot.t),G.hot.max]}:G.mode==='kotp'?{hill:[r1(G.hill.x),r1(G.hill.y),G.hill.r,r1(G.hill.t),G.hill.contested?1:0,G.hill.king?G.hill.king.id:-1]}:G.mode==='heist'?{pies:G.pies.map(q=>[q.team,r1(q.x),r1(q.y),q.home?1:0,q.carrier?q.carrier.id:-1])}:0,
+  md:G.mode==='flags'&&G.flags?{flags:G.flags.map(f=>[Math.round(f.cap*100)/100,f.own?(f.own==='red'?1:2):0,f.contested?1:0])}:G.mode==='hotpie'&&G.hot?{hot:[G.hot.holder?G.hot.holder.id:-1,r1(G.hot.t),G.hot.max],out:G.ents.map(e=>e.chick?Math.round((e.outAt||0)*100)/100:0)}:G.mode==='kotp'?{hill:[r1(G.hill.x),r1(G.hill.y),G.hill.r,r1(G.hill.t),G.hill.contested?1:0,G.hill.king?G.hill.king.id:-1]}:G.mode==='heist'?{pies:G.pies.map(q=>[q.team,r1(q.x),r1(q.y),q.home?1:0,q.carrier?q.carrier.id:-1])}:0,
   pk:G.pickups.map(p=>[p.x,p.y,p.kind,p.tier,r1(p.t)]),
   pr:G.proj.map(p=>[r1(p.x),r1(p.y),r1(p.vx),r1(p.vy),p.k,p.r,...wireCast(p)]),
   bo:G.bombs.map(b=>[r1(b.x),r1(b.y),r1(b.z),b.hop?b.t:Math.round(b.t*100)/100,b.fl,b.fuse,b.lvl,b.meteor?1:0,r1(b.tx),r1(b.ty),...(b.hop?[b.hop.start,b.hop.duration]:b.cast&&b.t<.18?[0,0,...wireCast(b)]:[])]),
@@ -7094,7 +7128,7 @@ function applySnap(s){
   }else{e.fired=null;e.shotStamp=null;e.fireSpan=0;}
  });
  if(s.md&&s.md.flags&&G.flags) s.md.flags.forEach((q,i)=>{ const f=G.flags[i]; if(!f) return; f.cap=q[0]; f.own=q[1]===1?'red':q[1]===2?'blue':null; f.contested=!!q[2]; });
- if(s.md&&s.md.hot&&G.hot){ const h=s.md.hot; G.ents.forEach(e=>e.hot=false); G.hot.holder=h[0]>=0?G.ents[h[0]]:null; if(G.hot.holder) G.hot.holder.hot=true; G.hot.t=h[1]; G.hot.max=h[2]; }
+ if(s.md&&s.md.hot&&G.hot){ const h=s.md.hot; G.ents.forEach(e=>e.hot=false); G.hot.holder=h[0]>=0?G.ents[h[0]]:null; if(G.hot.holder) G.hot.holder.hot=true; G.hot.t=h[1]; G.hot.max=h[2]; if(Array.isArray(s.md.out))G.ents.forEach((e,i)=>e.outAt=Number.isFinite(s.md.out[i])?s.md.out[i]:0); }
  if(s.md&&s.md.hill&&G.hill){ const h=s.md.hill; G.hill.x=h[0]; G.hill.y=h[1]; G.hill.r=h[2]; G.hill.t=h[3]; G.hill.contested=!!h[4]; G.hill.king=h[5]>=0?G.ents[h[5]]:null; }
  if(s.md&&s.md.pies&&G.pies){ s.md.pies.forEach((q,i)=>{ const pie=G.pies[i]; if(!pie) return; pie.x=q[1]; pie.y=q[2]; pie.home=!!q[3]; pie.carrier=q[4]>=0?G.ents[q[4]]:null; }); }
  G.pickups=(s.pk||[]).map(p=>({x:p[0],y:p[1],kind:p[2],tier:p[3],t:p[4]}));
@@ -7364,6 +7398,11 @@ CKTournamentArt.drawKnight=(target,p)=>{
  }
  if(p.rideSteve)e.fx.steve=true;
  if(p.attack){e.swingKind='light';e.swingDur=SWINGS.light.dur;e.swing=SWINGS.light.dur*.48;}target.save();try{ctx=target;G={...oldG,clock:p.stageTime??p.walk??0,demo:true,over:false,ev:null,mode:'ffa'};target.translate(p.x,p.y-16*p.scale);target.scale(p.scale*1.03,p.scale*1.03);drawKnight(e);return !!(liveCast()&&CKArmour.has(e));}finally{target.restore();ctx=old;G=oldG;}};
+// A label in the arena keeps clear of the thumbs and of the words at the top.
+function labelCovered(x,y,half){
+ const px=offX+scale*x,py=offY+scale*y,w=half*scale,h=20*scale,p=panelBox;
+ return [-w,w].some(d=>underThumb(px+d,py,6))||!!p&&px+w>p.left&&px-w<p.right&&py+h>p.top&&py-h<p.bottom;
+}
 // The key or button for a Story action, on whatever the player last used. A pad that is only plugged in never counts.
 function storyKey(action){
  if(INPUT==='touch')return '';const dev=(SEATS?.[0]||classicDevices.get(1))?.dev;
@@ -7374,12 +7413,12 @@ ADVENTURE=CKCampaignIntegration.connect({
  makeKnight:mkKnight,steer,hurt,redraw:drawBg,showBanner,clearBanner,drawBakeryActor,
  gateBell:(gate,relay)=>sfx('gateBell',gate,1,relay),
  reducedMotion:()=>!SET.flash||matchMedia('(prefers-reduced-motion: reduce)').matches,
- covered:(x,y,half)=>[-half,half].some(d=>underThumb(offX+scale*(x+d),offY+scale*y,6)),
+ covered:labelCovered,
  drawSteve:CKTournamentArt.drawSteve,drawStoryKnight:CKTournamentArt.drawKnight,
  boot:map=>{firstFightFinish('abandoned');collectionUnlocks=[];cancelCup();SEATS=null;partyGo=false;clearArenaInput();const saved={...cfg};Object.assign(cfg,{players:1,map,mode:'ffa',diff:'chill',length:360,chaosPlus:false,chaosSpeed:'normal',arenaSize:'classic',bots:'full'});audio();menuMusic(false);newGame(false);for(const e of G.ents)if(e.human)e.house='custardia';Object.assign(cfg,saved);return G;},
  isPaused:()=>paused,
  interactLabel:()=>{if(INPUT==='touch')return 'Interact';const seat=SEATS?.[0]||classicDevices.get(1);return storyKey('atk')+(INPUT==='pad'||seat?.dev==='kb2'?'':' / left click');},
- controlLabel:storyKey,
+ controlLabel:storyKey,byTouch:()=>INPUT==='touch',
  sceneStarted:()=>{calmCard();clearArenaInput();if(G)G.over=true;paused=false;$('pauseBtn').hidden=true;showTouch(false);showScreen(null);},
  sceneMusic:(id,phase,t)=>cueMusic(CKCinema.storyMusic(id,phase,t)),
  phaseMusic:matchMusic,

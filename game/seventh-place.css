@@ -412,13 +412,29 @@
  #campaignStory .campaign-panel .btn{font-size:14px}
  #campaignStory .campaign-panel .campaign-captions{font-size:16px;background:#1b1220}
 }
-/* After a loss on a small phone, both ways to try again are on show. */
+#campaignResult .campaign-panel[data-lost=true]>.note{display:block;color:#fff0cf;font-size:16px}
+/* After a loss on a small phone: what happened, the tip, then both ways to try
+   again side by side, all without scrolling. The picture sits beside the title. */
 @media(max-height:433px){
- #campaignResult .campaign-panel[data-lost=true]{gap:4px;padding-block:9px}
- #campaignResult .campaign-panel[data-lost=true] .result-banner{height:48px;min-height:48px;margin:0}
- #campaignResult .campaign-panel[data-lost=true] .result-banner .folio-plate{width:calc(100% - 57px);object-position:50% 48%}
- #campaignResult .campaign-panel[data-lost=true] .result-ledger{padding:2px 0}
- #campaignResult .campaign-panel[data-lost=true]>.note{display:block;margin:2px 0;font-size:14px}
+ #campaignResult .campaign-panel[data-lost=true]{position:relative;flex-flow:row wrap;align-content:flex-start;align-items:center;gap:5px 10px;padding-block:9px}
+ #campaignResult .campaign-panel[data-lost=true]>*{flex:1 1 100%;min-width:0}
+ #campaignResult .campaign-panel[data-lost=true]>:is(.folio-kicker,h2,.result-echo){box-sizing:border-box;margin:0;padding-right:172px}
+ #campaignResult .campaign-panel[data-lost=true] h2{font-size:23px}
+ #campaignResult .campaign-panel[data-lost=true] .result-echo{line-height:1.25}
+ #campaignResult .campaign-panel[data-lost=true] .result-banner{position:absolute;top:9px;right:18px;width:162px;height:74px;min-height:0;margin:0}
+ #campaignResult .campaign-panel[data-lost=true] .result-banner .folio-plate{width:calc(100% - 74px);object-position:50% 48%}
+ #campaignResult .campaign-panel[data-lost=true]>.note{margin:2px 0;font-size:15px;line-height:1.3}
+ #campaignResult .campaign-panel[data-lost=true]>.campaign-next{display:none} /* The gold button already names it. */
+ #campaignResult .campaign-panel[data-lost=true]>button.btn{flex:1 1 0;min-width:40%;min-height:46px;padding-inline:12px;line-height:1.1;white-space:normal}
+ #campaignResult .campaign-panel[data-lost=true]>.result-ledger{flex:1 1 60%;padding:0}
+ #campaignResult .campaign-panel[data-lost=true]>button.btn[data-back]{flex:0 1 auto;min-width:0;min-height:40px;padding-inline:16px}
+}
+@media(max-height:433px) and (max-width:620px){
+ #campaignResult .campaign-panel[data-lost=true]>:is(.folio-kicker,h2,.result-echo){padding-right:92px}
+ #campaignResult .campaign-panel[data-lost=true]>.folio-kicker{display:none}
+ #campaignResult .campaign-panel[data-lost=true] .result-banner{width:82px;height:54px}
+ #campaignResult .campaign-panel[data-lost=true] .result-banner .folio-plate{width:100%}
+ #campaignResult .campaign-panel[data-lost=true] .collectionPodium{display:none}
 }
 /* A phone on its side: the words go over the picture, as they do on a big
    screen, so the title, the picture and Next all fit without scrolling. */

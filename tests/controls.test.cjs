@@ -1,7 +1,7 @@
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const Controls=require('../game/controls.js'),source=fs.readFileSync(require('node:path').join(__dirname,'..','index.html'),'utf8');
-const fn=name=>source.split(/\r?\n/).find(l=>l.startsWith('function '+name+'('));
+const fn=name=>{const all=source.split(/\r?\n/),at=all.findIndex(l=>l.startsWith('function '+name+'('));return /\}\s*$/.test(all[at])?all[at]:all.slice(at,all.indexOf('}',at)+1).join('\n');};
 test('legacy solo, shared keyboard and half1 alone inputs preserve complete defaults',()=>{const s=Controls.fresh();for(const code of ['Space','KeyJ','KeyF'])assert.equal(Controls.keyInput(s.keyboard.solo,{[code]:true}).atk,true);for(const code of ['Space','KeyF'])assert.equal(Controls.keyInput(Controls.keyboard(s,'kb1'),{[code]:true}).atk,true);assert.equal(Controls.keyInput(Controls.keyboard(s,'kb1',true),{Space:true,KeyJ:true}).atk,false);assert.equal(Controls.keyInput(Controls.keyboard(s,'kb1',true),{KeyF:true}).atk,true);assert.equal(Controls.keyInput(s.keyboard.kb2,{KeyJ:true}).atk,true);});
 test('editing a default primary alone replaces every supplemental alias in both topologies',()=>{const s=Controls.fresh();s.keyboard.kb1.atk=['KeyF'];for(const shared of [false,true]){assert.equal(Controls.keyInput(Controls.keyboard(s,'kb1',shared),{Space:true}).atk,false);assert.equal(Controls.keyInput(Controls.keyboard(s,'kb1',shared),{KeyF:true}).atk,true);}});
 test('remaining aliases conflict with edits and shared keyboard ownership excludes inactive extras',()=>{const s=Controls.fresh();s.keyboard.solo.atk=['KeyL'];assert.match(Controls.conflict(s.keyboard.solo),/both/);s.keyboard.kb2.atk=['Space'];assert.equal(Controls.conflict(Controls.keyboard(s,'kb1',true),s.keyboard.kb2),'');s.keyboard.kb2.atk=['KeyJ'];s.keyboard.kb1.atk=['KeyJ'];assert.match(Controls.conflict(Controls.keyboard(s,'kb1',true),s.keyboard.kb2),/other keyboard half/);});
@@ -27,6 +27,18 @@ test('a quick tap on a touch button is kept until the next tick, even if it ends
   heard.pointerdown({preventDefault(){}});c.arenaTaps.clear();assert.equal(c.humanInput(1)[key],true,'held stays held');heard.pointerup();
   playable=false;heard.pointerdown({preventDefault(){}});heard.pointerup();playable=true;assert.equal(!!c.humanInput(1)[key],false,'a paused tap is not saved up');
  }
+});
+// Swing stayed held when a thumb rolled off it, so the knight stood charging instead of blocking or dashing.
+test('a thumb that rolls from one button to the next changes what the knight does',()=>{
+ const c=inputFixture(),make=id=>({id,heard:{},lit:false,addEventListener(t,f){this.heard[t]=f;},closest(){return this;},classList:{add(){make.lit=id;},remove(){make.lit='';}}});
+ const el={swing:make('bSwing'),dash:make('bDash'),block:make('bBlock')};let under=null;
+ Object.assign(c,{SEATS:null,NET:{role:null},G:{ents:[{human:1}]},mousePlayable:()=>true,rememberAim:(ent,out)=>out,classicPad:()=>null,joy:{id:null},audio(){},el,document:{elementFromPoint:()=>under}});
+ vm.runInContext(source.slice(source.indexOf('function humanInput('),source.indexOf('/* ---------- bots'))+fn('hold')+";hold(el.swing,'atk');hold(el.dash,'dash');hold(el.block,'block');",c);
+ const doing=()=>{const i=c.humanInput(1);c.arenaTaps.clear();return ['atk','dash','block'].filter(k=>i[k]).join();},roll=to=>{under=to;el.swing.heard.pointermove({clientX:1,clientY:1});};
+ roll(el.block);assert.equal(doing(),'','a finger that is not down does nothing');
+ el.swing.heard.pointerdown({preventDefault(){}});assert.equal(doing(),'atk');roll(el.swing);assert.equal(doing(),'atk','a wobble keeps the charge');
+ roll(el.block);assert.equal(doing(),'block');assert.equal(make.lit,'bBlock');roll(null);assert.equal(doing(),'block','between two buttons the last one still counts');
+ roll(el.dash);assert.equal(doing(),'dash');roll(el.swing);assert.equal(doing(),'atk');roll(el.dash);el.swing.heard.pointerup();c.arenaTaps.clear();assert.equal(doing(),'','lifting lets go of all of them');assert.equal(make.lit,'');
 });
 test('an attack, dash or block edge survives a display poll until its own seat advances',()=>{
  const c=inputFixture(),previous={};

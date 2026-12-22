@@ -101,6 +101,17 @@ test('a story label moves out from under the thumbs',()=>{
  const open=C.cuePosition(pip,60,[],null),clear=C.cuePosition(pip,60,[],null,null,hidden);
  assert.ok(hidden(open.x,open.y,60),'this spot was used before');assert.ok(!hidden(clear.x,clear.y,60));
 });
+test('a story label moves out from under the words at the top, and back when they go',()=>{
+ const hud={hidden:false,dataset:{},textContent:'Swing at the cage',toggleAttribute(){},getBoundingClientRect:()=>({left:162,right:433,top:14,bottom:65})};
+ const c={G:{ents:[],bubbles:[],clock:0},isMine:()=>false,clamp:(v,a,b)=>Math.max(a,Math.min(b,v)),ADVENTURE:{campaign:{run:{staff:[],stands:[]}}},$:()=>hud,cv:{getBoundingClientRect:()=>({left:16,top:8})},offX:-90,offY:-200,scale:.8,underThumb:()=>false};
+ vm.createContext(c);vm.runInContext(page.split('\n').find(l=>l.startsWith('let panelLook='))+cut('function fadeStoryPanel(')+cut('function labelCovered('),c);
+ const look=()=>{for(let i=0;i<6;i++)c.fadeStoryPanel(null);return C.cuePosition({x:380,y:350,r:36},85,[],null,null,c.labelCovered);};
+ hud.hidden=true;const open=look();
+ // Put the words exactly where the label likes to be.
+ const x=16-90+.8*open.x,y=8-200+.8*open.y;hud.getBoundingClientRect=()=>({left:x-90,right:x+90,top:y-20,bottom:y+20});hud.hidden=false;
+ const moved=look();assert.notDeepEqual(moved,open);assert.ok(Math.abs(moved.x-open.x)>85||Math.abs(moved.y-open.y)>35,JSON.stringify([open,moved]));
+ hud.hidden=true;assert.deepEqual(look(),open);
+});
 test('the story panel turns clear while a raider, a pudding, a speaker or the next goal is behind it',()=>{
  const flags={},hud={hidden:false,dataset:{},textContent:'',toggleAttribute:(k,on)=>flags[k]=on,getBoundingClientRect:()=>({left:200,right:640,top:5,bottom:48})};
  const c={G:{ents:[],bubbles:[],clock:0},isMine:e=>!!e.human,clamp:(v,a,b)=>Math.max(a,Math.min(b,v)),ADVENTURE:{campaign:{run:{staff:[],stands:[]}}},$:()=>hud,cv:{getBoundingClientRect:()=>({left:0,top:0})},offX:0,offY:0,scale:.8};
@@ -119,13 +130,18 @@ test('the story panel turns clear while a raider, a pudding, a speaker or the ne
  let t=solid();assert.ok(t>3&&t<=4.2,'a long line stays '+t.toFixed(1)+' seconds');assert.equal(look(null),true,'then you can see through it again');
  hud.dataset.heading='BONK!';delete hud.dataset.note;t=solid();assert.ok(t>.9&&t<2,'a short one '+t.toFixed(1));
  delete hud.dataset.heading;hud.textContent='Cooks home 0 of 3';assert.ok(solid()>1);hud.textContent='Cooks home 1 of 3';assert.equal(look(null),true,'a count going up is not news');
- hud.textContent='Get the cooks to the pantry';c.G.ents=[{...high,human:1}];assert.equal(look(null),true,'never lose your own knight behind it');
- c.G.ents=[high];assert.equal(look(null),false,'and the words wait for you to step out');
+ // Rind's opening words were see-through on the smallest phone, because your knight starts behind them.
+ const mine=[{...high,human:1}];hud.textContent='Get the cooks to the pantry';c.G.ents=mine;t=solid();assert.ok(t>1.5&&t<3,'new words are solid even over your own knight '+t.toFixed(1));
+ assert.equal(look(null),true,'then they give way');hud.textContent='Cooks home 1 of 3';assert.equal(look(null),true,'words you have read never cover your own knight');
+ c.G.ents=[high];assert.equal(look(null),false,'and they wait for you to step out');
  c.G.clock=0;t=solid();assert.ok(t>1&&t<3,'a restart does not leave it stuck solid');
+ c.G={ents:mine,bubbles:[],clock:0};t=solid();assert.ok(t>.9&&t<3,'a new round is new again '+t.toFixed(1));
 });
 test('on a phone the story panel is one strip beside the clock and drops the count for news',()=>{
  const ui=fs.readFileSync(path.join(__dirname,'..','game','campaign-ui.js'),'utf8');
  assert.match(ui,/@media not all and \(min-width:760px\) and \(min-height:456px\)\{\s*#campaignHUD:not\(\[data-quiet=true\]\):not\(\[data-duel=true\]\)\{top:max\(5px/);
+ // The smallest phone used to drop the strip onto the knight. Only an upright window needs that.
+ assert.match(ui,/@media\(max-width:600px\) and \(orientation:portrait\)\{#campaignHUD:not\(\[data-quiet=true\]\):not\(\[data-duel=true\]\)\{top:44px/);
  assert.match(ui,/#campaignHUD\[data-heading\] \.story-count\{display:none\}/);assert.match(ui,/el\('span',text,'story-count'\)/);
  assert.match(ui,/#campaignHUD\[data-behind\]:not\(\[data-quiet=true\]\)\{opacity:\.24\}/);
  assert.doesNotMatch(page,/crossingOpponent\(\)\?99:640/);

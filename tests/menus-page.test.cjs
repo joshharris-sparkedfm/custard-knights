@@ -113,7 +113,7 @@ test('a phone shows the modes and arenas in rows, with each picture beside its n
  for(const [w,h,modes,arenas] of [[844,390,4,7],[932,430,4,7],[568,320,4,3],[390,844,2,3],[360,640,2,3]]){
   const get=styled(w,h),say=w+' x '+h;
   a.equal(across(get('#setup #modeCards','grid-template-columns')),modes,say+' modes');a.equal(across(get('#setup #arenaCards','grid-template-columns')),arenas,say+' arenas');
-  a.equal(get('#setup #modeCards .card','display'),'grid',say);a.match(get('#setup #modeCards .card','grid-template-columns')||'',/^min\(46%,86px\) /,say+' picture beside the name');
+  a.equal(get('#setup #modeCards .card','display'),'grid',say);a.match(get('#setup #modeCards .card','grid-template-columns')||'',/^minmax\(0,min\(46%,86px\)\) minmax\(min-content,1fr\)$/,say+' picture beside the name, and the name keeps the room it needs');
   a.equal(get('#setup #modeCards .card','min-height'),'50px',say+' eight modes have to fit above the arenas');
  }
 });
@@ -152,14 +152,14 @@ test('pies, flags and gates that load late are painted onto cards already up',()
  a.match(page,/portraitPending=false;if\(!liveCast\(\)\)repaintModes\(\)/);
 });
 test('Films fits the smallest phone held sideways, with nothing to scroll',()=>{
- const px=(v,all)=>+Function('min','max','return '+v.replace(/calc/g,'').replace(/100vh/g,all).replace(/([\d.]+)vh/g,(m,n)=>n/100*all).replace(/100%/g,'9999').replace(/([\d.]+)px/g,'$1'))(Math.min,Math.max);
- for(const [w,h] of [[480,320],[533,320],[568,320],[599,337],[640,360],[667,375],[740,360]]){
-  const get=styled(w,h),say=w+' x '+h,side=/^1\/2\//.test(get('.ck-reel header','grid-area')||'');
+ const px=(v,all,big=1)=>+Function('min','max','return '+v.replace(/calc/g,'').replace(/var\(--big,1\)/g,big).replace(/100vh/g,all).replace(/([\d.]+)vh/g,(m,n)=>n/100*all).replace(/100%/g,'9999').replace(/([\d.]+)px/g,'$1'))(Math.min,Math.max);
+ for(const [w,h,big] of [[480,320],[533,320],[568,320],[599,337],[600,320],[640,320],[667,331],[640,360],[667,375],[740,360],[600,320,1.2],[667,331,1.2],[740,360,1.2],[844,390,1.2]]){
+  const get=styled(w,h),say=w+' x '+h+(big?' large':''),side=/^1\/2\//.test(get('.ck-reel header','grid-area')||'');
   // Either the scenes go down the side, or all five share one line.
   a.equal(side,w<600,say);a.equal(get('.ck-reel header','flex-wrap'),'nowrap',say);if(side)a.equal(get('.ck-reel header','flex-direction'),'column',say);
-  const film=px(get('#cinemaFrame','width'),h)/1.778,button=px(get('.ck-reel .btn','min-height'),h),gap=parseFloat(get('.ck-reel','gap')),pad=parseFloat(get('.ck-reel','padding')),line=side?px(get('#cinemaLine','height'),h):16*1.6-8;
+  const film=Math.max(px(get('#cinemaFrame','width'),h,big),px(get('#cinemaFrame','min-width'),h))/1.778,button=px(get('.ck-reel .btn','min-height'),h),gap=parseFloat(get('.ck-reel','gap')),pad=parseFloat(get('.ck-reel','padding')),line=side?px(get('#cinemaLine','height'),h):16*1.6-8;
   // 24 is the margin every overlay keeps, and 2 the edge of the panel.
-  const tall=24+2+pad*2+film+gap+line+gap+button+(side?0:button+gap);a.ok(tall<=h,say+' needs '+tall.toFixed(1));
+  const tall=24+(big||1)*(2+pad*2+film+gap+line+gap+button+(side?0:button+gap));a.ok(tall<=h,say+' needs '+tall.toFixed(1));
   if(side){a.ok(film*1.778>=270,say+' and the film is not made small to do it');a.ok(button*5+6*4<=film+gap+line+gap+button,say+' five scenes fit beside it');a.ok(line>=2*15*1.2,'the longest lines take two rows')}
  }
 });

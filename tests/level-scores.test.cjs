@@ -64,6 +64,34 @@ test('behind a bot, the best on the sofa is named with a reason, or both are whe
  const level=whistle('ffa',[{...amy,score:3,deaths:1},{...ben,score:3,deaths:1},{score:6}]);assert.equal(level.title,'Bot 2 wins!');assert.equal(level.sub,'Best on the sofa: Player 1 and Player 2, level in 2nd.');assert.doesNotMatch(level.line,/Wins tonight|draw/);
  assert.equal(whistle('ffa',[{...amy,score:3,deaths:4},{...ben,score:3,deaths:1},{score:6}]).sub,'Best on the sofa: Player 2 in 2nd. Level with Player 1 on 3 KOs, but bonked less.');
 });
+test('two people level behind a bot have the same number, and the next one counts on from there',()=>{
+ const r=whistle('ffa',[{...amy,score:3,deaths:1},{...ben,score:3,deaths:1},{score:9},{score:8},{score:1}]);
+ assert.equal(r.sub,'Best on the sofa: Player 1 and Player 2, level in 3rd.');assert.deepEqual(r.board,['1 Bot 2','2 Bot 3','3 Player 1','3 Player 2','5 Bot 4']);assert.equal(r.pay[0],r.pay[1],'and both are paid the same');
+ const low=whistle('ffa',[{...amy,score:5},{...ben,score:2},{human:3,name:'Cat',score:2}]);assert.deepEqual(low.board,['1 Player 1','2 Player 2','2 Cat']);
+ const away=whistle('ffa',[{...amy,score:3},{human:2,name:'Far',netId:'x',score:3},{score:9}]);assert.match(away.sub,/^You finished #2 /);assert.deepEqual(away.board,['1 Bot 2','2 Player 1','2 Far']);
+ const far=whistle('ffa',[{human:1,name:'Far',netId:'x',score:3},{human:2,name:'You',score:3},{score:9}]);assert.match(far.sub,/^You finished #2 /,'the line and the list agree on both screens');assert.deepEqual(far.board,['1 Bot 2','2 Far','2 You']);
+ const race=whistle('race',[{...amy,finished:20,laps:4},{...ben,finished:20,laps:4}]);assert.deepEqual(race.board,['1 Player 1','2 Player 2'],'a race always has a first over the line');
+});
+test('in Hot Pie whoever was out last is ahead, on the line, the stage and the list, as in the Cup',()=>{
+ const out=(k,outAt,o={})=>({...k,chick:true,lives:0,deaths:3,outAt,...o});
+ const bot=whistle('hotpie',[out(amy,20),out(ben,50),{lives:2}]);assert.equal(bot.title,'Bot 2 survived the hot pie!');
+ assert.equal(bot.sub,'Best on the sofa: Player 2 in 2nd. Lasted longer than Player 1.');assert.deepEqual(bot.board,['1 Bot 2','2 Player 2','3 Player 1']);
+ // Nobody survived: only the two caught in the last bang share the win.
+ const bang=whistle('hotpie',[out(amy,20,{score:3}),out(ben,50),out({human:3,name:'Cat'},50)]);
+ assert.equal(bang.title,'It’s a draw!');assert.equal(bang.sub,'Player 2 and Cat are level on everything. Rematch?');assert.deepEqual(bang.board,['1 Player 2','1 Cat','3 Player 1']);assert.deepEqual(bang.cheering,['Player 2','Cat']);
+ const last=whistle('hotpie',[out(amy,50),out(ben,20)]);assert.equal(last.sub,'Player 1 rules the sofa. Lasted longer than Player 2.');assert.deepEqual(last.winners,['Player 1']);
+ const kos=whistle('hotpie',[out(amy,50),out(ben,50,{score:2}),{lives:1}]);assert.equal(kos.sub,'Best on the sofa: Player 2 in 2nd. Out like Player 1, but 2 KOs to 0.');
+ // Last Knight Standing still goes by KOs, however long anyone lasted.
+ assert.deepEqual(whistle('lks',[out(amy,50),out(ben,20,{score:2}),{lives:1}]).board,['1 Bot 2','2 Player 2','3 Player 1']);
+ // The same finish gets the same places in a Cup.
+ const Cup=require('../game/cup.js'),four=[out(amy,20,{score:3}),out(ben,50),out({human:3,name:'Cat'},50,{score:1}),{human:4,name:'Dot',lives:1}],cup=Cup.create('c',four.map(e=>({key:e.name,name:e.name})));
+ cup.round=2;Cup.finish(cup,'r',four.map(e=>({...e,key:e.name,out:e.outAt})));assert.deepEqual(whistle('hotpie',four).board,cup.history[0].points.map(p=>p.place+' '+p.key));
+});
+test('online, everybody is told who was out last',()=>{
+ const sent=source.match(/G\.mode==='hotpie'&&G\.hot\?(\{hot:.*?:0\)\})/)[1],host={G:{hot:{holder:null,t:1,max:2},ents:[{chick:true,outAt:20.004},{chick:true,outAt:50.126},{outAt:0}]},r1:v=>v};
+ const md=JSON.parse(JSON.stringify(vm.runInNewContext('('+sent+')',host))),guest={s:{md},G:{hot:{},ents:[{},{},{}]}};
+ vm.runInNewContext(lines.find(l=>l.startsWith(' if(s.md&&s.md.hot&&G.hot)')),guest);assert.deepEqual(guest.G.ents.map(e=>e.outAt),[20,50.13,0]);
+});
 test('a race goes to whoever got further, and a dead heat between teams is one draw',()=>{
  assert.equal(whistle('race',[{...amy,laps:2,cp:1},{...ben,laps:2,cp:3}]).title,'Player 2 wins the race!');
  assert.equal(whistle('race',[{...amy,laps:2,cp:3},{...ben,laps:2,cp:3}]).title,'It’s a draw!');

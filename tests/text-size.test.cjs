@@ -82,3 +82,11 @@ test('the rows are filled each time How to Play opens',()=>{
  vm.createContext(c);vm.runInContext(line('function refreshControlHelp(')+'\nrefreshControlHelp()',c);
  assert.deepEqual(Object.entries(boxes).map(([q,b])=>[q,b.innerHTML]),[['#howto [data-in="kbm"]','K'],['#howto [data-in="pad"]','P'],['#howto [data-in="touch"]','T']]);
 });
+test('the line beside your name on the results wraps in its own column, and cannot reach your score',()=>{
+ // Names and titles share the one column that gives way (minmax(0,1fr)); the scores after it do not.
+ const sheet=read('game/ledger.css'),rule=q=>{const at=sheet.indexOf(q+'{');assert.ok(at>=0,q);return sheet.slice(at+q.length+1,sheet.indexOf('}',at));};
+ const cell=rule('#end #board li>span:nth-child(3)'),line=rule('#end #board li .silly');
+ assert.match(cell,/display:flex;flex-wrap:wrap/);assert.match(cell,/min-width:0/);
+ assert.match(line,/min-width:0/);assert.doesNotMatch(line,/nowrap/);
+ for(const row of read('game/honours.css').match(/#end #board li\{[^}]*grid-template-columns:[^;}]*/g))assert.match(row,/minmax\(0,1fr\) auto auto$/);
+});

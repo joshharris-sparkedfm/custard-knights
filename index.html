@@ -4565,7 +4565,7 @@ function frameBonk(){
  const b=bonkShow,at=id=>G.ents.find(e=>e.id===id),who=at(b.victimId),by=at(b.byId)||who,fly=G.parts.find(p=>p.sendOff&&p.ghost.id===b.victimId+400);
  const end=fly?{x:fly.x,y:fly.y-Math.min(fly.z,190)*.6}:b.mark||{x:who?.x??W/2,y:who?.y??H/2};if(who&&!who.dead)b.mark={x:who.x,y:who.y};else if(fly)b.mark=end;
  const s=CKBonk.shot(b.t,b.clip,by&&!by.dead?by:end,end),chase=clamp((b.t-b.clip.t)/.45,0,1)*.7;
- const x=s.x+(end.x-s.x)*chase,y=s.y+(end.y-s.y)*chase-24,zoom=SET.shake?s.zoom:1.3,v=b.view||(b.view={x,y,zoom});
+ const x=s.x+(end.x-s.x)*chase,y=s.y+(end.y-s.y)*chase-24,zoom=1.3+(s.zoom-1.3)*SET.shake,v=b.view||(b.view={x,y,zoom});
  v.x+=(x-v.x)*.14;v.y+=(y-v.y)*.14;v.zoom+=(zoom-v.zoom)*.14;
  const fit=Math.max(fitS,.62);scale=fit*v.zoom;
  const hold=(want,room,size)=>size<=room?(room-size)/2:clamp(want,room-size,0);
@@ -4612,6 +4612,10 @@ function updateCamera(){
   return;
  }
  const mine=G&&!G.demo&&!G.over?G.ents.filter(isMine):[], me=mine.length===1?mine[0]:null;
+ // The Screen shake setting turns down everything the view does by itself. A
+ // smaller zoom also has less room to slide about. Phones let go of it more
+ // slowly, because there the zoom is what makes a knight big enough to see.
+ const narrow=fitS<CAM_S*.9,give=narrow?Math.sqrt(SET.shake):+SET.shake,near=lens=>fitS+(lens-fitS)*give;
  // Keep both fighters in the same shot. Use simulation time so the
  // camera does not creep forward while the player reads a pause screen.
  const duel=me&&G.campaign&&!SET.whole&&!me.dead&&ADVENTURE?.campaign.run;
@@ -4624,11 +4628,11 @@ function updateCamera(){
   // The archer and the full flight of each arrow share a wider frame.
   const crossing=duel.node.id==='guard';
   const limit=crossing?2.29:pullShot?(duel.pull?2.04:1.52):rideShot?1.48:rangeShot?1.57:1.8;
-  const target=Math.max(fitS,Math.min(fitS*limit,stW/(spanX+(crossing?354:rideShot?540:440)),stH/(spanY+(crossing?337:pullShot?328:rideShot?423:410))));
+  const target=near(Math.max(fitS,Math.min(fitS*limit,stW/(spanX+(crossing?354:rideShot?540:440)),stH/(spanY+(crossing?337:pullShot?328:rideShot?423:410)))));
   const x=(me.x+rival.x)/2,y=(me.y+rival.y)/2-(crossing?61:pullShot?9:rideShot?64:53);
   const dt=cam.duel===G.roundId?clamp(G.clock-cam.sample,0,.1):0;
   if(cam.duel!==G.roundId||cam.fit!==fitS){
-   cam.x=x;cam.y=y;cam.duel=G.roundId;cam.fit=fitS;cam.lens=pullShot?Math.max(fitS,scale):Math.min(target,fitS*1.26);
+   cam.x=x;cam.y=y;cam.duel=G.roundId;cam.fit=fitS;cam.lens=pullShot?Math.max(fitS,scale):Math.min(target,near(fitS*1.26));
   }
   cam.sample=G.clock;cam.on=true;
   const track=1-Math.exp(-dt*7);
@@ -4643,10 +4647,9 @@ function updateCamera(){
  if(cam.duel){cam.duel=null;cam.on=false;}
  // Ease in on the only local player. Take a wider view for objectives
  // and respawns. Never crop a second seat or change a network sightline.
- const narrow=fitS<CAM_S*.9;
  if(me&&!G.horde&&!SET.whole&&SET.shake&&(narrow||(!G.campaign&&!G.practice&&!NET.role))){
   const combat=G.mode==='ffa'||G.mode==='teams'||G.mode==='lks';
-  const target=me.dead?fitS:Math.max(narrow?CAM_S:0,fitS*(combat?1.29:1.17));
+  const target=me.dead?fitS:near(Math.max(narrow?CAM_S:0,fitS*(combat?1.29:1.17)));
   const fresh=!cam.on||cam.follow!==G.roundId||cam.fit!==fitS;
   const dt=fresh?0:clamp(G.clock-cam.sample,0,.1);
   if(fresh){
@@ -4667,9 +4670,10 @@ function updateCamera(){
   }
   // Thumbs cover the bottom of a phone. Let the view run on past the wall
   // so a knight in either corner is never standing under a button.
-  const thumbs=narrow&&INPUT==='touch'?118/scale*clamp((scale-fitS)/(CAM_S-fitS),0,1):0;
+  const thumbs=narrow&&INPUT==='touch'?118/scale*clamp((scale-fitS)/(CAM_S-fitS)/Math.max(give,.6),0,1):0;
   const low=clamp((me.y-H*.42)/(H*.3),0,1);
-  offX=stW/2-scale*(hw*2>=W?W/2:clamp(cam.x,hw,W-hw+thumbs*1.75*low));
+  // One range for both widths, or the view snaps sideways as it closes in.
+  offX=stW/2-scale*clamp(cam.x,Math.min(hw,W/2),Math.max(W-hw,W/2)+thumbs*1.75*low);
   offY=stH/2-scale*(hh*2>=H?H/2:clamp(cam.y,hh,H-hh+thumbs));
   return;
  }

@@ -37,6 +37,20 @@ for(const key of Object.keys(MAPS))for(const [size,T] of Object.entries(SIZES))t
   for(const q of at.slice(i+1))assert.ok(Math.hypot(p.x-q.x,p.y-q.y)>=44,'nobody starts on top of anybody');
  }
 });
+test('a map that names a row for B gets it: in Frosty Keep B is on the ice bridge between the pits',()=>{
+ for(const [key,m] of Object.entries(MAPS))if(m.flagRow)for(const T of Object.values(SIZES)){const b=arena(key,T,'flags').G.flags[1];assert.equal(Math.floor((b.y-OY)/T),m.flagRow,m.name);}
+ for(const T of Object.values(SIZES)){const c=arena('frost',T,'flags'),b=c.G.flags[1];assert.equal(c.at(b.x,b.y),'~','B is on the ice');assert.ok([-1,1].every(s=>[1,2,3].some(k=>c.at(b.x+s*k*T,b.y)==='W')),'with cold water on both sides');}
+});
+test('the start line is drawn on the floor: a box round every mark, facing gate 1, and only in a race',()=>{
+ const draw=(mode,{G})=>{
+  const at=[],turned=[],strokes=[],squares=[],ctx=new Proxy({translate:(x,y)=>at.push([x,y]),rotate:a=>turned.push(a),stroke:()=>strokes.push(1),fillRect:()=>squares.push(1)},{get:(o,k)=>k in o?o[k]:()=>{},set:()=>true});
+  vm.runInNewContext(cut('function drawStartLine(){','\n}')+line("if(G.mode==='race'&&G.cps){"),{G:{...G,mode},ctx,INK:'',CREAM:'',drawGate(){}});return {at,turned,strokes:strokes.length,squares:squares.length};
+ };
+ const c=arena(Object.keys(MAPS)[0],40,'race'),d=draw('race',c),g=c.G.cps[0];
+ assert.equal(c.G.marks.length,8);assert.deepEqual(d.at.map(([x,y])=>[x,y-9]),[...c.G.marks].map(m=>[m.x,m.y]));assert.equal(d.strokes,8);assert.equal(d.squares,96);
+ for(const [i,m] of c.G.marks.entries())assert.ok(Math.abs(d.turned[i]-Math.atan2(g.y-m.y,g.x-m.x))<1e-9);
+ assert.equal(draw('ffa',c).strokes,0);
+});
 test('starting marks are drawn by lot, and a guest never moves the host\'s chickens',()=>{
  const code=cut("if(mode==='race'){",'\n if(!setup)');assert.match(code,/if\(!setup\)\{ const lane=shuffle\(/);
 });

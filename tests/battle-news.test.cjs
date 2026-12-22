@@ -26,6 +26,11 @@ test('the hens break a stand-off: both flags leave together and land side by sid
  assert.equal(Math.abs(landed[0].y-900),Math.abs(landed[1].y-900),'neither flag is a step nearer');
  assert.equal(s.scores.custardia+s.scores.rice,kept,'hens cannot score');
 });
+test('once a stand-off has set in, most of each army storms after its lost flag',()=>{
+ const hunting=wait=>{const s=locked();s.standoff=wait;stepFor(s,1.2);assert.ok(s.flags.every(f=>f.carrier!=='hen'));return ['custardia','rice'].map(t=>s.players.filter(p=>p.team===t&&p._intent==='intercept').length);};
+ const calm=hunting(2),storm=hunting(B.standoff.storm+1);
+ for(const i of [0,1])assert.ok(storm[i]>=11&&storm[i]>=calm[i]+4,`${calm[i]} of 20 before, ${storm[i]} of 20 after`);
+});
 test('no bot battle leaves both flags stuck for longer than the hens allow',()=>{
  let worst=0;
  for(let i=0;i<8;i++){

@@ -115,3 +115,37 @@ test('a phone shows the modes and arenas in rows, with each picture beside its n
   a.equal(get('#setup #modeCards .card','min-height'),'50px',say+' eight modes have to fit above the arenas');
  }
 });
+
+// The mode pictures, painted onto canvases that only write down what was asked.
+function painter({silk=true,live=true,pending=false}={}){
+ const made=[],shown=[],seen=[],art=loaded=>({complete:loaded,on:[],addEventListener(k,f){if(k==='load')this.on.push(f)},arrive(){this.complete=true;for(const f of this.on.splice(0))f()}});
+ const canvas=()=>{const c={width:0,height:0,dataset:{},className:'',from:[]};c.getContext=()=>({save(){},restore(){},translate(){},scale(){},clearRect(){c.from.length=0},setTransform(...m){c.at=m},drawImage(img,x,y,w,h){c.from.push([img,w,h])}});made.push(c);return c};
+ const c={document:{createElement:canvas,querySelectorAll:()=>shown},ctx:null,TOM:'#f00',silk:art(silk),joinery:art(true),portraitPending:pending,liveCast:()=>live,mkKnight:o=>o,stageCast(){},carpetShadow(){},drawKnight:e=>seen.push([e,c.ctx.at?.()]),drawFlag(){},drawPie(){},drawGate(){},heart(){},fuseSpark(){}};
+ vm.createContext(c);vm.runInContext(between('const modeIcons={};','\n// Repaint any card')+between('function copyCanvas(','\nfunction modeLine('),c);return {c,made,shown,seen};
+}
+const SCENES=[...between('function modeIcon(','\nfunction repaintModes').matchAll(/k==='(\w+)'/g)].map(m=>m[1]);
+test('a mode picture is painted large and halved down to the size it is shown at',()=>{
+ for(const wide of [125,193,320,375]){
+  const {c,made}=painter(),out=c.modeIcon('ffa',wide),steps=[];a.equal(out.width,wide);
+  let from=out.from[0][0];while(from){steps.push(from.width);from=from.from[0]?.[0]}
+  const large=steps.at(-1);a.ok(large>=900,wide+' was painted at '+large);
+  for(let i=1;i<steps.length;i++)a.equal(steps[i],steps[i-1]*2,'one half at a time, or pixels are skipped');
+  a.ok(made.every(m=>m.width<=2000),'and never so large that a phone runs out of room');
+ }
+});
+test('nobody in a mode picture has their plume cut off',()=>{
+ a.equal(SCENES.length,8);const code=between('function modeIcon(','\nfunction repaintModes');
+ for(const k of SCENES){
+  const line=code.slice(code.indexOf("k==='"+k+"'")),scene=line.slice(0,line.indexOf(' else if(')>0?line.indexOf(' else if('):line.indexOf(' try{')),puts=[...scene.matchAll(/put\(\{(.*?)\},(\d+),(\d+)(?:,([\d.]+))?\)/g)];a.ok(puts.length,k);
+  for(const [,who,x,y,size='.9'] of puts){if(/chick:true/.test(who))continue;a.ok(+y+12-size*66>=2,k+' plume at '+(+y+12-size*66).toFixed(1));a.ok(+x-size*24>0&&+x+size*24<160,k+' sideways')}
+ }
+});
+test('pies, flags and gates that load late are painted onto cards already up',()=>{
+ const {c,shown}=painter({silk:false}),first=c.modeIcon('flags');shown.push(first);
+ a.equal(Object.keys(vm.runInContext('modeIcons',c)).length,0,'an unfinished picture is not kept');const old=first.from[0][0];
+ c.silk.arrive();a.notEqual(first.from[0][0],old,'painted again in place, on the same card');a.equal(shown[0],first);a.equal(first.from.length,1,'and not on top of the old one');
+ a.equal(Object.keys(vm.runInContext('modeIcons',c)).join(),'flags','now it is worth keeping');
+ // Without the live armour the cards wait for the drawn knights instead.
+ const slow=painter({live:false,pending:true});slow.c.modeIcon('ffa');a.equal(Object.keys(vm.runInContext('modeIcons',slow.c)).length,0);
+ a.match(page,/portraitPending=false;if\(!liveCast\(\)\)repaintModes\(\)/);
+});

@@ -59,14 +59,22 @@ test('every title has its own seal in the picture, in wax and pressed',()=>{
  for(const f of ['parchment.webp','seals.webp'])assert.ok(css.includes('url('+f+')'),f);
 });
 test('a rival is painted once, looks the same every time and never like the next one',()=>{
- const code=page.slice(page.indexOf('const rivalFaces={}'),page.indexOf('\nfunction openLedger(')),one=n=>page.match(new RegExp('const '+n+'=(\\[.*?\\]);'))[1];
- const drawn=[],c={window:{devicePixelRatio:2},NAMES:eval(one('NAMES')),KITS:eval(one('KITS')),FFA_COLS:eval(one('FFA_COLS')),EMBLEMS:['a','b','c'],CUST:'#FFD23F',PINK:'#FF8FB1',ctx:null,live:true,liveCast:()=>c.live,stageCast(){},mkKnight:o=>o,
-  drawKnight:e=>drawn.push(e),document:{createElement:()=>({setAttribute(){},getContext:()=>({createRadialGradient:()=>({addColorStop(){}}),fillRect(){},setTransform(){}})})}};
+ const code=page.slice(page.indexOf('const COURT={'),page.indexOf('\nfunction openLedger(')).replace('const COURT=','var COURT='),one=n=>page.match(new RegExp('const '+n+'=(\\[.*?\\]);'))[1];
+ const drawn=[],walls=[],c={window:{devicePixelRatio:2},NAMES:eval(one('NAMES')),ctx:null,live:true,liveCast:()=>c.live,stageCast(){},mkKnight:o=>o,
+  drawKnight:e=>drawn.push(e),document:{createElement:()=>({setAttribute(){},getContext:()=>({createRadialGradient:()=>({addColorStop(){}}),fillRect(){if(typeof this.fillStyle==='string')walls.push(this.fillStyle)},setTransform(){}})})}};
  vm.createContext(c);vm.runInContext(code,c);
  const all=c.NAMES,first=c.rivalFace(all),again=c.rivalFace(all);
  assert.equal(drawn.length,all.length,'the second look costs nothing');assert.equal(first(all[0]),again(all[0]));
  assert.equal(new Set(drawn.map(e=>e.house+JSON.stringify(e.kit)+e.color)).size,all.length);
  assert.equal(c.ctx,null,'the game canvas is handed back');
+ // Told apart at a glance, 50 px across: another wall behind them, and another
+ // pudding, helm or metal on their head. The old ones shared all of it.
+ const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),apart=(a,b)=>Math.hypot(...rgb(a).map((v,i)=>v-rgb(b)[i]));
+ assert.deepEqual(Object.keys(c.COURT).sort(),[...all].sort(),'one look for every bot');assert.equal(walls.length,all.length);
+ for(const [i,a] of all.entries())for(const [j,b] of all.entries())if(i<j){
+  const [x,y]=[c.COURT[a],c.COURT[b]],head=[0,1,3].filter(k=>x[k]!==y[k]).length;assert.ok(apart(walls[i],walls[j])>=45,a+' and '+b+' share a wall '+apart(walls[i],walls[j]).toFixed());assert.ok(head>=1&&(x[0]!==y[0]||x[1]!==y[1]),a+' and '+b);
+ }
+ const trio=['Earl Grey','Count Custard','Baron Von Bap'].map(n=>c.COURT[n]);for(const k of [0,1,3,7])assert.equal(new Set(trio.map(t=>t[k])).size,3,'the three who used to look alike');
 });
 test('ink on the parchment is dark enough to read',()=>{
  const lum=h=>{const v=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255).map(n=>n<=.04045?n/12.92:((n+.055)/1.055)**2.4);return .2126*v[0]+.7152*v[1]+.0722*v[2]};

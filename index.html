@@ -3237,7 +3237,7 @@ const sprS={};
 function sprScratch(cell){ return sprS[cell]||(sprS[cell]=[0,1,2].map(()=>{ const c=document.createElement('canvas'); c.width=c.height=cell; return c; })); }
 // the menus draw from a high-resolution idle + win set (sprites/hero.js), loaded after the page so it never slows the first load
 let SPRH=null,portraitPending=true; { const hs=document.createElement('script'); hs.src='sprites/hero.js'; hs.async=true; hs.onload=()=>{ SPRH=(window.CK_SPRITES&&window.CK_SPRITES.hero)||null;
- sprLoadSet(SPRH).finally(()=>{portraitPending=false;});
+ sprLoadSet(SPRH).finally(()=>{portraitPending=false;if(!liveCast())repaintModes();});
  }; hs.onerror=()=>{portraitPending=false;};document.head.appendChild(hs); }
 function sprFrame(e,moving){ let a=Math.atan2(Math.sin(e.face),Math.cos(e.face))*180/Math.PI, mir=false; if(Math.abs(a)>92){ mir=true; a=180-a; if(a>180)a-=360; }
  const di=clamp(Math.round((90-a)/45),0,4), A=SPR.anims; let an='idle',k=0;
@@ -4868,30 +4868,40 @@ function mapThumb(key){
 const modeIcons={};
 // One small scene for each mode, 160 x 85 in its own units. wide is the number
 // of real pixels across, so a card is as sharp as the screen it is shown on.
+// It is painted large and halved until it fits, so every pixel is an average.
+// Armour drawn straight to this size has stairs along every edge.
 function modeIcon(k,wide=320){
  // Keep the usual size and the latest other one, however often a window is dragged.
  const id=wide===320?k:k+' to fit';if(modeIcons[id]?.width===wide)return copyCanvas(modeIcons[id]);
  const c=document.createElement('canvas');c.width=wide;c.height=Math.round(wide*85/160);c.className='icon';c.dataset.icon=k;
- const x=c.getContext('2d'),z=wide/160,keep=ctx,red='#FF5A4E',blue='#4DA8FF',cast=[],back=[],front=[];
- const put=(o,px,py,sc=.9)=>cast.push([mkKnight({hero:1,...o}),px,py,sc]),big=(px,py,sc,draw)=>()=>{ctx.save();ctx.translate(px,py);ctx.scale(sc,sc);draw();ctx.restore();};
+ let big=document.createElement('canvas'),over=2;while(wide*over<900)over*=2;big.width=c.width*over;big.height=c.height*over;
+ const x=big.getContext('2d'),z=big.width/160,keep=ctx,red='#FF5A4E',blue='#4DA8FF',cast=[],back=[],front=[];
+ const put=(o,px,py,sc=.9)=>cast.push([mkKnight({hero:1,...o}),px,py,sc]),prop=(px,py,sc,draw)=>()=>{ctx.save();ctx.translate(px,py);ctx.scale(sc,sc);draw();ctx.restore();};
  if(k==='ffa'){put({id:40,face:.35,color:red,cape:'plain'},50,57);put({id:41,face:Math.PI-.35,color:'#9BE564',emblem:'bolt',house:'angel',kit:{helm:'horned',plume:'twin',metal:'gold'}},112,57);}
  else if(k==='teams'){put({id:42,face:.62,color:red,emblem:'crown',kit:{helm:'sallet',plume:'feather',metal:'steel'}},27,49,.7);put({id:43,face:Math.PI-.62,color:blue,emblem:'moon',kit:{helm:'kettle',plume:'brush',metal:'steel'}},133,49,.7);
   put({id:44,face:.4,color:red,emblem:'crown'},56,61,.82);put({id:45,face:Math.PI-.4,color:blue,emblem:'moon',kit:{helm:'barbute',plume:'mohawk',metal:'steel'}},105,61,.82);}
  else if(k==='flags'){back.push(()=>drawFlag({x:80,y:62,r:40,cap:1,own:'red',name:'A',contested:false,tick:0}));put({id:46,face:.45,color:red,emblem:'crown'},36,60,.82);put({id:47,face:Math.PI-.45,color:blue,emblem:'moon',kit:{helm:'barbute',plume:'mohawk',metal:'steel'}},125,60,.82);}
  else if(k==='lks'){put({id:48,face:.7,color:'#FF9F43',kit:{helm:'kettle',plume:'brush',metal:'steel'}},52,59,.94);put({id:49,chick:true,face:Math.PI-.5,chickSkin:'rooster'},115,66,.84);front.push(()=>{for(let i=0;i<3;i++)heart(98+i*17,16,7,i<2?TOM:'#4a3a55');});}
  // The live pie carries a clock above it. A picture of the pie does not need one.
- else if(k==='kotp'){back.push(big(80,66,2.3,()=>drawPie(0,0,'hot',1)));put({id:50,face:Math.PI*.5,color:'#FF8FB1',emblem:'heart',kit:{helm:'crest',plume:'feather',metal:'gold'}},80,51,.98);}
- else if(k==='heist'){put({id:51,face:.5,color:red,walk:1.2,vx:140},100,59,.94);front.push(big(47,56,1.35,()=>drawPie(0,0,'blue',1)));}
+ else if(k==='kotp'){back.push(prop(80,66,2.3,()=>drawPie(0,0,'hot',1)));put({id:50,face:Math.PI*.5,color:'#FF8FB1',emblem:'heart',kit:{helm:'crest',plume:'feather',metal:'gold'}},80,54,.87);}
+ else if(k==='heist'){put({id:51,face:.5,color:red,walk:1.2,vx:140},100,59,.94);front.push(prop(47,56,1.35,()=>drawPie(0,0,'blue',1)));}
  else if(k==='race'){back.push(()=>drawGate({x:122,y:66},0));put({id:52,chick:true,face:.4,chickSkin:'golden',walk:1.1,vx:150},42,58,1.05);put({id:53,chick:true,face:.4,chickSkin:'rubber',walk:2.4,vx:150},86,68,.92);}
- else if(k==='hotpie'){put({id:54,face:.5,color:'#9B7BFF'},66,59,.94);front.push(big(116,42,1.4,()=>{drawPie(0,0,'hot',1);fuseSpark(11,-14,7);}));}
+ else if(k==='hotpie'){put({id:54,face:.5,color:'#9B7BFF'},66,59,.94);front.push(prop(116,42,1.4,()=>{drawPie(0,0,'hot',1);fuseSpark(11,-14,7);}));}
  try{ctx=x;const at=(px,py,sc)=>x.setTransform(z*sc,0,0,z*sc,px*z,(py+12)*z);x.setTransform(z,0,0,z,0,0);for(const f of back)f();
   const actors=cast.map(a=>a[0]);stageCast(actors,0,true);
   for(const [e,px,py,sc] of cast){carpetShadow(x,px*z,(py+24)*z,46*sc*z);at(px,py,sc);drawKnight(e);}
   x.setTransform(z,0,0,z,0,0);for(const f of front)f();
  }catch(err){}finally{ctx=keep;}
+ for(;over>1;over/=2){const half=over===2?c:document.createElement('canvas');half.width=big.width/2;half.height=big.height/2;half.getContext('2d').drawImage(big,0,0,half.width,half.height);big=half;}
  // Do not keep a picture made before its props had arrived.
- if([silk,joinery].every(i=>i.complete))modeIcons[id]=c;return copyCanvas(c);
+ if([silk,joinery].every(i=>i.complete)&&(liveCast()||!portraitPending))modeIcons[id]=c;return copyCanvas(c);
 }
+// Pies, flags and gates can come in after a card is up. Paint it again in place,
+// so the button, its focus and its size are left alone.
+function repaintModes(){
+ for(const c of document.querySelectorAll('canvas.icon[data-icon]')){const x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);x.drawImage(modeIcon(c.dataset.icon,c.width),0,0);}
+}
+for(const art of [silk,joinery])art.addEventListener('load',repaintModes,{once:true});
 // Repaint any card whose picture is not the size it is shown at.
 function sharpenModeCards(){
  for(const c of document.querySelectorAll('#modeCards canvas.icon')){
@@ -5596,18 +5606,34 @@ function writeLedger(roster){
  line.textContent='';add(r.news?.text,r.news?.beaten?'best':'near');add(r.rival?.text,'rival');line.hidden=!line.children.length;
 }
 // A court portrait for each rival, painted once from the knights themselves.
-// Bots dress differently every match, so the name decides what they wear here.
+// Bots dress differently every match, so here each of them sits in their best:
+// pudding, helm, plume, metal, cloth, plume colour, emblem and the wall behind.
+const COURT={
+ 'Sir Loin':['custardia','horned','brush','steel','#FF5A4E','#FF5A4E','heart','#4a78ad'],
+ 'Lady Bug':['angel','sallet','twin','dark','#d8263a','#2a1a2e','sun','#6c9a45'],
+ 'Sir Prize':['rice','horned','flame','gold','#9B7BFF','#9BE564','star','#d99a2b'],
+ 'Dame Crumpet':['rice','great','twin','gold','#FF8FB1','#FF8FB1','heart','#a53a5e'],
+ 'Baron Von Bap':['angel','horned','flame','dark','#2b2530','#16101a','skull','#7d1c26'],
+ 'Lord Nibbles':['angel','barbute','brush','gold','#9BE564','#FFD23F','bolt','#51306b'],
+ 'Squire Squish':['angel','great','feather','steel','#2EC4B6','#4DA8FF','star','#79c2b1'],
+ 'Count Custard':['custardia','crest','feather','gold','#FFD23F','#fff3cf','crown','#25397a'],
+ 'Sir Cumference':['custardia','kettle','brush','gold','#FF9F43','#2EC4B6','pie','#c2603a'],
+ 'Duchess Dumpling':['rice','crest','twin','steel','#9B7BFF','#c9a8ff','crown','#a78bcb'],
+ 'Earl Grey':['rice','kettle','feather','steel','#8fa0a8','#dfe6e8','moon','#6f7a7c'],
+ 'Sir Render':['custardia','sallet','mohawk','steel','#f6eedb','#ffffff','sun','#1f6266']
+};
 const rivalFaces={};
 function rivalFace(names){
  const size=Math.round(50*Math.min(3,Math.max(1.5,window.devicePixelRatio||1))),due=names.filter(n=>!rivalFaces[n]);
- const cast=due.map((n,j)=>{const i=NAMES.indexOf(n)+1,[helm,plume,metal]=KITS[(i*3)%KITS.length],color=FFA_COLS[(i*5)%FFA_COLS.length];
-  return mkKnight({id:230+j,hero:1,house:['custardia','rice','angel'][i%3],kit:{helm,plume,metal},color,plume:color===CUST?PINK:CUST,emblem:EMBLEMS[i%EMBLEMS.length],face:Math.PI*(i%2?.42:.58)});});
+ const cast=due.map((n,j)=>{const [house,helm,plume,metal,color,tuft,emblem]=COURT[n]||COURT['Sir Loin'];
+  return mkKnight({id:230+j,hero:1,house,kit:{helm,plume,metal},color,plume:tuft,emblem,face:Math.PI*(NAMES.indexOf(n)%2?.42:.58)});});
  const drawn={},keep=ctx;
  try{
   if(cast.length)stageCast(cast,0,true);
   cast.forEach((e,i)=>{const c=document.createElement('canvas'),x=c.getContext('2d');c.width=c.height=size;c.setAttribute('aria-hidden','true');
-   const sky=x.createRadialGradient(size*.4,size*.3,2,size*.5,size*.5,size*.7);sky.addColorStop(0,'#a07da8');sky.addColorStop(1,'#3a2044');x.fillStyle=sky;x.fillRect(0,0,size,size);
-   const z=size/70;x.setTransform(z,0,0,z,size*.49,size*1.03);ctx=x;drawKnight(e);drawn[due[i]]=c;});
+   x.fillStyle=(COURT[due[i]]||COURT['Sir Loin'])[7];x.fillRect(0,0,size,size);
+   const lamp=x.createRadialGradient(size*.4,size*.3,2,size*.5,size*.5,size*.75);lamp.addColorStop(0,'#fff6d855');lamp.addColorStop(.45,'#fff6d800');lamp.addColorStop(1,'#1c0b1c99');x.fillStyle=lamp;x.fillRect(0,0,size,size);
+   const z=size/80;x.setTransform(z,0,0,z,size*.49,size*1.04);ctx=x;drawKnight(e);drawn[due[i]]=c;});
  }catch(err){}finally{ctx=keep;}
  // Keep them only once the real models have arrived.
  if(liveCast())Object.assign(rivalFaces,drawn);

@@ -149,14 +149,15 @@ function create(fetchMesh){
   }
   points[k+3]=shoulder(red);points[k+4]=shoulder(green);points[k+5]=shoulder(blue);
  }
- // Where the crackling caught the heat. It never moves, so work it out once.
+ // Where the crackling caught the heat. Broader than the shader's, to survive a colour
+ // per corner. It never moves, so work it out once.
  function scorch(m){
   if(m.burnt)return m.burnt;
   const {v,b}=m,out=m.burnt=new Float32Array(b.length/12);
   for(let i=0,k=0;i<b.length;i+=12,k+=6){
    const x=v[k]/4096,y=v[k+1]/4096,z=v[k+2]/4096;
    const hot=sin(x*7.3+1.6*sin(y*5.1))*sin(y*7.3+1.6*sin(z*5.1+2.1))*sin(z*7.3+1.6*sin(x*5.1+4.2));
-   out[i/12]=min(.9,(b[i+11]&255)/176+.42*ease((hot-.16)/.46));
+   out[i/12]=min(.9,(b[i+11]&255)/176+.85*ease((hot-.03)/.36));
   }
   return out;
  }

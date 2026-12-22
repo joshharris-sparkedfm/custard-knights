@@ -11,23 +11,25 @@ function glow(c,x,y,rx,ry,col,alpha){
  c.fillStyle=g;c.fillRect(-1,-1,2,2);c.restore();
 }
 // Draw small and enlarge. Every browser blurs that way, and a filter is not needed.
-function soft(c,W,H,paint){
- const k=8,small=document.createElement('canvas');small.width=W/k;small.height=H/k;
+function soft(c,W,H,paint,k=8){
+ const small=document.createElement('canvas');small.width=W/k;small.height=H/k;
  const s=small.getContext('2d');s.scale(1/k,1/k);paint(s);
  const keep=c.imageSmoothingQuality;c.imageSmoothingQuality='high';c.drawImage(small,0,0,W,H);c.imageSmoothingQuality=keep;
 }
-// Lamplight from the row of windows falls across the flags with the bars in it.
+// Lamplight from the row of windows falls across the flags with the cross of the frame
+// in it. Four panes, because a row of narrow bars ran together and looked like a curtain.
 function windows(c,W,H){
  c.save();c.globalCompositeOperation='screen';
  soft(c,W,H,s=>{
   for(const [x,col,a] of [[160,'255,196,112',.34],[520,'255,196,112',.38],[880,'255,196,112',.38],[280,'96,196,214',.15],[640,'96,196,214',.17],[1000,'96,196,214',.17]]){
    const lean=(640-x)*.05-26,top=172,deep=150;
-   for(let i=0;i<4;i++)for(let j=0;j<2;j++){
-    const u=(i-2)*19+3,v=top+j*deep/2+4,e=v+deep/2-9,at=(px,py)=>[x+px*(1+(py-top)/deep*.34)+lean*(py-top)/deep,py];
-    s.fillStyle=`rgba(${col},${a*(1-j*.38)})`;s.beginPath();s.moveTo(...at(u,v));s.lineTo(...at(u+14,v));s.lineTo(...at(u+14,e));s.lineTo(...at(u,e));s.fill();
+   for(let i=0;i<2;i++)for(let j=0;j<2;j++){
+    const wide=30,u=i?4:-4-wide,v=top+[0,64][j],e=v+[55,74][j],at=(px,py)=>[x+px*(1+(py-top)/deep*.34)+lean*(py-top)/deep,py];
+    const fade=s.createLinearGradient(0,top,0,top+deep);fade.addColorStop(0,`rgba(${col},${a})`);fade.addColorStop(.5,`rgba(${col},${a*.72})`);fade.addColorStop(1,`rgba(${col},${a*.16})`);
+    s.fillStyle=fade;s.beginPath();s.moveTo(...at(u,v));s.lineTo(...at(u+wide,v));s.lineTo(...at(u+wide,e));s.lineTo(...at(u,e));s.fill();
    }
   }
- });
+ },4);
  c.restore();
 }
 function flour(c,R,x,y,rx,ry,amount){

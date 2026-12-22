@@ -16,11 +16,12 @@ const SHAPES=[
  {long:98,wide:16.5,curl:-1.1,bare:.27,fluff:12,split:2},
 ];
 // Two tones a coat. The second colours the tip, as it does on the bird herself.
+// Each is a shade below the bird it came off, so the hen is always the brightest thing in the lane.
 const COATS={
- hen:[['#fffaf0','#fff0d6'],['#fff6e4','#f0c48a']],
- rooster:[['#f3823c','#ffb850'],['#d9602a','#f3823c'],['#38b6c6','#1c7f96']],
- knight:[['#f4cf8c','#a86b3c'],['#eebc6b','#f8dfae']],
- queen:[['#fff8ea','#d97a36'],['#fffaf0','#fff0d6']],
+ hen:[['#f7e6c2','#ecca92'],['#f1dbae','#dca564']],
+ rooster:[['#d9702f','#e39f42'],['#bd5122','#d9702f'],['#2f9aa9','#19697d']],
+ knight:[['#dcb673','#935b31'],['#d3a257','#dfc48f']],
+ queen:[['#f7e6c2','#c96c2c'],['#f1dbae','#ecca92']],
 };
 const art=new Map();
 const SW=136,SH=96;
@@ -84,35 +85,93 @@ function slot(coat,tone,shape,sharp){
  const n=s.slots.size,c=s.image.getContext('2d');at={image:s.image,x:n%ROW*(w+2)+1,y:Math.floor(n/ROW)*(h+2)+1,w,h};
  c.imageSmoothingQuality='high';c.drawImage(feather(coat,tone,shape),at.x,at.y,w,h);s.slots.set(key,at);return at;
 }
+// The soft spot a feather throws on the floor sits in the last place on the same sheet.
+function spot(sharp){
+ const s=sheets[sharp],at=s.shade;if(at)return at;
+ const k=sharp?1:.5,x=(ROW-1)*(s.w+2)+1,y=s.image.height-s.h-1,c=s.image.getContext('2d'),r=30*k;
+ c.save();c.translate(x+s.w/2,y+s.h/2);c.scale(1,.36);const g=c.createRadialGradient(0,0,0,0,0,r);g.addColorStop(0,'#160a1cff');g.addColorStop(.55,'#160a1cb0');g.addColorStop(1,'#160a1c00');
+ c.fillStyle=g;c.beginPath();c.arc(0,0,r,0,TAU);c.fill();c.restore();
+ return s.shade={x,y,w:s.w,h:s.h};
+}
+// How many may be about at once. A burst always gets in: the oldest on the floor are swept up to make room.
+// Then the clouds in the air each give up a few, the biggest first, so that when four hens go
+// together all four of them leave in a puff.
+const ROOM={big:84,small:40};let bursts=0;
+function sweep(parts,n,room){
+ const all=parts.filter(p=>p.kind==='feather'&&p.life>0);let over=all.length+n-room;
+ for(const p of all){if(over<=0)return;if(p.rest){p.life=0;over--;}}
+ const clouds=new Map();for(const p of all)if(p.life>0){if(!clouds.has(p.burst))clouds.set(p.burst,[]);clouds.get(p.burst).push(p);}
+ for(;over>0&&clouds.size;over--){
+  let most=null;for(const c of clouds.values())if(!most||c.length>most.length)most=c;
+  if(!most.length)return;most.pop().life=0;
+ }
+}
 function shed({x,y,n,dir=null,coat='hen',random=Math.random}){
- const list=[],rand=(a,b)=>a+(b-a)*random();
+ const list=[],burst=++bursts,rand=(a,b)=>a+(b-a)*random();
  for(let i=0;i<n;i++){
-  const a=dir===null?random()*TAU:dir+rand(-1.2,1.2),v=rand(40,340),life=rand(2.7,4.2),shape=i%4===0?0:1+Math.floor(random()*3);
-  list.push({kind:'feather',x:x+rand(-7,7),y:y+rand(-4,4),vx:cos(a)*v,vy:sin(a)*v*.6,z:rand(10,30),vz:rand(120,360),sway:random()*TAU,swing:rand(3.4,5.6),drift:rand(20,46)*(shape?1:.7),size:rand(.84,1.22),rot:random()*TAU,vr:rand(-10,10),flip:random()<.5?-1:1,shape,tone:random()<.62?0:1+Math.floor(random()*2),coat:COATS[coat]?coat:'hen',rest:0,life,max:life});
+  // Every other one is a scrap of down: out in a puff, and gone before it lands.
+  const down=i%2===1,a=dir===null?random()*TAU:dir+rand(-1.2,1.2)*(down?1.4:1),v=down?rand(150,520):rand(40,340),life=down?rand(.40,.74):rand(2.4,2.9),shape=down?0:1+Math.floor(random()*3);
+  // One feather in six lies about for a bit. The rest go almost as soon as they touch the flags.
+  list.push({kind:'feather',burst,x:x+rand(-7,7),y:y+rand(-4,4),vx:cos(a)*v,vy:sin(a)*v*.6,z:rand(10,30),vz:rand(130,370),sway:random()*TAU,swing:rand(4.4,6.6),drift:rand(24,52)*(shape?1:.7),size:down?rand(.78,1.18):rand(.84,1.22),rot:random()*TAU,vr:rand(-10,10),flip:random()<.5?-1:1,shape,tone:random()<.62?0:1+Math.floor(random()*2),coat:COATS[coat]?coat:'hen',rest:0,lie:i%12===10?1.1:rand(.30,.62),life,max:life});
  }
  return list;
 }
 // Up with a jolt, then side to side on the way down like a leaf. Once it touches
-// the flags it slides a hand's width, lies flat and waits for the broom.
-function drift(p,dt){
+// the flags it slides a hand's width, lies flat and is gone before the next hen
+// arrives. The room is the open floor, so none of them settle on a wall.
+function drift(p,dt,room){
+ if(room){
+  if(p.x<room.left){p.x=room.left;p.vx=abs(p.vx)*.4;}else if(p.x>room.right){p.x=room.right;p.vx=-abs(p.vx)*.4;}
+  if(p.y<room.top){p.y=room.top;p.vy=abs(p.vy)*.4;}else if(p.y>room.bottom){p.y=room.bottom;p.vy=-abs(p.vy)*.4;}
+ }
  if(p.rest){p.rest+=dt;const k=Math.exp(-7*dt);p.vx*=k;p.vy*=k;return;}
  p.vx-=p.vx*2.5*dt;p.vy-=p.vy*2.5*dt;
- p.vz=max(-60-20*abs(sin(p.sway)),p.vz-640*dt);
+ p.vz=max(-104-26*abs(sin(p.sway)),p.vz-820*dt);
  p.sway+=dt*p.swing;p.vr*=1-2.1*dt;
- if(p.vz<0){const ease=min(1,-p.vz/60);p.x+=sin(p.sway)*p.drift*ease*dt;p.z+=abs(cos(p.sway))*9*ease*dt;p.rot+=(cos(p.sway)*1.5*ease+p.vr)*dt;}
+ if(p.vz<0){const ease=min(1,-p.vz/90);p.x+=sin(p.sway)*p.drift*ease*dt;p.z+=abs(cos(p.sway))*9*ease*dt;p.rot+=(cos(p.sway)*1.5*ease+p.vr)*dt;}
  else p.rot+=p.vr*dt;
  p.z+=p.vz*dt;
- if(p.z<=0){p.z=0;p.vz=0;p.vx=sin(p.sway)*26;p.vy=0;p.rest=.0001;}
+ if(p.z<=0){p.z=0;p.vz=0;p.vx=sin(p.sway)*26;p.vy=0;p.rest=.0001;p.life=min(p.life,p.lie??.5);}
 }
-function drawFeather(c,p){
- const s=p.size*.36*(1+min(.5,p.z/210)),fade=min(1,p.life*1.5);
- const turn=p.rest?.60+.36*Math.exp(-6*p.rest)*abs(cos(p.sway)):.34+.66*abs(cos(p.sway*.9+p.rot*.3));
- if(p.z>5){c.globalAlpha=.20*fade*(1-min(.8,p.z/130));c.fillStyle='#160a1c';c.beginPath();c.ellipse(p.x,p.y+2,10*p.size,3.6*p.size,0,0,TAU);c.fill();}
- c.save();c.globalAlpha=fade;c.translate(p.x,p.y-p.z);
- // Foreshorten along the floor, not along the quill, once it is lying down.
- if(p.rest)c.scale(1,turn);
- c.rotate(p.rot);c.scale(s,s*p.flip*(p.rest?1:turn));
- const at=slot(COATS[p.coat]?p.coat:'hen',p.tone,p.shape,c.canvas?.width>1700?1:0);c.drawImage(at.image,at.x,at.y,at.w,at.h,-SW/2,-SH/2,SW,SH);c.restore();
+// Everything a player must be able to see coming: a hen making up her mind, where
+// she will land, and a boss lining something up. Ovals of [x, y, half width, half height].
+const LANDS=112,EGG=46;
+function warnings(s){
+ const out=[],body=b=>out.push([b.x,b.y-b.r*1.05,b.r*1.9,b.r*2.3]);
+ if(!s)return out;
+ for(const b of s.hens||[]){
+  const a=b.act;
+  if(b.peckWind>0||b.windTarget!=null||a&&a.step!=='on'&&a.step!=='run'&&a.step!=='oven')body(b);
+  if(a?.kind==='cross'&&a.step==='wind')for(let i=1;i<=4;i++)out.push([b.x+cos(b.face)*i*52,b.y+7+sin(b.face)*i*44,42,28]);
+  if(a?.kind==='pile'&&a.step==='jump')out.push([a.tx,a.ty,54,36]);
+ }
+ for(const q of s.fury?.eggs||[])out.push([q.tx,q.ty,EGG+10,EGG*.62+10],[q.x,q.y-q.z,18,20]);
+ const b=s.boss;
+ if(b&&(b.state==='tell'||b.state==='air'||b.state==='rush'||b.peckWind>0)){
+  if(b.state!=='air')body(b);
+  if(b.mark&&b.state!=='rush')out.push([b.mark.x,b.mark.y,LANDS+12,LANDS*.66+12]);
+ }
+ return out;
+}
+const covers=(zones,x,y)=>zones.some(z=>{const dx=(x-z[0])/(z[2]+13),dy=(y-z[1])/(z[3]+9);return dx*dx+dy*dy<1});
+// One sheet, one pass. The low pass goes on the floor before anything else, and takes
+// the feathers in the air with it wherever they would hide a warning. On a small screen a
+// feather's own shadow is a smudge three pixels wide, so it is left out.
+function paint(c,parts,low,zones=[],small=false){
+ let base=null,sharp=0,shade;
+ for(const p of parts){
+  if(p.kind!=='feather'||!(p.life>0)||low!==!!(p.rest||zones.length&&covers(zones,p.x,p.y-p.z)))continue;
+  if(!base){base=c.getTransform();sharp=c.canvas?.width>1700?1:0;slot('hen',0,0,sharp);shade=spot(sharp);}
+  const {a,b,c:k,d,e,f}=base,at=slot(p.coat,p.tone,p.shape,sharp),x=a*p.x+k*(p.y-p.z)+e,y=b*p.x+d*(p.y-p.z)+f;
+  const fade=min(1,p.life*3),s=p.size*.27*(1+min(.22,p.z/420));
+  if(!small&&p.shape&&p.z>5&&p.z<70){const w=.42*p.size;c.globalAlpha=.26*fade*(1-p.z/70);c.setTransform(a*w,b*w,k*w,d*w,a*p.x+k*(p.y+2)+e,b*p.x+d*(p.y+2)+f);c.drawImage(at.image,shade.x,shade.y,shade.w,shade.h,-SW/2,-SH/2,SW,SH);}
+  // Foreshorten along the floor, not along the quill, once it is lying down.
+  const turn=p.rest?.60+.36*Math.exp(-6*p.rest)*abs(cos(p.sway)):.34+.66*abs(cos(p.sway*.9+p.rot*.3)),flat=p.rest?turn:1,thin=s*p.flip*(p.rest?1:turn);
+  const u=cos(p.rot),v=sin(p.rot),ax=s*u,ay=s*v*flat,bx=-thin*v,by=thin*u*flat;
+  c.globalAlpha=fade;c.setTransform(a*ax+k*ay,b*ax+d*ay,a*bx+k*by,b*bx+d*by,x,y);
+  c.drawImage(at.image,at.x,at.y,at.w,at.h,-SW/2,-SH/2,SW,SH);
+ }
+ if(base){c.setTransform(base);c.globalAlpha=1;}
 }
 /* ---------- the comic star ---------- */
 const WORDS=['BONK!','DOINK!','CLONK!','BOINK!'];
@@ -149,9 +208,11 @@ function drawStar(c,p,flash,still){
  if(!calm){
   const reach=1-(1-u)*(1-u),rnd=dice(Math.round(p.x*7+p.y));
   c.lineCap='round';
-  for(let i=0;i<9;i++){
-   const a=i/9*TAU+rnd()*.5,near=p.size*(.72+.62*reach),far=near+p.size*(.18+.42*rnd())*(1-u);
-   for(const [w,col] of [[5.4,INK],[2.6,i%3?'#ffe08a':'#fffbe6']]){c.globalAlpha=(1-u)*(w>4?.62:1);c.strokeStyle=col;c.lineWidth=w*(1-.6*u);c.beginPath();c.moveTo(cos(a)*near,sin(a)*near*.8);c.lineTo(cos(a)*far,sin(a)*far*.8);c.stroke();}
+  const streaks=[];for(let i=0;i<9;i++){const a=i/9*TAU+rnd()*.5,near=p.size*(.72+.62*reach),far=near+p.size*(.18+.42*rnd())*(1-u);streaks.push([cos(a)*near,sin(a)*near*.8,cos(a)*far,sin(a)*far*.8]);}
+  // Three strokes for the lot: the dark edge, then the two golds.
+  for(const [w,col,mine] of [[5.4,INK,()=>true],[2.6,'#ffe08a',i=>i%3],[2.6,'#fffbe6',i=>i%3===0]]){
+   c.globalAlpha=(1-u)*(w>4?.62:1);c.strokeStyle=col;c.lineWidth=w*(1-.6*u);c.beginPath();
+   streaks.forEach(([x,y,X,Y],i)=>{if(mine(i)){c.moveTo(x,y);c.lineTo(X,Y)}});c.stroke();
   }
  }
  c.globalAlpha=fade;if(!calm&&p.word<0)c.rotate(.5*u+p.dir);
@@ -179,5 +240,5 @@ function throwOf(b,{power=1,roll=1}={}){
  const heavy=b.type==='heavy'||b.broodBoss,sky=!b.broodBoss&&roll<(power>1?.45:.10);
  return {sky,speed:(heavy?250:360)*(.85+.25*power),word:sky||heavy||b.broodBoss};
 }
-return {COATS,SHAPES,WORDS,STAR,feather,shed,drift,drawFeather,star,drawStar,dizzy,parcel,ghost,flap,throwOf};
+return {COATS,SHAPES,WORDS,STAR,ROOM,feather,shed,sweep,drift,warnings,paint,star,drawStar,dizzy,parcel,ghost,flap,throwOf};
 });

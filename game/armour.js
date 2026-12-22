@@ -152,8 +152,8 @@ void main(){
  if(link==8&&(m==0||m==6)&&motion.w==1.)base=m==6?vec3(.11,.31,.51):vec3(.95,.83,.64);
  if(link==8&&(m==0||m==6)&&motion.w==2.)base=m==6?vec3(.24,.11,.09):vec3(.68,.33,.15);
  // Just past the silhouette, fold the normal back at the edge. Turning it right
- // round lit the far side and left bright specks along a round body.
- vec3 n=normalize(N);if(n.z>.0)n=hen&&n.z<.5?vec3(n.xy,-n.z):-n;
+ // round lit the far side and left bright specks along a round body and under boots.
+ vec3 n=normalize(N);if(n.z>.0)n=n.z<.5&&link!=8?vec3(n.xy,-n.z):-n;
  vec3 V=vec3(0.,0.,-1.),L=normalize(vec3(-.59,.84,-.53));
  float f=max(0.,dot(n,L));
  float rim=pow(1.-max(dot(n,V),0.),3.);
@@ -378,7 +378,7 @@ function initialise(){
  for(const key of Object.keys(kit.parts)){
   const {v,idx}=readMesh(key);
   parts[key]=Uint32Array.from(idx,x=>x+offset);buffers.push(v);offset+=v.length/12;
-  if(/^(lite|bird)_(?!face)/.test(key)){const line=silhouette(v,idx);outlines[key]=Uint32Array.from(line.idx,x=>x+offset);buffers.push(line.v);offset+=line.v.length/12;}
+  if(/^(lite|bird)_(?!face)/.test(key)){const line=silhouette(v,idx,key.startsWith('lite')?860:430);outlines[key]=Uint32Array.from(line.idx,x=>x+offset);buffers.push(line.v);offset+=line.v.length/12;}
  }
  const vertices=gl.createBuffer();
  function abortUpload(){
@@ -472,15 +472,15 @@ function outfit(e,mount,inspect,flock){
  if(mount==='bird'||mount==='steve'){
   if(mount==='bird')arr.length=0;
   else arr.push('rooster_saddle');
-  const k=mount==='steve'?'rooster':e.chickSkin;
-  arr.push('bird_base',...(e.broodQueen?[]:[k==='rooster'?'bird_rtail':'bird_tail']),k==='knight'?'bird_helm':k==='rooster'?'bird_crest':'bird_comb');
+  const k=mount==='steve'?'steve':e.chickSkin,cock=k==='rooster'||k==='steve';
+  arr.push('bird_base',...(e.broodQueen?[]:[cock?'bird_rtail':'bird_tail']),k==='knight'?'bird_helm':cock?'bird_crest':'bird_comb');
   if(mount==='bird'&&k==='knight')arr.push('bird_plate');
-  if(mount==='bird'&&e.kit)arr.push('bird_scarf');
+  if(mount==='bird'&&e.kit&&k!=='steve')arr.push('bird_scarf');
   if(k==='custard')arr.push('bird_custard');
   if(e.broodQueen)arr.push('bird_mother');
   if(mount==='bird'&&e.bundle)arr.push('bird_kindling');
   // The face goes last. The contour pass stops before it.
-  arr.push(mount==='steve'?'bird_stare':'bird_face');
+  arr.push(k==='steve'?'bird_stare':'bird_face');
   if(flock)return packed(arr.map(k=>kit.parts[k.replace('bird_','lite_')]?k.replace('bird_','lite_'):k));
  }
  if(inspect)inspect(arr);
@@ -491,9 +491,10 @@ function outfit(e,mount,inspect,flock){
 // shows as one. Only its rim is ever seen, so join corners that sit together and
 // face the same way. Thin legs keep their two sides because those face apart.
 const LINE=63; // The contour is not a colour, so it lives well past the end of the colour list.
-function silhouette(v,idx){
+// The flock's own line is looser still, because nobody sees her bigger than a thumb.
+function silhouette(v,idx,snug=430){
  const view=new DataView(v.buffer,v.byteOffset,v.byteLength),near=new Map(),kept=[],out=[];
- const join=i=>{const at=i*12,cell=o=>Math.round(view.getInt16(at+o,true)/430),side=o=>view.getInt8(at+o)>0?1:0;
+ const join=i=>{const at=i*12,cell=o=>Math.round(view.getInt16(at+o,true)/snug),side=o=>view.getInt8(at+o)>0?1:0;
   const key=[v[at+7],cell(0),cell(2),cell(4),side(8),side(9),side(10)].join();
   if(!near.has(key)){near.set(key,kept.length);kept.push(i);}return near.get(key);};
  for(let i=0;i<idx.length;i+=3){const a=join(idx[i]),b=join(idx[i+1]),c=join(idx[i+2]);if(a!==b&&b!==c&&c!==a)out.push(a,b,c);}
@@ -571,9 +572,10 @@ const skin={ride:0,bird:0,pull:-1,t:0,speed:0,sway:0,cloth:0,tight:false,coat:nu
 // Half the width of a cell and the height of its centre, in model units. A hen
 // is barely half as wide as a knight with his sword out, so she gets a closer view.
 function lens(s){return s.tight?[1.56,1.16]:[2.56+.67*(s.wide?1:s.ride),.91+.67*s.ride];}
-// Every breed keeps her own coat and trim, on both renderers.
-const breeds={hen:['#fff3dd','#eab676'],rooster:['#ea6f2c','#ffb941'],knight:['#ecbd6c','#8a5430'],custard:['#fff3dd','#ffcf3a'],rubber:['#ffd933','#ff9a2c'],golden:['#fa941c','#ffd75e'],queen:['#fff1dc','#c9652c']};
-const breed=(e,mount)=>mount==='steve'?breeds.hen:breeds[e.broodQueen?'queen':e.chickSkin]||breeds.hen;
+// Every breed keeps her own coat and trim, on both renderers. Steve is his own
+// bird: white, whatever colour the runners are this week.
+const breeds={hen:['#fff3dd','#eab676'],steve:['#fff6e6','#edc281'],rooster:['#ea6f2c','#ffb941'],knight:['#ecbd6c','#8a5430'],custard:['#fff3dd','#ffcf3a'],rubber:['#ffd933','#ff9a2c'],golden:['#fa941c','#ffd75e'],queen:['#fff1dc','#c9652c']};
+const breed=(e,mount)=>mount==='steve'?breeds.steve:breeds[e.broodQueen?'queen':e.chickSkin]||breeds.hen;
 function sendRig(t,speed,sway,cloth){
  skin.t=t;skin.speed=speed;skin.sway=sway;skin.cloth=cloth;
  if(offline)return;
@@ -651,8 +653,9 @@ function face(e,t,skull,dizzy,peck,wind,prep,run){
   const p=(1-.36*shock)*Math.min(1,lid+.05);
   joints.set(times(skull,times(pose(x,y,z,0,0,0,p),pose(-.391*sin(a),.40+.391*cos(a),-1.316))),side<0?32:80);
  }
- // Raised brows for a surprise, a hard frown for the wind-up.
- joints.set(times(skull,pose(0,-.03*shock,.115*shock-.035*wind-.03*prep*(1-shock))),16);
+ // Raised brows for a surprise, a hard frown for the wind-up. In a blink they come
+ // down and in with the lid, because there is no round eye left to sit on.
+ joints.set(times(skull,pose(0,-.03*shock+.060*(1-lid),.115*shock-.035*wind-.03*prep*(1-shock)-.080*(1-lid))),16);
  const gape=.72*shock+.58*wind*(1-shock)+.42*prep+.10*run*(1+sin(t*13+seed))-.05*peck;
  joints.set(pivot(skull,0,-.64,1.18,gape,0,0),48);
 }

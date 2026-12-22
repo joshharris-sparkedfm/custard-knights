@@ -1408,14 +1408,17 @@ function quietNet(run){const was=netMuted;netMuted=true;try{run();}finally{netMu
 // A beaten hen leaves in a hurry and forgets most of her coat.
 function feathers(x,y,n,dir=null,coat='hen'){
  netfx('feathers',arguments);if(G.parts.length>340)return;
- // They are bigger and lie about for a while now, so fewer do the job, and fewer still on a busy floor.
- const lying=G.parts.reduce((t,p)=>t+(p.kind==='feather'),0);
- G.parts.push(...CKFlockFx.shed({x,y,n:Math.min(40,Math.ceil(n*(lying>90?.3:.75))),dir,coat}));
+ // A burst at the hit, then a clear floor. Small screens get by on half as many.
+ const room=CKFlockFx.ROOM[touchFirst?'small':'big'],some=Math.min(room>>1,Math.ceil(n*(touchFirst?.9:1.8)));
+ CKFlockFx.sweep(G.parts,some,room);G.parts.push(...CKFlockFx.shed({x,y,n:some,dir,coat}));
 }
 // Then the hen herself goes, end over end, and never quite gets home with dignity.
 function henOff(x,y,vx,vy,facts,sky){
  netfx('henOff',arguments);
- if(!facts||![x,y,vx,vy,facts.r].every(Number.isFinite)||G.parts.reduce((t,p)=>t+(p.sendOff==='hen'),0)>=10)return;
+ if(!facts||![x,y,vx,vy,facts.r].every(Number.isFinite))return;
+ // Each one in the air is a whole model to draw. When the sky is full the first up comes down in a puff.
+ const up=G.parts.filter(p=>p.sendOff==='hen'&&p.life>0);
+ if(up.length>=(touchFirst?4:7)){const p=up[0];p.life=0;puffLocal(p.x,p.y-p.z,8);quietNet(()=>feathers(p.x,p.y-p.z,4,null,p.coat));}
  const calm=!SET.shake||!SET.flash||quietScenery.matches,bird=CKFlockFx.parcel(facts);
  const flight=CKSendOff.launch({x,y,vx,vy,kind:sky?'sky':'tumble',calm});
  G.parts.push({...flight,sendOff:'hen',coat:bird.broodQueen?'queen':bird.chickSkin,ghost:CKFlockFx.ghost({...bird,r:clamp(bird.r,8,60)},70000+G.parts.length),life:3,max:3,vr0:0});
@@ -1436,8 +1439,9 @@ function watchPluck(x,y,n,dir=null){
  if(!b||b.hp>0)return;
  const by=swinger(x,y,150),big=!by||by.swingKind==='heavy'||by.cutStep===3;
  const {sky,speed,word}=CKFlockFx.throwOf(b,{power:big?1.6:1,roll:Math.random()}),a=dir??rand(-.7,.7);
- const star=()=>bonkStar(x,y-b.r*(word?1.8:.95),b===G.horde.boss?72:word?42+b.r*.2:b.r*2.05,word?Math.floor(Math.random()*CKFlockFx.WORDS.length):-1);
- // A plain star bursts behind her face. A word goes on top, or nobody can read it.
+ const star=()=>bonkStar(x,y-b.r*(word?1.8:.95)-(word?25:0),b===G.horde.boss?word?58:72:word?34+b.r*.16:b.r*2.05,word?Math.floor(Math.random()*CKFlockFx.WORDS.length):-1);
+ // A plain star bursts behind her face. A word goes on top, or nobody can read it,
+ // and sits well above the blow so it never covers the knight who landed it.
  if(!word)star();
  dust(x-Math.cos(a)*8,y+6,5);henOff(x,y,Math.cos(a)*speed,Math.sin(a)*speed,CKFlockFx.parcel(b),sky);
  if(word)star();
@@ -2263,7 +2267,7 @@ function botInput(e,dt){
 function updateParts(dt){
  for(const p of G.parts.slice()){ p.life-=dt; if(p.sendOff){stepSendOff(p,dt);continue;} p.x+=p.vx*dt; p.y+=p.vy*dt;
   if(p.kind==='helmet'){ p.vz-=1100*dt; p.z+=p.vz*dt; if(p.z<0){p.z=0;p.vz=-p.vz*.45;p.vx*=.6;p.vy*=.6} p.rot+=p.vr*dt; p.vr*=.99; }
-  else if(p.kind==='feather')CKFlockFx.drift(p,dt);
+  else if(p.kind==='feather')CKFlockFx.drift(p,dt,{left:T+10,right:W-T-10,top:OY+T+8,bottom:H-T-8});
   else { const fr=p.kind==='puff'?3:2.2; p.vx-=p.vx*fr*dt; p.vy-=p.vy*fr*dt; if(p.rot!==undefined)p.rot+=p.vr*dt; } }
  G.parts=G.parts.filter(p=>p.life>0);
  for(const a of G.amb){ if(G.map.theme==='ice'){a.y+=a.s*18*dt;a.x+=Math.sin(G.clock+a.p)*12*dt; if(a.y>H){a.y=OY;a.x=Math.random()*W}} else {a.y-=a.s*(G.map.theme==='dungeon'?22:6)*dt;a.x+=Math.sin(G.clock*.7+a.p)*8*dt; if(a.y<OY){a.y=H;a.x=Math.random()*W}} }
@@ -3248,17 +3252,17 @@ function drawSteve(e,r,fx,moving){
   ctx.strokeStyle=INK; ctx.lineWidth=r*.2+4; ctx.beginPath(); ctx.moveTo(lx,-r*.05); ctx.lineTo(fx2,fy2); ctx.stroke(); ctx.strokeStyle='#F2A93B'; ctx.lineWidth=r*.2; ctx.stroke();
   ctx.lineWidth=r*.1+3; ctx.strokeStyle=INK; ctx.beginPath(); ctx.moveTo(fx2-r*.15,fy2); ctx.lineTo(fx2+r*.25,fy2); ctx.moveTo(fx2,fy2); ctx.lineTo(fx2+r*.12,fy2+r*.08); ctx.stroke(); ctx.strokeStyle='#F2A93B'; ctx.lineWidth=r*.1; ctx.stroke(); }
  ctx.translate(0,-bob);
- const tc=[['#1B5E45','#2FA070'],['#20283F','#4A5A8C'],['#C4541C','#F28A3C'],['#1B5E45','#35B67E']];
+ const tc=[['#1C6E78','#3CC0CF'],['#20283F','#4A5A8C'],['#C4541C','#F28A3C'],['#1C6E78','#3CC0CF']];
  tc.forEach(([a,b],i)=>{ const ang=-2.1-i*.32+Math.sin(t*6+i)*.05, L=r*(1.35-i*.12), x0=-r*.8, y0=-r*.55;
   ctx.fillStyle=lgrad(ctx,x0,y0,x0+Math.cos(ang)*L,y0+Math.sin(ang)*L,[a,b]); ctx.strokeStyle=INK; ctx.lineWidth=2.5;
   ctx.beginPath(); ctx.moveTo(x0,y0); ctx.quadraticCurveTo(x0+Math.cos(ang-.5)*L*.8,y0+Math.sin(ang-.5)*L*.8,x0+Math.cos(ang)*L,y0+Math.sin(ang)*L); ctx.quadraticCurveTo(x0+Math.cos(ang+.35)*L*.55,y0+Math.sin(ang+.35)*L*.55,x0+r*.1,y0+r*.2); ctx.closePath(); ctx.fill(); ctx.stroke(); });
- const bgr=ctx.createRadialGradient(-r*.2,-r*.75,2,0,-r*.35,r*1.3); bgr.addColorStop(0,'#FFF3D6'); bgr.addColorStop(.5,'#E89A45'); bgr.addColorStop(1,'#8E4A1C');
+ const bgr=ctx.createRadialGradient(-r*.2,-r*.75,2,0,-r*.35,r*1.3); bgr.addColorStop(0,'#FFFFFF'); bgr.addColorStop(.55,'#FBF1DE'); bgr.addColorStop(1,'#CDB594');
  ctx.fillStyle=bgr; ctx.strokeStyle=INK; ctx.lineWidth=3.5; ctx.beginPath(); ctx.ellipse(0,-r*.35,r*1.15,r*.8,-.08,0,7); ctx.fill(); ctx.stroke();
  const fl=moving?Math.sin(t*22)*.18:Math.sin(t*3)*.05;
- ctx.save(); ctx.translate(-r*.15,-r*.4); ctx.rotate(-.15+fl); ctx.fillStyle=lgrad(ctx,-r*.6,-r*.3,r*.5,r*.4,['#C9692A','#7A3A14']); ctx.beginPath(); ctx.ellipse(0,0,r*.62,r*.36,0,0,7); ctx.fill(); ctx.stroke();
- ctx.strokeStyle='rgba(255,230,190,.45)'; ctx.lineWidth=1.5; ctx.beginPath(); for(const k of [-.2,.05,.3]){ ctx.moveTo(-r*.45,k*r); ctx.quadraticCurveTo(0,k*r+r*.12,r*.5,k*r*.6); } ctx.stroke(); ctx.restore();
+ ctx.save(); ctx.translate(-r*.15,-r*.4); ctx.rotate(-.15+fl); ctx.fillStyle=lgrad(ctx,-r*.6,-r*.3,r*.5,r*.4,['#F9EBD0','#DDBB8B']); ctx.beginPath(); ctx.ellipse(0,0,r*.62,r*.36,0,0,7); ctx.fill(); ctx.stroke();
+ ctx.strokeStyle='rgba(120,78,44,.45)'; ctx.lineWidth=1.5; ctx.beginPath(); for(const k of [-.2,.05,.3]){ ctx.moveTo(-r*.45,k*r); ctx.quadraticCurveTo(0,k*r+r*.12,r*.5,k*r*.6); } ctx.stroke(); ctx.restore();
  const hx=r*.95, hy=-r*1.15+Math.sin(t*8)*r*.03;
- ctx.fillStyle=lgrad(ctx,r*.5,-r*.9,r*1.1,-r*.3,['#F6C065','#C8621E']); ctx.strokeStyle=INK; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(r*.45,-r*.85); ctx.quadraticCurveTo(r*.75,-r*1.1,hx-r*.1,hy+r*.1); ctx.lineTo(hx+r*.25,hy+r*.25); ctx.quadraticCurveTo(r*1.05,-r*.45,r*.7,-r*.25); ctx.closePath(); ctx.fill(); ctx.stroke();
+ ctx.fillStyle=lgrad(ctx,r*.5,-r*.9,r*1.1,-r*.3,['#FFFFFF','#E6D2B2']); ctx.strokeStyle=INK; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(r*.45,-r*.85); ctx.quadraticCurveTo(r*.75,-r*1.1,hx-r*.1,hy+r*.1); ctx.lineTo(hx+r*.25,hy+r*.25); ctx.quadraticCurveTo(r*1.05,-r*.45,r*.7,-r*.25); ctx.closePath(); ctx.fill(); ctx.stroke();
  for(let k=0;k<3;k++){ const cx2=hx-r*.18+k*r*.2, cy2=hy-r*.4-(k===1?r*.08:0); ctx.fillStyle=TOM; ctx.beginPath(); ctx.arc(cx2,cy2,r*.17,0,7); ctx.fill(); ctx.stroke(); }
  const hg=ctx.createRadialGradient(hx-r*.1,hy-r*.12,1,hx,hy,r*.42); hg.addColorStop(0,'#FFFFFF'); hg.addColorStop(1,'#F0DDB8'); ctx.fillStyle=hg; ctx.beginPath(); ctx.arc(hx,hy,r*.38,0,7); ctx.fill(); ctx.stroke();
  ctx.fillStyle='#F2A93B'; ctx.beginPath(); ctx.moveTo(hx+r*.3,hy-r*.08); ctx.lineTo(hx+r*.72,hy+r*.05); ctx.lineTo(hx+r*.3,hy+r*.16); ctx.closePath(); ctx.fill(); ctx.stroke();
@@ -4692,6 +4696,24 @@ const impactDust=(()=>{
  }
  return result;
 })();
+// A hen spinning through the air does not need a new model every frame. Each breed is
+// photographed once in each beat of her wings, and every flight after that uses the pictures.
+const aloft=new Map();
+function flightKey(p){
+ const e=p.ghost;if(e.broodBoss)return '';
+ return [e.chickSkin,Math.round(e.r),e.face<Math.PI/2?1:0,Math.floor(p.age*34/(Math.PI*2)%1*4),Math.round(dpr*scale*20),G.map.theme,liveCast()].join();
+}
+// The hens in the air who still need a model this frame.
+function unposed(){
+ return G.parts.filter(p=>p.sendOff==='hen'&&p.life>0&&!(p.snap=aloft.get(flightKey(p)))).map(p=>p.ghost);
+}
+function snapHen(p,e,r){
+ const key=flightKey(p);if(!key)return null;
+ const w=r*4.4,k=dpr*scale*1.3,side=Math.ceil(w*k),image=document.createElement('canvas');image.width=image.height=side;
+ const c=image.getContext('2d');c.imageSmoothingQuality='high';c.setTransform(k,0,0,k,side/2,side/2+r*.77*k);CKArmour.draw(c,e,r,false);
+ if(aloft.size>47)aloft.clear();
+ const snap={image,w,x:-w/2,y:-r*.77-w/2};aloft.set(key,snap);return snap;
+}
 function drawSendOff(p){
  const hen=p.sendOff==='hen',e=p.ghost,r=hen?e.r*1.17:e.r*sizeMul(e),grow=(hen?1+Math.min(.45,p.z/330):KV)*p.size,hip=r*.62;
  ctx.save();ctx.translate(p.x,p.y);
@@ -4699,7 +4721,12 @@ function drawSendOff(p){
  ctx.globalAlpha=1;ctx.translate(0,-p.z);ctx.scale(grow,grow);
  // Spin about the middle of the body, not the boots.
  ctx.translate(0,-hip);ctx.rotate(p.rot);ctx.translate(0,hip);
- if(liveCast()&&CKArmour.has(e))CKArmour.draw(ctx,e,r,false);else drawKnightSprite(e,r,false,0,null);
+ const snap=hen?p.snap||CKArmour.has(e)&&snapHen(p,e,r):null;
+ if(snap)ctx.drawImage(snap.image,snap.x,snap.y,snap.w,snap.w);
+ else if((hen||liveCast())&&CKArmour.has(e))CKArmour.draw(ctx,e,r,false);
+ // Hens keep their feathers on when the knights are drawn by hand.
+ else if(hen){if(!(useSprites()&&drawChickenSprite(e,r,false,0)))drawChicken(e,r,0);}
+ else drawKnightSprite(e,r,false,0,null);
  ctx.restore();
 }
 function drawTwinkle(p,lf){
@@ -4708,9 +4735,12 @@ function drawTwinkle(p,lf){
  ctx.restore();
 }
 // Feathers that have landed belong to the floor, under every boot and claw.
-function drawFallen(){for(const p of G.parts)if(p.kind==='feather'&&p.rest)CKFlockFx.drawFeather(ctx,p);ctx.globalAlpha=1;}
+// So does any feather in the air that would hide a hen or a boss winding up.
+let plain=[];
+function drawFallen(){plain=CKFlockFx.warnings(G.horde);CKFlockFx.paint(ctx,G.parts,true,plain,touchFirst);}
 function drawParts(){
- for(const p of G.parts){ const lf=clamp(p.life/p.max,0,1), a=clamp(lf*1.5,0,1); ctx.globalAlpha=a;
+ CKFlockFx.paint(ctx,G.parts,false,plain,touchFirst);
+ for(const p of G.parts){ if(p.kind==='feather')continue;const lf=clamp(p.life/p.max,0,1), a=clamp(lf*1.5,0,1); ctx.globalAlpha=a;
   if(p.sendOff){drawSendOff(p);}
   else if(p.kind==='twinkle'){drawTwinkle(p,lf);}
   else if(p.droppedHelm&&liveCast()&&CKArmour.has(p)){
@@ -4722,7 +4752,6 @@ function drawParts(){
    ctx.fillStyle=metalR(p.metal||'steel',0,0,14); ctx.lineWidth=3; ctx.beginPath(); ctx.arc(0,4,14,Math.PI,0); ctx.closePath(); ctx.fill(); ctx.stroke();
    ctx.fillStyle='#120C1C'; ctx.fillRect(-9,-2,18,3.5); ctx.restore(); }
   else if(p.kind==='lightning'){ctx.save();ctx.globalAlpha=lf*(SET.flash?1:.45);ctx.strokeStyle='#9DDCFF';ctx.lineWidth=SET.flash?4:2;ctx.beginPath();ctx.moveTo(p.x,p.y);for(let i=1;i<=5;i++)ctx.lineTo(p.x+(p.tx-p.x)*i/5+(i<5?(i%2?8:-8):0),p.y+(p.ty-p.y)*i/5);ctx.stroke();ctx.restore();}
-  else if(p.kind==='feather'){if(!p.rest)CKFlockFx.drawFeather(ctx,p);}
   else if(p.kind==='bonk')CKFlockFx.drawStar(ctx,p,SET.flash,quietScenery.matches);
   else if(p.kind==='conf'){const d=p.size*(1.8-lf);ctx.globalAlpha=lf*.42;ctx.drawImage(impactDust.flour,p.x-d,p.y-d*.7,2*d,d*1.4)}
   else if(p.kind==='spark'){ ctx.save(); ctx.globalCompositeOperation='lighter'; ctx.strokeStyle=p.col; ctx.lineCap='round'; ctx.lineWidth=p.size*.5*lf+1; ctx.beginPath(); ctx.moveTo(p.x,p.y); ctx.lineTo(p.x-p.vx*.035,p.y-p.vy*.035); ctx.stroke(); ctx.restore(); }
@@ -4860,8 +4889,9 @@ function draw(){
  cast.push(...kitchen);
  const flock=G.horde?CKWatch.onFloor(G.horde):[];
  cast.push(...flock);
- if(!liveCast()&&G.horde)CKArmour.prepare([...kitchen,...flock],G.clock,false,{motion:!!SET.flash&&!!SET.shake,mounted:e=>e.chef!=null?'':'bird',winner:()=>false});
- for(const p of G.parts)if((p.droppedHelm||p.sendOff)&&cast.length<100)cast.push(p.sendOff?p.ghost:p);
+ if(!liveCast()&&G.horde)CKArmour.prepare([...kitchen,...flock,...unposed()],G.clock,false,{motion:!!SET.flash&&!!SET.shake,mounted:e=>e.chef!=null?'':'bird',winner:()=>false});
+ for(const p of G.parts)if((p.droppedHelm||p.sendOff&&p.sendOff!=='hen')&&cast.length<100)cast.push(p.sendOff?p.ghost:p);
+ if(liveCast())cast.push(...unposed().slice(0,Math.max(0,100-cast.length)));
  stageCast(cast,G.clock,false,G.map?.theme,{width:W,height:H,gallery:!!fitted,reflected:!G.horde&&fitted?reflected:null,lightTime:SET.flash&&SET.shake?G.clock:0});
  const fieldState=G.campaign&&CKChapterArt.stats();
  const bakedInterior=fieldState&&['bridge','stirling'].includes(fieldState.active);
@@ -7269,7 +7299,7 @@ CKTournamentArt.drawSteve=(target,x,y,time,scale,moving,action={})=>{
   try{
    ctx=target;G={clock:time};target.translate(x,y-22*scale);target.scale(scale,scale);
    if(liveCast()){
-    const bird=mkKnight({id:107,face:action.face??.34,peck:action.peck,flutter:action.flutter,storyPose:true,walk:moving?time*8:0,vx:moving?146:0,chickSkin:'rooster',color:CUST});
+    const bird=mkKnight({id:107,face:action.face??.34,peck:action.peck,flutter:action.flutter,storyPose:true,walk:moving?time*8:0,vx:moving?146:0,chickSkin:'steve',color:CUST});
     const beak=action.carry?{pitch:.225}:null;
     if(CKArmour.prepare([bird],time,true,{mounted:()=> 'bird',winner:()=>false,beak})){
      CKArmour.draw(target,bird,50,false);

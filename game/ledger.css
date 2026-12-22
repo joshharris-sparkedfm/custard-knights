@@ -1,7 +1,8 @@
 /* Results: a daft title beside each name, and how close that was to your best. */
-#end #board li>:has(.silly){display:flex;flex-wrap:wrap;gap:3px 9px;align-items:baseline}
-#end #board li .silly{display:contents;font:italic 700 max(12px,.82em)/1 Nunito,sans-serif;color:#ffc979}
-#end #board li .silly em{font-style:normal;font-weight:700;color:#f3dcc6;opacity:.85}
+/* The title goes beside the name if it fits, under it if not, and never into the score. */
+#end #board li>span:nth-child(3){display:flex;flex-wrap:wrap;align-items:baseline;column-gap:10px;min-width:0}
+#end #board li .silly{min-width:0;font:italic 700 max(12px,.82em)/1.15 Nunito,sans-serif;color:#ffc979}
+#end #board li .silly em{margin-left:8px;font-style:normal;font-weight:700;color:#f3dcc6;opacity:.85}
 #ledgerLine{margin:4px 0 0;display:flex;flex-wrap:wrap;gap:4px 14px;font:800 clamp(13px,1.8vh,17px)/1.3 Nunito,sans-serif;color:#f1d9c0}
 #ledgerLine[hidden]{display:none}
 #ledgerLine .best{color:#ffd35a}

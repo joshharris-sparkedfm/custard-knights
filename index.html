@@ -884,10 +884,11 @@ select{font:inherit;font-weight:800;border:3px solid var(--ink);border-radius:12
     </div>
   </div>
 </div></div>
-<aside id="deviceRecovery" class="deviceRecovery" aria-label="Recover a controller seat" hidden>
+<aside id="deviceRecovery" class="deviceRecovery" aria-label="Lost controller" hidden>
  <p id="deviceRecoveryStatus" role="status"></p>
+ <button class="btn big" id="deviceRecoveryGo" type="button"></button>
  <div class="row" id="deviceRecoverySeats"></div>
- <p id="deviceRecoveryHint">Release all buttons and sticks. On a free controller, choose a seat with left or right, then press A.</p>
+ <p id="deviceRecoveryHint"></p>
  <div class="row"><button class="btn" id="deviceRecoveryTouch" type="button" hidden>Play by touch</button><button class="btn" id="deviceRecoveryKb1" type="button">Use keyboard half 1</button><button class="btn" id="deviceRecoveryKb2" type="button">Use keyboard half 2</button></div>
 </aside>
 
@@ -1952,7 +1953,7 @@ let PADS=[]; const padPrev={},knownPads=new Map(),recoveryArmed=new Set();let re
 function pollPads(){ try{ PADS=navigator.getGamepads?Array.from(navigator.getGamepads()).filter(Boolean):[]; }catch(e){ PADS=[]; }
  reconcileDevices();
  for(const gp of PADS){ if(gp.buttons.some(b=>b&&b.pressed)||gp.axes.some(v=>Math.abs(v)>.5)){ setInput('pad'); break; } }
- if(PADS.length!==pollPads.n){ pollPads.n=PADS.length; const el=document.getElementById('partyPads'); if(el) el.textContent=PADS.length>=2?PADS.length+' controllers ready':'2 to 4 players on one screen'; if(typeof partyOpen==='function'&&partyOpen()) renderParty(); } }
+ if(PADS.length!==pollPads.n){ pollPads.n=PADS.length; const el=document.getElementById('partyPads'); if(el) el.textContent=PADS.length>=2?PADS.length+' controllers ready':'2 to 4 players on one screen'; if(typeof partyOpen==='function'&&partyOpen()) renderParty(); if(!$('setup').hidden)refreshSetup(); } }
 function padState(i){ const gp=PADS[i]; if(!gp) return null; const dz=v=>Math.abs(v)<.22?0:v, b=j=>!!(gp.buttons[j]&&gp.buttons[j].pressed), ax=dz(gp.axes[0]||0), ay=dz(gp.axes[1]||0), right=CKInputAim.stick(gp.axes[2],gp.axes[3]);
  return {buttons:gp.buttons.map(x=>!!x?.pressed),index:gp.index,mx:ax+(b(15)?1:0)-(b(14)?1:0),my:ay+(b(13)?1:0)-(b(12)?1:0),atk:b(0)||b(7),dash:b(1)||b(4),block:b(2)||b(5)||b(6),ride:rideBindings.button!==null&&b(rideBindings.button),shout:b(3),pause:b(9),up:b(12)||ay<-.5,down:b(13)||ay>.5,left:b(14)||ax<-.5,right:b(15)||ax>.5,a:b(0),back:b(1),aim:right?right.angle:null,aimX:gp.axes[2]||0,aimY:gp.axes[3]||0}; }
 const anyPad=()=>PADS.length>0;
@@ -1970,37 +1971,87 @@ function padStateIdx(idx){ const i=PADS.findIndex(g=>g.index===idx); return i<0?
 // stays reserved even when the same index/model returns, until deliberate reclaim.
 function bindDevice(st){if(st.dev==='pad'){const gp=PADS.find(p=>p.index===st.idx);st.padId=gp?.id||'';st.missing=!gp;}return st;}
 function deviceSeats(){if(massBattleUI?.active())return [];if(partyOpen())return PARTY.seats.flatMap((st,i)=>st?[{st,seat:i+1}]:[]);if(SEATS&&NET.role!=='client')return SEATS.flatMap((st,i)=>st?[{st,seat:i+1}]:[]);return [...classicDevices].filter(([seat])=>NET.role==='client'?seat===1:G&&!G.demo?G.ents?.some(e=>e.human===seat&&!e.netId):classicSeatCount===cfg.players&&seat<=cfg.players).map(([seat,st])=>({st,seat}));}
-function missingDevices(){return deviceSeats().filter(({st})=>st.missing);}
+// A lost seat is kept. Once the others carry on without it, it stops holding anybody up.
+function lostSeats(){return deviceSeats().filter(({st})=>st.missing);}
+function missingDevices(){return lostSeats().filter(({st})=>!st.away);}
+const seatDevice=n=>SEATS?SEATS[n-1]:classicDevices.get(n);
+function seatAway(e){return e.human>0&&!e.netId&&NET.role!=='client'&&!!seatDevice(e.human)?.away;}
 function padAtRest(pd){return !!pd&&!(pd.buttons?.some(Boolean))&&!['atk','dash','block','shout','pause','up','down','left','right','a','back'].some(k=>pd[k])&&Math.hypot(pd.mx,pd.my)<.22&&Math.hypot(pd.aimX||0,pd.aimY||0)<.22;}
-function loseDevice(idx){cancelReplacement();let changed=false;const all=[...(SEATS||[]),...PARTY.seats,...classicDevices.values()];for(const st of all)if(st?.dev==='pad'&&st.idx===idx&&!st.missing){st.missing=true;changed=true;}delete padPrev[idx];CKControls.dropPad(idx,arenaTaps);blockedArenaPads.delete(idx);recoveryArmed.delete(idx);if(changed&&missingDevices().length){if(G&&!G.demo&&!G.over&&!NET.role)setPause(true);renderDeviceRecovery();if(partyOpen())renderParty();}}
-function reconcileDevices(){const present=new Map(PADS.map(g=>[g.index,g.id||'']));for(const [idx,id]of knownPads)if(!present.has(idx)||present.get(idx)!==id)loseDevice(idx);for(const {st}of deviceSeats())if(st.dev==='pad'&&!st.missing&&(!present.has(st.idx)||st.padId!==undefined&&st.padId!==present.get(st.idx)))loseDevice(st.idx);knownPads.clear();for(const [idx,id]of present)knownPads.set(idx,id);renderDeviceRecovery();}
-// A spare pad navigates Retry and Cancel while a room is being opened.
-// Keep the missing seat reserved until the lobby is ready or the player backs out.
+function loseDevice(idx){cancelReplacement();let changed=false;const all=[...(SEATS||[]),...PARTY.seats,...classicDevices.values()];for(const st of all)if(st?.dev==='pad'&&st.idx===idx&&!st.missing){st.missing=true;changed=true;}delete padPrev[idx];CKControls.dropPad(idx,arenaTaps);blockedArenaPads.delete(idx);recoveryArmed.delete(idx);if(changed&&missingDevices().length){recoveryCalm=performance.now()+600;if(G&&!G.demo&&!G.over&&!NET.role)setPause(true);renderDeviceRecovery();if(partyOpen())renderParty();}}
+function reconcileDevices(){const present=new Map(PADS.map(g=>[g.index,g.id||'']));for(const [idx,id]of knownPads)if(!present.has(idx)||present.get(idx)!==id)loseDevice(idx);for(const {st}of deviceSeats())if(st.dev==='pad'&&!st.missing&&(!present.has(st.idx)||st.padId!==undefined&&st.padId!==present.get(st.idx)))loseDevice(st.idx);if(G&&!G.demo&&!G.over&&[...present.keys()].some(idx=>!knownPads.has(idx)))for(const {seat,st}of lostSeats())if(st.away)feed('Player '+seat+': press A to come back.',true);knownPads.clear();for(const [idx,id]of present)knownPads.set(idx,id);renderDeviceRecovery();}
+// The seat prompt belongs where a lost seat stops play: a live match, the room, the Cup vote,
+// and any screen whose Start was just refused. Everywhere else the seat simply waits.
+let seatAsk='',seatThen=null,recoveryCalm=0;
 function deferSeatPrompt(){
- return !(G&&!G.demo&&!G.over)&&(!$('online').hidden||NET.pending);
+ const live=G&&!G.demo&&!G.over,at=visibleScreen()?.id;
+ if(live)return at==='settings'||at==='controls';
+ return !$('online').hidden||!!NET.pending||!['lobby','cupResults'].includes(at)&&(!seatAsk||at!==seatAsk);
 }
+// Where a free controller's A takes the lost seat back instead of pressing the menu.
+function seatHome(){return !!(G&&!G.demo&&!G.over)||partyOpen()||!deferSeatPrompt()||!NET.pending&&visibleScreen()?.id==='end';}
+const seatButton=()=>$('deviceRecovery').querySelector('button:enabled:not([hidden])');
+function askForSeat(then){
+ seatAsk=visibleScreen()?.id||'';seatThen=then;recoveryCalm=performance.now()+500;renderDeviceRecovery();seatButton()?.focus();
+}
+function someoneLeft(){return NET.role!=='client'&&localSeatNumbers().some(n=>!seatDevice(n)?.missing);}
+const listOf=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a.at(-1);
 const recoveryHome=document.getElementById('deviceRecovery').parentNode;
 function renderDeviceRecovery(){
- const missing=missingDevices(),box=$('deviceRecovery');
- const hidden=!missing.length||deferSeatPrompt();
+ const missing=missingDevices(),box=$('deviceRecovery'),live=!!(G&&!G.demo&&!G.over);
+ if(!missing.length){seatAsk='';seatThen=null;}
+ const hidden=!missing.length||deferSeatPrompt(),at=hidden?'':visibleScreen()?.id;
  const restore=hidden&&box.contains(document.activeElement);
  box.hidden=hidden;
- const lobby=!hidden&&!$('lobby').hidden;
- const parent=lobby?$('lobbyList').parentNode:recoveryHome;
- if(box.parentNode!==parent)parent.insertBefore(box,lobby?$('lobbyList'):null);
+ // With a seat lost, the box holds the way on. Resume would only be refused.
+ if(live)$('resumeBtn').hidden=!NET.role&&missing.length>0;
+ // Part of the screen where there is room for it, so it never covers another button.
+ const spot=at==='lobby'?$('lobbyList'):at==='pause'?$('resumeBtn').parentNode:at==='end'?$('board'):null;
+ const parent=spot?spot.parentNode:recoveryHome;
+ if(box.parentNode!==parent)parent.insertBefore(box,spot);
  if(hidden){
-  recoverySignature='';recoveryArmed.clear();
+  recoverySignature='';if(!lostSeats().length||!seatHome())recoveryArmed.clear();
   if(restore)queueMicrotask(()=>{
    const screen=visibleScreen();
    if(screen&&document.activeElement===document.body)focusScreen(screen);
   });
   return;
  }
- const signature=missing.map(x=>x.seat+':'+x.st.idx).join(',')+'|'+(NET.role||'')+'|'+!!(G&&!G.demo&&!G.over)+'|'+recoverySeat+'|'+INPUT+keyboardSeen+'|'+deviceSeats().map(x=>x.st.dev).join(',');
- if(!missing.some(x=>x.seat===recoverySeat))recoverySeat=missing[0].seat;if(signature===recoverySignature)return;recoverySignature=signature;const active=G&&!G.demo&&!G.over;$('deviceRecoveryStatus').textContent=`Player ${missing.map(x=>x.seat).join(', ')} controller missing. `+(active?(NET.role?'Match continues; only missing seats have no controls.':'Match paused until every missing seat is recovered.'): 'Seats and outfits are reserved.');const seats=$('deviceRecoverySeats'),focusSeat=document.activeElement?.closest?.('#deviceRecoverySeats')?document.activeElement.dataset.seat:null;seats.replaceChildren();for(const {seat}of missing){const b=document.createElement('button');b.type='button';b.className='btn';b.dataset.seat=seat;b.textContent='Recover Player '+seat;b.setAttribute('aria-pressed',String(seat===recoverySeat));b.onclick=()=>{recoverySeat=seat;renderDeviceRecovery();};seats.appendChild(b);}if(focusSeat)([...seats.children].find(b=>String(b.dataset.seat)===focusSeat)||seats.firstElementChild)?.focus();const taken=dev=>deviceSeats().some(x=>!x.st.missing&&x.st.dev===dev);for(const dev of ['kb1','kb2']){const b=$('deviceRecovery'+(dev==='kb1'?'Kb1':'Kb2'));b.disabled=taken(dev);b.hidden=!keyboardSeen;}$('deviceRecoveryTouch').hidden=!(touchFirst||INPUT==='touch')||taken('touch');}
-function reclaimDevice(device){const refs=deviceSeats(),target=refs.find(x=>x.seat===recoverySeat&&x.st.missing);if(!target||refs.some(x=>!x.st.missing&&x.st.dev===device.dev&&(device.dev!=='pad'||x.st.idx===device.idx)))return false;if(device.dev==='pad'&&!PADS.some(p=>p.index===device.idx))return false;const old=target.st,oldIdx=old.idx;Object.keys(old).forEach(k=>delete old[k]);Object.assign(old,bindDevice({...device}),{missing:false});if(device.dev==='touch'&&!SEATS&&!partyOpen()&&aloneHere())classicDevices.delete(target.seat);const paired=partyOpen()?SEATS?.[target.seat-1]:PARTY.seats[target.seat-1];if(paired?.missing&&paired.idx===oldIdx)Object.assign(paired,old);if(device.dev==='pad'){blockedArenaPads.set(device.idx,new Set(['release']));padPrev[device.idx]={...padStateIdx(device.idx)};}if(device.dev!=='pad'){const codes=[...heldArenaKeys];for(const k of codes){if(heldArenaKeys.has(k))blockedArenaKeys.add(k);keys[k]=false;}if(device.dev==='kb1')resetMouse();}renderDeviceRecovery();if(partyOpen())renderParty();return true;}
-function recoveryPad(idx,e){const missing=missingDevices();if(!missing.length||deferSeatPrompt()||deviceSeats().some(x=>!x.st.missing&&x.st.dev==='pad'&&x.st.idx===idx))return false;if(!recoveryArmed.has(idx)){if(padAtRest(padStateIdx(idx)))recoveryArmed.add(idx);return true;}let i=Math.max(0,missing.findIndex(x=>x.seat===recoverySeat));if(e.left||e.right){i=(i+(e.left?-1:1)+missing.length)%missing.length;recoverySeat=missing[i].seat;renderDeviceRecovery();}if(e.a)reclaimDevice({dev:'pad',idx});return true;}
-document.getElementById('deviceRecoveryTouch').onclick=()=>reclaimDevice({dev:'touch'});document.getElementById('deviceRecoveryKb1').onclick=()=>reclaimDevice({dev:'kb1'});document.getElementById('deviceRecoveryKb2').onclick=()=>reclaimDevice({dev:'kb2'});
+ if(!missing.some(x=>x.seat===recoverySeat))recoverySeat=missing[0].seat;
+ const left=someoneLeft(),signature=[missing.map(x=>x.seat+':'+x.st.idx),NET.role,live,left,recoverySeat,INPUT,keyboardSeen,deviceSeats().map(x=>x.st.dev)].join('|');
+ if(signature===recoverySignature)return;
+ recoverySignature=signature;const held=box.contains(document.activeElement);
+ const seats=missing.map(x=>x.seat),many=seats.length>1,who=(many?'Players ':'Player ')+listOf(seats),mine=NET.role==='client'||localSeatNumbers().length===1;
+ $('deviceRecoveryStatus').textContent=(mine?'Your controller has dropped out.':many?who+' have lost their controllers.':who+' has lost their controller.')+(live&&NET.role?' The match goes on.':'');
+ $('deviceRecoveryHint').textContent=many?'Got one back? Left or right picks the player, then press A.':'Got it back? Press A on it.';
+ $('deviceRecoveryGo').hidden=!left;$('deviceRecoveryGo').textContent='Carry on without '+who;
+ // Choosing a seat only matters when more than one is waiting.
+ const picks=$('deviceRecoverySeats'),focusSeat=document.activeElement?.closest?.('#deviceRecoverySeats')?document.activeElement.dataset.seat:null;
+ picks.replaceChildren();picks.hidden=!many;
+ if(many)for(const seat of seats){
+  const b=document.createElement('button');b.type='button';b.className='btn';b.dataset.seat=seat;b.textContent='Player '+seat;
+  b.setAttribute('aria-pressed',String(seat===recoverySeat));b.onclick=()=>{recoverySeat=seat;renderDeviceRecovery();};picks.appendChild(b);
+ }
+ if(focusSeat)([...picks.children].find(b=>String(b.dataset.seat)===focusSeat)||picks.firstElementChild)?.focus();
+ const taken=dev=>deviceSeats().some(x=>!x.st.missing&&x.st.dev===dev);
+ for(const dev of ['kb1','kb2']){const b=$('deviceRecovery'+(dev==='kb1'?'Kb1':'Kb2'));b.disabled=taken(dev);b.hidden=!keyboardSeen||mine&&dev==='kb2';}
+ $('deviceRecoveryKb1').textContent=mine?'Play by keyboard':'Use keyboard half 1';
+ $('deviceRecoveryTouch').hidden=!(touchFirst||INPUT==='touch')||taken('touch');
+ const now=document.activeElement;if(held&&(!box.contains(now)||now.disabled||now.hidden))seatButton()?.focus();
+}
+// The others play on. A bot minds each lost knight until its controller is back.
+function carryOnWithout(){
+ const gone=missingDevices(),then=seatThen;
+ if(!gone.length||!someoneLeft()||performance.now()<recoveryCalm)return false;
+ for(const {st}of gone)st.away=true;
+ if(CUP)syncCup();
+ renderDeviceRecovery();
+ const live=G&&!G.demo&&!G.over;
+ if(live){for(const {seat}of gone)feed('Player '+seat+' is away. A bot has their sword.',true);if(paused||NET.menuOpen)setPause(false);}
+ then?.();return true;
+}
+function reclaimDevice(device){const refs=deviceSeats(),target=refs.find(x=>x.seat===recoverySeat&&x.st.missing),back=!!target?.st.away;if(!target||refs.some(x=>!x.st.missing&&x.st.dev===device.dev&&(device.dev!=='pad'||x.st.idx===device.idx)))return false;if(device.dev==='pad'&&!PADS.some(p=>p.index===device.idx))return false;const old=target.st,oldIdx=old.idx;Object.keys(old).forEach(k=>delete old[k]);Object.assign(old,bindDevice({...device}),{missing:false});if(device.dev==='touch'&&!SEATS&&!partyOpen()&&aloneHere())classicDevices.delete(target.seat);const paired=partyOpen()?SEATS?.[target.seat-1]:PARTY.seats[target.seat-1];if(paired?.missing&&paired.idx===oldIdx){delete paired.away;Object.assign(paired,old);}if(device.dev==='pad'){blockedArenaPads.set(device.idx,new Set(['release']));padPrev[device.idx]={...padStateIdx(device.idx)};}if(device.dev!=='pad'){const codes=[...heldArenaKeys];for(const k of codes){if(heldArenaKeys.has(k))blockedArenaKeys.add(k);keys[k]=false;}if(device.dev==='kb1')resetMouse();if(device.dev==='touch')showTouch(touchWanted);}renderDeviceRecovery();if(partyOpen())renderParty();if(back){sfx('pickup');if(CUP)syncCup();if(G&&!G.demo&&!G.over)feed('Player '+target.seat+' is back.',true);}return true;}
+function recoveryPad(idx,e){const missing=missingDevices().length?missingDevices():lostSeats();if(!missing.length||!seatHome()||deviceSeats().some(x=>!x.st.missing&&x.st.dev==='pad'&&x.st.idx===idx))return false;if(!recoveryArmed.has(idx)){if(padAtRest(padStateIdx(idx)))recoveryArmed.add(idx);return true;}let i=Math.max(0,missing.findIndex(x=>x.seat===recoverySeat));recoverySeat=missing[i].seat;if(e.left||e.right){i=(i+(e.left?-1:1)+missing.length)%missing.length;recoverySeat=missing[i].seat;renderDeviceRecovery();}if(e.a)reclaimDevice({dev:'pad',idx});return true;}
+document.getElementById('deviceRecoveryGo').onclick=carryOnWithout;document.getElementById('deviceRecoveryTouch').onclick=()=>reclaimDevice({dev:'touch'});document.getElementById('deviceRecoveryKb1').onclick=()=>reclaimDevice({dev:'kb1'});document.getElementById('deviceRecoveryKb2').onclick=()=>reclaimDevice({dev:'kb2'});
 function seatInput(st,n=1){const o={mx:0,my:0,atk:false,dash:false,block:false,faceTo:null};if(!st||st.missing)return o;if(st.dev==='pad'){const pd=gameplayPad(padStateIdx(st.idx),n);if(pd)Object.assign(o,{mx:pd.mx,my:pd.my,atk:pd.atk,dash:pd.dash,block:pd.block});return o;}if(st.dev==='touch')return aloneHere()?CKControls.keyInput(CONTROLS.keyboard.solo,keys,arenaTaps):o;const solo=st.dev==='kb1'&&!(SEATS||[...classicDevices.values()]).some(x=>x?.dev==='kb2');return CKControls.keyInput(CKControls.keyboard(CONTROLS,st.dev,!solo),keys,arenaTaps);}
 function humanInput(n,ent){
  if(ent&&ent.netId&&NET.role!=='client'){ const L=NET.latch[ent.netId]||{};
@@ -2222,7 +2273,7 @@ function update(dt){
   for(const k in e.fx){ if(k==='big')continue; e.fx[k]-=dt; if(e.fx[k]<=0){ delete e.fx[k]; if(e.lvl) delete e.lvl[k]; if(k==='shield') e.shieldN=0; } }
   if(e.fx.regen){ e.regenT=(e.regenT||0)+dt; if(e.regenT>=6){ e.regenT=0; if(e.hp<maxHp(e)){ e.hp++; floater(e.x,e.y-50,'+1',CUST); burst(e.x,e.y-10,8,[CUST,CREAM],160); sfx('potion'); } } }
   if(e.hp>maxHp(e)) e.hp=maxHp(e);
-  let inp=e.human?humanInput(e.human,e):G.horde?watchGame.bot(G,e):botInput(e,dt);if(e.human&&G.campaign&&ADVENTURE)inp=ADVENTURE.playerInput(inp);if(e.human&&isMine(e)&&!G.quietStory)productControls(e,inp);
+  let inp=e.human&&!seatAway(e)?humanInput(e.human,e):G.horde?watchGame.bot(G,e):botInput(e,dt);if(e.human&&G.campaign&&ADVENTURE)inp=ADVENTURE.playerInput(inp);if(e.human&&isMine(e)&&!G.quietStory)productControls(e,inp);
   let {mx,my}=inp;
   if(mirror&&G.ev.owner!==e){mx=-mx;my=-my}
   const physicalTrigger=!!inp.atk,physicalGuard=!!inp.block;
@@ -3798,6 +3849,9 @@ function drawBanter(){
  ctx.fillText(e.name,x+13,y-20,192);ctx.fillStyle=CREAM;ctx.font='800 '+hudPx(16)+'px '+NUN;
  ctx.fillText(text,x+13,y+2,338);ctx.restore();
 }
+let noticeHalf=345;
+// Would the notice at the top, RACE! for one, hide something here? (Story has its own panel.)
+function underNotice(x,y,room=0){const k=SET.text==='large'?BIG_TEXT:1;return !!G.banner&&!G.campaign&&Math.abs(x-640)<noticeHalf*k+room&&y>81-room&&y<81+60*k+room;}
 function drawNotice(b){
  const alert=b.kind==='hazard'||b.kind==='lastlife';
  const accent=alert?'#ffab84':b.kind==='objective'?'#ffdd9b':CREAM;
@@ -3809,7 +3863,7 @@ function drawNotice(b){
  ctx.font=title;let width=ctx.measureText(b.title).width;
  ctx.font=detail;if(b.sub)width=Math.max(width,ctx.measureText(b.sub).width);
  const w=clamp(width+54,248,690),h=b.sub?60:38;
- const x=640-w/2;
+ const x=640-w/2;noticeHalf=w/2;
  ctx.fillStyle=lgrad(ctx,0,y,0,y+h,[alert?'#632a2df7':'#482238f7','#1b1023f7']);
  ctx.beginPath();ctx.roundRect(x,y,w,h,7);ctx.fill();
  ctx.lineWidth=1.2;ctx.strokeStyle=alert?'#ff8d60':'#aa7952';ctx.stroke();
@@ -4304,25 +4358,32 @@ function plaque(x,y,w,h,r,gold){
 function edgeGuide(target){
  if(!target)return;
  const sx=offX+target.x*scale,sy=offY+target.y*scale,x=(sx-hudX)/hudS,y=(sy-hudY)/hudS;
- if(!Number.isFinite(x+y)||x>=12&&x<=1268&&y>=79&&y<=HUD_H-18&&!underThumb(sx,sy))return;
+ if(!Number.isFinite(x+y)||x>=12&&x<=1268&&y>=79&&y<=HUD_H-18&&!underThumb(sx,sy)&&!underNotice(x,y))return;
  const dx=x-640,dy=y-HUD_H/2;let t=Math.min(1,600/Math.abs(dx),(HUD_H/2-110)/Math.abs(dy));
  if(!Number.isFinite(t))return;
- // A thumb must not cover the pointer either. Walk it in until it is clear.
+ // Neither a thumb nor a notice may cover the pointer. Walk it in until it is clear.
  const step=8/Math.hypot(dx,dy);
- while(t>.1&&underThumb(hudX+(640+dx*t)*hudS,hudY+(HUD_H/2+dy*t)*hudS,20))t-=step;
+ while(t>.1&&(underThumb(hudX+(640+dx*t)*hudS,hudY+(HUD_H/2+dy*t)*hudS,20)||underNotice(640+dx*t,HUD_H/2+dy*t,18)))t-=step;
  ctx.save();ctx.translate(640+dx*t,HUD_H/2+dy*t);ctx.rotate(Math.atan2(dy,dx));
  ctx.beginPath();ctx.moveTo(19,0);ctx.lineTo(-12,-13);ctx.lineTo(-6,0);ctx.lineTo(-12,13);ctx.closePath();
  ctx.strokeStyle='#251429';ctx.lineWidth=6;ctx.lineJoin='round';ctx.stroke();ctx.fillStyle='#ffdc73';ctx.fill();
  ctx.restore();
 }
 // The story panel lies over the arena. Let the player see through it to a person, a pudding or the next goal.
-let panelLook=0;
+// New words come first: they stay solid until there has been time to read them, unless you are behind them.
+let panelLook=0,panelSaid='',panelTask='',panelLeft=0,panelAt=0;
 function fadeStoryPanel(goal){
  if(panelLook=(panelLook+1)%6)return;
  const hud=$('campaignHUD'),run=ADVENTURE?.campaign.run;if(!hud||hud.hidden||!run)return;
  const r=hud.getBoundingClientRect(),s=cv.getBoundingClientRect();
  const behind=(o,head,half)=>{const x=s.left+offX+scale*o.x,y=s.top+offY+scale*o.y;return x+half*scale>r.left&&x-half*scale<r.right&&y+8>r.top&&y-head*scale<r.bottom;};
- const covers=G.ents.some(e=>!e.dead&&!(e.falling>0)&&behind(e,G.bubbles.some(b=>b.e===e)?140:92,26))||[...(run.staff||[]),run.rescue?.rind,run.rescue?.guard].some(e=>e&&behind(e,e.waiting?126:78,22))||(run.stands||[]).some(q=>q.hp>0&&behind(q,64,44))||!!goal&&behind(goal,46,40);
+ const news=[hud.dataset.heading,hud.dataset.note].filter(Boolean).join(' '),task=hud.textContent.replace(/\d+/g,'');
+ if(news?news!==panelSaid:task!==panelTask)panelLeft=Math.min(4,1+(news||task).length/25);
+ panelSaid=news;if(!news)panelTask=task;
+ const passed=clamp(G.clock-panelAt,0,1);panelAt=G.clock;
+ const knight=e=>!e.dead&&!(e.falling>0)&&behind(e,G.bubbles.some(b=>b.e===e)?140:92,26);
+ if(panelLeft>0&&!G.ents.some(e=>isMine(e)&&knight(e))){panelLeft-=passed;hud.toggleAttribute('data-behind',false);return;}
+ const covers=G.ents.some(knight)||[...(run.staff||[]),run.rescue?.rind,run.rescue?.guard].some(e=>e&&behind(e,e.waiting?126:78,22))||(run.stands||[]).some(q=>q.hp>0&&behind(q,64,44))||!!goal&&behind(goal,46,40);
  hud.toggleAttribute('data-behind',covers);
 }
 function drawHUD(){
@@ -5250,7 +5311,7 @@ const menuFocus=new Map(),screenReturn=new Map();
 const esc=t=>String(t).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
 function menuControls(sc){const recovery=$('deviceRecovery'),roots=[sc];if(recovery&&!recovery.hidden&&!sc.contains(recovery))roots.push(recovery);return roots.flatMap(root=>[...root.querySelectorAll('button,input,select,summary,[tabindex="0"]')]).filter(el=>!el.hidden&&el.getClientRects().length&&!el.disabled);}
 function rememberMenuFocus(){const sc=visibleScreen();if(sc&&sc.contains(document.activeElement))menuFocus.set(sc.id,document.activeElement);return sc;}
-function focusScreen(el){if(!el||el.hidden||el.id==='cupResults'&&el.contains(document.activeElement))return;const controls=menuControls(el),saved=menuFocus.get(el.id),action=el.id==='firstLaunch'?$('onboardingJump'):el.id==='practiceResult'?$('practiceLeave'):el.id==='cupResults'?controls.find(b=>b.dataset.cupFocus?.includes('-vote-')||b.dataset.cupFocus==='next'):el.id==='end'&&controls.find(b=>b.closest('.podiumActions')),target=controls.includes(saved)?saved:action||controls.find(b=>!b.hasAttribute('data-back'))||controls[0];if(target){target.focus();target.scrollIntoView({block:'nearest'});}}
+function focusScreen(el){if(!el||el.hidden||el.id==='cupResults'&&el.contains(document.activeElement))return;const controls=menuControls(el),saved=menuFocus.get(el.id),action=el.id==='firstLaunch'?$('onboardingJump'):el.id==='practiceResult'?$('practiceLeave'):el.id==='cupResults'?controls.find(b=>b.dataset.cupFocus==='next')||controls.find(b=>/-vote-/.test(b.dataset.cupFocus)&&b.getAttribute('aria-pressed')==='true'):el.id==='pause'?controls.find(b=>b.closest('#deviceRecovery')):el.id==='end'&&controls.find(b=>b.closest('.podiumActions')),target=controls.includes(saved)?saved:action||controls.find(b=>!b.hasAttribute('data-back'))||controls[0];if(target){target.focus();target.scrollIntoView({block:'nearest'});}}
 function showScreen(id){ warningAudioBlocked=!!id;syncWarningAudio();const from=rememberMenuFocus();if(from?.id==='controls'&&id!=='controls')controlsDraft=null;if(id==='settings')syncSettings();if(id==='howto')refreshControlHelp();if(id&&from&&from.id!==id&&['menu','quickRoute','friendsRoute','lobby'].includes(from.id)&&id!=='menu')screenReturn.set(id,from.id); if(id&&id!=='pause')cueMusic(id==='wardrobe'?'wardrobe':'menu'); SCREENS.forEach(k=>{ const el=$(k); if(el) el.hidden=(k!==id); }); if(id==='pause')prepareHonours(false);if(id==='menu')refreshHome();if(id==='quickRoute')refreshQuick();if(id==='setup')refreshHouses(); if(id)queueMicrotask(()=>focusScreen($(id))); }
 function backScreen(){const sc=visibleScreen();if(sc?.id==='controls'){showScreen('settings');return;}if((NET.menuOpen||paused&&G&&!G.demo&&!G.over)&&sc?.id==='settings'){showScreen('pause');return;}if(NET.role==='client'){leaveOnline();return;}if(NET.role==='host'&&sc?.id==='setup'){showLobby();return;}showScreen(screenReturn.get(sc?.id)||'menu');}
 document.querySelectorAll('[data-back]').forEach(b=>{if(b.closest('#quitDialog,#firstLaunch,#practiceResult'))return;b.addEventListener('click',backScreen);});
@@ -5407,6 +5468,12 @@ function roomPlan(){
  const guests=NET.role==='host'?NET.players.length-1:0;
  return CKRoster.plan({humans:cfg.players+guests,mode:cfg.mode,teams:isTeams(cfg.mode),split:cfg.teamSplit,bots:oldRoomGuest()?'full':cfg.bots});
 }
+// Who plays with what on a screen with no keyboard. Player 1 has the screen until everyone has a controller.
+function touchSetup(n,pads){
+ if(n===1)return INPUT==='pad'?`Controller · ${CKControls.describe(CONTROLS.pads[0],true)}.`:'Left thumb moves. Right thumb swings, blocks and dashes.';
+ if(pads>=n)return 'Every player has a controller.';
+ return `P1: this screen. ${listOf(Array.from({length:n-1},(_,i)=>'P'+(i+2)))}: ${n>2?'controllers':'a controller'}${pads===n-1?', connected':n>2?` (${pads} of ${n-1} connected)`:'. Press any button on it to connect'}.`;
+}
 function refreshSetup(){
  if(!$('modeCards')) return; syncSegs();
  $('modeDetail').textContent=modeLine(cfg.mode);
@@ -5419,9 +5486,10 @@ function refreshSetup(){
  document.querySelector('#setup [data-k="arenaSize"]').closest('.field').hidden=cast.small;
  const n=cfg.players, pads=PADS.length; let t='';
  if(SEATS&&SEATS.filter(Boolean).length===n)t=SEATS.flatMap((d,i)=>d?[`P${i+1}: ${devLabel(d,i+1)}.`]:[]).join(' ');
+ else if(INPUT==='touch'||!keyboardSeen)t=touchSetup(n,pads);
  else {t=Array.from({length:Math.min(n,2)},(_,i)=>`P${i+1}: ${CKControls.describe(CKControls.keyboard(CONTROLS,i===1?'kb2':n===1?'solo':'kb1',n>1))}.`).join(' ');if(n>=3)t+=' P3 and P4 need controllers.';}
  const pad=CONTROLS.pads[0];
- t+=' P1 controller · Swing: '+CKControls.names(pad,'atk')+' · Dash: '+CKControls.names(pad,'dash')+' · Block: '+CKControls.names(pad,'block')+'. Each seat uses its player settings. Mouse aims / click swings or fires / right-click blocks for solo or keyboard half 1. '+swordChargeHelp('Swing / left click')+' Start opens the match menu. Remap in Settings. Factions uses your solo keys and first controller.'; t+=pads?` ${pads} pad${pads>1?'s':''} connected.`:' No pad connected yet; press any button on one.';
+ if(INPUT!=='touch'&&keyboardSeen)t+=' P1 controller · Swing: '+CKControls.names(pad,'atk')+' · Dash: '+CKControls.names(pad,'dash')+' · Block: '+CKControls.names(pad,'block')+'. Each seat uses its player settings. Mouse aims / click swings or fires / right-click blocks for solo or keyboard half 1. '+swordChargeHelp('Swing / left click')+' Start opens the match menu. Remap in Settings. Factions uses your solo keys and first controller.'+(pads?` ${pads} pad${pads>1?'s':''} connected.`:' No pad connected yet; press any button on one.');
  $('setupControls').textContent=t;
  $('startBtn').textContent=NET.role==='host'?'Back to the lobby with these settings':'Start the brawl';
 }
@@ -5438,7 +5506,7 @@ function watchBest(players){
 function launchWatch(couch,checkpoint=null,replaceId=null){
  if(NET.role)return;
  if(couch){
-  if(!PARTY.seats.some(Boolean)||PARTY.seats.some(d=>d?.missing)){
+  if(!PARTY.seats.some(Boolean)||PARTY.seats.some(d=>d?.missing&&!d.away)){
    showScreen('party');renderParty();renderDeviceRecovery();return;
   }
   SEATS=PARTY.seats.map(d=>d?{...d}:null);cfg.players=SEATS.filter(Boolean).length;partyGo=true;
@@ -5555,11 +5623,11 @@ function renderParty(){
   b.disabled=occupied>=0||PARTY.seats.every(Boolean);
   b.classList.toggle('joined',occupied>=0);
  }
- const n=PARTY.seats.filter(Boolean).length,missing=PARTY.seats.some(d=>d?.missing),cast=CKRoster.plan({humans:n,mode:PARTY.mode,teams:isTeams(PARTY.mode),split:PARTY.style==='versus',bots:PARTY.bots}),said=CKRoster.line(cast); document.querySelector('#party [data-k="arenaSize"]').closest('.field').hidden=cast.small; $('partyGo').disabled=!n||missing;$('partyHorde').disabled=!n||missing;if($('partyCup'))$('partyCup').disabled=!n||missing;
- $('partyMsg').textContent=missing?'Recover every missing controller before starting. Your seat and outfit are reserved.':!n?(touchFirst?'Tap a seat to begin':'Join a seat to begin'):PARTY.watch?n+' joined'+(n<4?' · '+(4-n)+(n===3?' bot ally':' bot allies'):'')+' · '+HEAT_LINES[cfg.spice]:said?said:PARTY.style==='together'?`${n} on the same team against bots.`:`${n} knight${n>1?'s':''} against each other, bots fill the rest.`;
+ const n=PARTY.seats.filter(Boolean).length,lost=PARTY.seats.flatMap((d,i)=>d?.missing&&!d.away?[i+1]:[]),missing=lost.length>0,cast=CKRoster.plan({humans:n,mode:PARTY.mode,teams:isTeams(PARTY.mode),split:PARTY.style==='versus',bots:PARTY.bots}),said=CKRoster.line(cast); document.querySelector('#party [data-k="arenaSize"]').closest('.field').hidden=cast.small; $('partyGo').disabled=!n||missing;$('partyHorde').disabled=!n||missing;if($('partyCup'))$('partyCup').disabled=!n||missing;
+ $('partyMsg').textContent=missing?'Reconnect Player '+listOf(lost)+' and press A, or press Leave on that seat.':!n?(touchFirst?'Tap a seat to begin':'Join a seat to begin'):PARTY.watch?n+' joined'+(n<4?' · '+(4-n)+(n===3?' bot ally':' bot allies'):'')+' · '+HEAT_LINES[cfg.spice]:said?said:PARTY.style==='together'?`${n} on the same team against bots.`:`${n} knight${n>1?'s':''} against each other, bots fill the rest.`;
  const pads=PADS.length; $('partyPads').textContent=pads>=2?`${pads} controllers ready · one brawl or a Cup`:'Join up to 4 local seats · one brawl or a Custard Cup';
  if(partyOpen()&&!focused?.isConnected){const target=modeFocus?[...mb.querySelectorAll('button')].find(b=>b.title===modeFocus):seatFocus>=0?$('seats').querySelectorAll('.leave')[Math.min(seatFocus,PARTY.seats.length-1)]:null;if(target)target.focus();else focusScreen($('party'));} }
-function partyStart(){ const n=PARTY.seats.filter(Boolean).length; if(!n||PARTY.seats.some(d=>d?.missing)||NET.role==='client') return;
+function partyStart(){ const n=PARTY.seats.filter(Boolean).length; if(!n||PARTY.seats.some(d=>d?.missing&&!d.away)||NET.role==='client') return;
  cfg.players=n; cfg.mode=PARTY.mode; cfg.map=PARTY.map; cfg.bots=PARTY.bots; cfg.teamSplit=PARTY.style==='versus'&&n>1; saveCfg();
  SEATS=PARTY.seats.map(d=>d?{...d}:null); partyGo=true; if(partyCupRequested){partyCupRequested=false;startCup();}else start(); }
 function seatLook(i){const pr={...loadProfile(i+1)},used=new Set(Array.from({length:i},(_,j)=>seatLook(j).color));if(used.has(pr.color))pr.color=Array.from({length:FFA_COLS.length},(_,j)=>FFA_COLS[(i*3+j)%FFA_COLS.length]).find(color=>!used.has(color))||pr.color;return pr;}
@@ -6132,7 +6200,7 @@ function fadeMusic(on){
 // browsers only allow sound after the first click or key press
 const kick=()=>{ if(musicWant&&!muted&&music.paused) cueMusic(musicCue); };
 addEventListener('pointerdown',kick,{once:true}); addEventListener('keydown',kick,{once:true});
-function start(watch=false,checkpoint=null,replaceId=null,spice=cfg.spice){ const defend=watch===true&&!NET.role,duel=watch==='duel'&&!NET.role; if(SEATS&&SEATS.filter(Boolean).length===cfg.players&&SEATS.some(d=>d?.missing)||!SEATS&&classicSeatCount===cfg.players&&[...classicDevices.values()].some(d=>d.missing)){renderDeviceRecovery();return;}if(classicSeatCount!==cfg.players){classicDevices.clear();classicSeatCount=cfg.players;}if(practice)restorePractice();resetMouse();if(!firstFightLaunching){firstFightFinish('abandoned');firstFightResult=null;$('firstFightRecognition').hidden=true;$('againBtn').textContent='Rematch';} if(ADVENTURE)ADVENTURE.stop(); if(NET.role==='client'||NET.role==='host'&&NET.pending)return;NET.menuOpen=false;clearArenaInput();if(!cupStarting)cancelCup();cupUI.hide(); if(NET.role==='host'&&cfg.players+NET.players.length-1>8){ showLobby(); lobbyMsg('Too many knights. Reduce local players in Settings before starting.'); return; } if(NET.role==='host'&&arenaSize(cfg.arenaSize)==='roomier'&&(oldRoomGuest()||!roomPlan().small)&&NET.players.slice(1).some(p=>cupAllowsPeer(p.id)&&p.arenaSizeVersion!==1)){showLobby();lobbyMsg('Roomier needs the current build for every player. Ask friends to update, or choose Classic arena size.');return;} if(NET.role==='host'){ NET.inputs={};NET.latch={};NET.fxq=[];NET.tick=0; } prepareArenaSeats();phoneFullscreen(); audio(); menuMusic(false);
+function start(watch=false,checkpoint=null,replaceId=null,spice=cfg.spice){ const defend=watch===true&&!NET.role,duel=watch==='duel'&&!NET.role; if(SEATS&&SEATS.filter(Boolean).length===cfg.players&&SEATS.some(d=>d?.missing&&!d.away)||!SEATS&&classicSeatCount===cfg.players&&[...classicDevices.values()].some(d=>d.missing&&!d.away)){askForSeat(()=>start(watch,checkpoint,replaceId,spice));return;}if(classicSeatCount!==cfg.players){classicDevices.clear();classicSeatCount=cfg.players;}if(practice)restorePractice();resetMouse();if(!firstFightLaunching){firstFightFinish('abandoned');firstFightResult=null;$('firstFightRecognition').hidden=true;$('againBtn').textContent='Rematch';} if(ADVENTURE)ADVENTURE.stop(); if(NET.role==='client'||NET.role==='host'&&NET.pending)return;NET.menuOpen=false;clearArenaInput();if(!cupStarting)cancelCup();cupUI.hide(); if(NET.role==='host'&&cfg.players+NET.players.length-1>8){ showLobby(); lobbyMsg('Too many knights. Reduce local players in Settings before starting.'); return; } if(NET.role==='host'&&arenaSize(cfg.arenaSize)==='roomier'&&(oldRoomGuest()||!roomPlan().small)&&NET.players.slice(1).some(p=>cupAllowsPeer(p.id)&&p.arenaSizeVersion!==1)){showLobby();lobbyMsg('Roomier needs the current build for every player. Ask friends to update, or choose Classic arena size.');return;} if(NET.role==='host'){ NET.inputs={};NET.latch={};NET.fxq=[];NET.tick=0; } prepareArenaSeats();phoneFullscreen(); audio(); menuMusic(false);
  if(defend){
   const saved={mode:cfg.mode,map:cfg.map,teamSplit:cfg.teamSplit,arenaSize:cfg.arenaSize,bots:cfg.bots};
   try{Object.assign(cfg,{mode:'teams',map:'courtyard',teamSplit:false,arenaSize:'classic',bots:'full'});newGame(false);}
@@ -6156,7 +6224,7 @@ function start(watch=false,checkpoint=null,replaceId=null,spice=cfg.spice){ cons
  for(const e of G.ents) if(isMine(e)) e.spot=2.6;
  $('pauseBtn').textContent=NET.role?'Menu':'Pause';if(NET.role==='host')broadcast({t:'start',setup:netSetup()}); }
 function toMenu(){ if(practice){leavePractice();return;}clearArenaInput();NET.menuOpen=false;firstFightFinish('abandoned');firstFightResult=null;$('firstFightRecognition').hidden=true; if(ADVENTURE)ADVENTURE.stop(); cancelCup(); if(NET.role==='host'){ newGame(true); showLobby(); menuMusic(true); broadcast({t:'tolobby'}); return; } if(NET.role==='client'){ leaveOnline(); return; } menuMusic(true); newGame(true); paused=false; showScreen('menu'); $('pauseBtn').hidden=true; showTouch(false); }
-function setPause(p){ if(!G||G.demo||G.over)return;if(p)menuFocus.delete('pause');if(!p&&!NET.role&&missingDevices().length){renderDeviceRecovery();return;} clearArenaInput();if(NET.role){NET.menuOpen=p;paused=false;$('pauseTitle').textContent='Match menu';$('pauseNote').hidden=false;$('pauseRestart').hidden=$('pauseSetup').hidden=true;$('matchOptions').hidden=false;$('quitBtn').textContent=NET.role==='host'?'Close room and leave':'Leave room';if(p){showTouch(false);showScreen('pause');$('resumeBtn').focus();}else{showScreen(null);matchMusic();showTouch(true);}return;}paused=p; $('pauseTitle').textContent='Paused';$('pauseNote').hidden=true;$('pauseRestart').hidden=$('pauseSetup').hidden=!localMatch();$('matchOptions').hidden=false;$('quitBtn').textContent=practice?'Leave practice':'Quit to menu';showScreen(p?'pause':null);if(practice)$('practiceHud').hidden=p; if(p){ const b=$('resumeBtn'); if(b) b.focus(); }else{if(!G.rareMusic)matchMusic();else cueMusic('oh-nae-nae');syncRareMusic();}if(G.quietStory)ADVENTURE?.ui.refresh(); }
+function setPause(p){ if(!G||G.demo||G.over)return;if(p)menuFocus.delete('pause');if(!p&&!NET.role&&missingDevices().length){askForSeat(null);return;} clearArenaInput();if(NET.role){NET.menuOpen=p;paused=false;$('pauseTitle').textContent='Match menu';$('pauseNote').hidden=false;$('pauseRestart').hidden=$('pauseSetup').hidden=true;$('matchOptions').hidden=false;$('quitBtn').textContent=NET.role==='host'?'Close room and leave':'Leave room';if(p){showTouch(false);showScreen('pause');$('resumeBtn').focus();}else{showScreen(null);matchMusic();showTouch(true);}return;}paused=p; $('pauseTitle').textContent='Paused';$('pauseNote').hidden=true;$('pauseRestart').hidden=$('pauseSetup').hidden=!localMatch();$('matchOptions').hidden=false;$('quitBtn').textContent=practice?'Leave practice':'Quit to menu';showScreen(p?'pause':null);if(practice)$('practiceHud').hidden=p; if(p){ const b=$('resumeBtn'); if(b) b.focus(); }else{if(!G.rareMusic)matchMusic();else cueMusic('oh-nae-nae');syncRareMusic();}if(G.quietStory)ADVENTURE?.ui.refresh(); }
 addEventListener('keydown',ev=>{ if(ev.code==='Escape'&&!(G&&!G.demo&&!G.over)){ const sc=visibleScreen(); if(sc&&sc.id!=='menu') menuBack(); } });
 // Two people or more on this PC: say who by name, and keep the evening's score between them.
 let sofaTally=null;
@@ -6499,7 +6567,7 @@ addEventListener('keydown',ev=>{
  const typing=ev.target?.matches('input,select,textarea');
  if(ev.code==='Tab'){const controls=menuControls(sc);if(!controls.length)return;const index=controls.indexOf(document.activeElement);if(index<0||ev.shiftKey&&index===0||!ev.shiftKey&&index===controls.length-1){ev.preventDefault();controls[ev.shiftKey?controls.length-1:0].focus();}return;}
  if(typing)return;
- if(cupVoting()&&cupType(ev)){ev.preventDefault();ev.stopImmediatePropagation();return;}
+ if(cupVoting()&&(cupType(ev)||/^(Numpad)?Enter$|^Space$/.test(ev.code)&&(ev.repeat||cupGo(document.activeElement)))){ev.preventDefault();ev.stopImmediatePropagation();return;}
  const arrows={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]};
  if(arrows[ev.code]){ev.preventDefault();ev.stopImmediatePropagation();menuNav(...arrows[ev.code]);return;}
  if(ev.code==='Enter'||ev.code==='Space'){ev.preventDefault();ev.stopImmediatePropagation();if(!ev.repeat)menuActivate();}
@@ -6886,10 +6954,10 @@ let CUP=null,cupStarting=false,partyCupRequested=false,cupRules=null;
 const cupKey=e=>e.netId?'peer:'+e.netId:'local:'+e.human;
 const cupLocalKeys=()=>NET.role==='client'?['peer:'+NET.peer.id]:(CUP?CUP.players.filter(p=>!p.peer&&p.connected&&localSeatNumbers().includes(p.seat)).map(p=>p.key):[]);
 function cupAllowsPeer(id){return !CUP||CUP.players.some(p=>p.peer===id&&p.connected);}
-const cupUI=CKCupUI.mount({root:$('stage'),localKeys:cupLocalKeys,isHost:()=>NET.role!=='client',canLeave:()=>!!SEATS,canReplay:()=>localSeatNumbers(true).length+(NET.role==='host'?NET.players.length-1:0)>0,onLeave:key=>partyLeave(Number(key.split(':')[1])-1),keysFor:cupKeysFor,onReady:cupReady,onNext:nextCupRound,onReplay:()=>{if(G)productEvent('rematch_selected',{roundId:G.roundId,source:'results'});partyGo=!!SEATS;startCup(CUP?.solo===true);},onExit:toMenu,mapName:k=>MAPS[k].name,mapThumb});
+const cupUI=CKCupUI.mount({root:$('stage'),localKeys:cupLocalKeys,isHost:()=>NET.role!=='client',canLeave:()=>!!SEATS,canReplay:()=>localSeatNumbers(true).length+(NET.role==='host'?NET.players.length-1:0)>0,onLeave:key=>partyLeave(Number(key.split(':')[1])-1),keysFor:cupKeysFor,onReady:cupReady,onNext:nextCupRound,onReplay:()=>{if(G)productEvent('rematch_selected',{roundId:G.roundId,source:'results'});partyGo=!!SEATS;startCup(CUP?.solo===true);},onExit:()=>{if(CUP?.status!=='between'||performance.now()>=cupCalm)toMenu();},mapName:k=>MAPS[k].name,mapThumb});
 function showCup(){if(!CUP||CUP.status==='playing')return;
  // The last swing of a round must not ready anybody up for the next one.
- if($('cupResults').hidden){cupRover=null;cupCalm=performance.now()+1200;}
+ if($('cupResults').hidden){cupRover=null;cupCalm=performance.now()+1200;cupHeat.clear();}
  $('end').hidden=true;const resultCue=musicCue;showScreen('cupResults');cueMusic(CUP.status==='complete'?(CKCup.winners(CUP).some(k=>cupLocalKeys().includes(k))?'victory':'defeat'):resultCue);cupUI.render(CUP);
  if(CUP.status==='complete'){
   if(sofaTally&&cupLocalKeys().length>1){const p=document.createElement('p');p.className='sofaLine';p.textContent=CKSofaTally.line(sofaTally);$('cupResults').querySelector('.cupLead')?.after(p);}
@@ -6904,7 +6972,7 @@ function showCup(){if(!CUP||CUP.status==='playing')return;
  }
  if(cupLocalKeys().some(k=>CUP.players.some(p=>p.key===k&&p.connected)))showCollectionReward($('cupPrizes'));
 }
-function syncCup(){if(NET.role==='host')broadcast({t:'cup',state:CUP});showCup();}
+function syncCup(){if(NET.role!=='client')for(const p of CUP?.players||[])if(p.seat&&!p.peer){if(seatDevice(p.seat)?.away)p.away=true;else delete p.away;}if(NET.role==='host')broadcast({t:'cup',state:CUP});showCup();}
 function receiveCup(state){
  if(NET.role!=='client')return;
  if(!state){CUP=null;cupUI.hide();return;}
@@ -6913,7 +6981,7 @@ function receiveCup(state){
  CUP=state;if(CUP.status==='complete'&&G)productEvent('cup_completed',{roundId:G.roundId,eventId:'cup:'+CUP.id,format:'cup'});showCup();
 }
 function startCup(solo=false){
- if(missingDevices().length){renderDeviceRecovery();return;}
+ if(missingDevices().length){askForSeat(()=>startCup(solo));return;}
  firstFightFinish('abandoned');
  if(NET.role==='client')return;
  if(NET.role==='host'&&NET.pending)return;
@@ -6930,12 +6998,28 @@ function finishCupRound(){
  const rows=G.ents.filter(e=>e.human||CUP.solo).map(e=>({key:e.human?cupKey(e):'rival:'+e.id,score:e.score,deaths:e.deaths,lives:e.lives,chick:e.chick,out:e.outAt||0,parries:e.parries||0,ringouts:G.log.filter(l=>l.k==='ko'&&l.src==='pit'&&l.a===e.id).length,pickups:G.log.filter(l=>l.k==='pickup'&&l.id===e.id).length}));
  if(CKCup.finish(CUP,G.roundId,rows)){if(CUP.status==='complete')productEvent('cup_completed',{roundId:G.roundId,eventId:'cup:'+CUP.id,format:'cup'});syncCup();}
 }
-function cupReady(key,choice,ready){if(!CUP)return;if(NET.role==='client'){if(NET.conn&&NET.conn.open)NET.conn.send({t:'cup-ready',cupId:CUP.id,round:CUP.round,choice,ready});}else{CKCup.ready(CUP,key,choice,ready);syncCup();}}
-function nextCupRound(){if(missingDevices().length){renderDeviceRecovery();return;}if(NET.role!=='client'&&CUP&&CKCup.advance(CUP))runCupRound();}
+function cupReady(key,choice,ready){if(!CUP)return;if(NET.role==='client'){if(NET.conn&&NET.conn.open)NET.conn.send({t:'cup-ready',cupId:CUP.id,round:CUP.round,choice,ready});}else{CKCup.ready(CUP,key,choice,ready);if(ready&&CKCup.canAdvance(CUP)){const now=performance.now();cupCalm=now+500;for(const k of cupHeat.keys())cupHeat.set(k,now);}syncCup();}}
+function nextCupRound(){if(missingDevices().length){askForSeat(nextCupRound);return;}if(NET.role!=='client'&&CUP&&CKCup.advance(CUP))runCupRound();}
 // Everyone votes and readies up with the controls they fight with.
 const cupVoting=()=>CUP?.status==='between'&&visibleScreen()?.id==='cupResults'&&$('deviceRecovery').hidden;
-const cupAtVotes=()=>{const el=document.activeElement;return !$('cupResults').contains(el)||/-(vote-\d|ready)$/.test(el.dataset.cupFocus||'');};
+const cupAtVotes=()=>{const el=document.activeElement;return !$('cupResults').contains(el)||el.dataset.led!==undefined||/-(vote-\d|ready)$/.test(el.dataset.cupFocus||'');};
 let cupRover=null,cupCalm=0; // the pad that walked the highlight away, and when a press counts again
+// When each seat last swung, until it has settled (0). Swings left over from the round, or from
+// getting ready, say nothing here until their owner has stopped for a moment.
+const cupHeat=new Map();
+function cupSettled(key){
+ const now=performance.now(),last=cupHeat.get(key);
+ if(last!==0&&(now<cupCalm||now-last<600)){cupHeat.set(key,now);return false;}
+ cupHeat.set(key,0);return now>=cupCalm;
+}
+// Enter, Space or A on the menu. With everyone in it starts the round, and it never takes a vote or Ready back.
+function cupGo(el){
+ const at=el?.dataset?.cupFocus||'',key=at.replace(/-(vote-\d|ready)$/,'');
+ if(!cupAtVotes()&&at!=='next')return false;
+ if(performance.now()<cupCalm)return true;
+ if(NET.role!=='client'&&CKCup.canAdvance(CUP)){nextCupRound();return true;}
+ return !!CUP.ready[key]&&(cupLocalKeys().length>1||!/-vote-/.test(at)||el.getAttribute('aria-pressed')==='true');
+}
 function cupSeats(){
  if(!CUP)return [];
  const keys=cupLocalKeys().filter(key=>CUP.players.some(p=>p.key===key&&p.connected)),guest=NET.role==='client',shared=keys.length>1;
@@ -6956,13 +7040,17 @@ function cupKeysFor(key){
  return s.keys?[s.keys.left[0],s.keys.right[0],s.keys.atk[0]].map(name):null;
 }
 function cupPress(seat,act){
- if(performance.now()<cupCalm)return;
+ if(act==='atk'&&!cupSettled(seat.key)||performance.now()<cupCalm)return;
  const vote=CUP.votes[seat.key]||0,ready=!!CUP.ready[seat.key];
  if(act==='back'){if(ready)cupReady(seat.key,vote,false);return;}
- if(act!=='atk'){const next=act==='right'?1:0;if(next!==vote)cupReady(seat.key,next,false);return;}
+ if(act!=='atk'){const next=act==='right'?1:0;if(next!==vote){
+  cupReady(seat.key,next,false);
+  // The highlight goes with the vote, so Enter can only ever confirm it.
+  if(document.activeElement?.dataset?.cupFocus===seat.key+'-vote-'+vote)document.querySelector('#cupResults [data-cup-focus="'+seat.key+'-vote-'+next+'"]')?.focus();
+ }return;}
  // A second swing never takes Ready back. Once everyone is in, it starts the round.
  if(ready){if(NET.role!=='client')nextCupRound();return;}
- cupReady(seat.key,vote,true);if(CKCup.canAdvance(CUP))cupCalm=performance.now()+500;
+ cupReady(seat.key,vote,true);
 }
 // Arrows and Space still work the menu for one person, and for anybody away from the votes.
 function cupType(ev){
@@ -6976,8 +7064,8 @@ function cupType(ev){
 }
 function cupPad(index,e){
  const seat=cupSeats().find(s=>s.pad===index);if(!seat)return false;
- if(performance.now()<cupCalm)return true;
- if(!seat.shared)return false;
+ if((e.a||e.pause||e.back)&&!cupSettled(seat.key)||performance.now()<cupCalm)return true;
+ if(!seat.shared)return !!e.a&&cupGo(document.activeElement);
  if(e.up||e.down){cupRover=index;return false;}
  if(!cupAtVotes()&&cupRover===index&&!e.pause){if(!e.back)return false;cupRover=null;document.querySelector('#cupResults [data-cup-focus$="-ready"]')?.focus();return true;}
  if(e.back&&!CUP.ready[seat.key]){cupRover=index;document.querySelector('#cupResults [data-back]').focus();return true;}

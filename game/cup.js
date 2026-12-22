@@ -36,7 +36,8 @@
    }
   }
  }
- const voter=(state,p)=>p.connected&&(!state.solo||!p.key.startsWith('rival:'));
+ // A seat whose controller is lost still scores, but nobody waits for its vote.
+ const voter=(state,p)=>p.connected&&!p.away&&(!state.solo||!p.key.startsWith('rival:'));
  function config(state){const r=rounds[state.round];return r?{mode:r.mode,map:r.maps[state.choice||0],length:120,teamSplit:false}:null;}
  function options(state){const r=rounds[state.round+1];return r?r.maps.map(map=>({map,mode:r.mode,name:r.name})):[];}
  function compare(mode,a,b){return mode==='hotpie'?Number(!!a.chick)-Number(!!b.chick)||num(b.lives)-num(a.lives)||num(b.out)-num(a.out)||num(b.score)-num(a.score)||num(a.deaths)-num(b.deaths):num(b.score)-num(a.score)||num(a.deaths)-num(b.deaths);}

@@ -14,7 +14,7 @@ function view({w=844,h=390,input='touch',mode='race',me={x:640,y:440},extra={}})
   ctx:{save(){},restore(){},translate(x,y){turn=[x,y]},rotate(){},beginPath(){},moveTo(){},lineTo(){},closePath(){},stroke(){},fill(){arrows.push([c.hudX+turn[0]*hudS,c.hudY+turn[1]*hudS])}},
   G:{ents:[me],mode,clock:9,roundId:'r',cps:[{x:540,y:140},{x:1220,y:420},{x:540,y:740},{x:60,y:420}],...extra}};
  Object.assign(me,{laps:0,cp:me.cp||0,dead:false});vm.createContext(c);
- vm.runInContext(cut('function thumbsOn(){','}\n')+cut('const THUMBS=',';\n')+cut('function underThumb(','}\n')+cut('function nextGoal(','}\n')+cut('function leanView(')+cut('function edgeGuide(')+cut('function updateCamera(){'),c);
+ vm.runInContext('const BIG_TEXT=1.2;'+cut('let noticeHalf=',';\n')+cut('function underNotice(','}\n')+cut('function thumbsOn(){','}\n')+cut('const THUMBS=',';\n')+cut('function underThumb(','}\n')+cut('function nextGoal(','}\n')+cut('function leanView(')+cut('function edgeGuide(')+cut('function updateCamera(){'),c);
  return {c,arrows,settle(){for(let i=0;i<60;i++){c.G.clock+=.1;vm.runInContext('updateCamera()',c)}arrows.length=0;},
   at:o=>[c.offX+c.scale*o.x,c.offY+c.scale*o.y]};
 }
@@ -33,6 +33,18 @@ test('every race gate is in the clear or has a pointer to it, wherever you stand
   }
   assert.ok(shown>pointed*.6,w+': '+shown+' shown, '+pointed+' pointed');
  }
+});
+test('the pointer to the first gate keeps clear of the RACE! notice, at both text sizes',()=>{
+ let below=0;
+ for(const text of ['normal','large'])for(const [w,h] of [[844,390],[667,375],[1280,720]])for(let cp=0;cp<4;cp++)for(let x=60;x<=1220;x+=145)for(let y=150;y<=740;y+=118){
+  const me={x,y,cp},v=view({w,h,me,input:w>1000?'kbm':'touch',extra:{banner:{title:'RACE!'}}});v.c.SET.text=text;if(w>1000){v.c.HUD_H=800;v.c.hudS=Math.min(w/1280,h/800);v.c.hudX=(w-1280*v.c.hudS)/2;}v.settle();
+  vm.runInContext('edgeGuide(nextGoal(G.ents[0]))',v.c);
+  const k=text==='large'?1.2:1,hud=([a,b])=>[(a-v.c.hudX)/v.c.hudS,(b-v.c.hudY)/v.c.hudS],behind=([a,b],room)=>Math.abs(a-640)<345*k+room&&b>81-room&&b<81+60*k+room;
+  const gate=hud(v.at(v.c.G.cps[cp])),name=[text,w,h,'gate',cp+1,'from',x,y].join(' ');
+  if(behind(gate,0))assert.equal(v.arrows.length,1,'the gate itself is behind it: '+name);
+  if(v.arrows.length){const at=hud(v.arrows[0]);assert.ok(!behind(at,14),'pointer behind the notice: '+name);if(Math.abs(at[0]-640)<345&&at[1]<260)below++;}
+ }
+ assert.ok(below>20,'some sit just under it: '+below);
 });
 test('the view never drifts for a mouse, a keyboard, or a goal already in the clear',()=>{
  for(const input of ['kbm','pad']){const me={x:900,y:170,cp:1},v=view({input,me});v.settle();assert.deepEqual({...v.c.cam.lean},{x:0,y:0});}
@@ -73,10 +85,10 @@ test('a story label moves out from under the thumbs',()=>{
  assert.ok(hidden(open.x,open.y,60),'this spot was used before');assert.ok(!hidden(clear.x,clear.y,60));
 });
 test('the story panel turns clear while a raider, a pudding, a speaker or the next goal is behind it',()=>{
- const flags={},hud={hidden:false,toggleAttribute:(k,on)=>flags[k]=on,getBoundingClientRect:()=>({left:200,right:640,top:5,bottom:48})};
- const c={G:{ents:[],bubbles:[]},ADVENTURE:{campaign:{run:{staff:[],stands:[]}}},$:()=>hud,cv:{getBoundingClientRect:()=>({left:0,top:0})},offX:0,offY:0,scale:.8};
- vm.createContext(c);vm.runInContext('let panelLook=0;'+cut('function fadeStoryPanel('),c);
- const look=goal=>{for(let i=0;i<6;i++)c.fadeStoryPanel(goal);return flags['data-behind'];};
+ const flags={},hud={hidden:false,dataset:{},textContent:'',toggleAttribute:(k,on)=>flags[k]=on,getBoundingClientRect:()=>({left:200,right:640,top:5,bottom:48})};
+ const c={G:{ents:[],bubbles:[],clock:0},isMine:e=>!!e.human,clamp:(v,a,b)=>Math.max(a,Math.min(b,v)),ADVENTURE:{campaign:{run:{staff:[],stands:[]}}},$:()=>hud,cv:{getBoundingClientRect:()=>({left:0,top:0})},offX:0,offY:0,scale:.8};
+ vm.createContext(c);vm.runInContext(page.split('\n').find(l=>l.startsWith('let panelLook='))+cut('function fadeStoryPanel('),c);
+ const look=goal=>{for(let i=0;i<6;i++){c.G.clock+=1/60;c.fadeStoryPanel(goal);}return flags['data-behind'];};
  const run=c.ADVENTURE.campaign.run,high={x:500,y:90},low={x:500,y:400},aside={x:900,y:90};
  assert.equal(look(null),false);
  c.G.ents=[low,aside];assert.equal(look(low),false);
@@ -84,6 +96,15 @@ test('the story panel turns clear while a raider, a pudding, a speaker or the ne
  run.stands=[{...high,hp:3}];assert.equal(look(null),true);run.stands=[{...high,hp:0}];assert.equal(look(null),false);
  run.staff=[{x:500,y:170,waiting:true}];assert.equal(look(null),true,'a cook calling out');run.staff=[{x:500,y:170}];assert.equal(look(null),false);
  assert.equal(look(high),true);
+ // Something new to say: solid until there has been time to read it, however crowded it is up there.
+ const solid=()=>{let t=0;while(!look(high)&&t<9)t+=.1;return t;};
+ c.G.ents=[high];hud.dataset.heading='HOLD THE PANTRY';hud.dataset.note='Two more guards! Bonk them and stand in the gold markers for six seconds.';
+ let t=solid();assert.ok(t>3&&t<=4.2,'a long line stays '+t.toFixed(1)+' seconds');assert.equal(look(null),true,'then you can see through it again');
+ hud.dataset.heading='BONK!';delete hud.dataset.note;t=solid();assert.ok(t>.9&&t<2,'a short one '+t.toFixed(1));
+ delete hud.dataset.heading;hud.textContent='Cooks home 0 of 3';assert.ok(solid()>1);hud.textContent='Cooks home 1 of 3';assert.equal(look(null),true,'a count going up is not news');
+ hud.textContent='Get the cooks to the pantry';c.G.ents=[{...high,human:1}];assert.equal(look(null),true,'never lose your own knight behind it');
+ c.G.ents=[high];assert.equal(look(null),false,'and the words wait for you to step out');
+ c.G.clock=0;t=solid();assert.ok(t>1&&t<3,'a restart does not leave it stuck solid');
 });
 test('on a phone the story panel is one strip beside the clock and drops the count for news',()=>{
  const ui=fs.readFileSync(path.join(__dirname,'..','game','campaign-ui.js'),'utf8');

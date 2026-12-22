@@ -5,7 +5,7 @@ window.CKCupUI={mount({root,localKeys,isHost,canLeave=()=>false,canReplay=()=>tr
  const button=(text,fn)=>{const b=make('button',text,'btn');b.type='button';b.onclick=fn;return b;};
  function render(state){
   if(!state){view.hidden=true;return;}
-  const focus=document.activeElement?.dataset.cupFocus;
+  const focus=document.activeElement?.dataset.cupFocus,led=document.activeElement?.dataset.led!==undefined;
   panel.replaceChildren();
   const done=state.status==='complete',winnerKeys=CKCup.winners(state),mine=localKeys(),order=CKCup.standings(state);
   const names=keys=>state.players.filter(p=>keys.includes(p.key)).map(p=>p.name).join(' & ');
@@ -27,7 +27,7 @@ window.CKCupUI={mount({root,localKeys,isHost,canLeave=()=>false,canReplay=()=>tr
    row.classList.toggle('mine',mine.includes(p.key));row.dataset.key=p.key;
    row.append(make('td',p.name+(p.connected?'':' · left')),make('td',points?'+'+points.points:'—'),make('td',String(p.points)));
    if(!state.solo){
-    const status=make('td',done?'—':p.connected?(state.ready[p.key]?'Ready!':'Choosing…'):'Seat vacant');
+    const status=make('td',done?'—':!p.connected?'Seat vacant':p.away?'Away':state.ready[p.key]?'Ready!':'Choosing…');
     if(p.connected&&mine.includes(p.key)&&!p.peer&&canLeave()){
      const leave=button('Leave seat',()=>onLeave(p.key));leave.dataset.cupFocus=p.key+'-leave';status.append(leave);
     }
@@ -54,7 +54,7 @@ window.CKCupUI={mount({root,localKeys,isHost,canLeave=()=>false,canReplay=()=>tr
   c.setAttribute('aria-label',done?'Cup winners':'Your Cup knights');stage.append(c);
   if(done)nextRound.append(stage);
   else{
-   const choices=CKCup.options(state),locals=state.players.filter(p=>p.connected&&mine.includes(p.key));
+   const choices=CKCup.options(state),locals=state.players.filter(p=>p.connected&&!p.away&&mine.includes(p.key));
    nextRound.append(make('div','Up next · Round '+(state.round+2)+' of 3','billing'),make('h3',choices[0].name),
     make('p',state.solo?'Pick the arena, then ready up.':'Vote for an arena, then ready up. The first arena wins a tied vote.','note'));
    const previews=make('div',undefined,'cupMaps');
@@ -72,7 +72,8 @@ window.CKCupUI={mount({root,localKeys,isHost,canLeave=()=>false,canReplay=()=>tr
     }
     const actions=make('div',undefined,'row');
     choices.forEach((choice,i)=>{
-     const b=button(mapName(choice.map),()=>onReady(p.key,i,false));
+     // Pressing the arena you already chose changes nothing, so it keeps you ready.
+     const b=button(mapName(choice.map),()=>onReady(p.key,i,!!state.ready[p.key]&&(state.votes[p.key]||0)===i));
      b.setAttribute('aria-pressed',String((state.votes[p.key]||0)===i));b.dataset.cupFocus=p.key+'-vote-'+i;actions.append(b);
     });
     const ready=button(state.ready[p.key]?'You’re in!':'Ready!',()=>onReady(p.key,state.votes[p.key]||0,!state.ready[p.key]));
@@ -87,11 +88,18 @@ window.CKCupUI={mount({root,localKeys,isHost,canLeave=()=>false,canReplay=()=>tr
   if(isHost()){
    const next=button(done?'Play another Cup':'Start round '+(state.round+2),done?onReplay:onNext);next.classList.add('big');
    next.disabled=done?!canReplay():!CKCup.canAdvance(state);next.dataset.cupFocus='next';actions.append(next);
+   if(!done&&!next.disabled)for(const [kind,key]of [['kbm','Enter'],['pad','A']]){
+    const cap=make('kbd',key);cap.dataset.in=kind;cap.setAttribute('aria-hidden','true');next.append(cap);
+   }
   }
   const exit=button('Leave Cup',onExit);exit.dataset.back='';actions.append(exit);panel.append(actions);
   view.hidden=false;
   const restore=[...panel.querySelectorAll('[data-cup-focus]')].find(b=>b.dataset.cupFocus===focus);
-  if(restore&&!restore.disabled)restore.focus();
+  // Everyone is in: the highlight moves from the votes to the button that starts the round.
+  const start=panel.querySelector('[data-cup-focus=next]:enabled');
+  if(!done&&start&&(led||/-(vote-\d|ready)$/.test(focus||''))){
+   start.dataset.led='';start.onblur=()=>{delete start.dataset.led;};start.focus();
+  }else if(restore&&!restore.disabled)restore.focus();
  }
  return {render,hide:()=>{view.hidden=true;},view};
 }};

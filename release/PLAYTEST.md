@@ -4,6 +4,18 @@ Start in the hall. The red book opens Story. The projector opens Films, where yo
 
 ![The current Windows hall](../docs/hall-111.webp)
 
+## How hot?
+
+Open Quick Brawl. Under **Horde · Oven Watch**, pick Mild, Hot or Extra hot. Couch crews get the same choice on the party screen. Hotter watches send more hens, sooner. None of them are tougher. Watch the hatches: one hen in four trips on the way out. A hotter first win pays more, and each heat keeps its own best wave. Older records count as Mild. When there’s nothing left to buy, the bell comes in eight seconds.
+
+![Choosing how hot the watch is.](../docs/heat.webp)
+
+## Look down on the rooftops
+
+Start a brawl on Rooftop Rumble. The holes are broken slates over a dark drop, and the opening line tells you to dash over them. On a phone, run into the bottom right corner. Your knight should stay clear of the buttons.
+
+![The same corner on a phone, before and after.](../docs/phone-147.webp)
+
 ## Bonk of the Match
 
 Play any Quick Brawl to the whistle. The arena comes back in slow motion for the daftest knockout, then someone hits the glass. Press Skip, Enter, Escape or B to move on. Turn it off in Options with **Show the Bonk of the Match replay**. Reduced shake or flashing leaves out the glass.

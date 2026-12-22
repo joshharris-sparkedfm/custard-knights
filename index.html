@@ -4639,7 +4639,7 @@ function advanceFrame(now){
 /* ---------- UI ---------- */
 const $=id=>document.getElementById(id);
 /* Local observations contain only bounded enums and opaque local tokens. */
-const gameVersion='0.3.0-beta.146';
+const gameVersion='0.3.0-beta.147';
 let productEvents=null,productJoin=null;
 try{productEvents=window.CKProductEvents?.create({build:gameVersion,qa:new URLSearchParams(location.search).has('qa')});}catch(_){}
 const productRounds=new Map(),productIds=new Map();
@@ -5762,8 +5762,9 @@ function menuNav(dx,dy){ const sc=visibleScreen(); if(!sc) return; const els=men
  const heat=cur.closest('#quickRoute .heat');
  if(heat&&dx){const all=[...heat.querySelectorAll('button')];all[clamp(all.indexOf(cur)+Math.sign(dx),0,all.length-1)].focus();return;}
  const cr=(heat||cur).getBoundingClientRect(), cx0=cr.left+cr.width/2, cy0=cr.top+cr.height/2; let best=null,bs=1e9;
- for(const el of els){ if(el===cur) continue; const r=el.getBoundingClientRect(), ex=r.left+r.width/2-cx0, ey=r.top+r.height/2-cy0; const along=ex*dx+ey*dy, across=Math.abs(ex*dy)+Math.abs(ey*dx); if(along<8) continue; const sc2=along+across*2.5; if(sc2<bs){bs=sc2;best=el} }
- if(best){ best.focus(); best.scrollIntoView({block:'nearest'}); } }
+ for(const el of els){ if(el===cur) continue; const row=el.closest('#quickRoute .heat');if(row&&(dx||row===heat)||!el.matches('summary')&&el.closest('details:not([open])'))continue;
+  const r=(row||el).getBoundingClientRect(), ex=row&&dy&&cx0>=r.left&&cx0<=r.right?0:r.left+r.width/2-cx0, ey=r.top+r.height/2-cy0; const along=ex*dx+ey*dy, across=Math.abs(ex*dy)+Math.abs(ey*dx); if(along<8) continue; const sc2=heat?along*4+across:along+across*(dx?5:2.5); if(sc2<bs){bs=sc2;best=el} }
+ best=best?.closest('#quickRoute .heat')?.querySelector('[aria-pressed=true]')||best;if(best){ best.focus(); best.scrollIntoView({block:'nearest'}); } }
 function menuActivate(){ const sc=visibleScreen(),el=document.activeElement,recovery=$('deviceRecovery'); if(sc&&(sc.contains(el)||recovery&&!recovery.hidden&&recovery.contains(el))&&!el.disabled&&(el.tagName==='BUTTON'||el.tagName==='SUMMARY'||el.matches('input[type=checkbox],input[type=radio]'))) el.click(); }
 function menuBack(){ const sc=visibleScreen(); if(!sc) return;if(sc.id==='ovenReturn'&&cancelReplacement())return;if(sc.id==='pause'){setPause(false);return;}if(sc.id==='end'){if($('showPlaces').getAttribute('aria-expanded')==='true'){standings(false);$('showPlaces').focus();return;}toMenu();return;}if(sc.id==='lobby'){leaveOnline();return;} const b=sc.querySelector('[data-back]'); if(b) b.click(); }
 addEventListener('keydown',ev=>{

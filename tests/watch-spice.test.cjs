@@ -71,3 +71,22 @@ test('the page offers the choice where a watch starts and passes it all the way 
  for(const id of ['quickRoute','party'])a.match(page.slice(page.indexOf('<div id="'+id+'"'),page.indexOf('<div id="'+id+'"')+9000),/data-k="spice"/);
  a.match(page,/replaceId=null,spice=cfg\.spice\)/);a.match(page,/G\.horde\.spice=spice/);a.match(page,/night:!!s\.night,spice:s\.spice/);a.match(page,/start\(!!G\?\.horde,null,null,G\?\.horde\?\.spice\)/);a.doesNotMatch(page,/cfg\.spice=checkpoint/);
 });
+test('arrow keys and a pad treat the heat row as one step, on a wide screen and on a phone',()=>{
+ const page=require('node:fs').readFileSync(require('node:path').join(__dirname,'..','index.html'),'utf8').replaceAll('\r','');
+ const at=page.indexOf('function menuNav('),code=page.slice(at,page.indexOf('\nfunction menuActivate',at));
+ const walk=(boxes,from,keys)=>{
+  const doc={activeElement:null},row={rect:boxes.row},els=[];
+  row.getBoundingClientRect=()=>row.rect;
+  const make=(name,rect,o={})=>{const el={name,tagName:'BUTTON',parentElement:null,getBoundingClientRect:()=>rect,focus:()=>{doc.activeElement=el},scrollIntoView(){},
+   matches:q=>q==='summary'&&!!o.summary,closest:q=>q==='#quickRoute .heat'?o.heat?row:null:q==='details:not([open])'&&(o.hidden||o.summary)?{}:null};els.push(el);return el};
+  for(const [name,rect,o] of boxes.items)make(name,rect,o);
+  const heat=els.filter(e=>e.closest('#quickRoute .heat'));row.querySelectorAll=()=>heat;row.querySelector=()=>heat[1];
+  const c={document:doc,visibleScreen:()=>({id:'quickRoute'}),menuControls:()=>els,clamp:(v,a,b)=>Math.max(a,Math.min(b,v))};
+  require('node:vm').createContext(c);require('node:vm').runInContext(code,c);doc.activeElement=els.find(e=>e.name===from);
+  return keys.map(k=>{c.menuNav(...{D:[0,1],U:[0,-1],L:[-1,0],R:[1,0]}[k]);return doc.activeElement.name}).join(' ');};
+ const box=(left,top,width,height=40)=>({left,top,width,height,right:left+width,bottom:top+height});
+ const wide={row:box(71,420,520),items:[['start',box(71,290,520,58)],['horde',box(71,358,520,58)],['mild',box(170,420,130),{heat:1}],['hot',box(306,420,130),{heat:1}],['extra',box(442,420,149),{heat:1}],['custom',box(71,470,520,58)],['cup',box(71,538,520,58)],['modes',box(71,610,520,30),{summary:1}],['chip',box(71,650,120),{hidden:1}]]};
+ a.equal(walk(wide,'start',[...'DDRRLLDDDUUUUU']),'horde hot extra extra hot mild custom cup modes cup custom hot horde start');
+ const phone={row:box(160,245,534),items:[['start',box(160,202,264)],['horde',box(431,202,264)],['mild',box(250,245,133),{heat:1}],['hot',box(389,245,130),{heat:1}],['extra',box(525,245,170),{heat:1}],['custom',box(160,292,264)],['cup',box(431,292,264)],['modes',box(160,346,534,30),{summary:1}],['chip',box(160,390,120),{hidden:1}]]};
+ a.equal(walk(phone,'start',[...'RDDLRDUU']),'horde hot custom custom cup modes hot start');
+});

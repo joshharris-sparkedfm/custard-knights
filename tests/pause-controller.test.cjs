@@ -13,7 +13,7 @@ function fixture(format='arena'){
   $:()=>({hidden:true}),NET:{role:null,menuOpen:false},PADS:[{index:3}],padPrev:[],arenaTaps:new Set(),mousePlayable:()=>!c.paused,SEATS:[{dev:'kb1'},{dev:'pad',idx:3}],blockedArenaPads:new Map(),deviceSeats:()=>[],recoveryPad:()=>false,lossBusy:()=>false,cupVoting:()=>false,paused:false,document:{activeElement:resume},
   visibleScreen:()=>({contains:el=>el===resume||el===quit}),padState:()=>input,setPause(value){calls.push(['pause',value]);c.paused=value;if(value)c.document.activeElement=resume;},
   shout:(...args)=>calls.push(['shout',args[0]]),partyOpen:()=>party,partyPad:(...args)=>calls.push(['party',args[0]]),
-  menuNav(dx,dy){calls.push(['nav',dx,dy]);c.document.activeElement=dx>0?quit:resume;},menuBack:()=>calls.push('back')};
+  menuNav(dx,dy){calls.push(['nav',dx,dy]);c.document.activeElement=dx>0?quit:resume;},menuBack:()=>calls.push('back'),stillSwinging:()=>false};
  vm.createContext(c);vm.runInContext(source.split(/\r?\n/).find(l=>l.startsWith('function gameplayPad('))+edges+activate,c);
  return {c,calls,resume,quit,party(value){party=value;},press(value){input={};c.padEdges();input=value;c.padEdges();}};
 }
@@ -39,6 +39,10 @@ test('all pause navigation directions reach menus and paused shouts stay suppres
 test('active match retains assigned-seat shouts and does not treat attack/movement as menu actions',()=>{
  const f=fixture();f.press({right:true,a:true,shout:true});assert.deepEqual(f.calls,[['shout',2]]);
  f.press({pause:true,a:true});assert.equal(f.c.paused,true);assert.ok(!f.calls.includes('resume'));
+});
+test('a pad still swinging when a card lands presses nothing on it, and can move once it stops',()=>{
+ const f=fixture();f.c.G.over=true;f.c.stillSwinging=()=>true;f.press({a:true});f.press({back:true});assert.deepEqual(f.calls,[]);
+ f.press({right:true});assert.deepEqual(f.calls,[['nav',1,0]]);f.c.stillSwinging=()=>false;f.press({a:true});assert.deepEqual(f.calls.at(-1),'quit');
 });
 test('main menu and couch party routing remain available',()=>{
  const f=fixture();f.c.G.demo=true;f.press({down:true});f.press({back:true});

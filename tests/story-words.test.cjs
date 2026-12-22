@@ -20,10 +20,24 @@ test('chapter five says that Dash crosses the water, on the counter and beside t
  h.c.run.gapDash=true;h.c.run.route=1;h.c.run.falls=2;assert.equal(h.line(),'1/3 landings · 1 fall left');
 });
 test('the boss fight names one plain move at each beat',()=>{
- const h=chapter('rind'),b=h.c.run.boss;assert.match(h.line(),/Shield up/);
+ const h=chapter('rind'),b=h.c.run.boss;
+ // "Shield up" described his shield and read as an order to block, which loses.
+ assert.match(h.line(),/Get ready to Dash \(Shift\)!$/);assert.doesNotMatch(h.line(),/shield up|block/i);
  h.c.tick(2.5);assert.equal(b.step,'warn');assert.match(h.line(),/Dash \(Shift\) out of the cracks!$/);
  h.c.tick(b.timer+.01);assert.equal(b.step,'exhausted');assert.match(h.line(),/Swing \(Space\) at him!$/);
  for(const x of h.said)assert.doesNotMatch(x.title+x.sub,/bait/i);
+});
+test('a block does nothing against the marshal\'s spoon, and a dash gets you out',()=>{
+ const slam=o=>{const h=chapter('rind'),hurt=[];h.api.hurt=(e,by,n)=>hurt.push(n);h.c.tick(2.5);Object.assign(h.p,{inv:0,protect:0},o);h.c.tick(h.c.run.boss.timer+.01);return hurt.length;};
+ assert.equal(slam({blocking:true}),1);assert.equal(slam({dashT:.1}),0);
+});
+test('the Last Oven tip names the sign and the bar that are really drawn on a pudding',()=>{
+ const h=chapter('puddings'),q=h.c.run.stands[1],signs=[],bars=[];
+ h.c.run.warnings=[{x:q.x,y:q.y,t:.5,max:1,actor:1}];
+ const ctx=new Proxy({fillStyle:'',measureText:t=>({width:t.length*8}),fillText:t=>signs.push(String(t)),fillRect(){bars.push(this.fillStyle);}},{get:(o,k)=>k in o?typeof o[k]==='function'?o[k].bind(o):o[k]:()=>{},set:(o,k,v)=>{o[k]=v;return true;}});
+ require('../game/bakery-opening.js').stationName(ctx,h.c.run,q,1);
+ assert.deepEqual(signs,['Save Alf']);assert.ok(bars.includes('#ff664b'),'a red bar');
+ assert.ok(C.byId.puddings.tip.includes(signs[0]));assert.match(C.byId.puddings.tip,/bar/);assert.doesNotMatch(C.byId.puddings.tip,/clock/i);
 });
 test('every chapter opens with one short line that does not repeat its counter',()=>{
  for(const n of C.nodes){
@@ -49,6 +63,36 @@ test('the page names the control on whatever the player last used',()=>{
  c.INPUT='touch';assert.deepEqual(all(),['','','']);
  c.INPUT='pad';assert.deepEqual(all(),['atk','dash','block'].map(a=>K.label(c.CONTROLS.pads[0][a][0])));
  c.INPUT='kbm';c.CONTROLS.keyboard.solo.dash=['KeyQ'];assert.equal(c.key('dash'),'Q');
+});
+// The first pad plugged in takes seat one, even when nobody ever touches it.
+test('a pad that is only plugged in never puts its buttons on a keyboard or a touch player\'s card',()=>{
+ const c={CKControls:K,CONTROLS:K.fresh(),SEATS:null,classicDevices:new Map([[1,{dev:'pad',idx:0}]]),INPUT:'kbm',NET:{role:null},G:{ents:[{human:1}]},touchSeat:()=>1};
+ vm.runInNewContext(cut('function storyKey','ADVENTURE=CKCampaignIntegration')+cut('function keyboardProfile','// Timed bars')+
+  ';this.key=storyKey;this.line=controlLine;this.interact='+page.match(/ interactLabel:(.+),\n/)[1]+';',c);
+ const all=()=>['atk','dash','block'].map(a=>c.key(a));
+ assert.deepEqual(all(),['Space','Shift','E']);assert.equal(c.interact(),'Space / left click');assert.match(c.line(1),/Dash: Left Shift/);
+ const h=chapter('bridge',c.key);assert.match(h.line(),/^Dash \(Shift\) over the water/);
+ c.INPUT='pad';assert.match(h.line(),/^Dash \(B\) over the water/);assert.equal(c.interact(),'A');assert.match(c.line(1),/Dash: B/);
+ c.INPUT='touch';assert.deepEqual(all(),['','','']);assert.match(h.line(),/^Dash over the water/);assert.equal(c.interact(),'Interact');assert.match(c.line(1),/^Stick moves/);
+ c.INPUT='kbm';assert.match(h.line(),/^Dash \(Shift\)/,'and back again');
+});
+test('a notice already on screen changes its button when the player changes theirs',()=>{
+ let keys={atk:'Space',dash:'Shift',block:'E'};const h=chapter('rind',a=>keys[a]);
+ assert.equal(h.g.banner.sub,'Swing (Space) when his spoon gets stuck.');
+ keys={atk:'A',dash:'B',block:'X'};h.c.tick(.01);assert.equal(h.g.banner.sub,'Swing (A) when his spoon gets stuck.');
+ keys={atk:'',dash:'',block:''};h.c.tick(.01);assert.equal(h.g.banner.sub,'Swing when his spoon gets stuck.');
+ // Somebody else's banner is left alone.
+ h.g.banner={title:'x',sub:'Dash!',key:'other'};h.c.tick(.01);assert.equal(h.g.banner.sub,'Dash!');
+});
+test('a pad takes over when something on it moves, not for resting there with a stuck stick',()=>{
+ const c={};vm.runInNewContext(cut('const padSeen','function pollPads')+';this.used=padUsed;',c);
+ const pad=(on,axes)=>c.used({index:0,buttons:[0,1,2].map(i=>({pressed:i===on})),axes});
+ assert.equal(pad(-1,[0,0,-1,1]),false,'plugged in, with two axes that rest at the ends');assert.equal(pad(-1,[0,0,-1,1]),false);
+ assert.equal(pad(1,[0,0,-1,1]),true,'pressed');assert.equal(pad(1,[0,0,-1,1]),false,'one press counts once');assert.equal(pad(-1,[0,0,-1,1]),false);
+ // A slow push still counts, however many frames it takes.
+ let took=false;for(let x=0;x<=1;x+=.02)took=pad(-1,[x,0,-1,1])||took;assert.equal(took,true);
+ assert.equal(pad(-1,[1,0,-1,1]),false,'held still');assert.equal(pad(-1,[0,0,-1,1]),false);assert.equal(pad(-1,[-1,0,-1,1]),true);
+ assert.match(page,/if\(PADS\.filter\(padUsed\)\.length\)setInput\('pad'\)/);
 });
 test('INTERACT shows exactly where Interact works, at the flour, the water and the road out',()=>{
  const was={art:globalThis.CKTournamentArt,road:globalThis.CKBakeryOpening};
@@ -80,12 +124,18 @@ test('one of a thing is never written as many',()=>{
   assert.doesNotMatch(text,/honours\.wins\+' wins'/);assert.doesNotMatch(text,/\$\{(?:me|e)\.score\} (?:KOs|points|pies)/,file);
  }
 });
+// A phone's card has no room for the task, so the line under the title has to make sense alone.
+test('no opening line in Story starts half way through a sentence',()=>{
+ const src=fs.readFileSync(path.join(__dirname,'../game/campaign.js'),'utf8').replace(/\r/g,''),at=src.indexOf('const starts='),starts=src.slice(at,src.indexOf('});',at));
+ assert.match(starts,/bridge:'Hop the water, or walk round the edge\.'/);assert.doesNotMatch(src,/'(?:Or|And|But) [a-z]/);
+ assert.match(page,/tip\('pit',\(G\.campaign\?'That water':'That hole'\)\+' is a long drop/);
+});
 test('the Wardrobe says where Steve and Bramble turn up',()=>{
  const help={dataset:{}},c={wardPreview:'helm',wardRide:'',fitting:null,INPUT:'kbm',rideBindings:K.rideBindings(K.fresh()),lockText:()=>'50 coins',$:()=>help};
  vm.runInNewContext(cut('function wardNote()','function wardAngle')+';this.note=wardNote;',c);
  const say=o=>{Object.assign(c,o);c.note();return help.textContent;};
  assert.match(say({}),/^Try any locked item/);
- assert.equal(say({wardRide:'steve'}),'Steve turns up mid-match. Grab the golden egg!');
+ assert.equal(say({wardRide:'steve'}),'Grab his golden egg in a brawl. Not Horde, not Simple chaos.');
  assert.equal(say({wardRide:'pony'}),'Ride Bramble in a match: R or left stick click.');
  assert.equal(say({INPUT:'touch'}),'To ride Bramble, tick the box in Options.');
  assert.match(say({wardRide:'steve',wardPreview:'chick'}),/^Try any locked item/,'the chicken has no mount');
@@ -93,4 +143,14 @@ test('the Wardrobe says where Steve and Bramble turn up',()=>{
  // A phone on its side hides every note, so this one has to ask to be seen.
  const css=fs.readFileSync(path.join(__dirname,'../game/gallery.css'),'utf8').replace(/\r/g,'');
  assert.match(css,/#wardHelp\[data-ride\]:not\(\[data-ride=""\]\)\{display:block\}/);assert.doesNotMatch(css,/#wardHelp\{display:none\}/);
+ // It hung below the panel on every short phone, so it takes the helm name's place under the picture, and the picture gives way.
+ const short=css.slice(css.indexOf('@media(max-height:400px) and (orientation:landscape)'));
+ assert.match(short,/#wardCv\{width:min\(100%,100vh - 212px\);width:min\(100%,100dvh - 212px\)\}/);
+ assert.match(short,/#wardHelp\[data-ride\]:not\(\[data-ride=""\]\)\{order:-1\}/);
+ assert.match(short,/\.inspect:has\(>#wardHelp\[data-ride\]:not\(\[data-ride=""\]\)\)>#wardFinish\{display:none\}/);
+ // The egg is dropped in one place. It skips the Horde and Simple chaos and asks nothing else of the mode.
+ const body=page.slice(page.indexOf('\nfunction update(dt){')),drop=body.indexOf('!G.steveDone&&G.time<=G.steveAt'),horde=body.indexOf(' if(!G.horde){');
+ assert.ok(horde>0&&drop>horde);assert.match(body.slice(drop-120,drop),/if\(!G\.demo&&!G\.rareEvent&&\(!G\.chaosPolicy\|\|G\.chaosPolicy\.specialPickups\)&&$/);
+ const chaos=require('../game/chaos.js');for(const mode of ['ffa','teams','lks','kotp','heist','race','flags','hotpie'])
+  assert.deepEqual(['simple','normal','insane'].map(k=>chaos.settings(k,mode).specialPickups),[false,true,true],mode);
 });

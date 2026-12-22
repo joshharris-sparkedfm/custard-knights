@@ -40,7 +40,7 @@ function cup(devs=[{dev:'kb1'},{dev:'kb2'}],{role=null,solo=false}={}){
   performance:{now:()=>now},queueMicrotask:f=>timers.push(f),addEventListener:(type,f)=>(listeners[type]||=[]).push(f),massBattleUI:null,G:{demo:false,over:true},paused:false,
   MAPS:new Proxy({},{get:(_,k)=>({name:String(k)})}),mapThumb:()=>document.createElement('canvas'),musicCue:'defeat',cueMusic(){},productEvent(){},showCollectionReward(){},sofaTally:null,seatDevice:n=>c.SEATS?.[n-1],
   missingDevices:()=>[],askForSeat(){},broadcast(){},toMenu(){c.left=true;},partyLeave(){},menuNav(){nav++;},menuBack(){},menuFocus:new Map(),runCupRound(){c.started=(c.started||0)+1;cupScreen().hidden=true;},
-  PADS:[],padPrev:{},padStates:{},padAtRest:()=>true,partyOpen:()=>false,recoveryPad:()=>false,lossBusy:()=>false};
+  PADS:[],padPrev:{},padStates:{},padAtRest:()=>true,partyOpen:()=>false,recoveryPad:()=>false,lossBusy:()=>false,stillSwinging:()=>false};
  c.padState=i=>c.padStates[c.PADS[i].index];
  const stage=document.createElement('div'),box=Object.assign(document.createElement('aside'),{hidden:true}),other={hidden:true};document.body.append(stage);
  const cupScreen=()=>stage.kids[0];

@@ -1982,9 +1982,18 @@ addEventListener('pointermove',e=>{ if(e.pointerType==='mouse'&&(Math.abs(e.move
 addEventListener('keydown',e=>{setInput('kbm');if(!keyboardSeen&&/^(Key|Arrow|Space)/.test(e.code)&&!e.target?.matches?.('input,textarea')){keyboardSeen=true;if(partyOpen())renderParty();}},true);
 // gamepads: standard mapping. Left stick or d-pad moves, A or RT swings, B or LB dashes, X, RB or LT blocks, Y shouts, Start pauses, right stick aims.
 let PADS=[]; const padPrev={},knownPads=new Map(),recoveryArmed=new Set();let recoverySeat=0,recoverySignature='',classicSeatCount=0;
+// A pad is in use when something on it moves. One left on the sofa, or resting on a stuck stick, never takes over from the keys.
+const padSeen=new Map();
+function padUsed(gp){
+ let seen=padSeen.get(gp.index),used=false;if(!seen)padSeen.set(gp.index,seen={on:[],at:[...gp.axes]});
+ gp.buttons.forEach((b,i)=>{const on=!!b?.pressed;if(on&&!seen.on[i])used=true;seen.on[i]=on;});
+ gp.axes.forEach((v,i)=>{const far=Math.abs(v)>.5;if(far&&!(Math.abs(v-seen.at[i])>.1))return;if(far)used=true;seen.at[i]=v;});
+ return used;
+}
 function pollPads(){ try{ PADS=navigator.getGamepads?Array.from(navigator.getGamepads()).filter(Boolean):[]; }catch(e){ PADS=[]; }
  reconcileDevices();
- for(const gp of PADS){ if(gp.buttons.some(b=>b&&b.pressed)||gp.axes.some(v=>Math.abs(v)>.5)){ setInput('pad'); break; } }
+ for(const i of padSeen.keys())if(!PADS.some(gp=>gp.index===i))padSeen.delete(i);
+ if(PADS.filter(padUsed).length)setInput('pad');
  if(PADS.length!==pollPads.n){ pollPads.n=PADS.length; const el=document.getElementById('partyPads'); if(el) el.textContent=PADS.length>=2?PADS.length+' controllers ready':'2 to 4 players on one screen'; if(typeof partyOpen==='function'&&partyOpen()) renderParty(); if(!$('setup').hidden)refreshSetup(); } }
 function padState(i){ const gp=PADS[i]; if(!gp) return null; const dz=v=>Math.abs(v)<.22?0:v, b=j=>!!(gp.buttons[j]&&gp.buttons[j].pressed), ax=dz(gp.axes[0]||0), ay=dz(gp.axes[1]||0), right=CKInputAim.stick(gp.axes[2],gp.axes[3]);
  return {buttons:gp.buttons.map(x=>!!x?.pressed),index:gp.index,mx:ax+(b(15)?1:0)-(b(14)?1:0),my:ay+(b(13)?1:0)-(b(12)?1:0),atk:b(0)||b(7),dash:b(1)||b(4),block:b(2)||b(5)||b(6),ride:rideBindings.button!==null&&b(rideBindings.button),shout:b(3),pause:b(9),up:b(12)||ay<-.5,down:b(13)||ay>.5,left:b(14)||ax<-.5,right:b(15)||ax>.5,a:b(0),back:b(1),aim:right?right.angle:null,aimX:gp.axes[2]||0,aimY:gp.axes[3]||0}; }
@@ -2402,7 +2411,7 @@ function update(dt){
   if(t2==='p'&&e.portalCd<=0){ const others=G.portals.filter(q=>Math.hypot(q.x-e.x,q.y-e.y)>T); if(others.length){ const q=pick(others); burst(e.x,e.y,14,['#9B7BFF',CREAM],240,'puff'); e.x=q.x; e.y=q.y; e.portalCd=1.2; burst(e.x,e.y,14,['#9B7BFF',CREAM],240,'puff'); fxRing(e.x,e.y,40,'#9B7BFF'); sfx('portal'); if(Math.random()<.4) say(e,pick(['Woah','Where am I?','Portal!']),.9); } }
   if(!alive(e)) continue;
   if(isMine(e)){ if(t2==='~') tip('ice','Ice: you slide. Every hit sends you a long way.'); else if(t2==='m') tip('mud',G.map.theme==='bog'&&!G.campaign?'Deep custard slows you right down. Dash through it.':'Mud slows you right down. Dash through it.'); else if(t2==='>'||t2==='<') tip('belt','Conveyor belts carry you along. Watch where they end.');
-   if(!TAUGHT.has('pit')&&[90,150,210].some(d=>tileAt(e.x+Math.cos(e.face)*d,e.y+Math.sin(e.face)*d)==='o'))tip('pit','That hole is a long drop. Dash to hop over it.',true);
+   if(!TAUGHT.has('pit')&&[90,150,210].some(d=>tileAt(e.x+Math.cos(e.face)*d,e.y+Math.sin(e.face)*d)==='o'))tip('pit',(G.campaign?'That water':'That hole')+' is a long drop. Dash to hop over it.',true);
    if(!TAUGHT.has('arrow')&&G.proj.some(q=>q.owner!==e&&['arrow','bolt','croissant','blob'].includes(q.k)&&Math.hypot(q.x-e.x,q.y-e.y)<220&&(e.x-q.x)*q.vx+(e.y-q.y)*q.vy>0)) tip('arrow','Face a target and Block just before impact to aim your return.'); }
   if(e.fx.magnet) for(const p of G.pickups){ const d=Math.hypot(p.x-e.x,p.y-e.y); if(d<260&&d>4){ const n=norm(e.x-p.x,e.y-p.y); p.x+=n.x*320*dt; p.y+=n.y*320*dt; } }
   // Steve tramples anyone in the way
@@ -4558,7 +4567,7 @@ function footTip(wide){
 function card(lines,col=CUST,y=HUD_H-108){ ctx.save(); const k=enlarge(640,y); ctx.font=`900 ${hudPx(17)}px ${NUN}`; const w=Math.min((HUD_W-40)/k,Math.max(...lines.map(l=>ctx.measureText(l).width))+44), h=lines.length*22+18; plaque(640-w/2,y-h/2,w,h,14,true);
  lines.forEach((l,i)=>{ ctx.font=(i?'700 '+hudPx(15):'900 '+hudPx(17))+'px '+NUN; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.lineWidth=3; ctx.strokeStyle=INK; ctx.strokeText(l,640,y-h/2+20+i*22,HUD_W-84); ctx.fillStyle=i?CREAM:col; ctx.fillText(l,640,y-h/2+20+i*22,HUD_W-84); }); ctx.restore(); }
 function keyboardProfile(st,n,two){return st?.dev==='touch'?'solo':st?.dev==='kb2'?'kb2':st?.dev==='kb1'?'kb1':n===2?'kb2':two?'kb1':'solo';}
-function controlLine(n){if(SEATS&&NET.role!=='client'&&!SEATS[n-1])return `P${n} · Seat vacant`;const two=NET.role!=='client'&&G.ents.filter(e=>e.human&&!e.netId).length>1;if(INPUT==='touch'&&(!two||n===touchSeat()))return (two?`P${n} · `:'')+'Stick moves · Swing / fire · Dash · Block';const st=(NET.role==='client'?null:SEATS?.[n-1])||classicDevices.get(n);if(st?.dev==='pad')return `P${n} · ${CKControls.describe(CONTROLS.pads[n-1],true)}`;return `P${n} · ${CKControls.describe(CKControls.keyboard(CONTROLS,keyboardProfile(st,n,two),st?.dev==='kb1'?(SEATS||[...classicDevices.values()]).some(x=>x?.dev==='kb2'):two))}`;}
+function controlLine(n){if(SEATS&&NET.role!=='client'&&!SEATS[n-1])return `P${n} · Seat vacant`;const two=NET.role!=='client'&&G.ents.filter(e=>e.human&&!e.netId).length>1;if(INPUT==='touch'&&(!two||n===touchSeat()))return (two?`P${n} · `:'')+'Stick moves · Swing / fire · Dash · Block';const st=(NET.role==='client'?null:SEATS?.[n-1])||classicDevices.get(n);if(st?.dev==='pad'&&(two||INPUT==='pad'||SEATS&&NET.role!=='client'))return `P${n} · ${CKControls.describe(CONTROLS.pads[n-1],true)}`;return `P${n} · ${CKControls.describe(CKControls.keyboard(CONTROLS,keyboardProfile(st,n,two),st?.dev==='kb1'?(SEATS||[...classicDevices.values()]).some(x=>x?.dev==='kb2'):two))}`;}
 // Timed bars sit on the bottom edge. Anything else drawn there steps above them.
 const bottomBars=()=>Math.min(2,!!G.ev+!!(G.mayhem&&G.mayhem.kind!=='supply')+!!G.rareEvent);
 function knockoutRibbon(dead,first,second,multi){
@@ -5410,7 +5419,7 @@ const isTouch=matchMedia('(pointer:coarse)').matches;
 function showTouch(on){ $('bSwing').textContent=G?.quietStory?'Interact':'Swing';touchWanted=on; if(touchHeld())setInput('touch'); $('touch').hidden=!thumbsOn(); checkRotate(); }
 // Buttons that would move nobody are not drawn.
 function thumbsOn(){return touchWanted&&INPUT==='touch'&&touchSeat()>0;}
-function inputChanged(){ resize(); $('touch').hidden=!thumbsOn(); menuHintText(); checkRotate(); if(typeof refreshSetup==='function') refreshSetup(); }
+function inputChanged(){ resize(); $('touch').hidden=!thumbsOn(); menuHintText(); checkRotate(); if(typeof refreshSetup==='function') refreshSetup(); ADVENTURE?.ui.controlsChanged(); }
 function menuHintText(){ const h=$('menuHint'); if(!h) return;
  h.textContent=(INPUT==='touch'?'Turn sideways to play · Stick left, actions right':INPUT==='pad'?'D-pad to move · A to select · B to go back':'Tab to move · Enter to pick · Esc to go back')+'   ·   '+gameVersion.replace(/^.*-beta\./,'Beta '); }
 // phones in portrait: the arena needs the long side, so matches ask to turn the phone and wait until it is turned
@@ -5430,7 +5439,7 @@ const esc=t=>String(t).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[
 function menuControls(sc){const recovery=$('deviceRecovery'),roots=[sc];if(recovery&&!recovery.hidden&&!sc.contains(recovery))roots.push(recovery);return roots.flatMap(root=>[...root.querySelectorAll('button,input,select,summary,[tabindex="0"]')]).filter(el=>!el.hidden&&el.getClientRects().length&&!el.disabled);}
 function rememberMenuFocus(){const sc=visibleScreen();if(sc&&sc.contains(document.activeElement))menuFocus.set(sc.id,document.activeElement);return sc;}
 function focusScreen(el){if(!el||el.hidden||el.id==='cupResults'&&el.contains(document.activeElement))return;const controls=menuControls(el),saved=menuFocus.get(el.id),action=el.id==='firstLaunch'?$('onboardingJump'):el.id==='practiceResult'?$('practiceLeave'):el.id==='cupResults'?controls.find(b=>b.dataset.cupFocus==='next')||controls.find(b=>/-vote-/.test(b.dataset.cupFocus)&&b.getAttribute('aria-pressed')==='true'):el.id==='pause'?controls.find(b=>b.closest('#deviceRecovery')):el.id==='end'&&controls.find(b=>b.closest('.podiumActions')),target=controls.includes(saved)?saved:action||controls.find(b=>!b.hasAttribute('data-back'))||controls[0];if(target){target.focus();target.scrollIntoView({block:'nearest'});}}
-function showScreen(id){ if(id!=='setup')returnRules(); warningAudioBlocked=!!id;syncWarningAudio();const from=rememberMenuFocus();if(from?.id==='controls'&&id!=='controls')controlsDraft=null;if(id==='settings')syncSettings();if(id==='howto')refreshControlHelp();if(id&&from&&from.id!==id&&['menu','quickRoute','friendsRoute','lobby'].includes(from.id)&&id!=='menu')screenReturn.set(id,from.id); if(id&&id!=='pause')cueMusic(id==='wardrobe'?'wardrobe':'menu'); SCREENS.forEach(k=>{ const el=$(k); if(el) el.hidden=(k!==id); }); if(id==='pause')prepareHonours(false);if(id==='menu')refreshHome();if(id==='quickRoute')refreshQuick();if(id==='setup')refreshHouses(); if(id)queueMicrotask(()=>focusScreen($(id))); }
+function showScreen(id){ if(id==='practiceResult')calmCard();if(id!=='setup')returnRules(); warningAudioBlocked=!!id;syncWarningAudio();const from=rememberMenuFocus();if(from?.id==='controls'&&id!=='controls')controlsDraft=null;if(id==='settings')syncSettings();if(id==='howto')refreshControlHelp();if(id&&from&&from.id!==id&&['menu','quickRoute','friendsRoute','lobby'].includes(from.id)&&id!=='menu')screenReturn.set(id,from.id); if(id&&id!=='pause')cueMusic(id==='wardrobe'?'wardrobe':'menu'); SCREENS.forEach(k=>{ const el=$(k); if(el) el.hidden=(k!==id); }); if(id==='pause')prepareHonours(false);if(id==='menu')refreshHome();if(id==='quickRoute')refreshQuick();if(id==='setup')refreshHouses(); if(id)queueMicrotask(()=>focusScreen($(id))); }
 function backScreen(){const sc=visibleScreen();if(sc?.id==='controls'){showScreen('settings');return;}if((NET.menuOpen||paused&&G&&!G.demo&&!G.over)&&sc?.id==='settings'){showScreen('pause');return;}if(NET.role==='client'){leaveOnline();return;}if(NET.role==='host'&&sc?.id==='setup'){showLobby();return;}showScreen(screenReturn.get(sc?.id)||'menu');}
 document.querySelectorAll('[data-back]').forEach(b=>{if(b.closest('#quitDialog,#firstLaunch,#practiceResult'))return;b.addEventListener('click',backScreen);});
 function quickRules(){let played=0;try{played=+localStorage.getItem('ck-played')||0;}catch(_){}return {mode:cfg.mode==='teams'?'teams':'ffa',diff:played<2?'easy':cfg.diff,first:played<2};}
@@ -5906,7 +5915,10 @@ function practicePartner(e){
  return out;
 }
 function restorePractice(){if(!practice)return null;const old=practice.previous;practice=null;Object.assign(cfg,old.cfg);SEATS=old.seats;partyGo=old.partyGo;TAUGHT.clear();old.taught.forEach(k=>TAUGHT.add(k));hitsLanded=old.hits;$('practiceHud').hidden=true;$('practicePauseRetry').hidden=true;$('quitBtn').textContent='Quit to menu';return old.origin;}
-function leavePractice(){const origin=restorePractice();if(!origin)return;clearArenaInput();newGame(true);paused=false;$('pauseBtn').hidden=true;showTouch(false);menuMusic(true);showScreen(origin);}
+function leavePractice(){const done=practice?.lesson.state().completed,origin=restorePractice();if(!origin)return;
+ // One press too many used to land on the button that starts the lesson again.
+ if(done){calmCard();if(origin==='howto')menuFocus.set(origin,$(origin).querySelector('[data-back]'));}
+ clearArenaInput();newGame(true);paused=false;$('pauseBtn').hidden=true;showTouch(false);menuMusic(true);showScreen(origin);menuFocus.delete('practiceResult');}
 function retryPractice(){const origin=practice?.previous.origin,returns=practice?.returns;if(!origin)return;leavePractice();startPractice(origin,returns);}
 $('returnStart').onclick=()=>startPractice('howto',true);
 $('bombStart').onclick=()=>startPractice('howto','bombs');
@@ -6111,7 +6123,7 @@ function previewMount(ride){
 // The mounts are only a look here, so say where each one really turns up.
 function wardNote(){
  const ride=wardPreview==='chick'?'':wardRide,help=$('wardHelp');help.dataset.ride=ride;
- help.textContent=fitting?'Unlock with '+lockText(fitting.key,fitting.value)+'.':ride==='steve'?'Steve turns up mid-match. Grab the golden egg!':
+ help.textContent=fitting?'Unlock with '+lockText(fitting.key,fitting.value)+'.':ride==='steve'?'Grab his golden egg in a brawl. Not Horde, not Simple chaos.':
   ride?INPUT==='touch'?'To ride Bramble, tick the box in Options.':'Ride Bramble in a match: '+rideBindings.help+'.':'Try any locked item. Owned pieces save automatically.';
 }
 function wardAngle(view){
@@ -6685,10 +6697,16 @@ function padEdges(){
    }
   }
   else if(partyOpen()){ partyPad(gp.index,{a,back,pause,up,down,left,right});menuUsed=!partyOpen(); }
-  else { if(a) menuActivate(); else if(back) menuBack(); }
+  else if((a||back)&&!stillSwinging()){ if(a) menuActivate(); else menuBack(); }
  });
 }
 addEventListener('gamepaddisconnected',ev=>loseDevice(ev.gamepad.index));
+// Somebody still swinging when a card lands has not read it yet. Presses count again
+// once they stop for a moment, and always after two and a half seconds.
+let cardAt=0,cardCalm=0;
+function calmCard(){cardAt=performance.now();cardCalm=cardAt+700;}
+function stillSwinging(){const now=performance.now();if(now>=cardCalm)return false;cardCalm=Math.max(cardCalm,Math.min(cardAt+2500,now+450));return true;}
+addEventListener('click',ev=>{if(ev.isTrusted&&stillSwinging()){ev.preventDefault();ev.stopImmediatePropagation();}},true);
 function visibleScreen(){ const overlays=[...document.querySelectorAll('.overlay')].filter(o=>!o.hidden);return overlays.find(o=>o.getAttribute('aria-modal')==='true')||overlays.at(-1); }
 function menuNav(dx,dy){ const sc=visibleScreen(); if(!sc) return; const els=menuControls(sc); if(!els.length) return;
  let cur=document.activeElement; if(!els.includes(cur)){ els[0].focus(); return; }
@@ -6721,7 +6739,7 @@ function menuNav(dx,dy){ const sc=visibleScreen(); if(!sc) return; const els=men
  best=best?.closest('#quickRoute .heat')?.querySelector('[aria-pressed=true]')||best;if(best){ best.focus(); best.scrollIntoView({block:'nearest'}); }
  // Nothing further that way, but there may be more to read. The ledger has one button.
  else if(dy)sc.querySelector?.('.panel')?.scrollBy({top:Math.sign(dy)*110}); }
-function menuActivate(){ const sc=visibleScreen(),el=document.activeElement,recovery=$('deviceRecovery'); if(sc&&(sc.contains(el)||recovery&&!recovery.hidden&&recovery.contains(el))&&!el.disabled&&(el.tagName==='BUTTON'||el.tagName==='SUMMARY'||el.matches('input[type=checkbox],input[type=radio]'))) el.click(); }
+function menuActivate(){ const sc=visibleScreen(),el=document.activeElement,recovery=$('deviceRecovery'); if(sc&&(sc.contains(el)||recovery&&!recovery.hidden&&recovery.contains(el))&&!el.disabled&&(el.tagName==='BUTTON'||el.tagName==='SUMMARY'||el.matches('input[type=checkbox],input[type=radio]'))) el.click(); else sc?.querySelector('[data-next]')?.click(); } // A film moves on from anywhere else in it.
 function menuBack(){ const sc=visibleScreen(); if(!sc) return;if(sc.id==='ovenReturn'&&cancelReplacement())return;if(sc.id==='pause'){setPause(false);return;}if(sc.id==='end'){if($('showPlaces').getAttribute('aria-expanded')==='true'){standings(false);$('showPlaces').focus();return;}toMenu();return;}if(sc.id==='lobby'){leaveOnline();return;} const b=sc.querySelector('[data-back]'); if(b) b.click(); }
 addEventListener('keydown',ev=>{
  if(massBattleUI?.active())return;
@@ -6733,7 +6751,7 @@ addEventListener('keydown',ev=>{
  if(cupVoting()&&(cupType(ev)||/^(Numpad)?Enter$|^Space$/.test(ev.code)&&(ev.repeat||cupGo(document.activeElement)))){ev.preventDefault();ev.stopImmediatePropagation();return;}
  const arrows={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]};
  if(arrows[ev.code]){ev.preventDefault();ev.stopImmediatePropagation();menuNav(...arrows[ev.code]);return;}
- if(ev.code==='Enter'||ev.code==='Space'){ev.preventDefault();ev.stopImmediatePropagation();if(!ev.repeat)menuActivate();}
+ if(ev.code==='Enter'||ev.code==='Space'){ev.preventDefault();ev.stopImmediatePropagation();if(!ev.repeat&&!stillSwinging())menuActivate();}
 },true);
 addEventListener('keyup',ev=>{ keys[ev.code]=false; });
 addEventListener('blur',()=>{ for(const k in keys)keys[k]=false; });
@@ -7282,10 +7300,10 @@ CKTournamentArt.drawKnight=(target,p)=>{
  }
  if(p.rideSteve)e.fx.steve=true;
  if(p.attack){e.swingKind='light';e.swingDur=SWINGS.light.dur;e.swing=SWINGS.light.dur*.48;}target.save();try{ctx=target;G={...oldG,clock:p.stageTime??p.walk??0,demo:true,over:false,ev:null,mode:'ffa'};target.translate(p.x,p.y-16*p.scale);target.scale(p.scale*1.03,p.scale*1.03);drawKnight(e);return !!(liveCast()&&CKArmour.has(e));}finally{target.restore();ctx=old;G=oldG;}};
-// The key or button for a Story action, on whatever the player last used.
+// The key or button for a Story action, on whatever the player last used. A pad that is only plugged in never counts.
 function storyKey(action){
- if(INPUT==='touch')return '';const dev=(SEATS?.[0]||classicDevices.get(1))?.dev,pad=INPUT==='pad'||dev==='pad';
- const keys=pad?CONTROLS.pads[0]:CONTROLS.keyboard[dev==='kb1'||dev==='kb2'?dev:'solo'];
+ if(INPUT==='touch')return '';const dev=(SEATS?.[0]||classicDevices.get(1))?.dev;
+ const keys=INPUT==='pad'?CONTROLS.pads[0]:CONTROLS.keyboard[dev==='kb1'||dev==='kb2'?dev:'solo'];
  return CKControls.label(keys[action][0]).replace(/^(Left|Right) Shift$/,'Shift');
 }
 ADVENTURE=CKCampaignIntegration.connect({
@@ -7296,13 +7314,13 @@ ADVENTURE=CKCampaignIntegration.connect({
  drawSteve:CKTournamentArt.drawSteve,drawStoryKnight:CKTournamentArt.drawKnight,
  boot:map=>{firstFightFinish('abandoned');collectionUnlocks=[];cancelCup();SEATS=null;partyGo=false;clearArenaInput();const saved={...cfg};Object.assign(cfg,{players:1,map,mode:'ffa',diff:'chill',length:360,chaosPlus:false,chaosSpeed:'normal',arenaSize:'classic',bots:'full'});audio();menuMusic(false);newGame(false);for(const e of G.ents)if(e.human)e.house='custardia';Object.assign(cfg,saved);return G;},
  isPaused:()=>paused,
- interactLabel:()=>{if(INPUT==='touch')return 'Interact';const seat=SEATS?.[0]||classicDevices.get(1);return storyKey('atk')+(INPUT==='pad'||['pad','kb2'].includes(seat?.dev)?'':' / left click');},
+ interactLabel:()=>{if(INPUT==='touch')return 'Interact';const seat=SEATS?.[0]||classicDevices.get(1);return storyKey('atk')+(INPUT==='pad'||seat?.dev==='kb2'?'':' / left click');},
  controlLabel:storyKey,
- sceneStarted:()=>{clearArenaInput();if(G)G.over=true;paused=false;$('pauseBtn').hidden=true;showTouch(false);showScreen(null);},
+ sceneStarted:()=>{calmCard();clearArenaInput();if(G)G.over=true;paused=false;$('pauseBtn').hidden=true;showTouch(false);showScreen(null);},
  sceneMusic:(id,phase,t)=>cueMusic(CKCinema.storyMusic(id,phase,t)),
  phaseMusic:matchMusic,
  play:()=>{clearArenaInput();showScreen(null);paused=false;$('pauseBtn').hidden=false;showTouch(true);matchMusic();},
- finished:r=>{clearBanner();sfxMixer?.stopWarnings();if(r.won)campaignCollectionReward(r,ADVENTURE.campaign.save);else collectionUnlocks=[];paused=false;$('pauseBtn').hidden=true;showTouch(false);if(!r.won||r.id!=='rind')cueMusic(r.won?'victory':'defeat');return [...collectionUnlocks];},
+ finished:r=>{calmCard();clearBanner();sfxMixer?.stopWarnings();if(r.won)campaignCollectionReward(r,ADVENTURE.campaign.save);else collectionUnlocks=[];paused=false;$('pauseBtn').hidden=true;showTouch(false);if(!r.won||r.id!=='rind')cueMusic(r.won?'victory':'defeat');return [...collectionUnlocks];},
  resultPresented:(r,panel,unlocks)=>{const overlay=$('campaignResult');if(overlay.hidden||panel!==overlay.querySelector('.panel')||panel.dataset.resultReceipt!==(r.receipt||''))return;showCollectionReward(panel,unlocks);cueMusic(!r.won?'defeat':r.id==='rind'?'credits':'victory');},
  mapOpened:()=>{if(NET.role)return;firstFightFinish('abandoned');cancelCup();if(G&&!G.demo)G.over=true;clearBanner();showScreen(null);$('pauseBtn').hidden=true;showTouch(false);cueMusic('bakery');},
  menu:toMenu

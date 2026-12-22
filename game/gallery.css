@@ -253,6 +253,14 @@ body[data-text=large] #cupResults th{overflow-wrap:normal;padding-inline:4px}
  #wardrobe>.panel{scroll-padding-top:8px}
  #wardrobe #wardHelp[data-ride=""],#wardrobe #wardHelp:not([data-ride]){display:none}
 }
+/* A phone on its side has room for the picture, one caption and the buttons. The mount's line takes the helm's place. */
+@media(max-height:400px) and (orientation:landscape){
+ #wardrobe .ward #wardCv{width:min(100%,100vh - 212px);width:min(100%,100dvh - 212px)}
+ #wardrobe .inspect{display:flex;flex-direction:column;align-items:center}
+ #wardrobe .inspect>:is(#wardFinish,#wardHelp){box-sizing:border-box;min-height:30px;margin:2px 0 6px;line-height:1.2;text-wrap:balance}
+ #wardrobe #wardHelp[data-ride]:not([data-ride=""]){order:-1}
+ #wardrobe .inspect:has(>#wardHelp[data-ride]:not([data-ride=""]))>#wardFinish{display:none}
+}
 
 #wardrobe .ck-preview-row{justify-content:center;padding:12px 0;background:linear-gradient(90deg,transparent,#7d332c44,transparent)}
 #wardrobe .ck-collection canvas.ck-preview{border:0;background:transparent;border-radius:4px}

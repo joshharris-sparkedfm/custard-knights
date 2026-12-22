@@ -46,7 +46,7 @@ test('with a keyboard the same screen still lists the keys',()=>{
  for(const input of ['kbm','pad']){const said=setup({input,keys:true,n:2});assert.match(said,/^P1: /);assert.match(said,/P1 controller · Swing: /);assert.match(said,/Mouse aims/);assert.match(said,/No pad connected yet/);}
 });
 test('Set up the brawl counts controllers again as they come and go',()=>{
- let told=0;const setupScreen={hidden:false},c={navigator:{getGamepads:()=>c.found},found:[],PADS:[],reconcileDevices(){},setInput(){},document:{getElementById:()=>null},partyOpen:()=>false,$:()=>setupScreen,refreshSetup(){told++;}};
+ let told=0;const setupScreen={hidden:false},c={navigator:{getGamepads:()=>c.found},found:[],PADS:[],reconcileDevices(){},setInput(){},padSeen:new Map(),padUsed:()=>false,document:{getElementById:()=>null},partyOpen:()=>false,$:()=>setupScreen,refreshSetup(){told++;}};
  vm.createContext(c);const from=page.indexOf('function pollPads('),to=page.indexOf('\nfunction padState(',from);vm.runInContext(page.slice(from,to),c);
  c.pollPads();told=0;const pad={buttons:[],axes:[]};c.found=[pad];c.pollPads();assert.equal(told,1);c.pollPads();assert.equal(told,1);c.found=[];c.pollPads();assert.equal(told,2);
  setupScreen.hidden=true;c.found=[pad];c.pollPads();assert.equal(told,2);

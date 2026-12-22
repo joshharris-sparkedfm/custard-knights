@@ -296,6 +296,20 @@ test('the bakery promise protects exactly the chosen cook for one blow and survi
  }
 });
 
+// A block shoves both knights apart. The next swing used to fall short, so a good block counted for nothing.
+test('Bran and Whisk step back into reach as they swing, and other shields keep their distance',()=>{
+ const lean=(h,e)=>{Object.assign(e,{x:h.p.x+82,y:h.p.y,protect:0,campaignTell:true,windElapsed:.1});h.c.run.elapsed=2.4-e.id*.35;return h.c.input(e,.01);};
+ const bran=harness('guard');assert.ok(lean(bran,bran.c.run.guard).mx<-.5);assert.equal(bran.c.run.guard.campaignTell,true);
+ bran.c.run.guard.x=bran.p.x+58;assert.equal(bran.c.input(bran.c.run.guard,.01).mx||0,0,'close enough, so no shoving');
+ const mill=harness('stirling');advanceTools(mill);assert.ok(lean(mill,mill.c.run.whisk).mx<-.5);
+ const rind=harness('rind');rind.c.run.boss.hp=4;rind.tick(.01);const wall=rind.g.ents.find(e=>e.campaignRole==='shield');
+ assert.equal(lean(rind,wall).mx||0,0,'the shield wall is as it was');
+});
+test('the arrow lesson counts to five once three are home, never four out of three',()=>{
+ const h=harness('biscuit');assert.match(h.c.objective(),/0\/3 sent back/);
+ for(let i=0;i<3;i++)h.c.event('reflect',{id:0});h.tick(.1);h.c.event('reflect',{id:0});
+ assert.match(h.c.objective(),/^Extra spoon: 4\/5 sent back/);assert.doesNotMatch(h.c.objective(),/\/3/);
+});
 test('a prepared campaign cut drops guard, cancels on stun or range loss and gives one full warning on re-entry',()=>{
  const h=harness('guard'),r=h.c.run,e=r.guard;
  e.x=h.p.x+118;e.y=h.p.y;

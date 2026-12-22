@@ -172,7 +172,6 @@
    }
    if(owned?.spoons[0])extra.appendChild(button(n.id==='rind'?'Replay encounter from beginning':'Replay from beginning',()=>brief(n.id,false)));
    if(n.id==='rind'&&owned?.spoons[0]&&options.startFinale){
-    extra.appendChild(el('p','Spoons earned in earlier versions stay earned.','campaign-brief'));
     extra.appendChild(button('Visit the saved bakery',()=>options.homecoming?.()));
     extra.appendChild(button('Replay finale',()=>{close();options.startFinale();hud.hidden=false;refresh();}));
    }
@@ -226,7 +225,7 @@
     seek.style?.setProperty?.('--played',(100*s.time/total).toFixed(2)+'%');canvas.dataset.time=s.time.toFixed(3);canvas.dataset.playback=s.complete?'complete':s.paused?'paused':'playing';const last=lastLine();finish.textContent=last?endLabel:'Next';row.dataset.last=String(last);pause.disabled=s.complete;pause.textContent=s.paused?'Resume scene':'Pause scene';
     // Skip and the end button now do the same thing, so one of them goes.
     if(s.complete&&doc.activeElement===pause||last&&doc.activeElement===row.children?.[2])finish.focus();
-    status.textContent=s.complete?'Scene complete. Choose '+endLabel.toLowerCase()+' when you are ready.':s.paused?'Scene paused.':live?'Animated story · subtitles on':'Illustrated story · subtitles on';}
+    status.textContent=s.complete?'Scene complete. Press “'+endLabel+'” when you are ready.':s.paused?'Scene paused.':live?'Animated story · subtitles on':'Illustrated story · subtitles on';}
    function frame(stamp){s.raf=0;if(scene!==s||story.e.hidden||doc.hidden||s.paused||s.complete){s.last=null;return;}if(s.last!==null)s.time=Math.min(total,s.time+Math.max(0,Math.min(.1,(stamp-s.last)/1000)));s.last=stamp;paint();if(!s.complete)s.schedule();}
    s.schedule=()=>{if(scene===s&&!s.raf&&!s.paused&&!s.complete&&!doc.hidden&&!story.e.hidden)s.raf=view.requestAnimationFrame(frame);};
    canvas.oncontextlost=()=>{if(scene===s&&!story.e.hidden)picture.lost();};

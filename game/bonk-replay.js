@@ -32,7 +32,7 @@
   if(k.revenge)add(24,'Cold Custard',`${by} got ${by==='You'?'your':'their'} own back`);
   if(k.sky)add(30,'Mind How You Go',`${who} ${was} last seen heading north`);
   if(k.power>900)add(22,'Proper Bonk',`${who} travelled some distance`);
-  if(!reasons.length)add(8,k.src==='heavy'?'Wound Up and Let Go':'A Tidy Bonk',by?`${by} on ${who}`:`${who} never saw it coming`);
+  if(!reasons.length)add(8,k.src==='heavy'?'Wound Up and Let Go':'A Tidy Bonk',by?`${by} on ${me?'you':who}`:`${who} never saw it coming`);
   reasons.sort((a,b)=>b.score-a.score);
   const said=reasons.find(r=>!stale.includes(r.title)),name=said||reasons[0];
   const extra=reasons.slice(1).reduce((n,r)=>n+r.score*.45,0);

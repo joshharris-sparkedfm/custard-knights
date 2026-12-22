@@ -10,8 +10,8 @@ window.CKCupUI={mount({root,localKeys,isHost,canLeave=()=>false,canReplay=()=>tr
   const done=state.status==='complete',winnerKeys=CKCup.winners(state),mine=localKeys(),order=CKCup.standings(state);
   const names=keys=>state.players.filter(p=>keys.includes(p.key)).map(p=>p.name).join(' & ');
   const leaders=order.filter(p=>p.points===order[0].points);
-  const intro=done?names(winnerKeys)+(winnerKeys.length>1?' share the trophy.':' takes the trophy.'):
-   leaders.length===1?order[0].name+' leads with '+order[0].points+(order[0].points===1?' point.':' points.'):
+  const intro=done?names(winnerKeys)+(winnerKeys.length>1?' share the trophy.':(names(winnerKeys)==='You'?' take the trophy.':' takes the trophy.')):
+   leaders.length===1?order[0].name+(order[0].name==='You'?' lead with ':' leads with ')+order[0].points+(order[0].points===1?' point.':' points.'):
     leaders.length+' knights share the lead.';
   const ledger=make('div',undefined,'ledger'),nextRound=make('section',undefined,'cupRight');
   view.classList.toggle('complete',done);view.classList.toggle('solo',!!state.solo);

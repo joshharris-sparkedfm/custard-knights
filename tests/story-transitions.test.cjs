@@ -149,7 +149,7 @@ test('crossing identity and optional practice retain the eight-node save and spo
 });
 
 test('old completed map exposes a guarded finale replay and checkpoint3 briefing uses the actual sluice scene',()=>{
- const h=uiHarness(),old=JSON.stringify(h.campaign.save.results);h.ui.open('rind');assert.ok(h.button('Replay encounter from beginning'));assert.ok(h.button('Replay finale'));assert.match(h.find(e=>e.className==='campaign-brief').textContent,/Spoons earned in earlier versions stay earned/);assert.equal(JSON.stringify(h.campaign.save.results),old);h.button('Replay finale').onclick();assert.deepEqual(h.launches,[['rind',false,true]]);
+ const h=uiHarness(),old=JSON.stringify(h.campaign.save.results);h.ui.open('rind');assert.ok(h.button('Replay encounter from beginning'));assert.ok(h.button('Replay finale'));assert.equal(h.find(e=>e.className==='campaign-brief'),undefined,'the details hold no empty box');assert.equal(JSON.stringify(h.campaign.save.results),old);h.button('Replay finale').onclick();assert.deepEqual(h.launches,[['rind',false,true]]);
  h.campaign.restore({...h.campaign.save,checkpoint:{id:'rind',phase:3}});h.ui.brief('rind',true);assert.equal(h.canvas().dataset.phase,'finale');assert.match(h.find(e=>e.className==='campaign-captions').textContent,/tools.*old pudding skin/i);assert.equal(JSON.stringify(h.campaign.save.results),old);
  const save={...h.campaign.save,results:{...h.campaign.save.results},checkpoint:null};delete save.results.rind;h.campaign.restore(save);h.ui.open('rind');assert.equal(h.find(e=>e.tag==='button'&&e.textContent==='Replay finale'),undefined);
 });

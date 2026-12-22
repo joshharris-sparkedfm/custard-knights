@@ -729,7 +729,7 @@ select{font:inherit;font-weight:800;border:3px solid var(--ink);border-radius:12
     <div class="panel">
       <h2 id="practiceTitle" class="logo sm">Ready to brawl</h2>
       <p id="practiceSummary">You moved, swung, guarded, dashed and aimed a bow shot with the real controls.</p>
-      <p class="note">Practice earns no coins or goals. Your arena rules and couch seats are preserved.</p>
+      <p class="note">Practice earns no coins or goals. Your match settings and players are just as you left them.</p>
       <div class="row"><button class="btn big" id="practiceLeave" type="button" data-back>Done</button><button class="btn" id="practiceRetry" type="button">Practice again</button></div>
     </div>
   </div>
@@ -1623,7 +1623,7 @@ function swapAll(){ const al=G.ents.filter(alive); if(al.length<2)return; const 
 function startMayhem(kind){
  if(G.chaosPolicy&&!G.chaosPolicy.mayhem||G.rareEvent)return;
  const M=MAYHEM[kind]; G.mayhem={kind,t:M.dur,max:M.dur,who:null,dx:0,dy:0,next:0,n:0,side:1}; let sub=M.sub;
- if(kind==='bounty'){ const al=G.ents.filter(alive).sort((a,b)=>b.score-a.score||a.deaths-b.deaths), who=al[0]; if(!who){G.mayhem=null;return} G.mayhem.who=who; if(isMine(who)) tip('bounty','Everyone wants you now. Leg it, or fight them all.'); sub=`Three points to whoever bonks ${who.name}`; if(!who.human) say(who,pick(['Why me?!','Come and get me','Uh oh']),2); }
+ if(kind==='bounty'){ const al=G.ents.filter(alive).sort((a,b)=>b.score-a.score||a.deaths-b.deaths), who=al[0]; if(!who){G.mayhem=null;return} G.mayhem.who=who; if(isMine(who)) tip('bounty','Everyone wants you now. Leg it, or fight them all.'); sub=`Three points to whoever bonks ${nm(who,1)}`; if(!who.human) say(who,pick(['Why me?!','Come and get me','Uh oh']),2); }
  if(kind==='gust'){ const d=pick([[1,0],[-1,0],[0,1],[0,-1]]); G.mayhem.dx=d[0]; G.mayhem.dy=d[1]; }
  if(kind==='slowmo') G.ts=.45;
  if(kind==='trapdoor'){ const far=G.floor.filter(f=>G.spawns.every(sp=>Math.hypot(sp.x-f.x,sp.y-f.y)>T*2.5)), n=7+Math.floor(Math.random()*4), used=new Set();
@@ -7329,7 +7329,7 @@ function startCup(solo=false){
  firstFightFinish('abandoned');
  if(NET.role==='client')return;
  if(NET.role==='host'&&NET.pending)return;
- prepareArenaSeats();const players=[];for(const seat of localSeatNumbers(true))players.push({key:'local:'+seat,name:localName(seat)||'Player '+seat,seat});
+ prepareArenaSeats();const players=[];for(const seat of localSeatNumbers(true))players.push({key:'local:'+seat,name:localName(seat)||(NET.role||SEATS||cfg.players>1?'Player '+seat:'You'),seat});
  if(NET.role==='host')for(const p of NET.players.slice(1))players.push({key:'peer:'+p.id,name:p.name,peer:p.id});
  if(players.length>8){lobbyMsg('A Cup supports up to eight human knights. Reduce couch seats first.');return;}
  if(!players.length)return;if(!cupRules)cupRules={...cfg};CUP=CKCup.create(crypto.randomUUID(),players);
@@ -7500,7 +7500,7 @@ newGame(true);
 /* ---------- larger faction battles: separate simulation, shared accepted art ---------- */
 if(window.CKMassBattle&&window.CKMassBattleUI){
  massBattleUI=CKMassBattleUI.connect({
-  controls:()=>CONTROLS,rideBindings:()=>rideBindings,toggleRide:()=>setRide(!ridingHorse),isRiding:()=>ridingHorse,
+  controls:()=>CONTROLS,device:()=>INPUT,rideBindings:()=>rideBindings,toggleRide:()=>setRide(!ridingHorse),isRiding:()=>ridingHorse,
   onProductEvent:productEvent,
   reducedFlash:()=>!SET.flash,
   profile:()=>loadProfile(1),

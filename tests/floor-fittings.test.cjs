@@ -54,8 +54,8 @@ test('crates throw a shade with one shared picture, and a broken crate leaves no
  a.deepEqual(first[0].slice(2),[-6,64,80,88]);
  s.G.grid[0][0]='.';a.equal(shades().length,2);
  a.equal(document.made.length,made,'the picture is baked once');
- const tiles=fn('drawDynamicTiles');
- a.ok(tiles.indexOf('crateShade()')>0&&tiles.indexOf('crateShade()')<tiles.indexOf('drawTrapdoors()'),'shade lies on the floor, under every boot');
+ const frame=fn('draw');a.match(fn('drawDynamicTiles'),/crateShade\(\)/);
+ a.ok(frame.indexOf('drawDynamicTiles()')<frame.indexOf('drawWarnings()')&&frame.indexOf('drawWarnings()')<frame.indexOf('drawKnight(e)'),'shade lies on the floor, under every warning and every boot');
 });
 // Mix the baked lobes at one point, the way the canvas would.
 function darkness(log,x,y){
@@ -73,26 +73,26 @@ function darkness(log,x,y){
  return 1-clear;
 }
 test('every knight stands on two dark boots with a long soft fall, for one picture each',()=>{
- const ctx=recorder(),document=paper(),s=run(slice('let contactMap,dusk=1;','\nfunction crossingOpponent('),{ctx,document,Math});
- const knight=(...v)=>{ctx.log.length=0;s.castContact(...v);return ctx.log;};
+ const ctx=recorder(),document=paper(),s=run(slice('let contactMap,dusk=1,grounded=false;','\nfunction crossingOpponent('),{ctx,document,Math});
+ const knight=(...v)=>{ctx.log.length=0;s.castContact(...v);return ctx.log;};vm.runInContext('grounded=true',s);
  for(let i=0;i<30;i++)a.equal(knight(22).filter(o=>o[0]==='drawImage').length,1);
- a.equal(document.made.length,2,'one picture for boots and one for mounts, baked once');
- const boots=document.made[0].ctx.log,at=(x,y)=>darkness(boots,90+x,60+y);
- for(const side of [-18,18])a.ok(at(side,5)>.85,'dark core under the boot at '+side);
- a.ok(at(95,56)>.3,'the long fall reaches down and to the right');
- a.ok(at(-85,-30)<.05,'and nothing falls towards the light');
- a.ok(at(95,56)<at(18,5)-.3,'the fall is softer than the core');
+ a.equal(document.made.length,5,'boots, mounts, two floors and the menus, baked once');
+ const [boots,,fall]=document.made.map(m=>(x,y)=>darkness(m.ctx.log,90+x,60+y));
+ for(const side of [-18,18])a.ok(boots(side,5)>.85,'dark core under the boot at '+side);
+ a.ok(boots(95,56)<.05,'the boots go down with the body, so they must not reach the next tile');
+ a.ok(fall(95,56)>.3,'the long fall reaches down and to the right');
+ a.ok(fall(-85,-30)<.05,'and nothing falls towards the light');
+ a.ok(fall(95,56)*.72<boots(18,5)-.3,'on a lit floor the fall is softer than the core');
  const walk=knight(22).find(o=>o[0]==='drawImage'),ride=knight(22,true).find(o=>o[0]==='drawImage');
  a.notEqual(walk[1],ride[1]);
  a.ok(knight(22).find(o=>o[0]==='scale')[1]>0);vm.runInContext('dusk=-1',s);a.ok(knight(22).find(o=>o[0]==='scale')[1]<0);
- a.match(page,/dusk=!G\.horde&&fitted&&G\.map\.theme==='factory'\?-1:1;/);a.match(page,/\n dusk=1;\n/);
 });
 const padCode=slice('function padFill(','function drawPadItem(');
 function pads(role=null,SET={flash:true,shake:1}){
  const ctx=recorder();return run(padCode,{ctx,Math,T:40,clamp,SET,NET:{role},G:{clock:10},fittings:{naturalWidth:1152}});
 }
 test('the plinth ring fills as the next weapon comes and is full when it lands',()=>{
- const s=pads(),p={x:100,y:100,item:null,cd:8},turn=()=>{s.ctx.log.length=0;s.padRing(p);const e=s.ctx.log.find(o=>o[0]==='ellipse');return e?(e[7]-e[6])/(Math.PI*2):0;};
+ const s=pads(),p={x:100,y:100,item:null,cd:8},turn=()=>{s.ctx.log.length=0;s.padRing(p);const e=s.ctx.log.filter(o=>o[0]==='ellipse')[p.item?0:1];return e?(e[7]-e[6])/(Math.PI*2):0;}; // The first is the groove.
  a.equal(turn(),0);p.cd=6;a.ok(Math.abs(turn()-.25)<1e-9);p.cd=2;a.ok(Math.abs(turn()-.75)<1e-9);
  p.item='bow';p.cd=0;a.ok(Math.abs(turn()-1)<1e-9);
  p.item=null;p.cd=6;a.equal(turn(),0,'a shorter wait starts from empty again');
@@ -122,7 +122,7 @@ function floor(SET={flash:true,shake:1}){
 }
 const hole=(open,t)=>[{c:4,r:4,open,t}];
 test('a trapdoor warns from the first frame, rattles, drops its flaps and slams without a trace',()=>{
- const s=floor(),line=()=>{const i=s.ctx.log.findIndex(o=>o[0]==='strokeRect');return s.ctx.log.slice(0,i).findLast(o=>o[0]==='strokeStyle')[1];};
+ const s=floor(),line=()=>s.ctx.log.find(o=>o[0]==='strokeStyle'&&/^rgba\(255,74,48/.test(o[1]))[1];
  s.paint(5,hole(0,1.5));a.deepEqual([...s.poses],[6]);a.ok(+line().match(/,([\d.]+)\)$/)[1]>=.24,'the red outline is there at once');
  const jumps=new Set();for(let i=0;i<30;i++){s.paint(5.1+i/22,hole(0,1.4-i/22));jumps.add(s.poses[0]);}
  a.deepEqual([...jumps].sort(),[6,7],'the flaps lift and drop as it rattles');

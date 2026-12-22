@@ -852,7 +852,7 @@ select{font:inherit;font-weight:800;border:3px solid var(--ink);border-radius:12
         <p class="note" id="firstFightAnswer" role="status"></p>
       </div>
       </div>
-      <div class="row podiumActions"><button id="againBtn" class="btn big" type="button">Rematch</button><button id="setupBtn" class="btn" type="button">Change setup</button><button id="menuBtn" class="btn" type="button">Menu</button></div>
+      <div class="row podiumActions"><button id="nightBtn" class="btn big" type="button" hidden>Stay for the Long Night</button><button id="againBtn" class="btn big" type="button">Rematch</button><button id="setupBtn" class="btn" type="button">Change setup</button><button id="menuBtn" class="btn" type="button">Menu</button></div>
     </div>
   </div>
 </div></div>
@@ -904,6 +904,7 @@ select{font:inherit;font-weight:800;border:3px solid var(--ink);border-radius:12
 <script src="game/weapons.js"></script>
 <script src="game/horde.js"></script>
 <script src="game/oven-watch.js"></script>
+<script src="game/watch-records.js"></script>
 <script src="game/cup.js"></script>
 <script src="game/cup-ui.js"></script>
 <link rel="stylesheet" href="game/mass-battle.css">
@@ -4486,7 +4487,7 @@ for(const g of document.querySelectorAll('[data-house-picker]'))g.addEventListen
 });
 function refreshQuick(){
  const checkpoint=CKWatch.read(PROG.receipts);
- $('quickHorde').querySelector('small').textContent=checkpoint?'Saved at wave '+checkpoint.state.wave+' · Continue or start again':'Defend the oven with three bots · Boss every fifth wave';
+ $('quickHorde').querySelector('small').textContent=checkpoint?'Saved at wave '+checkpoint.state.wave+' · Continue or start again':watchBest(1)||'Defend the oven with three bots · Boss every fifth wave';
  refreshHouses();const r=quickRules(),arena=cfg.map==='random'?'Random arena':MAPS[cfg.map]?.name||'Random arena';$('quickSummary').textContent=`${MODES[r.mode].name} · ${r.diff==='steve'?'STEVE':r.diff[0].toUpperCase()+r.diff.slice(1)} bots · ${arena} · ${arenaSize(cfg.arenaSize)==='roomier'?'Roomier':'Classic'} · ${cfg.length} seconds · ${cfg.chaosSpeed[0].toUpperCase()+cfg.chaosSpeed.slice(1)} chaos${cfg.chaosPlus?' + Mirror Curse / Swap Party':''}.`+(r.first?' Your first two quick brawls use Easy bots.':' Remembered arena rules.');}
 function homeStory(){if(!ADVENTURE)return null;const c=ADVENTURE.campaign,s=c.save,id=s.checkpoint?.id||(c.next()||CKCampaign.byId[s.selected]).id;return {id,node:CKCampaign.byId[id],started:!!s.checkpoint||Object.values(s.results).some(r=>r.attempts>0),checkpoint:s.checkpoint};}
 function refreshHome(){
@@ -4590,6 +4591,10 @@ function refreshSetup(){
 }
 $('tQuick').onclick=()=>{refreshQuick();showScreen('quickRoute');};
 $('quickStart').onclick=()=>{ cfg.players=1; let played=0; try{ played=+localStorage.getItem('ck-played')||0; }catch(e){} if(played<2){ cfg.diff='easy'; } if(!MODES[cfg.mode]||cfg.mode!=='ffa'&&cfg.mode!=='teams'){ cfg.mode='ffa'; } saveCfg(); start(); };
+function watchBest(players){
+ const best=CKWatchRecords.read(localStorage).best[players-1].wave;
+ return best?'Best: wave '+best+(best>=CKHorde.LAST?' · Win, then stay for the Long Night':' of '+CKHorde.LAST+' · Boss every fifth wave'):'';
+}
 function launchWatch(couch,checkpoint=null,replaceId=null){
  if(NET.role)return;
  if(couch){
@@ -4620,7 +4625,7 @@ function chooseWatch(couch){
  const checkpoint=CKWatch.read(PROG.receipts);
  if(!checkpoint){launchWatch(couch);return;}
  const s=checkpoint.state;
- $('warmOven').textContent=s.oven.hp+' / 36';$('warmWood').textContent=s.wood;
+ $('warmOven').textContent=s.oven.hp+' / '+s.oven.max;$('warmWood').textContent=s.wood;
  $('warmWorks').textContent=s.sites.filter(p=>p.hp>0).length+' / '+s.sites.length;
  $('warmRecap').textContent=CKWatch.briefing(s);
  const learned=CKHorde.RECIPES.filter(r=>Object.values(s.picks).includes(r.id));
@@ -4892,11 +4897,14 @@ function prepareHonours(result){
  area.classList.toggle('lit',win);
  area.classList.toggle('watchEnd',!!s);
  if(result){
-  $('ovenLine').hidden=!s||!win;
-  if(s&&win)$('ovenLine').textContent='“One saucer, Mabel?” Pip asked. Outside, fourteen more beaks tapped on the door.';
+  $('ovenLine').hidden=!s||!win&&!s.record?.beaten;
+  if(s?.night||s&&!win&&s.record?.beaten)$('ovenLine').textContent=s.record?.beaten?
+    (s.record.before?'New best. The last one was wave '+s.record.before+'.':'First mark on Mabel’s door frame: wave '+s.completed+'.'):
+    'Best on this door frame: wave '+(s.record?.table.best[Math.max(0,people.length-1)].wave||s.completed)+'.';
+  else if(s&&win)$('ovenLine').textContent='“One saucer, Mabel?” Pip asked. Outside, fourteen more beaks tapped on the door.';
  }
  const mode=s?'Oven Watch':practice?'Practice':G.campaign?'Story':MODES[G.mode]?.name||'Quick Brawl';
- const place=s?'Wave '+s.wave+' of 15':G.map?.name;
+ const place=s?(s.night?'The Long Night · Wave '+s.wave:'Wave '+s.wave+' of 15'):G.map?.name;
  $(result?'endPlace':'pausePlace').textContent=[mode,place].filter(Boolean).join(' · ');
  if(!result){
   const status=people.map(e=>G.mode==='race'?e.laps+' laps':LIVES_MODES.has(G.mode)?e.lives+' lives':e.score).join(' / ');
@@ -5188,7 +5196,7 @@ for(const [id,title] of Object.entries(window.CK_TRACK_TITLES||{})){
 }
 $('scorePreview').onchange=e=>cueMusic(e.target.value);
 function matchMusic(){
- if(G.horde)return cueMusic(G.horde.phase==='build'?'bakery':CKHorde.wave(G.horde.wave).boss?'marshal':'factory');
+ if(G.horde)return cueMusic(G.horde.phase==='build'?'bakery':CKHorde.now(G.horde).boss?'marshal':G.horde.night?'siege':'factory');
  const stage=G.campaign&&ADVENTURE?.campaign?.run;
  if(stage)return cueMusic(CKCampaign.score(stage));
  cueMusic(G.mode==='race'?'race':G.mode==='hotpie'?'hotpie':G.mapKey);}
@@ -5208,7 +5216,8 @@ function start(watch=false,checkpoint=null,replaceId=null){ const defend=watch==
   finally{Object.assign(cfg,saved);}
   CKWatch.reset(G,new URLSearchParams(location.search).has('qa')?136:undefined);
   if(checkpoint){CKWatch.resume(G,checkpoint);G.horde.saved=true;}
-  else if(replaceId)CKWatch.clear(replaceId);
+  G.horde.best=CKWatchRecords.read(localStorage).best[Math.min(4,Math.max(1,cfg.players))-1].wave;
+  if(!checkpoint&&replaceId)CKWatch.clear(replaceId);
   drawBg();cueMusic('bakery');
  }else{newGame(false);matchMusic();}
  showScreen(null); paused=false; $('pauseBtn').hidden=false; showTouch(true); try{ if(!G.firstFight)localStorage.setItem('ck-played',String((+localStorage.getItem('ck-played')||0)+1)); }catch(e){}
@@ -5250,7 +5259,7 @@ function grantMatch(award){
   $('watchSaveNotice').hidden=true;
   $('againBtn').textContent='Restart Horde';
  }
- G.rewarded=true;Object.assign(PROG,award.progress);const coins=award.coins,got=award.got;
+ G.rewarded=true;offerNight(G.horde?.phase==='won'&&!G.horde.night&&!NET.role);Object.assign(PROG,award.progress);const coins=award.coins,got=award.got;
  for(let i=award.before;i<award.after;i++)if(!got.some(it=>it.join(':')===TRACK[i].join(':')))got.push(TRACK[i]);
  if(!G.horde){saveProg();awardCollection(G.roundId,CUP&&CUP.round===2?['cup-complete']:[]);}
  const nm2=it=>it[0]==='color'?(COLOR_NAMES[it[1]]||it[1])+' colour':(NICE[it[1]]||it[1])+' '+(it[0]==='chick'?'chicken':it[0]);
@@ -5281,16 +5290,21 @@ function endMatch(remoteResults){
   sub=me?(LIVES_MODES.has(m)?`You finished #${sorted.indexOf(me)+1} with ${me.score} KOs.`:m==='kotp'?`You finished #${sorted.indexOf(me)+1} with ${me.score} points on the pie.`:m==='race'?`You finished #${sorted.indexOf(me)+1}, ${me.finished?'over the line':me.laps+' laps done'}.`:`You finished #${sorted.indexOf(me)+1} with ${me.score} KOs on ${G.map.name}.`):''; }
  if(G.horde){
   collectionUnlocks=[];
-  const s=G.horde,won=s.phase==='won';G.winners=won?sorted.slice():[];
-  title=won?'The oven stands!':'The oven went cold';
-  sub=s.completed+' of 15 waves held · '+s.kills+' foes turned back · '+s.builds+' defences · '+s.repairs+' repairs';
+  const s=G.horde,won=s.phase==='won'||!!s.night;G.winners=won?sorted.slice():[];
+  s.record=CKWatchRecords.apply(CKWatchRecords.read(localStorage),{id:G.roundId,players:G.ents.filter(e=>e.human).length,wave:s.completed,foes:s.kills,night:!!s.night});
+  if(s.record.applied)CKWatchRecords.write(localStorage,s.record.table);
+  title=s.night?(s.record.beaten?'Your longest night!':'The oven burned to wave '+s.wave):won?'The oven stands!':'The oven went cold';
+  sub=(s.night?s.completed+' waves held · ':s.completed+' of 15 waves held · ')+s.kills+' foes turned back · '+s.builds+' defences · '+s.repairs+' repairs';
   $('againBtn').textContent='Restart Horde';
  }
+ offerNight(false);
  if(NET.role==='client') sub+=' Waiting for the host to start a rematch.';
  $('endTitle').textContent=title; $('endSub').textContent=sub;
  const results=NET.role==='client'?remoteResults:finalResults(sorted);
  if(NET.role==='host'){broadcast(snapshot());broadcast({t:'end',roundId:G.roundId,results});}
- const award=G.firstFight?{applied:false}:CKProgress.apply(PROG,G.roundId,(Array.isArray(results)?results:[]).filter(r=>r&&G.ents[r.id]&&isMine(G.ents[r.id])));
+ // Walking straight back out of the night is not another finished round.
+ const idle=G.horde?.night&&G.horde.completed<=CKHorde.LAST;if(idle)CKWatch.clear(G.roundId);
+ const award=G.firstFight||idle?{applied:false}:CKProgress.apply(PROG,G.roundId,(Array.isArray(results)?results:[]).filter(r=>r&&G.ents[r.id]&&isMine(G.ents[r.id])));
  $('endPrizes').querySelector('.collectionReward')?.remove();
  $('nextUnlock').hidden=true;
  $('watchSaveNotice').hidden=true;
@@ -5313,6 +5327,20 @@ function endMatch(remoteResults){
  if(G.firstFight){firstFightFinish('completed');for(const el of $('end').querySelectorAll('.collectionReward,.collectionPodium'))el.remove();return;}
  finishCupRound();if(!CUP&&!G.pendingWatch)showCollectionReward($('endPrizes'));
 }
+// Wave 15 is a full win and has already been paid. This only adds to it.
+function offerNight(on){
+ $('nightBtn').hidden=!on;if(on)CKWatch.nightArt();$('againBtn').classList.toggle('big',!on);
+}
+function stayForNight(){
+ if(!G?.horde||!G.over||!G.rewarded||G.pendingWatch||NET.role||$('nightBtn').hidden||!CKHorde.stay(G.horde))return;
+ const s=G.horde;offerNight(false);clearArenaInput();
+ Object.assign(G,{roundId:crypto.randomUUID(),over:false,rewarded:false,winners:[]});
+ s.record=null;s.best=CKWatchRecords.read(localStorage).best[Math.min(4,Math.max(1,G.ents.filter(e=>e.human).length))-1].wave;
+ for(const e of G.ents){if(!alive(e))respawn(e);e.hp=3;if(isMine(e))e.spot=2.6;}
+ s.saved=CKWatch.remember(G);s.message='The door opens again. Pick a recipe and hold on.';s.show=5;
+ showScreen(null);paused=false;$('pauseBtn').hidden=false;showTouch(true);cueMusic('bakery');sfx('unlock');productArenaStart();
+}
+$('nightBtn').onclick=stayForNight;
 function rematch(){
  if(G?.pendingWatch){
   if($('end').hidden)return;

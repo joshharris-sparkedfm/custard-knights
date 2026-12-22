@@ -20,10 +20,24 @@ test('chapter five says that Dash crosses the water, on the counter and beside t
  h.c.run.gapDash=true;h.c.run.route=1;h.c.run.falls=2;assert.equal(h.line(),'1/3 landings · 1 fall left');
 });
 test('the boss fight names one plain move at each beat',()=>{
- const h=chapter('rind'),b=h.c.run.boss;assert.match(h.line(),/Shield up/);
+ const h=chapter('rind'),b=h.c.run.boss;
+ // "Shield up" described his shield and read as an order to block, which loses.
+ assert.match(h.line(),/Get ready to Dash \(Shift\)!$/);assert.doesNotMatch(h.line(),/shield up|block/i);
  h.c.tick(2.5);assert.equal(b.step,'warn');assert.match(h.line(),/Dash \(Shift\) out of the cracks!$/);
  h.c.tick(b.timer+.01);assert.equal(b.step,'exhausted');assert.match(h.line(),/Swing \(Space\) at him!$/);
  for(const x of h.said)assert.doesNotMatch(x.title+x.sub,/bait/i);
+});
+test('a block does nothing against the marshal\'s spoon, and a dash gets you out',()=>{
+ const slam=o=>{const h=chapter('rind'),hurt=[];h.api.hurt=(e,by,n)=>hurt.push(n);h.c.tick(2.5);Object.assign(h.p,{inv:0,protect:0},o);h.c.tick(h.c.run.boss.timer+.01);return hurt.length;};
+ assert.equal(slam({blocking:true}),1);assert.equal(slam({dashT:.1}),0);
+});
+test('the Last Oven tip names the sign and the bar that are really drawn on a pudding',()=>{
+ const h=chapter('puddings'),q=h.c.run.stands[1],signs=[],bars=[];
+ h.c.run.warnings=[{x:q.x,y:q.y,t:.5,max:1,actor:1}];
+ const ctx=new Proxy({fillStyle:'',measureText:t=>({width:t.length*8}),fillText:t=>signs.push(String(t)),fillRect(){bars.push(this.fillStyle);}},{get:(o,k)=>k in o?typeof o[k]==='function'?o[k].bind(o):o[k]:()=>{},set:(o,k,v)=>{o[k]=v;return true;}});
+ require('../game/bakery-opening.js').stationName(ctx,h.c.run,q,1);
+ assert.deepEqual(signs,['Save Alf']);assert.ok(bars.includes('#ff664b'),'a red bar');
+ assert.ok(C.byId.puddings.tip.includes(signs[0]));assert.match(C.byId.puddings.tip,/bar/);assert.doesNotMatch(C.byId.puddings.tip,/clock/i);
 });
 test('every chapter opens with one short line that does not repeat its counter',()=>{
  for(const n of C.nodes){

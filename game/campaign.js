@@ -646,7 +646,10 @@
    }
    const defend=role==='examiner';const shield=role==='shield';const cycle=(run.elapsed*(defend?1:pace())+e.id*.35)%(defend?2.7:3.8);
    if(shield&&cycle<2.4&&e.guardLock<=0){out.block=true;e.guard=Math.min(1.5,e.guard+dt*3);}
-   const spacing=defend?70:shield?85:68;if(d>spacing){const v=engine.steer(e,p.x,p.y);out.mx=v.x*(shield?.65:.8);out.my=v.y*(shield?.65:.8);}
+   // A block shoves the two of you apart. Bran and Whisk step back in as they lift
+   // the spoon, or the next swing falls short and a good block counts for nothing.
+   const duel=e===run.guard||e===run.whisk;
+   const spacing=defend?70:shield?duel&&e.campaignTell?62:85:68;if(d>spacing){const v=engine.steer(e,p.x,p.y);out.mx=v.x*(shield?.65:.8);out.my=v.y*(shield?.65:.8);}
    readyCut(e,out,dt,defend?cycle>.85&&cycle<1.5:cycle>2.15&&cycle<2.8,d<105,.65/(defend?1:pace()));
    return out;
   }
@@ -679,7 +682,7 @@
    if(id==='banquet'){if(run.phase===0)return `1/4 · ${run.barricadeOpen?'Barricade open':'Swing at barricade: '+Math.max(0,run.g.crateHp[run.cage.r*32+run.cage.c])+'/3 hits left'} · ${2-aliveEnemies}/2 guards bonked`;if(run.phase===1)return `2/4 · ${run.staff.filter(s=>s.rescued).length}/3 cooks safe · Walk near each cook`;if(run.phase===2)return `3/4 · Hold pantry: ${run.hold.toFixed(1)}/6s · ${aliveEnemies} guard${aliveEnemies===1?'':'s'} left`;return distance(run.player,run.zone)>=run.zone.r?'4/4 · Reach Pip at the pantry door':!run.pull.released?'Release Swing first · Pip needs both hands':`4/4 · Hold Swing to pull Pip free · ${run.hold.toFixed(1)}/3s`;}
    if(id==='puddings'){const left=run.stands.filter(s=>s.hp>0).length;return `Wave ${run.wave} of 2 · ${left} pudding${left===1?'':'s'} left`;}
    if(id==='guard')return `Block ${Math.min(3,run.blocks)}/3 when his spoon lifts, or bonk Bran · ${run.guard.hp}/5`;
-   if(id==='biscuit')return `Block the arrows · ${run.reflects}/3 sent back${run.exitT!==null?' · Extra spoon: '+run.reflects+'/5':''}`;
+   if(id==='biscuit')return run.exitT!==null?`Extra spoon: ${run.reflects}/5 sent back · Block again`:`Block the arrows · ${run.reflects}/3 sent back`;
    if(id==='bridge')return run.route<3?`${run.gapDash?'':'Dash over the water · '}${run.route}/3 landings · ${3-run.falls} fall${run.falls===2?'':'s'} left`:`Far end: ${run.hold.toFixed(1)}/3s`;
    if(id==='stirling')return run.phase===0?`Walk beside the cart · ${Math.round((run.tools.x-340)/380*100)}% there`:run.phase===1?`Block ${run.clashes}/3 of her swings, or bonk Captain Whisk`:run.contested?`Tools contested · bonk the raiders · ${run.hold.toFixed(1)}/8s`:`Hold the tools: ${run.hold.toFixed(1)}/8s`;
    if(id==='steve'){

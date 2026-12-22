@@ -35,13 +35,13 @@ const knight=(id,x={})=>({id,x:200+id*90,y:300,vx:0,vy:0,r:22,face:0,walk:0,fall
 const LIVELY={flash:true,shake:1},CALM=[{flash:false,shake:1},{flash:true,shake:0}];
 
 /* ---------- one whole frame ---------- */
-function frame(G={},SET=LIVELY,theme='grass'){
+function frame(G={},SET=LIVELY,theme='grass',view={}){
  const {grid,ROWS,COLS}=plan(['#######','#.x...#','#..^..#','#######']),seen=[];
  const g={clock:5,shake:0,punch:0,ents:[knight(0),knight(1)],parts:[],pads:[],bananas:[],decals:[],pickups:[],mines:[],bombs:[],bees:[],flock:[],proj:[],floaters:[],holes:[],amb:[],ev:null,mayhem:null,mode:'ffa',grid,crateHp:{},map:{theme},...G};
  const spy=k=>(...v)=>{w.log.push([k,...v]);seen.push([k,w.all.dusk,w.all.grounded]);};
  const w=run(fn('draw'),'draw',{G:g,SET,T,W:280,H:240,OY,HH:16,WB:60,ROWS,COLS,INK,dpr:1,scale:1,offX:0,offY:0,stW:280,stH:240,hudX:0,hudY:0,hudS:1,HUD_H:800,cv:{width:280,height:240},custCv:{width:1},bg:{},dk:{},wl:{},
   terrainReady:()=>true,unposed:()=>[],terrainDirty:false,grounds:{grass:{naturalWidth:1},factory:{naturalWidth:1}},reflected:[],alive:e=>!e.dead,isMine:e=>e.id===0,isChicken:()=>false,liveCast:()=>true,isBoss:()=>false,sizeMul:()=>1,
-  tcol,trow,stillNow:()=>!SET.flash||!SET.shake,CUST:'#fc0',CREAM:'#fff',showHit:false,crossingOpponent:()=>null,quietScenery:{matches:false},NUN:'x',ADVENTURE:null,drawKnight:spy('drawKnight'),castFalls:spy('castFalls')});
+  tcol,trow,stillNow:()=>!SET.flash||!SET.shake,CUST:'#fc0',CREAM:'#fff',showHit:false,crossingOpponent:()=>null,quietScenery:{matches:false},NUN:'x',ADVENTURE:null,drawKnight:spy('drawKnight'),castFalls:spy('castFalls'),...view});
  w.draw();return {...w,seen};
 }
 test('one frame paints every fitting, peel, shade and warning, in an order that keeps danger on top',()=>{
@@ -81,6 +81,37 @@ test('calm settings reach every party trick',()=>{
 });
 
 /* ---------- shade ---------- */
+test('scenery off the glass is not drawn on a phone, and scenery on the glass always is',()=>{
+ const pads=[{x:60,y:140,r:1,item:'bow'},{x:260,y:180,r:2,item:'bow'}],all=frame({pads}),near=(offX,offY)=>frame({pads},LIVELY,'grass',{offX,offY,stW:90,stH:90});
+ a.deepEqual([all.of('drawPadItem').length,all.of('drawCrate').length,all.of('drawWallRow').length],[2,1,4],'all of it, when all of it shows');a.ok(all.of('padRing').every(r=>r[2]===true));
+ // A view of the top left corner. The far plinth is away to the right.
+ const left=near(0,-80);a.deepEqual(left.of('drawPadItem').map(r=>r[1]),[pads[0]]);a.deepEqual(left.of('padRing').map(r=>r.slice(1)),[[pads[0],true],[pads[1],false]],'a ring out of sight still keeps count');
+ a.equal(left.of('drawCrate').length,1,'close enough to lean into view');a.equal(left.of('drawWallRow').length,4);
+ const away=near(-900,-900);a.deepEqual(['drawPadItem','drawCrate','drawWallRow'].map(k=>away.of(k).length),[0,0,0]);a.equal(away.of('drawKnight').length,2,'the knights are always drawn');
+ const reach=away.of('castFalls')[0][1];a.equal(reach(945,945,1),true);a.equal(reach(200,300,160),false,'and only their shade is left out');
+});
+test('a row of wall is laid down where there is wall, and nowhere else',()=>{
+ const rows=['##########################','#........................#','#.##................h....#','#........................#','##########################'],{grid,ROWS,COLS}=plan(rows),W=COLS*T,wall=[];
+ const quiet=new Proxy({globalAlpha:1},{get:(t,k)=>k in t?t[k]:()=>({addColorStop(){}}),set:(t,k,v)=>{t[k]=v;return true;}}),wl={getContext:()=>quiet,width:1,height:1};
+ const known={G:{grid,map:{theme:'grass'},campaign:null,horde:null,clock:0},T,OY,HH:16,WB:60,W,H:OY+ROWS*T,ROWS,COLS,INK,bg:{getContext:()=>quiet},wl,wallShade:{getContext:()=>quiet},grounds:{grass:{naturalWidth:1}},fittings:{},joinery:{},press:{},PAL:{grass:{}},seeded:()=>()=>.5,STATIC_SOLID:t=>'#hw'.includes(t),softShade(){},floorFitting(){},CKTournamentArt:{lantern:{naturalWidth:1},district(){}},jellyNow:()=>0,drawWall:(c,x,r)=>wall.push([x,r])};
+ const w=run(fn('wallFall')+fn('drawBg')+fn('drawWallRow'),'drawBg,drawWallRow',known);w.drawBg();
+ a.ok(wall.some(([x,r])=>r===2&&x===2)&&wall.some(([x,r])=>r===2&&x===20),'the row has walls in it');
+ for(const [x,r] of wall)a.ok(wl.runs[r].some(([from,to])=>from<=x*T-T/2&&to>=x*T+T*1.5),'a wall at '+x+','+r+' would be cut off');
+ w.wipe();w.drawWallRow(2);const laid=w.of('ctx.drawImage').map(r=>r.slice(2));a.equal(laid.length,2,'two pieces with bare floor between');a.ok(laid.reduce((n,r)=>n+r[2]/2,0)<W*.4,'most of the row is air');
+ for(const [sx,,sw,,x,,wide] of laid)a.deepEqual([sx,sw],[x*2,wide*2],'each piece goes back exactly where it came from');
+ w.wipe();w.drawWallRow(1);a.equal(w.of('ctx.drawImage').length,0,'a row of nothing costs nothing');
+});
+test('the soft lights that never change are mixed once',()=>{
+ const w=run('const gloomy=1;'+slice('let gloom=null;','\nfunction hatchMark(').replace(/\/\/ Two planked[^\n]*$/,'')+slice('const prizeInk=','\nfunction drawPrize(')+fn('drawPrize'),'darkCorners,drawPrize',{W:1280,H:800,OY,T,G:{map:{theme:'grass'}},SET:LIVELY,joinery:{naturalWidth:1152},TIER_COL:{1:'#00ffff',2:'#ff00ff'},CUST:'#ffcc00',prizeSlots:{bow:0},rgba:(h,k)=>h+'/'+k,liveCast:()=>true,courtModel(){}}),mixes=()=>w.of('ctx.createRadialGradient').length;
+ for(let i=0;i<9;i++)w.darkCorners();a.equal(mixes(),1);a.equal(w.of('ctx.fillRect').length,9,'and laid down every time');w.wipe();
+ const loose=tier=>({kind:'power',tier,t:1,x:50,y:50}),pad={item:'bow',t:1,x:90,y:90};
+ for(let i=0;i<9;i++){w.drawPrize(loose(1));w.drawPrize(pad,true);}a.equal(mixes(),4,'a shade and a glow for each');
+ w.wipe();w.drawPrize(loose(2));a.equal(mixes(),1,'another colour is another glow');
+});
+test('a spark leaves the brush as it found it',()=>{
+ const spark={kind:'spark',x:9,y:9,vx:50,vy:0,size:3,col:'#fff',life:.2,max:.3},w=run('ctx.lineCap="butt";'+fn('drawParts'),'drawParts',{G:{parts:[spark,{kind:'ring',x:9,y:9,size:20,col:'#f00',life:.2,max:.3}]},SET:LIVELY});w.drawParts();
+ const [lit,ring]=w.of('ctx.stroke');a.equal(lit.pen.globalCompositeOperation,'lighter');a.equal(lit.pen.lineCap,'round');a.equal(ring.pen.globalCompositeOperation,'source-over');a.equal(ring.pen.lineCap,'butt');
+});
 const shadeCode=slice('let contactMap,dusk=1,grounded=false;','\nfunction crossingOpponent(')+'\nconst turn=(d,g)=>{dusk=d;grounded=g;};';
 const yard=plan(['#######','#.....#','#.m...#','#.....#','#.....#','#.....#','#######']).grid;
 const cast=(ents,theme='grass',ev=null)=>run(shadeCode,'castContact,castFalls,turn,SHADE',{G:{ents,ev,map:{theme},grid:yard},T,OY,tcol,trow,sizeMul:()=>1,brawlScale:()=>1,onHorse:()=>false,floodable:()=>true});
@@ -247,7 +278,7 @@ test('the rig reports the real top of the helm in every pose',()=>{
 test('a banana skin is painted, and jelly crates and hedges wobble only when they may',()=>{
  const b=run(fn('drawBanana'),'drawBanana',{CKTrifle:{peel:(...v)=>{b.log.push(['peel',...v.slice(1)]);return true;}}});b.drawBanana({x:4,y:5,a:1,t:7});a.deepEqual(b.log,[['peel',4,5,1,7]]);
  const code=line('const jellyNow=')+fn('inJelly')+fn('drawWallRow')+fn('drawCrate'),{grid,ROWS,COLS}=plan(['####','#xh#','####']);
- const jelly=(kind,fade,still)=>{const j=run(code,'drawCrate,drawWallRow',{G:{clock:3,ev:kind&&{kind},grid,crateHp:{},map:{theme:'grass'}},T,OY,HH:16,WB:60,W:160,ROWS,COLS,joinery:{naturalWidth:1152},courtRows:{grass:0},STATIC_SOLID:t=>t==='#'||t==='h',stillNow:()=>still,
+ const jelly=(kind,fade,still)=>{const j=run(code,'drawCrate,drawWallRow',{G:{clock:3,ev:kind&&{kind},grid,crateHp:{},map:{theme:'grass'}},T,OY,HH:16,WB:60,W:160,wl:{runs:[[],[[0,160]],[]]},ROWS,COLS,joinery:{naturalWidth:1152},courtRows:{grass:0},STATIC_SOLID:t=>t==='#'||t==='h',stillNow:()=>still,
    courtProp:()=>{j.log.push(['crate']);return true;},CKTrifle:{ready:()=>true,fade:()=>fade,jelly:(...v)=>j.log.push(['jelly',v[7],v[9]])}});j.drawCrate(1,1);j.drawWallRow(1);return [j.of('jelly').map(r=>r.slice(1)),j.of('crate').length];};
  a.deepEqual(jelly(null,1,false),[[],1]);
  a.deepEqual(jelly('jelly',1,false),[[[3,1],[3,1]],0],'the crate and the hedge');

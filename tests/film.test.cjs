@@ -63,6 +63,18 @@ test('theatre prefers one live close-up and falls back to its own film when unav
  assert.equal(flat,1);
 });
 
+test('an old film is only downloaded when its scene cannot be played live',async()=>{
+ const asked=[];let live=true;
+ class Image extends EventTarget{complete=true;naturalWidth=3200;naturalHeight=2250;set src(v){this.from=v;if(/\d\.webp$/.test(v))asked.push(v)}get src(){return this.from}}
+ const env={Image,CKArmour:{liveRig:()=>live},CKStoryScenes:{insert:()=>live}};env.window=env;vm.runInNewContext(load(),env);
+ const a=env.CKTournamentArt,ctx={drawImage(){}},films=['theft','halfway','return','supper'];
+ for(const id of films){await a.prepareFilm(a[id]);assert.ok(a.closeup(ctx,.5,a[id]));}
+ assert.deepEqual(asked,[],'nothing fetched while the live scenes play');
+ live=false;assert.ok(a.closeup(ctx,.5,a.theft));assert.deepEqual(asked.splice(0),[0,1,2].map(i=>`game/theft${i}.webp`),'only the one on show');
+ await a.prepareFilm(a.supper);assert.equal(asked.splice(0).length,3);
+ a.closeup(ctx,.6,a.theft);await a.prepareFilm(a.supper);assert.deepEqual(asked,[],'and only once');
+});
+
 test('all four inserted shots can render and seek without drawing their old film pages',()=>{
  const calls=[],record=p=>{calls.push(p);return true;};
  const plate={complete:true,naturalWidth:1600};

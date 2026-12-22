@@ -779,11 +779,15 @@ function perch(c,b,size,lift){
  const w=size*(1.12-.22*lift),y=b.y+size*.62;
  const was=c.globalAlpha;c.globalAlpha=was*(1-.38*lift);c.drawImage(underfoot,b.x-w+size*.08,y-w*.46,w*2,w*.92);c.globalAlpha=was;
 }
+// Every shadow is the same soft disc at another size, so one mix of ink does for them all.
+let ink=null;
 function shadow(c,x,y,w){
  c.save();c.translate(x,y);c.scale(w,w*.42);
- const g=c.createRadialGradient(0,0,0,0,0,1);
- g.addColorStop(0,'#140920d9');g.addColorStop(.62,'#200e1b83');g.addColorStop(1,'#20081200');
- c.fillStyle=g;c.fillRect(-1,-1,2,2);c.restore();
+ if(!ink){
+  ink=c.createRadialGradient(0,0,0,0,0,1);
+  ink.addColorStop(0,'#140920d9');ink.addColorStop(.62,'#200e1b83');ink.addColorStop(1,'#20081200');
+ }
+ c.fillStyle=ink;c.fillRect(-1,-1,2,2);c.restore();
 }
 // Stage the kitchen crew in the same depth pass as the defenders.
 watch.kitchen=function(g,t){
@@ -1254,7 +1258,7 @@ watch.warning=function(g){
 };
 watch.hud=function(c,g){
  const s=g.horde,w=rules.now(s),build=s.phase==='build';
- c.save();root.CKMatchRibbon.band(c);
+ const {band,board}=root.CKMatchRibbon,jobs=[];
  const offer=build&&rules.recipes(s).length;
  const callLesson=build&&['coop','mother'].includes(w.boss?.id);
  const candidate=!build&&!s.boss&&g.ents.find(e=>e.human&&rules.stokeTarget(s,e));
@@ -1263,17 +1267,15 @@ watch.hud=function(c,g){
  const warning=watch.warning(g);
  const action=counter?'Strike now · '+(Math.ceil(s.boss.stun*10)/10).toFixed(1)+'s':
   warning|| (offer?'Choose a recipe':callLesson?'On the call, bash the boss':build?'Build or repair':s.boss?'Protect the oven':candidate?'Stoke a defence':'Keep the flock out');
- const centre=(x,y,t,px,w,tint=cream)=>{
-  c.textAlign='center';c.textBaseline='middle';c.fillStyle=tint;
-  c.font=px+'px "Lilita One",sans-serif';c.fillText(t,x,y,w);
- };
+ const centre=(x,y,t,px,w,tint=cream)=>jobs.push([root.CKMatchRibbon.words,t,x,y,px,tint,'center',w]);
+ const gauge=(...a)=>jobs.push([meter,...a]);
  centre(186,25,s.night?'Long Night   /   Wave '+s.wave+(s.best>rules.LAST?'   ·   Best '+s.best:''):(s.spice?rules.spice(s).name:'Oven')+' Watch   /   Wave '+s.wave+' of '+rules.LAST,23,322,gold);
  centre(186,51,action,19,322,counter?gold:cream);
  centre(485,25,'Oven   '+s.oven.hp+' / '+s.oven.max,21,196);
- meter(c,394,47,182,s.oven.hp/s.oven.max,s.oven.hp<12?rose:gold);
+ gauge(394,47,182,s.oven.hp/s.oven.max,s.oven.hp<12?rose:gold);
  if(s.boss&&!build){
   centre(728,25,s.boss.name,23,248);
-  meter(c,614,47,228,s.boss.hp/s.boss.max,rose);
+  gauge(614,47,228,s.boss.hp/s.boss.max,rose);
  }else if(build){
   centre(728,25,offer?'Swing to choose':w.boss?'Next up    '+w.boss.name:rules.MOODS[rules.mood(s)]?.name||'Ring the bell',20,250);
   centre(728,51,offer?'Skip for 3 extra wood':callLesson?'Block + Swing delays hens':'Swing at a plot to build',17,250,gold);
@@ -1294,6 +1296,7 @@ watch.hud=function(c,g){
  centre(1008,25,build?Math.ceil(s.time)+'s to prepare':hens===1?'1 hen':!hens&&s.boss?'Boss only':hens+' hens',22,227);
  const canCover=warning&&s.boss.id!=='roast'&&(typeof s.boss.windTarget==='string'||g.ents.filter(e=>e.human&&!e.dead).length>1);
  centre(1008,51,canCover?'Time Block to cover':s.wood+' wood',canCover?18:20,227,gold);
+ c.save();board(c,'watch',jobs,band);
  if(s.show>0){
   c.font='19px "Lilita One",sans-serif';
   const width=watch.words=c.measureText(s.message).width+34; // How wide they are, so a life bar can keep out from under them.

@@ -24,6 +24,16 @@ test('a player who is a chicken shows their colour from every side',()=>{
   const part=share(skin,i*Math.PI/4);assert.ok(part>.045,`${skin} from side ${i}: ${(part*100).toFixed(1)}%`);
  }
 });
+test('a scarf the same colour as the bird still has an edge',()=>{
+ // Take the same bird with no scarf, and count the spots the scarf has made much darker.
+ const plain=(skin,face)=>{assert.ok(window.CKArmour.prepare([{id:3,face,color:'#fff',chick:true,chickSkin:skin,walk:0,vx:0,vy:0,x:300,y:200}],.4,false,{mounted:()=>'bird',winner:()=>false}));return last};
+ for(const [skin,own] of [['rooster','#e0762e'],['golden','#ff9f43'],['rubber','#ffc933']]){const sides=[];for(let i=0;i<8;i++){
+  const a=bird(skin,i*Math.PI/4,own).slice(),b=plain(skin,i*Math.PI/4);let edge=0,ink=0;
+  for(let k=0;k<a.length;k+=4)if(b[k+3]>200&&a[k+3]>200){ink++;if(a[k]+a[k+1]+a[k+2]<.38*(b[k]+b[k+1]+b[k+2]))edge++}
+  sides.push(100*edge/ink);
+ }
+  const say=skin+' '+sides.map(v=>v.toFixed(1)).join();assert.ok(Math.min(...sides)>1.2,say);assert.ok(sides.reduce((n,v)=>n+v)/8>2.1,say);}
+});
 test('Steve never wears a player\'s scarf',()=>{for(let i=0;i<8;i++)assert.equal(share('steve',i*Math.PI/4),0)});
 test('a hen\'s brows sit on her eyes and not above her head',()=>{
  for(const part of ['bird_face','lite_face']){

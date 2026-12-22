@@ -54,6 +54,7 @@
   const pauseBanner=el('div',null,'ck-battle-ranked-pause');pauseBanner.hidden=true;pauseBanner.setAttribute('role','status');pauseBanner.setAttribute('aria-live','polite');shell.appendChild(pauseBanner);
   let captureMode=false;let opened=false,state=null,snap=null,localId='local',socket=null,epoch=0,seq=0,online=false,connected=false,raf=0,last=0,acc=0,sendClock=Core.inputClock(30),hudAt=0,lastPacket=0,disconnected='',modalKind='',returnFocus=null,endedShown=false;
   let viewW=1280,viewH=720,dpr=1,camera={x:1600,y:900},aim={x:1,y:0},pointer={x:0,y:0,active:false},keys=new Set(),mouseAttack=false,mouseGuard=false,padPrev=[],padNavAt=0,lastPlayer=null;
+  let calm; // One question to the browser about motion, not one a frame.
   let aimSource='move',pointerSerial=0,seenPointerSerial=0,padAimX=0,padAimY=0,padAimActive=false,padIndex=null,inputSuspended=false;const blockedPadButtons=new Set();
   let modeSelect,sizeSelect,roleSelect,difficultySelect,nameInput,urlInput,roomInput,playlistSelect,accessInput,cancelBtn,playlistHelp,modeText,roleText,status,startBtn,onlineBtn,roomName='';
   let connectionPhase='idle',connectionTimer=0,queueTimer=0,queuePacketAt=0,ranked=false,playerProfile=null,profileNotice='',ratingResult=null,ratingBox=null,activeMode='',activeTeamSize=0,leaderboardLoaded=false;
@@ -1064,7 +1065,7 @@
   function draw(dt){
    if(!fieldReady())return;
    bakeMap();const me=localPlayer()||lastPlayer,w=snap.world||{width:3200,height:1800},z=zoom();if(me){const t=1-Math.exp(-dt*12);camera.x+=(me.x-camera.x)*t;camera.y+=(me.y-camera.y)*t;}camera.x=clamp(camera.x,Math.min(w.width/2,viewW/2/z),Math.max(w.width/2,w.width-viewW/2/z));camera.y=clamp(camera.y,Math.min(w.height/2,viewH/2/z),Math.max(w.height/2,w.height-viewH/2/z));ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#24362d';ctx.fillRect(0,0,viewW,viewH);ctx.save();ctx.translate(viewW/2,viewH/2);jolt();ctx.scale(z,z);ctx.translate(-camera.x,-camera.y);ctx.drawImage(mapCanvas,0,0);
-   const still=(typeof options.reducedFlash==='function'?options.reducedFlash():options.reducedFlash)||root.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+   const still=(typeof options.reducedFlash==='function'?options.reducedFlash():options.reducedFlash)||(calm??=root.matchMedia?.('(prefers-reduced-motion: reduce)'))?.matches;
    const time=still?0:snap.elapsed||0,mode=snap.mode||modeSelect.value;
    root.CKFactionArt.life(ctx,mode,Core.fields[mode],CKTournamentArt,time);
    root.CKFactionArt.rally(ctx,snap.bell,mode,time,TEAM);

@@ -333,6 +333,8 @@ void main(){
   color=mix(color,vec3(.14,.51,.62),fringe*.72*waterDepth);
   color+=vec3(.28,.43,.4)*waterDepth*(1.-smoothstep(.0,.026,abs(altitude-waterline)));
  }
+ // A player's scarf can be the very colour of the bird, so its folds turn dark at the edge.
+ if(bird>0.&&mounted==0.&&link==10&&m==0)color=mix(color,vec3(.135,.055,.125),.85*smoothstep(.5,.72,1.+n.z));
  result=vec4(color,1.);
 }`;
 const bytes=s=>Uint8Array.from(atob(s),x=>x.charCodeAt(0));
@@ -372,8 +374,8 @@ function initialise(){
   gl.attachShader(program,shader);gl.deleteShader(shader);
  }
  gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
- gl.useProgram(program);
- gl.disable(gl.SCISSOR_TEST);
+ gl.useProgram(program);sent.clear();
+ gl.disable(gl.SCISSOR_TEST);gl.disable(gl.CULL_FACE);
  for(const key of ['joint[0]','bowPull','mounted','thrust','bird','motion','pitch','team','plumage','tuft','alloy','sunset','houseFinish','skylight','pool','field','keyLight','counterLight','waterDepth','lens','ink','coat','accent'])locations[key]=gl.getUniformLocation(program,key);
  const buffers=[];let offset=0;
  for(const key of Object.keys(kit.parts)){
@@ -402,6 +404,9 @@ surface.addEventListener('webglcontextrestored',()=>{if(root.location?.protocol=
  outfits.clear();offline=false;program=null;fault='';cpu=null;cpuFault='';retained.length=0;frames=new WeakMap();
  probeAt=Infinity;failures=0;checkUpload=true;
 });
+// The flock wears lighter copies of the same feathers.
+const light={};
+const lite=k=>light[k]??=kit.parts[k.replace('bird_','lite_')]?k.replace('bird_','lite_'):k;
 // Archers stow the buckler while drawing, then bring it back for a block.
 const twoHandBow=e=>e.wpn?.kind==='bow'&&!e.blocking&&!(e.swing>0);
 function outfit(e,mount,inspect,flock){
@@ -482,7 +487,7 @@ function outfit(e,mount,inspect,flock){
   if(mount==='bird'&&e.bundle)arr.push('bird_kindling');
   // The face goes last. The contour pass stops before it.
   arr.push(k==='steve'?'bird_stare':'bird_face');
-  if(flock)return packed(arr.map(k=>kit.parts[k.replace('bird_','lite_')]?k.replace('bird_','lite_'):k));
+  if(flock)return packed(arr.map(lite));
  }
  if(inspect)inspect(arr);
  if((e.assist!=null||e.rescue||twoHandBow(e))&&!bran)return packed(arr.filter(k=>k!=='shield'&&k!=='edging'&&!k.startsWith('emb_')));
@@ -533,7 +538,10 @@ function times(a,b){
  m[15]=1;return m;
 }
 function pivot(parent,x,y,z,rx,ry,rz){
- return times(times(parent,pose(x,y,z,rx,ry,rz)),pose(-x,-y,-z));
+ const m=times(parent,pose(x,y,z,rx,ry,rz));
+ // The way back is a plain slide, so only the last column moves.
+ for(let k=0;k<3;k++)m[k+12]=m[k]*-x+m[k+4]*-y+m[k+8]*-z+m[k+12];
+ return m;
 }
 // Orient a rigid cuff along the line from the actual shoulder to the
 // requested grip, then place the centre of the closed glove on that grip.
@@ -577,13 +585,19 @@ function lens(s){return s.tight?[1.56,1.16]:[2.56+.67*(s.wide?1:s.ride),.91+.67*
 // bird: white, whatever colour the runners are this week.
 const breeds={hen:['#fff3dd','#eab676'],steve:['#fff6e6','#edc281'],rooster:['#ea6f2c','#ffb941'],knight:['#ecbd6c','#8a5430'],custard:['#fff3dd','#ffcf3a'],rubber:['#ffd933','#ff9a2c'],golden:['#fa941c','#ffd75e'],queen:['#fff1dc','#c9652c']};
 const breed=(e,mount)=>mount==='steve'?breeds.steve:breeds[e.broodQueen?'queen':e.chickSkin]||breeds.hen;
+// The shader keeps what it was last told, and a crowd shares most of its settings.
+// Send a value only when it is a new one.
+const sent=new Map();
+function tell(name,v){
+ if(sent.get(name)===v)return;
+ sent.set(name,v);gl.uniform1f(locations[name],v);
+}
 function sendRig(t,speed,sway,cloth){
  skin.t=t;skin.speed=speed;skin.sway=sway;skin.cloth=cloth;
  if(offline)return;
- gl.uniform1f(locations.thrust,skin.wide?1:0);
- const [half,eye]=lens(skin);gl.uniform2f(locations.lens,half,eye);
- gl.uniform1f(locations.mounted,skin.ride);gl.uniform1f(locations.bird,skin.bird);
- gl.uniform1f(locations.bowPull,skin.pull);
+ tell('thrust',skin.wide?1:0);
+ const [half,eye]=lens(skin);if(sent.get('half')!==half||sent.get('eye')!==eye){sent.set('half',half);sent.set('eye',eye);gl.uniform2f(locations.lens,half,eye);}
+ tell('mounted',skin.ride);tell('bird',skin.bird);tell('bowPull',skin.pull);
  gl.uniformMatrix4fv(locations['joint[0]'],false,joints);
  gl.uniform4f(locations.motion,t,speed,sway,cloth);
 }
@@ -1080,10 +1094,12 @@ function animate(e,t,mount,win,beat){
  if(e.samplePart==='emblem')joints[12]+=8;
  sendRig(t,ride?travel:speed,mount==='pony'?.067*travel*sin(2*gait):.12*phase+.23*spin,e.cape==='teaTowel'?1:e.cape==='burntToast'?2:0);
 }
-function rgb(slot,color){
+function rgb(name,color){
+ if(color&&sent.get(name)===color)return;
+ sent.set(name,color);
  let v=parseInt(String(color).replace('#',''),16);
  if(!Number.isFinite(v))v=0xffc353;
- gl.uniform3f(slot,((v>>16)&255)/255,((v>>8)&255)/255,(v&255)/255);
+ gl.uniform3f(locations[name],((v>>16)&255)/255,((v>>8)&255)/255,(v&255)/255);
 }
 // Cooks share the knight projection, colour grading, depth test and context recovery.
 // z = 0 is the sole of a clog. Walk phase comes from the simulation, never wall time.
@@ -1639,10 +1655,10 @@ function prepare(actors,clock,detail,options){
    gl.scissor(0,0,party.size*(gpuSeat+4),gpuSeat+4);
    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   }
-  gl.uniform1f(locations.pitch,detail?.225:.42);
+  tell('pitch',detail?.225:.42);
   const field=!!options.world&&!detail;
-  gl.uniform1f(locations.field,field?1:0);
-  rgb(locations.skylight,sky[options.scene]||'#b8c0ff');
+  tell('field',field?1:0);
+  rgb('skylight',sky[options.scene]||'#b8c0ff');
   const cast=coop?[...rest.slice(0,columns*rows),...flock]:rest;
   for(let i=0;i<(coop?cast.length:Math.min(cast.length,columns*rows));i++){
    const e=cast[i],hero=coop?.cells.get(e)||party&&party.get(e);
@@ -1652,22 +1668,22 @@ function prepare(actors,clock,detail,options){
    const t=Number.isFinite(clock)?clock:0;
    const mount=options.mounted(e);
    const entry=poseActor(e,t,mount,options,detail||!coop);
-   if(skin.bird){rgb(locations.coat,skin.coat[0]);rgb(locations.accent,skin.coat[1]);}
-   gl.uniform1f(locations.sunset,e.storyPose?1:0);
-   gl.uniform1f(locations.waterDepth,e.waterDepth||0);
-   gl.uniform1f(locations.keyLight,field?e.meleeLight||0:0);
-   gl.uniform1f(locations.counterLight,field?clamp((e.riposte||0)*5):0);
+   if(skin.bird){rgb('coat',skin.coat[0]);rgb('accent',skin.coat[1]);}
+   tell('sunset',e.storyPose?1:0);
+   tell('waterDepth',e.waterDepth||0);
+   tell('keyLight',field?e.meleeLight||0:0);
+   tell('counterLight',field?clamp((e.riposte||0)*5):0);
    const trim=e.visitor||e.scenery||e.chef!=null||e.marshal||e.crossingGuard||e.broodBoss?0:e.house==='angel'?3:e.house==='rice'?2:1;
-   gl.uniform1f(locations.houseFinish,trim);
+   tell('houseFinish',trim);
    gl.uniform2f(locations.pool,incident(e,options.world),['ice','bog','ctf'].includes(options.scene)?1:0);
-   rgb(locations.team,e.color);const plumage=e.chef!=null?staff[e.chef].skin:e.house==='angel'?'#ff76a9':e.house==='rice'?'#85d3ff':e.factionSpriteCache?'#c53326':e.color;rgb(locations.plumage,plumage);rgb(locations.tuft,e.tuft||plumage);
-   rgb(locations.alloy,e.regimentBot&&e.house==='custardia'?'#b78653':e.kit?.metal==='dark'?'#514765':e.kit?.metal==='gold'?'#eca943':'#96a7bc');
+   rgb('team',e.color);const plumage=e.chef!=null?staff[e.chef].skin:e.house==='angel'?'#ff76a9':e.house==='rice'?'#85d3ff':e.factionSpriteCache?'#c53326':e.color;rgb('plumage',plumage);rgb('tuft',e.tuft||plumage);
+   rgb('alloy',e.regimentBot&&e.house==='custardia'?'#b78653':e.kit?.metal==='dark'?'#514765':e.kit?.metal==='gold'?'#eca943':'#96a7bc');
    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,entry.buffer);
    // Hens are made of closed shells. Their far sides never need shading.
    // The line keeps its weight at every size.
-   if(skin.tight){gl.enable(gl.CULL_FACE);gl.uniform1f(locations.ink,2*1.35*coop.sharp.get(e)/size);}
+   if(skin.tight!==!!sent.get('cull')){sent.set('cull',skin.tight);gl[skin.tight?'enable':'disable'](gl.CULL_FACE);}
+   tell('ink',skin.tight?2*1.35*coop.sharp.get(e)/size:0);
    gl.drawElements(gl.TRIANGLES,entry.count,gl.UNSIGNED_INT,0);
-   if(skin.tight){gl.disable(gl.CULL_FACE);gl.uniform1f(locations.ink,0);}
    frames.set(e,{x,y,side:size,ride:mount==='pony'||mount==='steve',wide:skin.wide,tight:skin.tight,brow:skin.brow});draws++;
   }
   gl.disable(gl.SCISSOR_TEST);
@@ -1682,7 +1698,7 @@ function prepare(actors,clock,detail,options){
 // Keep depth ordering. Reuse the posed atlas cells as alpha masks, so a
 // knight shows through a nearer body only where the two actually overlap.
 // Matrices are captured at the blit, after camera, mount and foot placement.
-let fight=null,patch=null,reveals=0;
+let fight=null,cut=null,reveals=0;
 function beginFight(c,locals){
  fight=locals.length?{c,locals,order:[]}:null;
 }
@@ -1697,71 +1713,81 @@ function trackBody(c,e,frame,w,top,r){
  const pose=c.getTransform().translateSelf(-w/2,top).scaleSelf(w/frame.side);
  fight.order.push({e,frame,mine,pose,w,top,r});
 }
-function overlapLayer(side){
- if(!patch){
+// Every covered player gets a row with two places on one cutting sheet: their outline, then
+// the piece that shows through. The sheet is painted once a frame, however many are covered.
+// Repainting a canvas that has just been shown costs the graphics card a fresh copy each time.
+function cuttingSheet(w,h){
+ if(!cut){
   const canvas=document.createElement('canvas');
-  patch=canvas.getContext('2d');
-  if(!patch)return null;
+  cut=canvas.getContext('2d');
+  if(!cut)return null;
+  canvas.width=canvas.height=512;
  }
- if(patch.canvas.width<side||patch.canvas.height<side){
-  patch.canvas.width=patch.canvas.height=Math.max(256,side);
- }
- patch.resetTransform();
- patch.globalCompositeOperation='source-over';patch.globalAlpha=1;
- patch.clearRect(0,0,patch.canvas.width,patch.canvas.height);
- return patch;
+ if(cut.canvas.width<w)cut.canvas.width=w;
+ if(cut.canvas.height<h)cut.canvas.height=h;
+ cut.resetTransform();cut.clearRect(0,0,w,h);
+ return cut;
+}
+function onSheet(s,x,y,side,paint){
+ s.save();s.setTransform(1,0,0,1,x,y);s.beginPath();s.rect(0,0,side,side);s.clip();paint();s.restore();
 }
 // Trace a covered player's whole silhouette in their own colour, so the
 // body showing through reads as one knight and not as part of the rival.
-let trace=null;
-function outlineBody(c,a){
- const {frame,pose,e}=a,side=frame.side;
- if(!trace){const canvas=document.createElement('canvas');trace=canvas.getContext('2d');if(!trace)return;}
- if(trace.canvas.width<side||trace.canvas.height<side)trace.canvas.width=trace.canvas.height=Math.max(256,side);
- const body=(dx,dy)=>trace.drawImage(frame.sheet||surface,frame.x,frame.y,side,side,dx,dy,side,side);
- trace.resetTransform();trace.globalCompositeOperation='source-over';trace.clearRect(0,0,trace.canvas.width,trace.canvas.height);
- const w=2.6*side/a.w;
+function outlineBody(s,a){
+ const {frame,e}=a,side=frame.side,w=2.6*side/a.w;
+ const body=(dx,dy)=>s.drawImage(frame.sheet||surface,frame.x,frame.y,side,side,dx,dy,side,side);
  for(let i=0;i<12;i++)body(Math.cos(i*Math.PI/6)*w,Math.sin(i*Math.PI/6)*w);
- trace.globalCompositeOperation='source-in';trace.fillStyle=e.color||'#ffd23f';trace.fillRect(0,0,side,side);
- trace.globalCompositeOperation='destination-out';body(0,0);
- c.save();c.setTransform(pose);c.globalAlpha=.96;c.drawImage(trace.canvas,0,0,side,side,0,0,side,side);c.restore();
+ s.globalCompositeOperation='source-in';s.fillStyle=e.color||'#ffd23f';s.fillRect(0,0,side,side);
+ s.globalCompositeOperation='destination-out';body(0,0);
 }
 function endFight(){
  const pass=fight;fight=null;
  if(!pass)return;
- const {order,c}=pass;
+ const {order,c}=pass,covered=[];
  for(let i=0;i<order.length-1;i++){
   const a=order[i];
   if(!a.mine)continue;
-  const {frame,pose,e}=a,side=frame.side;
-  let mask,inverse;
+  const {pose,e}=a,over=[];
+  let inverse;
   for(let j=i+1;j<order.length;j++){
    const b=order[j],other=b.e;
    if(!closeBodies(e,other))continue;
    inverse??=pose.inverse();
    const relative=inverse.multiply(b.pose);
    if(!Number.isFinite(relative.a))continue;
-   mask??=overlapLayer(side);
-   if(!mask)return;
-   mask.setTransform(relative);
-   const f=b.frame;
-   mask.drawImage(f.sheet||surface,f.x,f.y,f.side,f.side,0,0,f.side,f.side);
+   over.push([b.frame,relative]);
   }
-  if(!mask)continue;
-  outlineBody(c,a);
-  mask.resetTransform();mask.globalCompositeOperation='source-in';
-  mask.drawImage(frame.sheet||surface,frame.x,frame.y,side,side,0,0,side,side);
-  // Keep the local helm clear but let the rival's face and weapon
-  // come through under the cloak. The bottom of the boot stays in depth.
-  const foot=(-a.top+a.r*.72)*side/a.w;
-  const fall=mask.createLinearGradient(0,foot-a.r*2.6*side/a.w,0,foot);
-  fall.addColorStop(0,'#fff');fall.addColorStop(.63,'#ffffffee');fall.addColorStop(1,'#ffffff30');
-  mask.globalCompositeOperation='destination-in';
-  mask.fillStyle=fall;mask.fillRect(0,0,side,side);
-  c.save();c.setTransform(pose);c.globalAlpha=.91;
-  c.drawImage(mask.canvas,0,0,side,side,0,0,side,side);c.restore();
-  reveals++;
+  if(over.length)covered.push({a,over});
  }
+ if(!covered.length)return;
+ const cell=Math.max(...covered.map(v=>Math.ceil(v.a.frame.side)))+2,sheet=cuttingSheet(cell*2,cell*covered.length);
+ if(!sheet)return;
+ covered.forEach(({a,over},row)=>{
+  const {frame}=a,side=frame.side,y=row*cell;
+  onSheet(sheet,0,y,side,()=>outlineBody(sheet,a));
+  onSheet(sheet,cell,y,side,()=>{
+   for(const [f,m] of over){
+    sheet.setTransform(m.a,m.b,m.c,m.d,m.e+cell,m.f+y);
+    sheet.drawImage(f.sheet||surface,f.x,f.y,f.side,f.side,0,0,f.side,f.side);
+   }
+   sheet.setTransform(1,0,0,1,cell,y);sheet.globalCompositeOperation='source-in';
+   sheet.drawImage(frame.sheet||surface,frame.x,frame.y,side,side,0,0,side,side);
+   // Keep the local helm clear but let the rival's face and weapon
+   // come through under the cloak. The bottom of the boot stays in depth.
+   const foot=(-a.top+a.r*.72)*side/a.w;
+   const fall=sheet.createLinearGradient(0,foot-a.r*2.6*side/a.w,0,foot);
+   fall.addColorStop(0,'#fff');fall.addColorStop(.63,'#ffffffee');fall.addColorStop(1,'#ffffff30');
+   sheet.globalCompositeOperation='destination-in';
+   sheet.fillStyle=fall;sheet.fillRect(0,0,side,side);
+  });
+ });
+ covered.forEach(({a},row)=>{
+  const side=a.frame.side,y=row*cell;
+  c.save();c.setTransform(a.pose);
+  c.globalAlpha=.96;c.drawImage(sheet.canvas,0,y,side,side,0,0,side,side);
+  c.globalAlpha=.91;c.drawImage(sheet.canvas,cell,y,side,side,0,0,side,side);
+  c.restore();reveals++;
+ });
 }
 function draw(c,e,r,flash){
  const frame=frames.get(e);if(!frame)return false;

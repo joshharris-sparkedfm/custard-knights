@@ -288,7 +288,7 @@ test('hotter hens put the wind up the helpers until somebody leads. Mild and the
 });
 test('wood comes first on the ribbon, and each attack tip bows out after three goes',()=>{
  const t=court({wave:6});t.run(DT);const cross=n=>{t.s.hens=[];t.hen(760,440,'heavy',{act:{kind:'cross',step:'puff',t:1,age:0,who:0,n,goes:1}});t.run(DT*2)};
- const words=()=>{const out=[];const c=new Proxy({},{get:(o,k)=>k in o?o[k]:(v)=>{if(k==='fillText')out.push(v);return k==='measureText'?{width:9}:{addColorStop(){}}},set:(o,k,v)=>{o[k]=v;return true}});page.CKMatchRibbon={band(){}};page.CKWatch.hud(c,t.g);return out.join('|')};
+ const words=()=>{const out=[];const c=new Proxy({},{get:(o,k)=>k in o?o[k]:(v)=>{if(k==='fillText')out.push(v);return k==='measureText'?{width:9}:{addColorStop(){}}},set:(o,k,v)=>{o[k]=v;return true}});page.CKMatchRibbon=require('../game/match-ribbon.js');page.CKWatch.hud(c,t.g);return out.join('|')};
  for(let n=1;n<=3;n++){cross(n*10);a.match(words(),/Cross hen!/,'go '+n);t.run(.3);a.match(words(),/Cross hen!/)}
  cross(90);a.doesNotMatch(words(),/Cross hen!/);t.s.fury.eggs.push({id:900,who:0,back:null,t:0,fl:9,tx:300,ty:300,x:0,y:0,z:0,sx:0,sy:0});t.run(DT);a.match(words(),/Swing at the egg/,'other lessons are still to come');
  const p=t.s.sites[2];p.hp=p.max;t.s.wood=5;t.s.hens=[];Object.assign(t.you,{x:p.x+40,y:p.y});a.match(words(),/Block \+ Swing\|Stoke for 1 wood/);

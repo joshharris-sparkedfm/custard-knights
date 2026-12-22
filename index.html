@@ -1150,7 +1150,8 @@ function heraldHush(){
 }
 function heraldSay(id,x){
  if(x?.hush)return;heraldLoad();const b=heraldVoice[id];
- if(!b||!AC||muted||SET.sfx<=0||SET.herald===false||document.hidden||!sfxMixer.admit())return;
+ if(!b||!AC||muted||SET.sfx<=0||SET.herald===false||document.hidden)return;
+ // Only ever one voice, and it comes when the fight is loudest, so it never waits for a free slot.
  heraldHush();sfxMixer.settings(SET.sfx,muted);
  const source=AC.createBufferSource(),gain=AC.createGain();source.buffer=b;source.connect(gain).connect(sfxMixer.bus);
  sfxMixer.track(source,[gain]);const mine=heraldPlaying={source,gain};

@@ -113,7 +113,23 @@ test('on a phone the caption never reaches the knockout list',()=>{
 test('counting never changes a score or a knight',()=>{
  const g=listener(),before=JSON.stringify(g.c.G.ents);for(let i=0;i<9;i++)g.hit(1,3);a.equal(JSON.stringify(g.c.G.ents),before);
 });
-test('every call has its own medal and its own recorded line',{skip:!fs.existsSync(path.join(root,'audio','herald'))&&'the recordings are not in yet'},()=>{
+test('the biggest shout is still heard when a pile-up has filled the mixer',()=>{
+ const from=page.indexOf('function heraldHush(){'),code=page.slice(from,page.indexOf('const heraldStage=',from)),started=[];
+ const node=()=>({gain:{value:1,setValueAtTime(){},linearRampToValueAtTime(){}},connect(n){return n;},disconnect(){},addEventListener(){},start(){started.push(this.buffer);},stop(){}});
+ const AC={currentTime:0,destination:{},createGain:node,createBufferSource:node},mixer=require('../audio/warning-mixer.js').create(AC);
+ while(mixer.admit())mixer.track(node(),[]);
+ const c={AC,sfxMixer:mixer,muted:false,SET:{sfx:1,herald:true},document:{hidden:false},heraldVoice:{pielimanjaro:'pie'},heraldLoad(){},heraldQuiet(){}};
+ vm.createContext(c);vm.runInContext('let heraldPlaying=null;'+code+';this.say=heraldSay',c);
+ c.say('pielimanjaro',{});a.deepEqual(started,['pie']);
+ c.SET.herald=false;c.say('pielimanjaro',{});c.SET.herald=true;c.muted=true;c.say('pielimanjaro',{});a.equal(started.length,1,'switched off or muted stays silent');
+});
+test('the record of where the voice came from matches the shipped recordings',()=>{
+ const r=JSON.parse(fs.readFileSync(path.join(root,'release','voice','herald.json'),'utf8')),by=new Map(r.recordings.map(x=>[x.id,x]));
+ a.deepEqual([...by.keys()].sort(),Object.keys(H.CALLS).sort());a.match(r.generation.licence,/Apache 2\.0/);
+ for(const [id,x] of by){const b=fs.readFileSync(path.join(root,'audio','herald',id+'.mp3'));a.equal(require('node:crypto').createHash('sha256').update(b).digest('hex'),x.sha256,id);
+  const letters=t=>t.toLowerCase().replace(/[^a-z]/g,'');a.equal(letters(x.line),letters(H.CALLS[id].text),'the voice says what the caption shows');}
+});
+test('every call has its own medal and its own recorded line',()=>{
  for(const id of Object.keys(H.CALLS)){const f=path.join(root,'audio','herald',id+'.mp3');a.ok(fs.existsSync(f)&&fs.statSync(f).size>4000,id);a.ok(fs.statSync(f).size<120000,id+' is too heavy for a phone');}
  const b=fs.readFileSync(path.join(root,'game','herald-medals.webp'));a.equal(b.toString('latin1',0,4)+b.toString('latin1',8,12),'RIFFWEBP');
  const at=b.indexOf('VP8X');a.ok(at>0);a.equal(1+b.readUIntLE(at+12,3),H.CELL*Object.keys(H.CALLS).length);a.equal(1+b.readUIntLE(at+15,3),H.CELL);

@@ -213,10 +213,13 @@
     if(scene!==s)return;if(s.complete||lastLine()){proceed();return;}
     cancelSceneFrame();s.time=cueAt(s.time).end;s.paused=false;paint();s.schedule();
    };
-   const finish=button('Next',next),pause=button('Pause scene',()=>{if(scene!==s)return;s.paused=!s.paused;cancelSceneFrame();paint();if(!s.paused)s.schedule();});
+   const finish=button('Next',next);finish.dataset.next='true';
+   // Pause, Replay and the slider hand the focus straight back. Only a scene paused
+   // from the keys or a pad keeps it, so the same button starts it again.
+   const pause=button('Pause scene',ev=>{if(scene!==s)return;s.paused=!s.paused;cancelSceneFrame();paint();if(!s.paused)s.schedule();if(!s.paused||ev?.detail)finish.focus();});
    // A click on the picture takes the focus away. Give it back, so Enter still works.
    canvas.onclick=captions.onclick=()=>{next();if(scene===s)finish.focus();};
-   const replay=button('Replay scene',()=>{if(scene!==s)return;cancelSceneFrame();picture.restart();s.time=0;s.paused=false;s.complete=false;paint();s.schedule();});
+   const replay=button('Replay scene',()=>{if(scene!==s)return;cancelSceneFrame();picture.restart();s.time=0;s.paused=false;s.complete=false;paint();s.schedule();finish.focus();});
    row.append(pause,replay,button('Skip story',proceed),finish);story.p.appendChild(row);story.p.appendChild(button('Back to map',()=>open(selected),true));
    const clock=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
    function paint(){if(scene!==s)return;score(s.time);const live=picture.present(()=>scenes.render(canvas,s.time,{id,phase,vow,supper,biscuit,sharedBun:!!campaign.save.sharedBun,drawKnight:options.drawStoryKnight,drawSteve:options.drawSteve,reducedMotion:options.reducedMotion?.()}));const cue=cueAt(s.time);if(cue&&(subtitle.textContent!==cue.text||speaker.textContent!==cue.speaker)){captions.dataset.voice=cue.speaker;speaker.textContent=cue.speaker;subtitle.textContent=cue.text;}s.complete=s.time>=total;seek.value=String(s.time);seek.setAttribute('aria-valuetext',clock(s.time)+' of '+clock(total));time.value=clock(s.time)+' / '+clock(total);
@@ -232,6 +235,9 @@
     picture.restored();paint();s.schedule();
    };
    seek.oninput=()=>{if(scene!==s)return;cancelSceneFrame();s.time=Math.max(0,Math.min(total,Number(seek.value)||0));paint();s.schedule();};
+   seek.onpointerup=()=>finish.focus();
+   // The arrow keys still move the slider, so Enter has to be heard from there too.
+   seek.onkeydown=ev=>{if(ev.key!=='Enter'&&ev.key!==' '||ev.repeat)return;ev.preventDefault();next();if(scene===s)finish.focus();};
    show(story);paint();finish.focus();s.schedule();
   }
   function startEncounter(id,resume){close();options.start(id,resume);hud.hidden=false;refresh();}

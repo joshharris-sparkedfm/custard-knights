@@ -50,6 +50,25 @@ test('a film always offers one next step, by button or by touching the picture, 
   gold.onclick();gold.onclick();assert.deepEqual(h.launches,[[id,false]],'the last press starts the chapter once');
  }
 });
+// Pause kept the focus, so the next Enter stopped the film again. Replay kept it too, and the slider swallowed it.
+test('Enter always moves a film on, after a pause, a replay or the slider',()=>{
+ const h=uiHarness();h.ui.brief('guard',false);
+ const cues=S.scenes.guard.intro.cues,gold=h.button('Next'),picture=h.canvas(),said=()=>h.find(e=>e.className==='campaign-captions').textContent;
+ const line=i=>assert.equal(said(),cues[i].speaker+cues[i].text),press=(b,detail)=>{b.focus();b.onclick({detail});};
+ press(h.button('Pause scene'),1);assert.equal(picture.dataset.playback,'paused');assert.equal(h.doc.activeElement,gold,'a mouse or a thumb hands the focus back');
+ press(h.button('Resume scene'),1);assert.equal(h.doc.activeElement,gold);
+ const pause=h.button('Pause scene');press(pause,0);assert.equal(h.doc.activeElement,pause,'paused from the keys: the same key starts it again');
+ press(pause,0);assert.equal(picture.dataset.playback,'playing');assert.equal(h.doc.activeElement,gold);
+ gold.onclick();line(1);press(h.button('Replay scene'),0);line(0);assert.equal(h.doc.activeElement,gold);
+ const seek=h.find(e=>e.tag==='input'&&e.type==='range');let stopped=0;const key=(k,repeat)=>seek.onkeydown({key:k,repeat,preventDefault(){stopped++;}});
+ seek.focus();seek.value='0.4';seek.oninput();seek.onpointerup();assert.equal(h.doc.activeElement,gold,'let go of the slider');
+ seek.focus();key('ArrowRight');assert.equal(h.doc.activeElement,seek,'arrows still move it');key('Enter',true);line(0);assert.equal(stopped,0);
+ key('Enter');line(1);assert.equal(stopped,1);assert.equal(h.doc.activeElement,gold);
+ // A click on an empty part of the panel leaves nothing focused. A pad's A button cannot press a slider either.
+ const page=require('node:fs').readFileSync(require.resolve('../index.html'),'utf8'),from=page.indexOf('function menuActivate');
+ let next=0;const c={$:()=>null,visibleScreen:()=>({contains:()=>false,querySelector:q=>q==='[data-next]'?{click:()=>next++}:null}),document:{activeElement:{tagName:'BODY',matches:()=>false}}};
+ vm.runInNewContext(page.slice(from,page.indexOf('\n',from))+';menuActivate();',c);assert.equal(next,1);assert.equal(gold.dataset.next,'true');
+});
 // Phones on their side hide every note, and the tall picture pushed the help off the screen.
 test('a lost chapter offers both retries and its tip, on a phone as well',()=>{
  const lost=(assisted,help)=>{const h=uiHarness();h.ui.ended({id:'puddings',next:null,won:false,reason:'All three puddings got smashed.',spoons:[false,false,false],added:[],outro:[],assisted,help});return h;};

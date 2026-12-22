@@ -55,9 +55,10 @@ function orders(g,me){
    c.save();c.translate(x,38);c.rotate(Math.PI/4);c.fillRect(-3,-3,6,6);c.restore();
   }
  }
-// Everybody on this PC stays on the list with their true place. Bots make room, the leader last of all.
+// Everybody on this PC stays on the list with their true place. Bots make room, but never the leader.
 function rows(ranked,mine){
  const people=ranked.filter(mine),size=people.length>2?4:3,list=ranked.slice(0,size);
+ if(people.length>3&&!mine(ranked[0]))return [ranked[0],...people];
  for(const p of people)if(!list.includes(p)){
   let i=list.length-1;while(i>=0&&mine(list[i]))i--;
   if(i<0)list.push(p);else list.splice(i,1,p);
@@ -134,10 +135,18 @@ function paint(c,g,api){
  }else{
   text(hot?'FUSE':lives?'SURVIVAL':race?'RACE':'TIME',455,27,18,hot?red:gold,'center',135,true);
   text(lives?g.ents.filter(p=>!p.chick).length+' LEFT':race?'4 LAPS':g.mode==='kotp'?'FIRST TO 60':'KNOCKOUTS',763,27,18,gold,'center',143,true);
-  const ranked=g.ents.slice().sort(race?raceRank:lives?(a,b)=>Number(a.chick)-Number(b.chick)||b.lives-a.lives||b.score-a.score:(a,b)=>b.score-a.score);
-  const top=rows(ranked,mine),step=top.length>3?16:21,px=top.length>3?15:18,high=step-2;
+  const ranked=g.ents.slice().sort(race?raceRank:lives?(a,b)=>Number(a.chick)-Number(b.chick)||b.lives-a.lives||b.score-a.score:(a,b)=>b.score-a.score||(a.deaths||0)-(b.deaths||0));
+  // Four on one sofa and a bot in front: the leader has the top row and the four share two more.
+  const top=rows(ranked,mine),pairs=top.length>4,step=top.length>3&&!pairs?16:21,px=top.length>3&&!pairs?15:18,high=step-2;
   top.forEach((p,i)=>{
-   const y=(top.length>3?15:18)+i*step,tint=mine(p)?gold:paper;
+   const y=(top.length>3&&!pairs?15:18)+(pairs?Math.ceil(i/2):i)*step,tint=mine(p)?gold:paper;
+   if(pairs&&i){
+    const x=i%2?884:1011;
+    c.fillStyle='#e8a04026';c.fillRect(x,y-high/2+.5,123,high);c.fillStyle=gold;c.fillRect(x,y-high/2+.5,3,high);
+    text((ranked.indexOf(p)+1)+'. P'+p.human,x+10,y,px,tint,'left',52,true);
+    text(lives?(p.chick?'OUT':p.lives+(p.lives===1?' life':' lives')):race?(p.finished?'Done':'Lap '+Math.min(4,p.laps+1)):String(p.score),x+117,y,px,tint,'right',50);
+    return;
+   }
    if(mine(p)){
     c.fillStyle='#e8a04026';c.fillRect(884,y-high/2+.5,250,high);
     c.fillStyle=gold;c.fillRect(884,y-high/2+.5,3,high);

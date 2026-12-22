@@ -39,14 +39,17 @@ test('everybody on the sofa stays on the score list with their true place',()=>{
  const ranked=field([9,8,7,6,5,4,3,2],[0,0]).map((p,i)=>({...p,human:0,id:i})),mine=ids=>p=>ids.includes(p.id);
  const ids=who=>rows(ranked,mine(who)).map(p=>p.id);
  assert.deepEqual(ids([]),[0,1,2]);assert.deepEqual(ids([6]),[0,1,6],'one player reads as before');assert.deepEqual(ids([1]),[0,1,2]);
- assert.deepEqual(ids([6,7]),[0,6,7]);assert.deepEqual(ids([0,7]),[0,1,7]);assert.deepEqual(ids([1,5,6]),[0,1,5,6]);assert.deepEqual(ids([4,5,6,7]),[4,5,6,7]);assert.deepEqual(ids([0,1,2,3]),[0,1,2,3]);
+ assert.deepEqual(ids([6,7]),[0,6,7]);assert.deepEqual(ids([0,7]),[0,1,7]);assert.deepEqual(ids([1,5,6]),[0,1,5,6]);assert.deepEqual(ids([4,5,6,7]),[0,4,5,6,7],'four behind still see who leads');assert.deepEqual(ids([0,1,2,3]),[0,1,2,3]);
  assert.deepEqual(rows(ranked.slice(0,2),mine([0,1])).map(p=>p.id),[0,1]);
- for(let bits=0;bits<256;bits++){const who=[0,1,2,3,4,5,6,7].filter(i=>bits>>i&1);if(who.length>4)continue;const got=ids(who);assert.ok(got.length<=4&&who.every(i=>got.includes(i))&&got.every((v,i)=>!i||got[i-1]<v),JSON.stringify([who,got]));}
+ for(let bits=0;bits<256;bits++){const who=[0,1,2,3,4,5,6,7].filter(i=>bits>>i&1);if(who.length>4)continue;const got=ids(who);assert.ok(got.length<=(who.length===4&&!who.includes(0)?5:4)&&(who.length<4||got[0]===0)&&who.every(i=>got.includes(i))&&got.every((v,i)=>!i||got[i-1]<v),JSON.stringify([who,got]));}
 });
 test('the painted list keeps four rows inside the frame and never says a seat twice',()=>{
- const ents=field([9,8,7,6,1,2,3,4],[4,5,6,7]),out=words({mode:'ffa',ents},p=>p.human>0),list=out.filter(o=>o.x===894);
- assert.deepEqual(list.map(o=>o.s),['5. P4','6. P3','7. P2','8. P1']);assert.ok(list.every(o=>o.y-o.px/2>=6&&o.y+o.px/2<=73),JSON.stringify(list));
- ents[4].name='Amy';assert.equal(words({mode:'ffa',ents},p=>p.human>0).at(-2).s,'8. P1   Amy');
+ const ents=field([9,8,7,6,1,2,3,4],[4,5,6,7]),out=words({mode:'ffa',ents},p=>p.human>0),list=out.filter(o=>/^\d\. /.test(o.s));
+ assert.deepEqual(list.map(o=>o.s),['1. Bot 0','5. P4','6. P3','7. P2','8. P1']);assert.ok(list.every(o=>o.y-o.px/2>=6&&o.y+o.px/2<=73),JSON.stringify(list));
+ assert.equal(new Set(list.map(o=>o.x+' '+o.y)).size,5,'no two share a place');assert.deepEqual(out.slice(out.indexOf(list[0])).filter(o=>/^\d+$/.test(o.s)).map(o=>o.s),['9','4','3','2','1'],'each with their own score');
+ ents[0].score=0;assert.deepEqual(words({mode:'ffa',ents},p=>p.human>0).filter(o=>/^\d\. /.test(o.s)).map(o=>o.s)[0],'1. Bot 1');
+ ents[4].score=20;ents[4].name='Amy';const ahead=words({mode:'ffa',ents},p=>p.human>0).filter(o=>/^\d\. /.test(o.s));assert.equal(ahead.length,4,'a player in front needs no fifth row');assert.equal(ahead[0].s,'1. P1   Amy');
+ const tie=field([4,4],[0,1]);tie[0].deaths=3;tie[1].deaths=1;assert.equal(words({mode:'ffa',ents:tie},p=>p.human>0).find(o=>/^1\. /.test(o.s)).s,'1. P2','a level score is split as the results will split it');
 });
 test('on one side the ribbon counts for each person, and a person alone still sees their team',()=>{
  const ents=field([3,1,0,2],[0,1]).map((p,i)=>({...p,team:i<2?'red':'blue'}));

@@ -178,7 +178,7 @@
    }
    if(n.id==='puddings'&&owned?.spoons?.[0])extra.appendChild(button('Read the receipt',()=>storyCard(n.outro,()=>open(n.id),'Return to map',n.id,'outro')));
    extra.appendChild(button('Replay opening scene',()=>storyCard(n.dialogue,()=>open(n.id),'Return to map',n.id,'intro')));
-   extra.appendChild(el('p','Assistance gives you extra health, slower arrows and longer warnings. You can still earn all three spoons.'+(owned?.assisted?' Completed with assistance.':'')));
+   extra.appendChild(el('p','Assistance: more hearts, slower arrows, longer warnings and tougher puddings. All three spoons still count.'+(owned?.assisted?' Completed with assistance.':'')));
    p.append(heading,content,foot,settings,extra);saveWarning(p);show(map);p.scrollTop=0;
    if(adjusting)(settings.querySelector('[aria-pressed=true]')||adjust).focus();
    else play.focus({preventScroll:true});
@@ -205,13 +205,24 @@
    const status=el('p',undefined,'campaign-scene-status'),row=el('div',undefined,'campaign-story-actions');story.p.appendChild(status);
    const picture=scenes.createPicture(canvas,phase==='homecoming'?'banquet':id);
    const s={id,phase,time:0,paused:false,complete:false,last:null,raf:0,schedule:null};scene=s;
-   const finish=button(endLabel,proceed),pause=button('Pause scene',()=>{if(scene!==s)return;s.paused=!s.paused;cancelSceneFrame();paint();if(!s.paused)s.schedule();});finish.disabled=true;
+   // One gold button moves the story on: line by line, then into the chapter.
+   // It is always there and always has the focus, so Enter or a tap never pauses.
+   const cueAt=t=>scenes.captions(id,phase,Math.min(t,total-.001),campaign.save.sharedBun,vow,supper,biscuit);
+   const lastLine=()=>!(cueAt(s.time)?.end<total-.05);
+   const next=()=>{
+    if(scene!==s)return;if(s.complete||lastLine()){proceed();return;}
+    cancelSceneFrame();s.time=cueAt(s.time).end;s.paused=false;paint();s.schedule();
+   };
+   const finish=button('Next',next),pause=button('Pause scene',()=>{if(scene!==s)return;s.paused=!s.paused;cancelSceneFrame();paint();if(!s.paused)s.schedule();});
+   // A click on the picture takes the focus away. Give it back, so Enter still works.
+   canvas.onclick=captions.onclick=()=>{next();if(scene===s)finish.focus();};
    const replay=button('Replay scene',()=>{if(scene!==s)return;cancelSceneFrame();picture.restart();s.time=0;s.paused=false;s.complete=false;paint();s.schedule();});
    row.append(pause,replay,button('Skip story',proceed),finish);story.p.appendChild(row);story.p.appendChild(button('Back to map',()=>open(selected),true));
    const clock=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
-   function paint(){if(scene!==s)return;score(s.time);const live=picture.present(()=>scenes.render(canvas,s.time,{id,phase,vow,supper,biscuit,sharedBun:!!campaign.save.sharedBun,drawKnight:options.drawStoryKnight,drawSteve:options.drawSteve,reducedMotion:options.reducedMotion?.()}));const cue=scenes.captions(id,phase,Math.min(s.time,total-.001),campaign.save.sharedBun,vow,supper,biscuit);if(cue&&(subtitle.textContent!==cue.text||speaker.textContent!==cue.speaker)){captions.dataset.voice=cue.speaker;speaker.textContent=cue.speaker;subtitle.textContent=cue.text;}s.complete=s.time>=total;seek.value=String(s.time);seek.setAttribute('aria-valuetext',clock(s.time)+' of '+clock(total));time.value=clock(s.time)+' / '+clock(total);
-    seek.style?.setProperty?.('--played',(100*s.time/total).toFixed(2)+'%');canvas.dataset.time=s.time.toFixed(3);canvas.dataset.playback=s.complete?'complete':s.paused?'paused':'playing';finish.disabled=!s.complete;pause.disabled=s.complete;pause.textContent=s.paused?'Resume scene':'Pause scene';
-    if(s.complete&&(doc.activeElement===pause||doc.activeElement===row.children?.[2]))finish.focus();
+   function paint(){if(scene!==s)return;score(s.time);const live=picture.present(()=>scenes.render(canvas,s.time,{id,phase,vow,supper,biscuit,sharedBun:!!campaign.save.sharedBun,drawKnight:options.drawStoryKnight,drawSteve:options.drawSteve,reducedMotion:options.reducedMotion?.()}));const cue=cueAt(s.time);if(cue&&(subtitle.textContent!==cue.text||speaker.textContent!==cue.speaker)){captions.dataset.voice=cue.speaker;speaker.textContent=cue.speaker;subtitle.textContent=cue.text;}s.complete=s.time>=total;seek.value=String(s.time);seek.setAttribute('aria-valuetext',clock(s.time)+' of '+clock(total));time.value=clock(s.time)+' / '+clock(total);
+    seek.style?.setProperty?.('--played',(100*s.time/total).toFixed(2)+'%');canvas.dataset.time=s.time.toFixed(3);canvas.dataset.playback=s.complete?'complete':s.paused?'paused':'playing';const last=lastLine();finish.textContent=last?endLabel:'Next';row.dataset.last=String(last);pause.disabled=s.complete;pause.textContent=s.paused?'Resume scene':'Pause scene';
+    // Skip and the end button now do the same thing, so one of them goes.
+    if(s.complete&&doc.activeElement===pause||last&&doc.activeElement===row.children?.[2])finish.focus();
     status.textContent=s.complete?'Scene complete. Choose '+endLabel.toLowerCase()+' when you are ready.':s.paused?'Scene paused.':live?'Animated story · subtitles on':'Illustrated story · subtitles on';}
    function frame(stamp){s.raf=0;if(scene!==s||story.e.hidden||doc.hidden||s.paused||s.complete){s.last=null;return;}if(s.last!==null)s.time=Math.min(total,s.time+Math.max(0,Math.min(.1,(stamp-s.last)/1000)));s.last=stamp;paint();if(!s.complete)s.schedule();}
    s.schedule=()=>{if(scene===s&&!s.raf&&!s.paused&&!s.complete&&!doc.hidden&&!story.e.hidden)s.raf=view.requestAnimationFrame(frame);};
@@ -221,7 +232,7 @@
     picture.restored();paint();s.schedule();
    };
    seek.oninput=()=>{if(scene!==s)return;cancelSceneFrame();s.time=Math.max(0,Math.min(total,Number(seek.value)||0));paint();s.schedule();};
-   show(story);paint();s.schedule();
+   show(story);paint();finish.focus();s.schedule();
   }
   function startEncounter(id,resume){close();options.start(id,resume);hud.hidden=false;refresh();}
   function disruption(done){selected='banquet';storyCard(['Pip: He’s jammed the Spoon in the door! We’re stuck!'],done,'Help the cooks','banquet','intro');}
@@ -263,7 +274,7 @@
     rind:campaign.save.sharedBun?'Pip has a new neighbour at supper. Mabel sets seven places every night now.':'At dusk the seventh place is set. This time the king leaves it alone.'
    }[id];
   }
-  function ended(r,unlocks=[]){close();result.p.replaceChildren();result.p.dataset.resultReceipt=r.receipt||'';const n=C.byId[r.id];const banner=el('div',undefined,'result-banner');banner.appendChild(plate(n.id));result.p.appendChild(banner);
+  function ended(r,unlocks=[]){close();result.p.replaceChildren();result.p.dataset.resultReceipt=r.receipt||'';result.p.dataset.lost=String(!r.won);const n=C.byId[r.id];const banner=el('div',undefined,'result-banner');banner.appendChild(plate(n.id));result.p.appendChild(banner);
 
    result.p.appendChild(el('small',r.won?'Chapter complete':'Regroup','folio-kicker'));result.p.appendChild(el('h2',chapters[n.id][0]));result.p.appendChild(el('p',r.won?chapterOutcome(n.id):r.reason||n.tip,'result-echo'));const list=el('ol',undefined,'campaign-spoons');const saved=campaign.save.results[r.id];
    const ledger=el('details',undefined,'result-ledger');
@@ -271,11 +282,11 @@
    marks.setAttribute('aria-hidden','true');
    for(let i=0;i<3;i++)marks.appendChild(el('i',undefined,saved?.spoons?.[i]?'earned':'empty'));
    tally.append(marks,el('span',(saved?.spoons||[]).filter(Boolean).length+' of 3 spoons'+(r.won&&r.added.length?'  ·  '+r.added.length+' new':'')+'  ·  Objectives'));
-   ledger.appendChild(tally);n.spoons.forEach((s,i)=>list.appendChild(el('li',(saved&&saved.spoons[i]?'✓ ':'')+s)));ledger.appendChild(list);result.p.appendChild(ledger);if(r.assisted)result.p.appendChild(el('p','Assistance was enabled.','note'));saveWarning(result.p);
-   if(r.won){if(r.id==='rind'&&options.homecoming)result.p.appendChild(button('Continue: Story map',()=>open('rind')));else if(r.id==='banquet'&&options.aftermath)result.p.appendChild(button('Continue: Return to the bakery',()=>storyCard(r.outro,()=>options.aftermath(),'Return to the bakery','banquet','outro')));else result.p.appendChild(button(r.next?'Continue: '+C.byId[r.next].title:'Continue: Story map',()=>continueResult(r)));const replay=el('details',undefined,'result-ledger');replay.appendChild(el('summary','Replay options'));result.p.appendChild(replay);if(r.id==='rind'&&options.homecoming)replay.appendChild(button('Visit the saved bakery',()=>options.homecoming()));replay.appendChild(button('Replay aftermath scene',()=>storyCard(r.outro,()=>open(r.next||r.id),'Open story map',r.id,'outro')));replay.appendChild(button('Replay for spoons',()=>brief(r.id,false)));}else{if(r.checkpoint)result.p.appendChild(el('p','Saved checkpoint: '+C.checkpointLabel(r.checkpoint)+'. Health is restored when you retry.','campaign-next'));result.p.appendChild(button(r.checkpoint?'Retry: '+C.checkpointLabel(r.checkpoint):'Retry now',()=>{close();options.start(r.id,true);hud.hidden=false;refresh();}));result.p.appendChild(button('Retry with assistance',()=>{campaign.assist(true);close();options.start(r.id,true);hud.hidden=false;refresh();}));result.p.appendChild(el('p',n.tip,'note'));}
+   ledger.appendChild(tally);n.spoons.forEach((s,i)=>list.appendChild(el('li',(saved&&saved.spoons[i]?'✓ ':'')+s)));ledger.appendChild(list);result.p.appendChild(ledger);if(r.assisted&&r.won)result.p.appendChild(el('p','Won with assistance.','note'));saveWarning(result.p);
+   if(r.won){if(r.id==='rind'&&options.homecoming)result.p.appendChild(button('Continue: Story map',()=>open('rind')));else if(r.id==='banquet'&&options.aftermath)result.p.appendChild(button('Continue: Return to the bakery',()=>storyCard(r.outro,()=>options.aftermath(),'Return to the bakery','banquet','outro')));else result.p.appendChild(button(r.next?'Continue: '+C.byId[r.next].title:'Continue: Story map',()=>continueResult(r)));const replay=el('details',undefined,'result-ledger');replay.appendChild(el('summary','Replay options'));result.p.appendChild(replay);if(r.id==='rind'&&options.homecoming)replay.appendChild(button('Visit the saved bakery',()=>options.homecoming()));replay.appendChild(button('Replay aftermath scene',()=>storyCard(r.outro,()=>open(r.next||r.id),'Open story map',r.id,'outro')));replay.appendChild(button('Replay for spoons',()=>brief(r.id,false)));}else{if(r.checkpoint)result.p.appendChild(el('p','Saved checkpoint: '+C.checkpointLabel(r.checkpoint)+'. Health is restored when you retry.','campaign-next'));result.p.appendChild(button(r.checkpoint?'Retry: '+C.checkpointLabel(r.checkpoint):'Retry now',()=>{close();options.start(r.id,true);hud.hidden=false;refresh();}));if(!r.assisted)result.p.appendChild(button('Retry with assistance',()=>{campaign.assist(true);close();options.start(r.id,true);hud.hidden=false;refresh();}));result.p.appendChild(el('p',r.id==='puddings'&&r.assisted?r.help<4?'Next try: tougher puddings and slower raiders.':'Your puddings are as tough as they get. '+n.tip:campaign.named(n.tip),'note'));}
    result.p.appendChild(button('Story map',()=>open(r.next||r.id),true));show(result);if(!result.e.hidden&&result.p.dataset.resultReceipt===(r.receipt||''))options.resultPresented?.(r,result.p,[...unlocks]);
   }
-  function refresh(){const r=campaign.run;if(!r||r.status!=='playing'||r.g?.campaignInterlude){hud.hidden=true;speech.hidden=true;quietSkip.hidden=quietReplay.hidden=true;return;}const quiet=!!r.prelude,paused=options.isPaused?.();quietSkip.hidden=quietReplay.hidden=!quiet;quietSkip.textContent=r.quietKind==='homecoming'?'Skip homecoming':r.quietKind==='aftermath'?'Skip to Protect the Puddings':'Skip bakery opening';quietReplay.textContent=r.quietKind==='homecoming'?'Replay homecoming':r.quietKind==='aftermath'?'Replay return to the bakery':'Replay bakery opening';speech.hidden=!quiet||!!paused;if(quiet)speech.textContent=r.speech;hud.dataset.quiet=String(quiet);hud.dataset.route=String(!quiet&&['puddings','steve','rind'].includes(r.node.id));const text=quiet?campaign.objective()+' · '+(options.interactLabel?.()||'Swing'):C.difficulties[r.difficulty].label+' · '+(r.node.id==='rind'&&r.phase===3?campaign.objective().replaceAll('Swing',options.interactLabel?.()||'Swing'):campaign.objective());const rival=!quiet&&(r.guard||(r.phase===1&&r.whisk));
+  function refresh(){const r=campaign.run;if(!r||r.status!=='playing'||r.g?.campaignInterlude){hud.hidden=true;speech.hidden=true;quietSkip.hidden=quietReplay.hidden=true;return;}const quiet=!!r.prelude,paused=options.isPaused?.();quietSkip.hidden=quietReplay.hidden=!quiet;quietSkip.textContent=r.quietKind==='homecoming'?'Skip homecoming':r.quietKind==='aftermath'?'Skip to Protect the Puddings':'Skip bakery opening';quietReplay.textContent=r.quietKind==='homecoming'?'Replay homecoming':r.quietKind==='aftermath'?'Replay return to the bakery':'Replay bakery opening';speech.hidden=!quiet||!!paused;if(quiet)speech.textContent=r.speech;hud.dataset.quiet=String(quiet);hud.dataset.route=String(!quiet&&['puddings','steve','rind'].includes(r.node.id));const text=quiet?campaign.objective()+' · '+(options.interactLabel?.()||'Swing'):campaign.objective();const rival=!quiet&&(r.guard||(r.phase===1&&r.whisk));
    if(rival){
     const count=r.guard?r.blocks:r.clashes;
     const key=[text,r.player.hp,rival.hp,count].join('|');
@@ -288,8 +299,8 @@
       box.appendChild(pips);return box;
      };
      const strip=el('div',undefined,'duel-strip');
-     strip.append(side('You',r.player,'custard'),el('b','Block '+count+' / 3'),side(r.guard?'Bran':'Captain Whisk',rival,r.guard?'rice':'angel'));
-     hud.replaceChildren(strip,el('span',r.guard?'Fool the sentries or defeat Bran':'Win her trust or defeat Whisk','duel-task'));
+     strip.append(side('You',r.player,'custard'),el('b',campaign.named('Block')+' '+count+' / 3'),side(r.guard?'Bran':'Captain Whisk',rival,r.guard?'rice':'angel'));
+     hud.replaceChildren(strip,el('span',r.guard?'Wait for his spoon to lift, or bonk him out':'Block her swings, or bonk her out','duel-task'));
      lastHud=key;
     }
    }else if(text!==lastHud||hud.dataset.duel){

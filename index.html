@@ -661,7 +661,7 @@ select{font:inherit;font-weight:800;border:3px solid var(--ink);border-radius:12
            <button type="button" data-ride="pony" aria-pressed="false">Horse</button>
            <button type="button" data-ride="steve" aria-pressed="false">Steve</button>
           </div>
-          <p class="note" id="wardHelp">Try any locked item. Owned pieces save automatically.</p>
+          <p class="note" id="wardHelp" role="status">Try any locked item. Owned pieces save automatically.</p>
           <button id="wardUndo" type="button" hidden>Return to my kit</button>
          </div></div>
         <div class="field" style="gap:10px">
@@ -1316,6 +1316,10 @@ function feed(text,mine){ G.feed.unshift({text,t:5,mine:!!mine}); G.feed.length=
 // A warning about the next second goes to the front of the queue.
 function tip(key,text,now=key==='bounty'||key==='hotpie'){ if(G.demo||G.practice||G.horde||NET.role==='client'&&false) return; if(TAUGHT.has(key)) return; taught(key); if(now){G.tips.unshift(text);G.tipT=G.tipGap=0;}else G.tips.push(text); }
 const nm=(e,mid)=>e.name==='You'&&mid?'you':e.name;
+// A solo knight is called You, so "Rose was chased out" becomes "You were chased out".
+const did=(who,how)=>who+' '+(who==='You'?how.replace(/^(was|is|has|takes|commands)\b/,v=>({was:'were',is:'are',has:'have',takes:'take',commands:'command'}[v]))
+ .replace(/\bthemselves\b/,'yourself').replace(/\bThey can\b/,'You can'):how);
+const some=(n,thing)=>n+' '+thing+(n===1?'':'s');
 function logEv(k,d){ if(G.campaign&&ADVENTURE)ADVENTURE.event(k,d); if(G.demo||G.log.length>=20000) return; if(k==='pickup')productAction(G.ents.find(e=>e.id===d.id),'pickup');d.k=k; d.t=Math.round(G.clock*100)/100; G.log.push(d); }
 const hb=e=>e.human?'h':'b';
 function burst(x,y,n,cols,spd=260,kind='conf'){ netfx('burst',arguments); if(kind==='conf'){n=Math.min(9,Math.ceil(n/3));spd*=.54} for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,s=rand(.3,1)*spd; G.parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:rand(.5,1.1),max:1.1,col:pick(cols),size:rand(4,8),kind,rot:Math.random()*6,vr:rand(-12,12)})} }
@@ -1437,7 +1441,7 @@ function startRareEvent(event){
  const def=CKChaos.rare[event.kind];G.rareUsed=true;G.rarePlan={...G.rarePlan,done:true};
  G.rareEvent={...def,ownerId:owner.id,startedAt:G.clock,endsAt:G.clock+def.duration,nextAt:G.clock+(def.interval||0),strikes:0};
  if(def.weapon){owner.wpn={kind:def.weapon,lvl:1,ammo:def.ammo};owner.fireCd=0;}
- showBanner({title:def.title,sub:owner.name+(def.weapon?' has 30 shots and 12 seconds. Swing to fire!':' commands lightning for 10 seconds. Face them and block!'),col:'#9DDCFF',t:3,max:3},'hazard','rare:'+event.kind,'alarm');
+ showBanner({title:def.title,sub:did(owner.name,def.weapon?'has 30 shots and 12 seconds. Swing to fire!':'commands lightning for 10 seconds. Face them and block!'),col:'#9DDCFF',t:3,max:3},'hazard','rare:'+event.kind,'alarm');
  feed(def.title+' · '+owner.name);logEv('rare',{kind:def.kind,id:owner.id});syncRareMusic();return true;
 }
 function fxLightning(x,y,tx,ty){netfx('fxLightning',arguments);G.parts.push({kind:'lightning',x,y,tx,ty,vx:0,vy:0,life:.22,max:.22});}
@@ -1598,7 +1602,7 @@ function ko(b,a,how){
  const bounty=!!(G.mayhem&&G.mayhem.kind==='bounty'&&G.mayhem.who===b&&a&&!isAlly(a,b)); let pts=(isBoss(b)||bounty)?3:1; if(G.mode==='heist'||G.mode==='race'||G.mode==='flags') pts=0; b.deaths++; b.dead=true; b.respawn=G.horde?G.horde.respawn:1.8; b.falling=0; b.wpn=null;b.weaponLevels={};if(b.lvl)delete b.lvl.big;delete b.fx.big; b.stun=0; b.charge=0;
  if(b.carry) dropPie(b,how==='fell in a pit');
  if(b.hot&&G.hot){ b.hot=false; G.hot.holder=null; G.hot.wait=1.5; }
- if(LIVES_MODES.has(G.mode)&&!b.chick){ b.lives=Math.max(0,b.lives-1);if(b.lives===1&&b.human)showBanner({title:'LAST LIFE',sub:b.name+' has one life left. Stay clear of hazards.',col:TOM,t:2.4,max:2.4},'lastlife','lastlife:'+b.id,'alarm'); if(b.lives<=0){clearBanner('lastlife:'+b.id);b.chick=true; b.outAt=G.clock; feed(`${b.name} is out. Cluck cluck.`,isMine(b)); if(b.human) showBanner({title:'OUT OF LIVES',sub:b.name+' is a chicken. They can still peck people.',col:PINK,t:2.4,max:2.4},'lastlife','out:'+b.id); } }
+ if(LIVES_MODES.has(G.mode)&&!b.chick){ b.lives=Math.max(0,b.lives-1);if(b.lives===1&&b.human)showBanner({title:'LAST LIFE',sub:did(b.name,'has one life left. Stay clear of hazards.'),col:TOM,t:2.4,max:2.4},'lastlife','lastlife:'+b.id,'alarm'); if(b.lives<=0){clearBanner('lastlife:'+b.id);b.chick=true; b.outAt=G.clock; feed(did(b.name,'is out. Cluck cluck.'),isMine(b)); if(b.human) showBanner({title:'OUT OF LIVES',sub:did(b.name,'is a chicken. They can still peck people.'),col:PINK,t:2.4,max:2.4},'lastlife','out:'+b.id); } }
  G.chaos=G.chaosPolicy?CKChaos.progress(G.chaos,0,G.chaosPolicy,1):Math.min(1,G.chaos+.025); G.shake=Math.max(G.shake,12); sfx('ko');
  if((a&&isMine(a))||isMine(b)||G.ents.some(h=>isMine(h)&&Math.hypot(h.x-b.x,h.y-b.y)<300)){ G.punch=.28; G.px=b.x; G.py=b.y; }
  const revenge=!!a&&a!==b&&a.lastKO?.by===b.name;
@@ -1616,18 +1620,30 @@ function ko(b,a,how){
   fxRing(b.x,b.y,70,b.color); fxFlash(b.x,b.y-14,60,.2);
  }
  if(a&&!isAlly(a,b)){ a.score+=pts; if(pts) floater(b.x,b.y-40,pts>1?(bounty?'+3 BOUNTY!':'+3 BOSS!'):'+1',CUST);
-  if(bounty){ endMayhem();showBanner({title:'BOUNTY CLAIMED',sub:`${a.name} collected the bounty on ${b.name}`,col:TOM,t:2,max:2},'reward','bounty:claimed'); } feed(how==='fell in a pit'?`${a.name} knocked ${nm(b,1)} into a pit`:`${a.name} ${pick(VERBS)} ${nm(b,1)}`,isMine(a)||isMine(b)); if(!a.human&&Math.random()<.45) say(a,pick(KO_LINES),1.6); }
- else feed(`${b.name} ${how}`,isMine(b));
- if(G.ev&&G.ev.kind==='boss'&&G.ev.owner===b){ endEvent();showBanner({title:'BOSS DOWN',sub:(a?a.name:'The arena')+' takes the crown',col:TOM,t:2,max:2},'reward','boss:down'); }
+  if(bounty){ endMayhem();showBanner({title:'BOUNTY CLAIMED',sub:`${a.name} collected the bounty on ${nm(b,1)}`,col:TOM,t:2,max:2},'reward','bounty:claimed'); } feed(how==='fell in a pit'?`${a.name} knocked ${nm(b,1)} into a pit`:`${a.name} ${pick(VERBS)} ${nm(b,1)}`,isMine(a)||isMine(b)); if(!a.human&&Math.random()<.45) say(a,pick(KO_LINES),1.6); }
+ else feed(did(b.name,how),isMine(b));
+ if(G.ev&&G.ev.kind==='boss'&&G.ev.owner===b){ endEvent();showBanner({title:'BOSS DOWN',sub:did(a?a.name:'The arena','takes the crown'),col:TOM,t:2,max:2},'reward','boss:down'); }
  G.bubbles=G.bubbles.filter(x=>x.e!==b);
 }
 function blockedFrom(b,sx,sy){ return b.blocking&&Math.abs(angDiff(Math.atan2(sy-b.y,sx-b.x),b.face))<COMBAT.shield; }
 function parryOk(b){ return b.blockAge<COMBAT.parry&&(b.human||b.ai.parryOk); }
+// Story has things that only a swing can open: a cage, a barricade, a jam.
+// With no rival near, a swing turns to face one. If it still falls short, it says so.
+function storyTarget(e,range){
+ const q=G.campaign&&e.human&&ADVENTURE?.campaign.target();if(!q)return null;
+ return Math.hypot(e.x-clamp(e.x,q.x-T/2,q.x+T/2),e.y-clamp(e.y,q.y-T/2,q.y+T/2))<range?q:null;
+}
+// The words sit at his feet: on a phone the goal panel covers his head.
+function tooFar(e){G.floaters=G.floaters.filter(f=>f.miss!==e.id);G.floaters.push({miss:e.id,x:e.x,y:e.y+88,text:'STEP CLOSER',col:CREAM,big:true,t:.9});}
+const rivalNear=e=>G.ents.some(o=>o!==e&&alive(o)&&!isAlly(e,o)&&Math.hypot(o.x-e.x,o.y-e.y)<reach(e)+40+o.r*sizeMul(o));
 function startSwing(e,kind){ if(G.practice&&e.human)practiceAction('swing');const S=SWINGS[kind]; e.swingKind=kind; (e.swings||(e.swings=[])).push(G.clock); if(e.swings.length>8) e.swings.shift(); e.swingDur=S.dur; e.swing=S.dur; e.atkCd=S.cd; e.hitSet=[]; e.crateHit=false; e.hitLanded=false;
  COMBAT.beginCut(e,kind,G.clock);
  e.strikeId=G.strikeId=(G.strikeId||0)+1;
  e.releaseCharge=kind==='heavy'?e.charge||0:0; e.charge=0; e.holdT=0; e.dashAtkT=0; e.landingBlade=false;
- if(kind==='light'&&e.human&&!e.aiming) aimAssist(e); e.vx+=Math.cos(e.face)*S.lunge; e.vy+=Math.sin(e.face)*S.lunge;
+ if(kind==='light'&&e.human&&!e.aiming) aimAssist(e);
+ e.prize=storyTarget(e,110);if(e.prize&&rivalNear(e))e.prize=null;
+ if(e.prize)e.face=e.prizeFace=Math.atan2(e.prize.y-e.y,e.prize.x-e.x);
+ e.vx+=Math.cos(e.face)*S.lunge; e.vy+=Math.sin(e.face)*S.lunge;
  if(e.protect>0){ e.protect=0; e.inv=Math.min(e.inv,.3); } delete e.fx.ghost;
  G.stats.swings[hb(e)]++; if(kind==='heavy')G.stats.heavies++; else if(kind==='stab')G.stats.stabs++; else if(kind==='bash')G.stats.bashes++;
  if(e.human||kind!=='light') sfx(kind==='bash'?'bash':'swing'); }
@@ -1725,7 +1741,8 @@ function doHit(a,el){
  }
  // a sword swing swats bee swarms
  for(let i=G.bees.length-1;i>=0;i--){ const q=G.bees[i]; if(q.owner===a||isAlly(q.owner,a))continue; const d=Math.hypot(q.x-a.x,q.y-a.y); if(d<R+16&&Math.abs(angDiff(Math.atan2(q.y-a.y,q.x-a.x),a.face))<1.5){ G.bees.splice(i,1); burst(q.x,q.y-10,14,[CUST,INK],260); floater(a.x,a.y-50,'SWATTED',CUST); } }
- if(!a.crateHit&&el>=.07){ a.crateHit=true; const hx=a.x+Math.cos(a.face)*R*.75, hy=a.y+Math.sin(a.face)*R*.75; hitCrate(tcol(hx),trow(hy),1); }
+ if(a.prize){ if(!a.crateHit&&el>=.07&&storyTarget(a,R)){ a.crateHit=a.hitLanded=true; hitCrate(a.prize.c,a.prize.r,1); } }
+ else if(!a.crateHit&&el>=.07){ a.crateHit=true; const hx=a.x+Math.cos(a.face)*R*.75, hy=a.y+Math.sin(a.face)*R*.75; hitCrate(tcol(hx),trow(hy),1); }
 }
 function aimAssist(e){
  let best=null,bs=1e9; const R=reach(e)+40;
@@ -1927,7 +1944,9 @@ function touchSeat(){
 function addTouch(n,out){
  if(touchSeat()!==n)return out;
  if(joy.id!==null){out.mx+=joy.mx;out.my+=joy.my;}
- out.atk=out.atk||touch.atk;out.dash=out.dash||touch.dash;out.block=out.block||touch.block;
+ // A quick tap that came and went between two frames still counts, once.
+ const on=k=>touch[k]||arenaTaps.has('Touch:'+k);
+ out.atk=out.atk||on('atk');out.dash=out.dash||on('dash');out.block=out.block||on('block');
  return out;
 }
 // A friend's pad or keys must not clear the stick away from the person using it.
@@ -1939,7 +1958,7 @@ function awayPoint(e,ox,oy,dist){ const a0=Math.atan2(e.y-oy,e.x-ox); let best=n
  for(const da of [0,.6,-.6,1.2,-1.2,1.8,-1.8]){ const x=cx(e.x+Math.cos(a0+da)*dist), y=cy(e.y+Math.sin(a0+da)*dist); if(!passable(tcol(x),trow(y)))continue; const sc=Math.hypot(x-ox,y-oy)-Math.abs(da)*40; if(sc>bs){bs=sc;best={x,y};} }
  return best||{x:cx(e.x+Math.cos(a0)*dist),y:cy(e.y+Math.sin(a0)*dist)}; }
 function botInput(e,dt){
- if(G.practice)return {mx:0,my:0,atk:false,dash:false,block:false,faceTo:null};
+ if(G.practice)return practicePartner(e);
  if(G.campaign&&ADVENTURE){const input=ADVENTURE.input(e,dt);if(input)return input;}
  const ai=e.ai, D=G.diff; let mx=0,my=0,atk=false,dash=false,faceTo=null,path=false;
  // walk: follow the flow field; its waypoints are always passable tiles, so pit avoidance must not cancel it
@@ -2132,6 +2151,7 @@ function update(dt){
   e.aiming=Number.isFinite(inp.faceTo);
   if(e.aiming){if(e.human)e.face=inp.faceTo;else e.face+=angDiff(inp.faceTo,e.face)*Math.min(1,dt*14);}
   else if(len>.2&&e.swing<=0) e.face=Math.atan2(my,mx);
+  if(e.swing>0&&e.prize)e.face=e.prizeFace;
   const tile=tileAt(e.x,e.y+4);
   let sp=speedOf(e); if(tile==='m'&&!e.fx.steve&&e.dashT<=0)sp*=.55; let k=COMBAT.acceleration;
   if((custard&&G.ev.owner!==e)||tile==='~') k=2.6;
@@ -2180,7 +2200,7 @@ function update(dt){
    else if(e.atkBuf>0&&!e.blocking&&e.atkCd<=0&&e.charge<=0){ e.atkBuf=0; startSwing(e,'light'); }
   }
   if(e.charge>0&&(e.blocking||e.stun>0)) e.charge=0;
-  if(e.swing>0){ e.swing-=dt; const el=e.swingDur-e.swing; if(el>COMBAT.edge&&el<e.swingDur-COMBAT.edge) doHit(e,el); if(e.swing<=0){ if(e.hitLanded) G.stats.swingHits[hb(e)]++; else { e.whiffT=.25; if(e.human) sfx('whiff'); } } }
+  if(e.swing>0){ e.swing-=dt; const el=e.swingDur-e.swing; if(el>COMBAT.edge&&el<e.swingDur-COMBAT.edge) doHit(e,el); if(e.swing<=0){ if(e.hitLanded) G.stats.swingHits[hb(e)]++; else { e.whiffT=.25; if(e.human) sfx('whiff'); if(e.prize)tooFar(e); } } }
   if(Math.hypot(e.vx,e.vy)>430&&e.dashT<=0&&Math.random()<.4) dust(e.x,e.y+12,1);
   let bx=0,by=0; if(e.dashT<=0&&e.protect<=0){ if(tile==='>')bx=150; else if(tile==='<')bx=-150; }
   if(G.mayhem&&G.mayhem.kind==='gust'&&!e.fx.steve&&e.protect<=0){ bx+=G.mayhem.dx*150; by+=G.mayhem.dy*150; }
@@ -4249,7 +4269,7 @@ function drawHUD(){
  drawCards();
  if(G.ev){ const P=PU[G.ev.kind]; const w=200, x=640-w/2, y=H-26; ctx.fillStyle=INK; rr(ctx,x-4,y-4,w+8,20,10); ctx.fill(); ctx.fillStyle=lgrad(ctx,0,y,0,y+12,['#FFF1B0',CUST,'#D99A1E']); rr(ctx,x,y,Math.max(1,w*G.ev.t/G.ev.max),12,6); ctx.fill(); otext(P.name,640,y-14,17,CUST); }
  if(G.mayhem&&G.mayhem.kind!=='supply'){ const M=MAYHEM[G.mayhem.kind]; const w=200, x=640-w/2, y=G.ev?H-64:H-26; ctx.fillStyle=INK; rr(ctx,x-4,y-4,w+8,20,10); ctx.fill(); ctx.fillStyle=lgrad(ctx,0,y,0,y+12,['#FF9F94',TOM,'#B8322A']); rr(ctx,x,y,Math.max(1,w*G.mayhem.t/G.mayhem.max),12,6); ctx.fill(); otext(M.title,640,y-14,17,TOM); }
- if(G.rareEvent){const r=G.rareEvent,owner=G.ents.find(e=>e.id===r.ownerId);otext(`${r.title} · ${owner?.name||'Knight'} · ${Math.max(0,Math.ceil(r.endsAt-G.clock))}s${r.kind==='nae'?' · '+(owner?.wpn?.ammo||0)+' shots':''}`,640,H-38,18,'#9DDCFF');}
+ if(G.rareEvent){const r=G.rareEvent,owner=G.ents.find(e=>e.id===r.ownerId);otext(`${r.title} · ${owner?.name||'Knight'} · ${Math.max(0,Math.ceil(r.endsAt-G.clock))}s${r.kind==='nae'?' · '+some(owner?.wpn?.ammo||0,'shot'):''}`,640,H-38,18,'#9DDCFF');}
  drawBanter();
  if(G.banner&&!(G.campaign&&document.querySelector('#campaignHUD[data-heading]:not([hidden])')))drawNotice(G.banner);
  const shout=heraldStage.live;
@@ -4342,7 +4362,7 @@ function drawCards(){
  const H=HUD_H;
  if(G.demo||G.over) return; const mine=G.ents.filter(isMine); if(!mine.length) return;
  const dead=mine.find(e=>e.dead&&e.lastKO);
- if(dead){ const k=dead.lastKO, who=k.by?`${k.by}`:null; const first=k.src==='pit'?(who?`${who} knocked you into a pit`:'You fell in a pit'):k.src==='lava'?'You took a lava bath':k.src==='spike'?'Spikes got you':k.src==='chickens'?'Trampled by the stampede':who?`${who} got you with ${k.src==='ak47'?'the AK47':k.src==='mcginley'?'McGinley lightning':k.src==='bow'?'an arrow':k.src==='crossbow'?'a crossbow bolt':k.src==='croissant'?'a croissant':k.src==='bomb'||k.src==='mine'?'a bomb':k.src==='cannon'?'custard':k.src==='bees'?'bees':k.src==='heavy'?'a charged swing':k.src==='norr'?'the power of Norr':k.src==='steve'?'Steve':'a sword'}`:`You ${k.how}`;
+ if(dead){ const k=dead.lastKO, who=k.by?`${k.by}`:null; const first=k.src==='pit'?(who?`${who} knocked you into a pit`:'You fell in a pit'):k.src==='lava'?'You took a lava bath':k.src==='spike'?'Spikes got you':k.src==='chickens'?'Trampled by the stampede':who?`${who} got you with ${k.src==='ak47'?'the AK47':k.src==='mcginley'?'McGinley lightning':k.src==='bow'?'an arrow':k.src==='crossbow'?'a crossbow bolt':k.src==='croissant'?'a croissant':k.src==='bomb'||k.src==='mine'?'a bomb':k.src==='cannon'?'custard':k.src==='bees'?'bees':k.src==='heavy'?'a charged swing':k.src==='norr'?'the power of Norr':k.src==='steve'?'Steve':'a sword'}`:did('You',k.how);
   const second=k.src==='pit'?'Dash hops over pits. Block to stop the knockback.':['bow','crossbow','croissant'].includes(k.src)?'Block bounces arrows, bolts and croissants back.':k.src==='sword'?`Parry with ${blockHint(NET.role==='client'?1:dead.human)} just as the sword lands.`:k.src==='heavy'?'Charged swings break blocks. Dash sideways.':k.src==='lava'?'Lava shoves you back. Dash across it.':'Back in a moment.';
   knockoutRibbon(dead,first,second,mine.length>1); return; }
  if(G.pitLine===undefined)G.pitLine=!G.horde&&!G.campaign&&!G.practice&&!TAUGHT.has('pit')&&G.grid.some(row=>row.includes('o'));
@@ -5084,7 +5104,7 @@ const menuFocus=new Map(),screenReturn=new Map();
 const esc=t=>String(t).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
 function menuControls(sc){const recovery=$('deviceRecovery'),roots=[sc];if(recovery&&!recovery.hidden&&!sc.contains(recovery))roots.push(recovery);return roots.flatMap(root=>[...root.querySelectorAll('button,input,select,summary,[tabindex="0"]')]).filter(el=>!el.hidden&&el.getClientRects().length&&!el.disabled);}
 function rememberMenuFocus(){const sc=visibleScreen();if(sc&&sc.contains(document.activeElement))menuFocus.set(sc.id,document.activeElement);return sc;}
-function focusScreen(el){if(!el||el.hidden||el.id==='cupResults'&&el.contains(document.activeElement))return;const controls=menuControls(el),saved=menuFocus.get(el.id),action=el.id==='firstLaunch'?$('onboardingJump'):el.id==='cupResults'?controls.find(b=>b.dataset.cupFocus?.includes('-vote-')||b.dataset.cupFocus==='next'):el.id==='end'&&controls.find(b=>b.closest('.podiumActions')),target=controls.includes(saved)?saved:action||controls.find(b=>!b.hasAttribute('data-back'))||controls[0];if(target){target.focus();target.scrollIntoView({block:'nearest'});}}
+function focusScreen(el){if(!el||el.hidden||el.id==='cupResults'&&el.contains(document.activeElement))return;const controls=menuControls(el),saved=menuFocus.get(el.id),action=el.id==='firstLaunch'?$('onboardingJump'):el.id==='practiceResult'?$('practiceLeave'):el.id==='cupResults'?controls.find(b=>b.dataset.cupFocus?.includes('-vote-')||b.dataset.cupFocus==='next'):el.id==='end'&&controls.find(b=>b.closest('.podiumActions')),target=controls.includes(saved)?saved:action||controls.find(b=>!b.hasAttribute('data-back'))||controls[0];if(target){target.focus();target.scrollIntoView({block:'nearest'});}}
 function showScreen(id){ warningAudioBlocked=!!id;syncWarningAudio();const from=rememberMenuFocus();if(from?.id==='controls'&&id!=='controls')controlsDraft=null;if(id==='settings')syncSettings();if(id==='howto')refreshControlHelp();if(id&&from&&from.id!==id&&['menu','quickRoute','friendsRoute','lobby'].includes(from.id)&&id!=='menu')screenReturn.set(id,from.id); if(id&&id!=='pause')cueMusic(id==='wardrobe'?'wardrobe':'menu'); SCREENS.forEach(k=>{ const el=$(k); if(el) el.hidden=(k!==id); }); if(id==='pause')prepareHonours(false);if(id==='menu')refreshHome();if(id==='quickRoute')refreshQuick();if(id==='setup')refreshHouses(); if(id)queueMicrotask(()=>focusScreen($(id))); }
 function backScreen(){const sc=visibleScreen();if(sc?.id==='controls'){showScreen('settings');return;}if((NET.menuOpen||paused&&G&&!G.demo&&!G.over)&&sc?.id==='settings'){showScreen('pause');return;}if(NET.role==='client'){leaveOnline();return;}if(NET.role==='host'&&sc?.id==='setup'){showLobby();return;}showScreen(screenReturn.get(sc?.id)||'menu');}
 document.querySelectorAll('[data-back]').forEach(b=>{if(b.closest('#quitDialog,#firstLaunch,#practiceResult'))return;b.addEventListener('click',backScreen);});
@@ -5423,7 +5443,7 @@ function startPractice(origin='howto',returns=false){
  practice={previous,returns,lesson:returns?CKReturnSchool.create(G,{fire,sound:sfx,bombs:returns==='bombs'}):CKOnboarding.create(me.x,me.y),shown:null};
  if(returns)terrainDirty=true;
  $('practiceTitle').textContent=returns==='bombs'?'Bomb volley complete':returns?'Perfect return':'Ready to brawl';
- $('practiceSummary').textContent=returns==='bombs'?'You cleared the blast and sent the next bomb back to Rose. In a brawl, every bomb gets one return and the fuse keeps burning.':returns?'You blocked Moss’s bolt and turned the next shot towards Rose.':'You moved, swung, guarded, dashed and aimed a bow shot with the real controls.';
+ $('practiceSummary').textContent=returns==='bombs'?'You cleared the blast and sent the next bomb back to Rose. In a brawl, every bomb gets one return and the fuse keeps burning.':returns?'You blocked Moss’s bolt and turned the next shot towards Rose.':'You can move, swing, block, dash and fire. That is all of it.';
  showScreen(null);paused=false;$('pauseBtn').hidden=false;$('practicePauseRetry').hidden=false;$('quitBtn').textContent='Leave practice';showTouch(true);matchMusic();practiceRender();return true;
 }
 function bombPrompts(state,button,touching){
@@ -5467,18 +5487,33 @@ function renderReturns(state){
 function practiceRender(){if(!practice)return;const state=practice.lesson.state(),stage=state.stage;
  if(practice.input!==INPUT)$('practiceHud').classList.toggle('touchLesson',INPUT==='touch');
  if(practice.returns){renderReturns(state);return;}
+ // Let the first arrow land before the result covers it.
+ if(state.completed&&!G.over){practice.shotAt??=G.clock;if(G.clock-practice.shotAt<.9){$('practicePrompt').textContent='Good shot!';return;}}
  if(practice.shown===stage&&practice.input===INPUT&&practice.controls===CONTROLS)return;
- const changed=practice.shown!==stage;if(changed&&stage==='ranged'){const me=G.ents.find(isMine),aim=localAim.get(me);giveWeapon(me,'bow');practice.lesson.aim(me.face,'move');practice.aimMouseX=mouse.x;practice.aimMouseY=mouse.y;practice.aimPadX=aim?.padX||0;practice.aimPadY=aim?.padY||0;}
  practice.shown=stage;practice.input=INPUT;practice.controls=CONTROLS;const pad=INPUT==='pad',touching=INPUT==='touch';
  const profile=pad?CONTROLS.pads[0]:CONTROLS.keyboard.solo,bind=action=>CKControls.names(profile,action);
- const prompts={move:pad||touching?'Move around with the left stick.':`Move with ${CKControls.names(profile,'up')}, ${CKControls.names(profile,'left')}, ${CKControls.names(profile,'down')}, ${CKControls.names(profile,'right')}.`,swing:touching?'Tap Swing to swing your sword.':`Tap ${bind('atk')}${pad?'':' or left click'} to swing your sword.`,guard:touching?'Hold Block to raise your guard.':`Hold ${bind('block')}${pad?'':' or right click'} to raise your guard. Release to refill it.`,dash:touching?'Tap Dash to dash.':`Tap ${bind('dash')} to dash in your movement direction.`,ranged:touching?'Move to turn, then tap Swing to fire.':`${pad?'Aim with the right stick':'Aim with the mouse or move to face a direction'}, then ${bind('atk')}${pad?'':' or left click'} to fire.`};
- $('practiceStep').textContent=`${state.completed?5:['move','swing','guard','dash','ranged'].indexOf(stage)+1} of 5 · ${stage==='ranged'?'Aim and fire':stage[0].toUpperCase()+stage.slice(1)}`;$('practicePrompt').textContent=prompts[stage]||'';
+ const prompts={move:pad||touching?'Move around with the left stick.':`Move with ${CKControls.names(profile,'up')}, ${CKControls.names(profile,'left')}, ${CKControls.names(profile,'down')}, ${CKControls.names(profile,'right')}.`,swing:touching?'Tap Swing to swing your sword.':`Tap ${bind('atk')}${pad?'':' or left click'} to swing your sword.`,guard:touching?'Hold Block to raise your guard.':`Hold ${bind('block')}${pad?'':' or right click'} to raise your guard. Release to refill it.`,dash:touching?'Tap Dash to dash.':`Tap ${bind('dash')} to dash in your movement direction.`,ranged:touching?'Tap Swing to fire your bow. Move to turn.':`${bind('atk')}${pad?'':' or left click'} to fire your bow. Aim with the ${pad?'right stick':'mouse'}, or just turn.`};
+ $('practiceStep').textContent=`${state.completed?5:['move','swing','guard','dash','ranged'].indexOf(stage)+1} of 5 · ${stage==='ranged'?'Fire':stage[0].toUpperCase()+stage.slice(1)}`;$('practicePrompt').textContent=prompts[stage]||'';
  $('practiceCombatHint').textContent=['swing','guard','dash'].includes(stage)?swordChargeHelp(touching?'Swing':bind('atk')+(pad?'':' / left click')):'';
  $('practiceHud').hidden=state.completed||paused;
  if(state.completed&&!G.over){G.over=true;paused=false;clearArenaInput();$('pauseBtn').hidden=true;showTouch(false);showScreen('practiceResult');}
 }
 function practiceAction(kind){if(!practice||!G.practice||practice.returns)return;practice.lesson.action(kind);practiceRender();}
-function practiceObserve(e,input){if(!practice||!G.practice||practice.returns)return;practice.lesson.move(e.x,e.y,input);const aim=localAim.get(e),mouseTurn=aim?.source==='mouse'&&Math.hypot(mouse.x-practice.aimMouseX,mouse.y-practice.aimMouseY)>4,padTurn=aim?.source==='pad'&&Math.hypot(aim.padX-practice.aimPadX,aim.padY-practice.aimPadY)>.015;if(Number.isFinite(input.faceTo)&&(mouseTurn||padTurn))practice.lesson.aim(input.faceTo,aim.source);else if(!Number.isFinite(input.faceTo)&&Math.hypot(input.mx,input.my)>.18)practice.lesson.aim(e.face,'move');if(e.wpn)e.wpn.ammo=6;practiceRender();}
+function practiceObserve(e,input){if(!practice||!G.practice||practice.returns)return;practice.lesson.move(e.x,e.y,input);
+ // Hand over the bow once the dash is spent. A swing out of a dash is a stab, never a shot.
+ if(practice.lesson.state().stage==='ranged'&&!e.wpn&&!(e.dashT>0||e.dashAtkT>0||e.swing>0))giveWeapon(e,'bow');
+ if(e.wpn)e.wpn.ammo=6;practiceRender();}
+// The partner steps back into the line of the bow, so the first arrow is seen to land.
+function practicePartner(e){
+ const out={mx:0,my:0,atk:false,dash:false,block:false,faceTo:null},me=G.ents[0];
+ if(!practice||practice.returns||practice.lesson.state().stage!=='ranged')return out;
+ const clear=p=>{for(let i=1;i<8;i++)if(solid(tcol(me.x+(p.x-me.x)*i/8),trow(me.y+(p.y-me.y)*i/8)))return false;return true;};
+ practice.mark??=G.floor.filter(p=>{const d=Math.hypot(p.x-me.x,p.y-me.y);return d>150&&d<270&&clear(p);})
+  .map(p=>({x:p.x,y:p.y,cost:Math.hypot(p.x-e.x,p.y-e.y)+200*Math.abs(angDiff(Math.atan2(p.y-me.y,p.x-me.x),me.face))})).sort((p,q)=>p.cost-q.cost)[0]||e;
+ out.faceTo=Math.atan2(me.y-e.y,me.x-e.x);
+ if(Math.hypot(practice.mark.x-e.x,practice.mark.y-e.y)>14){const v=steer(e,practice.mark.x,practice.mark.y);out.mx=v.x;out.my=v.y;}
+ return out;
+}
 function restorePractice(){if(!practice)return null;const old=practice.previous;practice=null;Object.assign(cfg,old.cfg);SEATS=old.seats;partyGo=old.partyGo;TAUGHT.clear();old.taught.forEach(k=>TAUGHT.add(k));hitsLanded=old.hits;$('practiceHud').hidden=true;$('practicePauseRetry').hidden=true;$('quitBtn').textContent='Quit to menu';return old.origin;}
 function leavePractice(){const origin=restorePractice();if(!origin)return;clearArenaInput();newGame(true);paused=false;$('pauseBtn').hidden=true;showTouch(false);menuMusic(true);showScreen(origin);}
 function retryPractice(){const origin=practice?.previous.origin,returns=practice?.returns;if(!origin)return;leavePractice();startPractice(origin,returns);}
@@ -5559,7 +5594,7 @@ function prepareHonours(result){
  const place=s?(s.night?'The Long Night · Wave '+s.wave:'Wave '+s.wave+' of 15'):G.map?.name;
  $(result?'endPlace':'pausePlace').textContent=[mode,place].filter(Boolean).join(' · ');
  if(!result){
-  const status=people.map(e=>G.mode==='race'?e.laps+' laps':LIVES_MODES.has(G.mode)?e.lives+' lives':e.score).join(' / ');
+  const status=people.map(e=>G.mode==='race'?some(e.laps,'lap'):LIVES_MODES.has(G.mode)?e.lives+(e.lives===1?' life':' lives'):e.score).join(' / ');
   const score=G.mode==='race'||LIVES_MODES.has(G.mode)?status:(people.length>1?'Local scores ':'Score ')+status;
   $('pauseContext').textContent=s?(s.phase==='build'?'Prepare the defences':'Hold the line')+' · Oven '+s.oven.hp+' / '+s.oven.max+
     CKHorde.RECIPES.filter(r=>Object.values(s.picks).includes(r.id)).map(r=>' · '+r.name).join('')+
@@ -5653,6 +5688,13 @@ function previewMount(ride){
  wardRide=ride;
  for(const b of $('wardMount').children)b.setAttribute('aria-pressed',String(b.dataset.ride===ride));
  $('wardCv').setAttribute('aria-label',wardPreview==='chick'?'Your chicken':ride==='pony'?'Your knight on horseback':ride?'Your knight riding Steve':'Your knight');
+ wardNote();
+}
+// The mounts are only a look here, so say where each one really turns up.
+function wardNote(){
+ const ride=wardPreview==='chick'?'':wardRide,help=$('wardHelp');help.dataset.ride=ride;
+ help.textContent=fitting?'Unlock with '+lockText(fitting.key,fitting.value)+'.':ride==='steve'?'Steve turns up mid-match. Grab the golden egg!':
+  ride?INPUT==='touch'?'To ride Bramble, tick the box in Options.':'Ride Bramble in a match: '+rideBindings.help+'.':'Try any locked item. Owned pieces save automatically.';
 }
 function wardAngle(view){
  // With motion reduced, each Turn press advances one eighth of a turn.
@@ -5697,7 +5739,7 @@ function syncWardrobe(){refreshHouses(); if(collectionUI)collectionUI.refresh();
  for(const b of document.querySelectorAll('#wardrobe [data-w=plume] button'))b.disabled=fixed;
  const accent=pr.house==='angel'?'Angel Delight':pr.house==='rice'?'rice pudding':'custard';
  $('wardFinish').textContent=fitting?'Preview · '+(NICE[fitting.value]||COLOR_NAMES[fitting.value]||fitting.value):wardPreview==='chick'?NICE[pr.chick]:NICE[pr.helm]+' with '+accent;
- $('wardHelp').textContent=fitting?'Unlock with '+lockText(fitting.key,fitting.value)+'.':'Try any locked item. Owned pieces save automatically.';
+ wardNote();
  $('wardUndo').hidden=!fitting;
  document.querySelectorAll('.seg[data-w]').forEach(seg=>{ const k=seg.dataset.w; seg.querySelectorAll('button').forEach(b=>{ const v=b.dataset.v, ok=k==='who'||owned(k,v); b.setAttribute('aria-pressed',String(k==='who'?+b.dataset.v===wardWho:v===pr[k])); b.classList.toggle('locked',!ok);b.classList.toggle('trying',fitting?.key===k&&fitting.value===v); if(k!=='who'){ const base=k==='color'?(COLOR_NAMES[v]||v):(NICE[v]||v); if(k==='color'){ b.title=ok?base:base+' (unlocks at '+lockText(k,v)+')'; } else { b.textContent=base; if(!ok){ const r=document.createElement('small'); r.className='req'; r.textContent=lockText(k,v); b.append(' ',r); } } } }); });
  const t=tierOf(), next=t<TRACK.length?TIER_COST*(t+1)-PROG.earned:0; $('wardProg').textContent=`Custard Coins earned: ${PROG.earned}. Tier ${t} of ${TRACK.length}.`+(next?` ${next} more coins unlock ${NICE[TRACK[t][1]]||COLOR_NAMES[TRACK[t][1]]||TRACK[t][1]} (${TRACK[t][0]}).`:' Everything on the track is yours.');
@@ -5970,14 +6012,14 @@ function endMatch(remoteResults){
  if(isTeams(m)){ let rs=0,bs=0; G.ents.forEach(e=>e.team==='red'?rs+=e.score:bs+=e.score); G.winners=rs===bs?[]:G.ents.filter(e=>e.team===(rs>bs?'red':'blue')); } else G.winners=[sorted[0]];
  if(isTeams(m)){ let rs=0,bs=0; G.ents.forEach(e=>e.team==='red'?rs+=e.score:bs+=e.score); const unit=m==='heist'?'pies':m==='flags'?'points':'KOs'; title=rs===bs?'Dead heat!':(rs>bs?'Red team wins!':'Blue team wins!'); const won=(rs>bs?'red':rs<bs?'blue':null); sub=`Red ${rs}, Blue ${bs} ${unit} on ${G.map.name}.`+(won&&myTeam?(won===myTeam?' Your side takes the pie.':' Not your side this time.'):''); }
  else { const w=sorted[0]; title=isMine(w)?'You win!':w.name+' wins!'; if(LIVES_MODES.has(m)) title=isMine(w)?(m==='hotpie'?'You dodged the hot pie!':'You are the last knight standing!'):w.name+(m==='hotpie'?' survived the hot pie!':' is the last knight standing!'); if(m==='race') title=isMine(w)?'You win the race!':w.name+' wins the race!';
-  sub=me?(LIVES_MODES.has(m)?`You finished #${sorted.indexOf(me)+1} with ${me.score} KOs.`:m==='kotp'?`You finished #${sorted.indexOf(me)+1} with ${me.score} points on the pie.`:m==='race'?`You finished #${sorted.indexOf(me)+1}, ${me.finished?'over the line':me.laps+' laps done'}.`:`You finished #${sorted.indexOf(me)+1} with ${me.score} KOs on ${G.map.name}.`):''; }
+  sub=me?(LIVES_MODES.has(m)?`You finished #${sorted.indexOf(me)+1} with ${some(me.score,'KO')}.`:m==='kotp'?`You finished #${sorted.indexOf(me)+1} with ${some(me.score,'point')} on the pie.`:m==='race'?`You finished #${sorted.indexOf(me)+1}, ${me.finished?'over the line':some(me.laps,'lap')+' done'}.`:`You finished #${sorted.indexOf(me)+1} with ${some(me.score,'KO')} on ${G.map.name}.`):''; }
  if(G.horde){
   collectionUnlocks=[];
   const s=G.horde,won=s.phase==='won'||!!s.night;G.winners=won?sorted.slice():[];
   s.record=CKWatchRecords.apply(CKWatchRecords.read(localStorage),{id:G.roundId,players:G.ents.filter(e=>e.human).length,wave:s.completed,foes:s.kills,night:!!s.night,spice:s.spice});
   if(s.record.applied)CKWatchRecords.write(localStorage,s.record.table);
   title=s.night?(s.record.beaten?'Your longest night!':'The oven burned to wave '+s.wave):won?'The oven stands!':'The oven went cold';
-  sub=(s.night?s.completed+' waves held · ':s.completed+' of 15 waves held · ')+s.kills+' foes turned back · '+s.builds+' defences · '+s.repairs+' repairs';
+  sub=(s.night?some(s.completed,'wave')+' held · ':s.completed+' of 15 waves held · ')+some(s.kills,'foe')+' turned back · '+some(s.builds,'defence')+' · '+some(s.repairs,'repair');
   $('againBtn').textContent='Restart Horde';
  }
  offerNight(false);
@@ -5995,12 +6037,12 @@ function endMatch(remoteResults){
  const ol=$('board'); ol.innerHTML='';
  const roster=G.horde?G.ents:sorted;
  roster.forEach((e,i)=>{ const li=document.createElement('li'); if(isMine(e))li.className='me';
-  const big=LIVES_MODES.has(G.mode)?(e.chick?'out':e.lives+'♥'):G.mode==='race'?(e.finished?'done':e.laps+' laps'):String(e.score), small=G.mode==='heist'?`${e.score} pies`:G.mode==='race'?'':`${e.deaths} bonked`;
+  const big=LIVES_MODES.has(G.mode)?(e.chick?'out':e.lives+'♥'):G.mode==='race'?(e.finished?'done':some(e.laps,'lap')):String(e.score), small=G.mode==='heist'?some(e.score,'pie'):G.mode==='race'?'':`${e.deaths} bonked`;
   li.innerHTML=`<span class="ko">${i+1}</span><span class="dot" style="background:${e.color}"></span><span></span><span class="ko">${big}</span><span class="dd">${small}</span>`;
   if(G.horde){
    li.children[0].textContent=e.human?'P'+e.human:'AI';
-   li.children[3].textContent=e.score+' KOs';
-   li.children[4].textContent=e.human?(e.work||0)+' jobs':'';
+   li.children[3].textContent=some(e.score,'KO');
+   li.children[4].textContent=e.human?some(e.work||0,'job'):'';
   }
   li.children[2].textContent=e.name; ol.appendChild(li); });
  writeLedger(roster);
@@ -6175,7 +6217,9 @@ joyZone.addEventListener('pointermove',ev=>{ if(ev.pointerId===joy.id) moveJoy(e
 const endJoy=ev=>{ if(ev.pointerId!==joy.id)return; joy.id=null; joy.mx=joy.my=0; knob.style.transform=joyEl.style.transform=''; };
 for(const t of ['pointerup','pointercancel','lostpointercapture'])joyZone.addEventListener(t,endJoy);
 function moveJoy(ev){ const r=joyEl.getBoundingClientRect(); let dx=ev.clientX-(r.left+r.width/2), dy=ev.clientY-(r.top+r.height/2); const d=Math.hypot(dx,dy),m=48; if(d>m){dx=dx/d*m;dy=dy/d*m} joy.mx=dx/m; joy.my=dy/m; knob.style.transform=`translate(${dx}px,${dy}px)`; }
-function hold(el,key){ el.addEventListener('pointerdown',ev=>{ev.preventDefault();touch[key]=true;audio()}); ['pointerup','pointercancel','pointerleave'].forEach(t=>el.addEventListener(t,()=>touch[key]=false)); }
+// A quick tap can start and end between two frames on a slow phone. It is
+// remembered until the next tick, as keys, the mouse and pads already are.
+function hold(el,key){ el.addEventListener('pointerdown',ev=>{ev.preventDefault();touch[key]=true;if(mousePlayable())arenaTaps.add('Touch:'+key);audio()}); ['pointerup','pointercancel','pointerleave'].forEach(t=>el.addEventListener(t,()=>touch[key]=false)); }
 hold($('bSwing'),'atk'); hold($('bDash'),'dash'); hold($('bBlock'),'block');
 // Phones: fast taps on the touch controls must never zoom the page (iOS ignores touch-action on quick double taps).
 // The controls are driven by pointer events, so cancelling the browser's own touch gestures on them is safe.
@@ -6689,6 +6733,12 @@ CKTournamentArt.drawKnight=(target,p)=>{
  }
  if(p.rideSteve)e.fx.steve=true;
  if(p.attack){e.swingKind='light';e.swingDur=SWINGS.light.dur;e.swing=SWINGS.light.dur*.48;}target.save();try{ctx=target;G={...oldG,clock:p.stageTime??p.walk??0,demo:true,over:false,ev:null,mode:'ffa'};target.translate(p.x,p.y-16*p.scale);target.scale(p.scale*1.03,p.scale*1.03);drawKnight(e);return !!(liveCast()&&CKArmour.has(e));}finally{target.restore();ctx=old;G=oldG;}};
+// The key or button for a Story action, on whatever the player last used.
+function storyKey(action){
+ if(INPUT==='touch')return '';const dev=(SEATS?.[0]||classicDevices.get(1))?.dev,pad=INPUT==='pad'||dev==='pad';
+ const keys=pad?CONTROLS.pads[0]:CONTROLS.keyboard[dev==='kb1'||dev==='kb2'?dev:'solo'];
+ return CKControls.label(keys[action][0]).replace(/^(Left|Right) Shift$/,'Shift');
+}
 ADVENTURE=CKCampaignIntegration.connect({
  makeKnight:mkKnight,steer,hurt,redraw:drawBg,showBanner,clearBanner,drawBakeryActor,
  gateBell:(gate,relay)=>sfx('gateBell',gate,1,relay),
@@ -6697,7 +6747,8 @@ ADVENTURE=CKCampaignIntegration.connect({
  drawSteve:CKTournamentArt.drawSteve,drawStoryKnight:CKTournamentArt.drawKnight,
  boot:map=>{firstFightFinish('abandoned');collectionUnlocks=[];cancelCup();SEATS=null;partyGo=false;clearArenaInput();const saved={...cfg};Object.assign(cfg,{players:1,map,mode:'ffa',diff:'chill',length:360,chaosPlus:false,chaosSpeed:'normal',arenaSize:'classic'});audio();menuMusic(false);newGame(false);for(const e of G.ents)if(e.human)e.house='custardia';Object.assign(cfg,saved);return G;},
  isPaused:()=>paused,
- interactLabel:()=>{if(INPUT==='touch')return 'Interact';const seat=SEATS?.[0]||classicDevices.get(1);if(INPUT==='pad'||seat?.dev==='pad')return CKControls.label(CONTROLS.pads[0].atk[0]);const profile=seat?.dev==='kb2'?'kb2':seat?.dev==='kb1'?'kb1':'solo';return CKControls.label(CONTROLS.keyboard[profile].atk[0])+(profile==='kb2'?'':' / left click');},
+ interactLabel:()=>{if(INPUT==='touch')return 'Interact';const seat=SEATS?.[0]||classicDevices.get(1);return storyKey('atk')+(INPUT==='pad'||['pad','kb2'].includes(seat?.dev)?'':' / left click');},
+ controlLabel:storyKey,
  sceneStarted:()=>{clearArenaInput();if(G)G.over=true;paused=false;$('pauseBtn').hidden=true;showTouch(false);showScreen(null);},
  sceneMusic:(id,phase,t)=>cueMusic(CKCinema.storyMusic(id,phase,t)),
  phaseMusic:matchMusic,

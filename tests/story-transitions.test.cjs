@@ -21,7 +21,7 @@ function uiHarness(){
   get textContent(){return (this.text||'')+this.children.map(e=>e.textContent).join('');}
   append(...items){this.children.push(...items);}appendChild(e){this.append(e);return e;}
   replaceChildren(...items){this.text='';this.children=items;}setAttribute(k,v){this.attributes[k]=v;}
-  querySelector(){return null;}focus(){}remove(){}
+  querySelector(){return null;}focus(){doc.activeElement=this;}remove(){}
  }
  const doc={hidden:false,createElement:tag=>new Element(tag),createElementNS:(_,tag)=>new Element(tag),querySelector:()=>null,getElementById:()=>null,addEventListener(){},removeEventListener(){},defaultView:{requestAnimationFrame:()=>1,cancelAnimationFrame(){}}};doc.head=new Element('head');doc.body=new Element('body');
  const campaign=C.create({storage:null});campaign.restore({results:Object.fromEntries(C.nodes.map(n=>[n.id,{spoons:[true,true,true]}]))});const launches=[],presented=[];
@@ -31,8 +31,35 @@ function uiHarness(){
  const find=(predicate,node=doc.body)=>predicate(node)?node:node.children.map(e=>find(predicate,e)).find(Boolean);
  const button=text=>{const b=find(e=>e.tag==='button'&&e.textContent===text);assert.ok(b,'Button exists: '+text);return b;};
  const canvas=()=>find(e=>e.tag==='canvas'&&!find(p=>p.id==='campaignStory').hidden);
- return {ui,find,button,canvas,launches,campaign,presented,paints};
+ return {ui,doc,find,button,canvas,launches,campaign,presented,paints};
 }
+// Enter used to land on Pause, so a beginner pressing it to move on stopped the film.
+test('a film always offers one next step, by button or by touching the picture, and never pauses for it',()=>{
+ for(const [id,label] of [['banquet','Start encounter'],['guard','Start encounter']]){
+  const h=uiHarness();h.ui.brief(id,false);
+  const said=()=>h.find(e=>e.className==='campaign-captions').textContent,cues=S.scenes[id].intro.cues,gold=h.button('Next'),picture=h.canvas();
+  const active=()=>h.doc.activeElement;
+  assert.equal(active(),gold);assert.equal(gold.disabled,false);
+  for(let i=1;i<cues.length;i++){
+   if(i===1)h.button('Pause scene').onclick();
+   if(i%2){active().focus();picture.onclick();}else gold.onclick();
+   assert.equal(said(),cues[i].speaker+cues[i].text);assert.equal(picture.dataset.playback,'playing','a press moves on, paused or not');
+   assert.equal(active(),gold,'the focus never leaves the next step');assert.equal(gold.disabled,false);
+  }
+  assert.equal(gold.textContent,label);assert.deepEqual(h.launches,[]);
+  gold.onclick();gold.onclick();assert.deepEqual(h.launches,[[id,false]],'the last press starts the chapter once');
+ }
+});
+// Phones on their side hide every note, and the tall picture pushed the help off the screen.
+test('a lost chapter offers both retries and its tip, on a phone as well',()=>{
+ const lost=(assisted,help)=>{const h=uiHarness();h.ui.ended({id:'puddings',next:null,won:false,reason:'All three puddings got smashed.',spoons:[false,false,false],added:[],outro:[],assisted,help});return h;};
+ let h=lost(false,0);h.button('Retry now');h.button('Retry with assistance');
+ assert.equal(h.find(e=>e.dataset?.lost==='true').dataset.lost,'true');
+ h=lost(true,2);h.button('Retry now');assert.ok(h.find(e=>e.className==='note'&&e.textContent==='Next try: tougher puddings and slower raiders.'));
+ const css=require('node:fs').readFileSync(require.resolve('../game/seventh-place.css'),'utf8').replace(/\r/g,'');
+ const small=css.slice(css.indexOf('both ways to try again are on show'),css.indexOf('A phone on its side'));
+ assert.match(small,/max-height:433px/);assert.match(small,/\[data-lost=true\]>\.note\{display:block/);assert.match(small,/\.result-banner\{height:48px;min-height:48px/);
+});
 test('unchanged encounters retain full authored outro and next briefing on default Continue',()=>{
  for(const [id,next] of [['bridge','stirling'],['stirling','steve'],['steve','rind']]){
   const h=uiHarness();h.ui.ended({id,next,won:true,added:[],outro:C.byId[id].outro});h.button('Continue: '+C.byId[next].title).onclick();

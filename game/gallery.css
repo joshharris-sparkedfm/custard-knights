@@ -156,6 +156,8 @@ body[data-text=large] #cupResults th{overflow-wrap:normal;padding-inline:4px}
 }
 #wardrobe .inspect{text-align:center}
 #wardrobe #wardHelp{margin:8px auto 0;font-size:13px;max-width:34em}
+/* Short screens hide every other note. This one says where the mount turns up. */
+#wardrobe #wardHelp[data-ride]:not([data-ride=""]){display:block}
 #wardUndo{margin-top:6px}
 #wardName{background:#180d15;color:#fff0d7}
 #wardrobe .ward .seg:not([data-w=color]) button[aria-pressed=true],:is(#wardTurn,#wardMount) button[aria-pressed=true]{
@@ -210,7 +212,7 @@ body[data-text=large] #cupResults th{overflow-wrap:normal;padding-inline:4px}
  #wardrobe .ward>div:first-child{grid-template-columns:100%;top:0;margin:0}
  #wardrobe .ward #wardCv{width:min(100%,43vh)}
  #wardrobe>.panel{scroll-padding-top:8px}
- #wardrobe #wardHelp{display:none}
+ #wardrobe #wardHelp[data-ride=""],#wardrobe #wardHelp:not([data-ride]){display:none}
 }
 
 #wardrobe .ck-preview-row{justify-content:center;padding:12px 0;background:linear-gradient(90deg,transparent,#7d332c44,transparent)}

@@ -73,7 +73,7 @@
    const task=banner?(banner.next?banner.won.length+'/3 pennants · Next reward · '+banner.next:banner.title):badge.task;
    record.style.setProperty('--rank',badge.trim);
    record.style.setProperty('--progress',(badge.progress*100)+'%');
-   record.replaceChildren(el('strong',badge.name+' · '+honours.xp+' XP · '+honours.wins+' wins'+(stored?'':' · Session only')),
+   record.replaceChildren(el('strong',badge.name+' · '+honours.xp+' XP · '+honours.wins+(honours.wins===1?' win':' wins')+(stored?'':' · Session only')),
     el('div',badge.goal+' · '+honours.seals.length+'/3 seals'),el('div',task));
   }
   function houseStandards(slot,house){
@@ -609,7 +609,7 @@
    const verdict=career?.verdict(snap,TEAM);
    if(verdict)notes.appendChild(el('div',verdict,'ck-verdict'));
    if(me&&own){
-    const feats=el('strong','You · '+own.short+' · '+(me.kills||0)+' KO · '+(me.score||0)+' points');
+    const feats=el('strong','You · '+own.short+' · '+(me.kills||0)+' KO · '+(me.score||0)+(me.score===1?' point':' points'));
     const banners=el('div',null,'ck-standards');
     houseStandards(banners,own.id);
     notes.appendChild(feats);
@@ -885,7 +885,7 @@
   function sessionLine(){
    const people=snap.players.filter(p=>!p.bot).length,bots=snap.players.length-people;
    return [online?(ranked?'Private test ladder':'Online · '+roomName):'Bot practice',
-    people+' player'+(people===1?'':'s'),bots?bots+' '+DIFFICULTIES[snap.difficulty||'medium'][0].toLowerCase()+' bots':'No bots',controllerStatus.textContent].join(' · ');
+    people+' player'+(people===1?'':'s'),bots?bots+' '+DIFFICULTIES[snap.difficulty||'medium'][0].toLowerCase()+(bots===1?' bot':' bots'):'No bots',controllerStatus.textContent].join(' · ');
   }
   function refreshHUD(){
    renderRankedPause();

@@ -29,7 +29,7 @@ const check=(name,pass,details)=>{report.checks.push({name,pass:!!pass,...(detai
  check('Authored scene module loaded',await run('!!window.CKStoryScenes'));
  await run(`CK.toMenu();CK.freeze(true);window.sceneCalls=0;window.sceneKnightCalls=0;window.sceneOriginal=CKStoryScenes;CKStoryScenes={...sceneOriginal,render(canvas,time,options){sceneCalls++;window.sceneReduced=options.reducedMotion;if(typeof options.drawKnight==='function')sceneKnightCalls++;return sceneOriginal.render(canvas,time,options);}};window.sceneButton=label=>[...document.querySelectorAll('#campaignStory button')].find(b=>b.textContent===label);window.seekScene=t=>{const s=document.querySelector('#campaignStory input[type=range]');s.value=t;s.dispatchEvent(new Event('input',{bubbles:true}));};CK.adventure.open('banquet');CK.adventure.ui.brief('banquet',false);`);
  check('Opening canvas has speaker and subtitle',await run(`document.querySelector('canvas[data-scene="banquet"]').width===1000&&document.querySelector('.campaign-captions strong').textContent.length>0&&document.querySelector('.campaign-captions span').textContent.length>0`));
- check('Intro cannot start without an explicit completion or skip action',await run(`sceneButton('Start encounter').disabled&&!CK.G().campaign`));
+ check('Intro cannot start without an explicit completion or skip action',await run(`!sceneButton('Start encounter')&&sceneButton('Next')===document.activeElement&&!CK.G().campaign`));
  report.initialVisibility=await run('({hidden:document.hidden,state:document.visibilityState})');
  if(packaged&&report.initialVisibility.hidden){
   const t=await run("+document.querySelector('.campaign-theatre').dataset.time");await sleep(250);

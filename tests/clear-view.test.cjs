@@ -1,5 +1,6 @@
 'use strict';
 // On a phone the next thing to reach is never lost under a thumb, and the story panel never hides it.
+const Herald=require('../game/herald.js');
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const Ribbon=require('../game/match-ribbon.js'),C=require('../game/campaign.js');
 const page=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8').replaceAll('\r','');
@@ -207,7 +208,7 @@ test('a long tip along the bottom never covers who bonked whom, and a short one 
 // Horde shows the whole room, so on a phone the words under the ribbon hang right over the top lane.
 // The real panel, label, life bar and shout, painted onto a sheet that keeps where each one landed on the screen.
 function hordeRoom(w,h,{touch=true,message='Stay out of its shadow. Carve it while its legs are in the air.',text=19*.52}={}){
- const short=touch&&h<520,scale=Math.min(w/1280,h/800),hudS=Math.min(w/1280,h/(short?560:800)),HUD_H=short?h/hudS:800,at={},room={CKHorde:require('../game/horde.js'),CKMatchRibbon:{band(){}},Image:class{}};
+ const short=touch&&h<520,scale=Math.min(w/1280,h/800),hudS=Math.min(w/1280,h/(short?560:800)),HUD_H=short?h/hudS:800,at={},room={CKHorde:require('../game/horde.js'),CKMatchRibbon:{band(){},board(){}},Image:class{}};
  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../game/oven-watch.js'),'utf8'),room);
  const g={ents:[0,1,2,3].map(id=>({id,human:id?0:1})),grid:[],mode:'ffa'};room.CKWatch.reset(g,136);Object.assign(g.horde,{phase:'attack',message,show:message?3:0});
  const px=new Proxy({},{get:(o,k)=>k in o?o[k]:k==='measureText'?s=>({width:String(s).length*text}):k==='createLinearGradient'||k==='createRadialGradient'?()=>({addColorStop(){}}):()=>{},set:(o,k,v)=>{o[k]=v;return true}});
@@ -215,9 +216,10 @@ function hordeRoom(w,h,{touch=true,message='Stay out of its shadow. Carve it whi
  const X=x=>(w-1280*scale)/2+scale*x,Y=y=>(h-800*scale)/2+scale*y,hudX=(w-1280*hudS)/2;
  const c={W:1280,H:800,OY:80,G:g,stW:w,stH:h,scale,offX:X(0),offY:Y(0),hudS,hudX,hudY:0,HUD_H,CKWatch:room.CKWatch,ctx:px,SET:{},NET:{},INPUT:touch?'touch':'kbm',NUN:'',INK:'',TOM:'',TEAL:'',CUST:'',CREAM:'',LIVES_MODES:new Set(),isMine:e=>!!e.human,maxHp:()=>3,crossingOpponent:()=>null,isTeams:()=>false,youLabel:()=>'YOU',seatInk:()=>'',headTop:e=>e.y-84,rr(){},clamp:(v,a,b)=>Math.max(a,Math.min(b,v)),CKChapterArt:{status(){}},
   CKTournamentArt:{health:(_,x,y,wide)=>{at.bar=[X(x-wide/2),Y(y-2),X(x+wide/2),Y(y+8)]},marker:(_,x,y,label,ink,below)=>{const [mx,my,k]=move,top=below?-32:-23,foot=below?-6:4;at.you=[X(mx-14*k),Y(my+top*k),X(mx+14*k),Y(my+foot*k)];at.below=below}}};
- vm.createContext(c);vm.runInContext(cut('function shoutAt(')+cut('function underWords(')+cut('const youSize=',';')+cut('function drawOverhead(')+cut('function drawYou(e){'),c);room.CKWatch.hud(px,g);
+ vm.createContext(c);Object.assign(c,{CKHerald:Herald,LIL:'',HUD_W:1280});c.SET.shake=1;
+ vm.runInContext('const BIG_TEXT=1.2;'+page.split('\n').find(l=>l.startsWith('const bottomBars='))+cut('let noticeHalf=',';\n')+'let ownTags=null;'+cut('function ownBox(')+cut('function placeShout(')+cut('function underWords(')+cut('const youSize=',';')+cut('function drawOverhead(')+cut('function drawYou(e){'),c);room.CKWatch.hud(px,g);
  const half=room.CKWatch.words/2,words=message?[hudX+hudS*(640-half),hudS*82,hudX+hudS*(640+half),hudS*115]:null;
- return {c,g,at,words,show(e){e.fx={};g.ents=[e];c.who=e;vm.runInContext('drawOverhead(who);drawYou(who)',c);return at},shout(x,half){return vm.runInContext(`shoutAt(${x},${half})`,c)},onHud:([a,b,d,e])=>[(a-hudX)/hudS,b/hudS,(d-hudX)/hudS,e/hudS]};
+ return {c,g,at,words,show(e){e.fx={};g.ents=[e];c.who=e;vm.runInContext('drawOverhead(who);drawYou(who)',c);return at},shout(call){c.shout={call,by:0,n:3,t:.3,max:2,who:''};const o=vm.runInContext('placeShout(shout,'+touch+')',c);if(!o)return null;const wide=Herald.reach(px,c.shout,{...o,big:'',small:'',phone:touch});return [o.x-wide,c.shout.y-c.shout.half,o.x+wide,c.shout.y+c.shout.half]},onHud:([a,b,d,e])=>[(a-hudX)/hudS,b/hudS,(d-hudX)/hudS,e/hudS]};
 }
 const meets=(a,b,by=0)=>Math.min(a[2],b[2])-Math.max(a[0],b[0])>by&&Math.min(a[3],b[3])-Math.max(a[1],b[1])>by;
 const HORDE=[[568,320],[667,375],[844,390],[932,430],[1280,720]];
@@ -236,17 +238,15 @@ test('in Horde the words at the top never cover your label or a life bar, wherev
  assert.ok(low>100,'he stood behind them '+low+' times');
  const quiet=hordeRoom(568,320);quiet.g.horde.show=0;const at=quiet.show({x:640,y:250,r:16,hp:2,guard:1.5,human:1});assert.ok(at.bar[3]<200*.4,'no words, so the bar stays where it was');assert.equal(at.below,false);
 });
-test('a shout in Horde lands where your knight and his life bar are not, and other games keep their place',()=>{
- let moved=0;
- for(const [w,h] of HORDE)for(const message of ['','Stay out of its shadow. Carve it while its legs are in the air.']){
-  const touch=w<1000,r=hordeRoom(w,h,{touch,message}),mid=touch?560:640,half=touch?300:450;
-  for(let x=60;x<=1220;x+=58)for(let y=138;y<=740;y+=11){
-   const e={x,y,r:16,hp:2,guard:1.5,human:1},at=r.show(e),top=r.shout(mid,half),band=[mid-half,top-51,mid+half,top+43],say=`${w}x${h} at ${x}, ${y}${message?' with words up':''}: ${top}`;moved+=top!==158;
-   for(const part of [at.you,at.bar])assert.ok(!meets(r.onHud(part),band,1),'under the shout, '+say);
-   assert.ok(top+43<r.c.HUD_H,'on the screen, '+say);if(Math.abs(r.onHud(at.bar)[0]-mid)>half+90)assert.equal(top,158,'he is well to the side, '+say);
+test('a shout in Horde keeps off the words, and off your knight, his label and his life bar where they are really drawn',()=>{
+ let shown=0,low=0,all=0;
+ for(const [w,h] of HORDE)for(const message of ['','Stay out of its shadow. Carve it while its legs are in the air.'])for(const call of ['double','pielimanjaro']){
+  const r=hordeRoom(w,h,{touch:w<1000,message});
+  for(let x=410;x<=870;x+=46)for(let y=138;y<=740;y+=11){
+   const e={id:0,x,y,r:16,hp:2,guard:1.5,human:1},at=r.show(e),band=r.shout(call),say=`${call} on ${w}x${h} at ${x}, ${y}${message?' with words up':''}`;all++;if(!band)continue;shown++;low+=band[1]>200;
+   for(const [name,part] of [['label',at.you],['life bar',at.bar]])assert.ok(!meets(r.onHud(part),band,4),`the shout is on his ${name}: ${say}, ${r.onHud(part).map(Math.round)} against ${band.map(Math.round)}`);
+   if(message)assert.ok(band[1]>=117,'it covers the words: '+say);assert.ok(band[3]<=r.c.HUD_H+1,'off the screen: '+say);
   }
  }
- assert.ok(moved>100,'it moved '+moved+' times');
- const r=hordeRoom(844,390);r.show({x:640,y:230,r:16,hp:2,guard:1.5,human:1});r.g.horde=null;assert.equal(r.shout(560,300),158);
- assert.match(page,/shout\.y\?\?=G\.banner\?noticeAt\+131:shoutAt\(thumbs\?560:640,thumbs\?300:450\);CKHerald\.paint/);
+ assert.ok(shown>all*.95,'shown '+shown+' of '+all);assert.ok(low>100,'it moved '+low+' times');
 });

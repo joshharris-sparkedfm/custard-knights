@@ -730,7 +730,7 @@ select{font:inherit;font-weight:800;border:3px solid var(--ink);border-radius:12
     <div class="panel">
       <h2 id="practiceTitle" class="logo sm">Ready to brawl</h2>
       <p id="practiceSummary">You moved, swung, guarded, dashed and aimed a bow shot with the real controls.</p>
-      <p class="note">Practice earns no coins or goals. Your arena rules and couch seats are preserved.</p>
+      <p class="note">Practice earns no coins or goals. Your match settings and players are just as you left them.</p>
       <div class="row"><button class="btn big" id="practiceLeave" type="button" data-back>Done</button><button class="btn" id="practiceRetry" type="button">Practice again</button></div>
     </div>
   </div>
@@ -1663,7 +1663,7 @@ function swapAll(){ const al=G.ents.filter(alive); if(al.length<2)return; const 
 function startMayhem(kind){
  if(G.chaosPolicy&&!G.chaosPolicy.mayhem||G.rareEvent)return;
  const M=MAYHEM[kind]; G.mayhem={kind,t:M.dur,max:M.dur,who:null,dx:0,dy:0,next:0,n:0,side:1}; let sub=M.sub;
- if(kind==='bounty'){ const al=G.ents.filter(alive).sort((a,b)=>b.score-a.score||a.deaths-b.deaths), who=al[0]; if(!who){G.mayhem=null;return} G.mayhem.who=who; if(isMine(who)) tip('bounty','Everyone wants you now. Leg it, or fight them all.'); sub=`Three points to whoever bonks ${who.name}`; if(!who.human) say(who,pick(['Why me?!','Come and get me','Uh oh']),2); }
+ if(kind==='bounty'){ const al=G.ents.filter(alive).sort((a,b)=>b.score-a.score||a.deaths-b.deaths), who=al[0]; if(!who){G.mayhem=null;return} G.mayhem.who=who; if(isMine(who)) tip('bounty','Everyone wants you now. Leg it, or fight them all.'); sub=`Three points to whoever bonks ${nm(who,1)}`; if(!who.human) say(who,pick(['Why me?!','Come and get me','Uh oh']),2); }
  if(kind==='gust'){ const d=pick([[1,0],[-1,0],[0,1],[0,-1]]); G.mayhem.dx=d[0]; G.mayhem.dy=d[1]; }
  if(kind==='slowmo') G.ts=.45;
  if(kind==='trapdoor'){ const far=G.floor.filter(f=>G.spawns.every(sp=>Math.hypot(sp.x-f.x,sp.y-f.y)>T*2.5)), n=7+Math.floor(Math.random()*4), used=new Set();
@@ -4041,11 +4041,6 @@ function drawBanter(){
  ctx.fillText(e.name,x+13,y-20,192);ctx.fillStyle=CREAM;ctx.font='800 '+hudPx(16)+'px '+NUN;
  ctx.fillText(text,x+13,y+2,338);ctx.restore();
 }
-// A shout in Horde lands where you are not, so your knight and his life bar stay in sight. Everywhere else the view follows you.
-function shoutAt(x,half){
- const at=(p,off,fit)=>(off+scale*p-fit)/hudS;
- return G.horde&&[158,300,370,440].find(y=>!G.ents.some(e=>isMine(e)&&!e.dead&&Math.abs(at(e.x,offX,hudX)-x)<half+35&&at(headTop(e)-23-24*youSize(),offY,hudY)<y+45&&at(e.y+(underWords(e)?70:30),offY,hudY)>y-53))||158;
-}
 let noticeHalf=345,noticeAt=81,noticeShow=1,noticeAge=0,noticeWas='';
 // Would the notice at the top hide something here? (Story has its own panel.)
 function underNotice(x,y,room=0){const k=SET.text==='large'?BIG_TEXT:1;return !!G.banner&&noticeShow>0&&!G.campaign&&Math.abs(x-640)<noticeHalf*k+room&&y>noticeAt-room&&y<noticeAt+60*k+room;}
@@ -4087,6 +4082,34 @@ function drawNotice(b){
  ctx.fillStyle=accent;ctx.font=title;ctx.fillText(b.title,640,y+20,w-30);
  if(b.sub){ctx.fillStyle=CREAM;ctx.font=detail;ctx.fillText(b.sub,640,y+44,w-30)}
  ctx.restore();
+}
+// Where one of your knights is on the screen, with his label and his life bar.
+let ownTags=null;
+function ownBox(e){
+ const s=scale/hudS,k=Math.max(1,11/(15*scale)),x=at=>(offX+scale*at-hudX)/hudS,y=at=>(offY+scale*at-hudY)/hudS,tag=ownTags?.get(e);
+ // In a crowd his label can be beside him or below his boots.
+ if(tag)return {left:x(Math.min(e.x,tag.x)-36),right:x(Math.max(e.x,tag.x)+36),top:y(Math.min(headTop(e),tag.min)),bottom:y(Math.max(e.y+28,tag.max+3))};
+ // High up, it always goes below them.
+ // Behind the words in Horde his life bar goes down there too.
+ const top=y(headTop(e)-23-24*k),low=underWords(e);
+ return {left:x(e.x-36),right:x(e.x+36),top,bottom:low?y(low+Math.max(6*k,27-7*k)):top<118?Math.max(y(e.y+54),118+32*k*s):y(e.y+28)};
+}
+// The shout keeps clear of the score, a notice, a tip at the top and your own knight. What to do
+// matters more than what you did, so the shout is always the one that moves.
+function placeShout(s,touch){
+ const big=SET.text==='large'?BIG_TEXT:1,b=G.banner,dt=s.t-(s.seen??s.t);s.seen=s.t;
+ const top=Math.max(81,b?noticeAt+(b.sub?60:38)*big+6:0,G.horde?.show>0?121:0,G.tip&&G.tipT>0&&G.tipY<HUD_H/2?G.tipY+20*big+6:0);
+ const at={x:touch?560:640,width:touch?600:900},wide=CKHerald.reach(ctx,s,{...at,big:LIL,small:NUN,phone:touch,scale:s.grow,fine:big});
+ const [you,...others]=G.ents.filter(e=>isMine(e)&&!e.dead).sort((a,c)=>(c.id===s.by)-(a.id===s.by)).map(ownBox).filter(o=>o.right>at.x-wide&&o.left<at.x+wide+(touch?60:0));
+ // The foot of the screen belongs to the tips and the timed bars.
+ const bottom=Math.min(HUD_H-[8,54,92][bottomBars()],G.tip&&G.tipT>0&&G.tipY>HUD_H/2?G.tipY-[0,30,68][bottomBars()]-20*big-6:HUD_H);
+ // In Large the second line grows, and so does the shout if the strip above you has room for it. It never reaches further down.
+ const phone=touch?.94:1,half=CKHerald.tall(s,phone);
+ s.grow??=clamp(Math.min((Math.min((b?212:158)+half,you?you.top:HUD_H)-top)/half/2,at.width/2/wide),1,big);
+ if(!CKHerald.settle(s,{scale:phone*s.grow,calm:!SET.shake,dt,you,others,like:158+half*(1-s.grow),top,bottom}))return null;
+ Object.assign(at,{scale:s.grow,fine:big});if(s.hop===0)s.grow=1;
+ // Low on a phone it sits between the thumbs.
+ return touch&&s.y>HUD_H/2?{...at,x:HUD_W/2-20/hudS,width:(stW-350)/hudS}:at;
 }
 function drawPickup(p){
  if(drawPrize(p,false))return;
@@ -4674,7 +4697,7 @@ function drawHUD(){
  }
  if(!G.campaign&&G.feed.length){
   // Keep the lower corners free when a local fighter moves through them.
-  const crowded=G.ents.some(e=>!e.dead&&isMine(e)&&offX+scale*e.x>hudX+hudS*842&&offY+scale*e.y>hudY+hudS*(HUD_H-122));
+  const crowded=INPUT!=='touch'&&G.ents.some(e=>!e.dead&&isMine(e)&&offX+scale*e.x>hudX+hudS*842&&offY+scale*e.y>hudY+hudS*(HUD_H-122));
   if(!crowded){
    const limit=G.tipT>0||G.clock<4?273:363;
    const recovery=G.ents.some(e=>e.dead&&e.lastKO&&isMine(e));
@@ -4683,12 +4706,14 @@ function drawHUD(){
    const own=available.find(f=>f.mine);
    if(own&&!selected.includes(own))selected[1]=own;
    // Thumb buttons cover the lower corner, so on a phone the news goes under the ribbon.
-   const thumbs=INPUT==='touch',under=thumbs&&G.banner?163:112;
+   const thumbs=INPUT==='touch',under=thumbs&&G.banner?SET.text==='large'?175:163:112;
    ctx.save();ctx.font=`900 ${hudPx(17)}px `+NUN;
    // A long tip reaches this corner, so the news sits on top of it.
    const wide=!thumbs&&G.tip&&G.tipT>0&&G.tipY>H/2&&640+ctx.measureText(G.tip).width/2+22>W-51-limit,foot=wide?H-60-[0,30,68][bottomBars()]-26:H-30;
    ctx.font=`900 ${thumbs?18:16}px `+NUN;ctx.textAlign='right';ctx.textBaseline='middle';
-   selected.forEach((f,i)=>{
+   // It gives way while you are up there yourself, label and life bar included.
+   const reach=Math.max(...selected.map(f=>Math.min(limit,ctx.measureText(f.text).width))),behind=o=>o.right>W-41-reach&&o.top<under+31*selected.length-16&&o.bottom>under-15;
+   if(!thumbs||!G.ents.some(e=>!e.dead&&isMine(e)&&behind(ownBox(e))))selected.forEach((f,i)=>{
     const y=thumbs?under+i*31:foot-i*26,tw=Math.min(limit,ctx.measureText(f.text).width);
     ctx.globalAlpha=Math.min(1,f.t)*(f.mine?1:.88);
     ctx.fillStyle='#190f21de';rr(ctx,W-41-tw,y-(thumbs?15:12),tw+20,thumbs?29:24,6);ctx.fill();
@@ -4702,9 +4727,9 @@ function drawHUD(){
  if(G.mayhem&&G.mayhem.kind!=='supply'){ const M=MAYHEM[G.mayhem.kind]; const w=200, x=640-w/2, y=G.ev?H-64:H-26; ctx.fillStyle=INK; rr(ctx,x-4,y-4,w+8,20,10); ctx.fill(); ctx.fillStyle=lgrad(ctx,0,y,0,y+12,['#FF9F94',TOM,'#B8322A']); rr(ctx,x,y,Math.max(1,w*G.mayhem.t/G.mayhem.max),12,6); ctx.fill(); otext(M.title,640,y-14,17,TOM); }
  if(G.rareEvent){const r=G.rareEvent,owner=G.ents.find(e=>e.id===r.ownerId);otext(`${r.title} · ${owner?.name||'Knight'} · ${Math.max(0,Math.ceil(r.endsAt-G.clock))}s${r.kind==='nae'?' · '+some(owner?.wpn?.ammo||0,'shot'):''}`,640,H-38,18,'#9DDCFF');}
  drawBanter();
- if(G.banner&&!(G.campaign&&document.querySelector('#campaignHUD[data-heading]:not([hidden])')))drawNotice(G.banner);
  const shout=heraldStage.live;
- if(shout&&!G.replay&&!G.demo){const thumbs=INPUT==='touch';shout.y??=G.banner?noticeAt+131:shoutAt(thumbs?560:640,thumbs?300:450);CKHerald.paint(ctx,shout,{x:thumbs?560:640,width:thumbs?600:900,y:shout.y,big:LIL,small:NUN,still:!SET.shake,phone:thumbs});}
+ if(shout&&!G.replay&&!G.demo){const thumbs=INPUT==='touch',at=placeShout(shout,thumbs);if(at)CKHerald.paint(ctx,shout,{x:thumbs?560:640,width:thumbs?600:900,y:shout.y,big:LIL,small:NUN,still:!SET.shake,phone:thumbs,...at});}
+ if(G.banner&&!(G.campaign&&document.querySelector('#campaignHUD[data-heading]:not([hidden])')))drawNotice(G.banner);
 }
 // bottom-centre cards: the control card at the start, the death card while you wait, and one-off tips
 const hudPx=n=>INPUT==='touch'?Math.max(18,n):n;
@@ -5123,7 +5148,7 @@ function draw(){
   for(const p of G.proj) circle(p.x,p.y,p.r,null,'rgba(255,90,78,.9)',2);
   otext('HITBOXES ON (press ` to hide)',640,H-14,14,CREAM); ctx.restore(); }
  const covers=G.horde?CKWatch.coverPlates(live,headTop,Math.max(0,-offX/scale),Math.min(W,(stW-offX)/scale),(hudY+hudS*(G.horde.show>0?118:82)-offY)/scale):null;
- const labels=brawlLabels(live);
+ const labels=ownTags=brawlLabels(live);cam.tagLow=live.some(e=>isMine(e)&&labels?.get(e)?.under);
  for(const e of live)if(e.falling<=0&&!(G.replay&&e.id!==G.replay.byId&&e.id!==G.replay.victimId)){
   if(e.spot>0&&isMine(e))arrivalLight(e);
   const slot=labels?.get(e);
@@ -5461,6 +5486,8 @@ function updateCamera(){
   leanView(me);return;
  }
  cam.follow=null;cam.on=false;scale=fitS;offX=fitX;offY=fitY;
+ // The whole arena still slides aside when your knight would be standing under a button.
+ if(me)leanView(me);
 }
 // Thumbs cover both lower corners. These are the sizes in game/thumb-pad.css, in CSS pixels.
 const THUMBS={left:152,right:178,low:156,high:190};
@@ -5468,23 +5495,24 @@ function underThumb(x,y,room=0){return thumbsOn()&&(y>stH-THUMBS.high-room&&x>st
 // The one thing to reach next: a gate, a flag, a cook, the pudding under attack.
 function nextGoal(me){return !me||me.dead?null:G.campaign?ADVENTURE?.campaign.goal?.()||null:CKMatchRibbon.orders(G,me)[1]||null;}
 // One against one, the rival matters most. They must never start or fight under a button.
-function soleRival(me){return me&&!me.dead&&G.ents.length===2?G.ents.find(e=>e!==me&&!e.dead)||null:null;}
+function soleRival(me){return me&&!me.dead&&!G.horde&&G.ents.length===2?G.ents.find(e=>e!==me&&!e.dead)||null:null;}
 // Slide the view until you and your goal are both clear of the thumbs. When the
 // goal is too far away for that, the view stays put and edgeGuide points to it.
 function leanView(me){
  const goal=thumbsOn()?nextGoal(me)||soleRival(me):null,fresh=cam.leaning!==G.roundId,dt=fresh?0:clamp(G.clock-cam.leanAt,0,.1);
  if(fresh){cam.leaning=G.roundId;cam.lean={x:0,y:0};}
  cam.leanAt=G.clock;let want={x:0,y:0},best=Infinity;
- const px=offX+scale*me.x,py=offY+scale*me.y,buried=!me.dead&&underThumb(px,py,8);
+ // His shoulders count, not only his middle, and so does his label when a crowd has pushed it below his boots.
+ const px=offX+scale*me.x,py=offY+scale*(me.y+(cam.tagLow?48:0)),buried=!me.dead&&underThumb(px,py,20);
  // First clear you both. If that cannot be done, at least clear you.
  for(const aim of [goal,buried&&me]){
   if(!aim||best<Infinity)continue;
-  const {left,right,low,high}=THUMBS,gx=offX+scale*aim.x,gy=offY+scale*aim.y;
+  const {left,right,low,high}=THUMBS,gx=offX+scale*aim.x,gy=aim===me?py:offY+scale*aim.y;
   const west=Math.min(stW*.12,px),north=Math.min(100,py);
   // Each box is [left, top, right, bottom]: between the thumbs, or above them.
   const goals=[[left+42,104,stW-right-42,stH-74],[42,104,stW-42,stH-high-12],[42,104,stW-right-42,stH-low-12]];
   // Never show more bare table past a wall than a thumb covers.
-  const wall=[Math.min(0,stW-215-offX-scale*W),Math.min(0,stH-80-offY-scale*H),Math.max(0,160-offX),Math.max(0,60-offY)];
+  const wall=[Math.min(0,stW-215-offX-scale*W),Math.min(0,stH-80-offY-scale*H),Math.max(0,174-offX),Math.max(0,60-offY)];
   const mine=[...(buried?[]:[[px,py,px,py]]),[left+24,100,stW-right-24,stH-36],[west,north,Math.max(stW*.88,px),stH-high-8],[west,north,stW-right-24,stH-low-8]];
   for(const a of goals)for(const b of mine){
    const x0=Math.max(a[0]-gx,b[0]-px,wall[0]),x1=Math.min(a[2]-gx,b[2]-px,wall[2]),y0=Math.max(a[1]-gy,b[1]-py,wall[1]),y1=Math.min(a[3]-gy,b[3]-py,wall[3]);
@@ -7384,7 +7412,7 @@ function startCup(solo=false){
  firstFightFinish('abandoned');
  if(NET.role==='client')return;
  if(NET.role==='host'&&NET.pending)return;
- prepareArenaSeats();const players=[];for(const seat of localSeatNumbers(true))players.push({key:'local:'+seat,name:localName(seat)||'Player '+seat,seat});
+ prepareArenaSeats();const players=[];for(const seat of localSeatNumbers(true))players.push({key:'local:'+seat,name:localName(seat)||(NET.role||SEATS||cfg.players>1?'Player '+seat:'You'),seat});
  if(NET.role==='host')for(const p of NET.players.slice(1))players.push({key:'peer:'+p.id,name:p.name,peer:p.id});
  if(players.length>8){lobbyMsg('A Cup supports up to eight human knights. Reduce couch seats first.');return;}
  if(!players.length)return;if(!cupRules)cupRules={...cfg};CUP=CKCup.create(crypto.randomUUID(),players);
@@ -7555,7 +7583,7 @@ newGame(true);
 /* ---------- larger faction battles: separate simulation, shared accepted art ---------- */
 if(window.CKMassBattle&&window.CKMassBattleUI){
  massBattleUI=CKMassBattleUI.connect({
-  controls:()=>CONTROLS,rideBindings:()=>rideBindings,toggleRide:()=>setRide(!ridingHorse),isRiding:()=>ridingHorse,
+  controls:()=>CONTROLS,device:()=>INPUT,rideBindings:()=>rideBindings,toggleRide:()=>setRide(!ridingHorse),isRiding:()=>ridingHorse,
   onProductEvent:productEvent,
   reducedFlash:()=>!SET.flash,
   profile:()=>loadProfile(1),

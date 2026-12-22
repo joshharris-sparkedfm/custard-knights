@@ -40,7 +40,7 @@ function frame(G={},SET=LIVELY,theme='grass'){
  const g={clock:5,shake:0,punch:0,ents:[knight(0),knight(1)],parts:[],pads:[],bananas:[],decals:[],pickups:[],mines:[],bombs:[],bees:[],flock:[],proj:[],floaters:[],holes:[],amb:[],ev:null,mayhem:null,mode:'ffa',grid,crateHp:{},map:{theme},...G};
  const spy=k=>(...v)=>{w.log.push([k,...v]);seen.push([k,w.all.dusk,w.all.grounded]);};
  const w=run(fn('draw'),'draw',{G:g,SET,T,W:280,H:240,OY,HH:16,WB:60,ROWS,COLS,INK,dpr:1,scale:1,offX:0,offY:0,stW:280,stH:240,hudX:0,hudY:0,hudS:1,HUD_H:800,cv:{width:280,height:240},custCv:{width:1},bg:{},dk:{},wl:{},
-  terrainReady:()=>true,terrainDirty:false,grounds:{grass:{naturalWidth:1},factory:{naturalWidth:1}},reflected:[],alive:e=>!e.dead,isMine:e=>e.id===0,isChicken:()=>false,liveCast:()=>true,isBoss:()=>false,sizeMul:()=>1,
+  terrainReady:()=>true,unposed:()=>[],terrainDirty:false,grounds:{grass:{naturalWidth:1},factory:{naturalWidth:1}},reflected:[],alive:e=>!e.dead,isMine:e=>e.id===0,isChicken:()=>false,liveCast:()=>true,isBoss:()=>false,sizeMul:()=>1,
   tcol,trow,stillNow:()=>!SET.flash||!SET.shake,CUST:'#fc0',CREAM:'#fff',showHit:false,crossingOpponent:()=>null,quietScenery:{matches:false},NUN:'x',ADVENTURE:null,drawKnight:spy('drawKnight'),castFalls:spy('castFalls')});
  w.draw();return {...w,seen};
 }

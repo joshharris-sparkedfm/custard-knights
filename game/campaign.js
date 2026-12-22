@@ -27,7 +27,7 @@
  // One short line beside the counter, which already says what to press.
  // The whole plan stays in the chapter details.
  const starts=Object.freeze({
-  banquet:'Get the cooks out!',guard:'Wait for his spoon to lift.',biscuit:'Face the archer.',bridge:'Or walk round the edge.',
+  banquet:'Get the cooks out!',guard:'Wait for his spoon to lift.',biscuit:'Face the archer.',bridge:'Hop the water, or walk round the edge.',
   stirling:'Stay close to keep it moving.',steve:'Somebody get that chicken out.',rind:'Swing when his spoon gets stuck.'
  });
  const byId=Object.fromEntries(nodes.map(n=>[n.id,n]));
@@ -654,7 +654,7 @@
    return out;
   }
   function event(k,data={}){if(!run||run.status!=='playing'||run.prelude)return;const p=run.player,g=run.g,id=run.node.id;
-   if(k==='ko'){const e=g.ents.find(q=>q.id===data.v);if(e&&!e.human){e.respawn=Infinity;if(id==='rind'&&e===run.boss&&run.phase<2&&e.dead)rescue();if(e.campaignRole==='archer'||e.campaignRole==='examiner'){e.dead=false;e.hp=e.campaignMaxHp;e.inv=1;}return;}if(data.v===p.id){if(data.src==='pit')run.falls++;if(id==='bridge'&&run.falls<3){banner('BACK TO THE CHECKPOINT',run.gapDash?'Dash over the water, or walk round the edge.':'Or walk round the edge.');}else finish(false,data.src==='pit'?'You fell from the route.':'You were bonked.');}}
+   if(k==='ko'){const e=g.ents.find(q=>q.id===data.v);if(e&&!e.human){e.respawn=Infinity;if(id==='rind'&&e===run.boss&&run.phase<2&&e.dead)rescue();if(e.campaignRole==='archer'||e.campaignRole==='examiner'){e.dead=false;e.hp=e.campaignMaxHp;e.inv=1;}return;}if(data.v===p.id){if(data.src==='pit')run.falls++;if(id==='bridge'&&run.falls<3){banner('BACK TO THE CHECKPOINT',run.gapDash?'Dash over the water, or walk round the edge.':'Hop the water, or walk round the edge.');}else finish(false,data.src==='pit'?'You fell from the route.':'You were bonked.');}}
    if(k==='respawn'&&data.id===p.id){p.x=run.checkpoint.x;p.y=run.checkpoint.y;p.hp=p.campaignMaxHp;p.vx=p.vy=0;}
    if(k==='block'&&data.id===p.id){run.blocks++;run.testBlocks=(run.testBlocks||0)+1;}
    if(k==='parry'&&data.id===p.id){run.blocks++;run.parries++;run.testBlocks=(run.testBlocks||0)+1;}

@@ -2270,7 +2270,7 @@ function update(dt){
   if(t2==='p'&&e.portalCd<=0){ const others=G.portals.filter(q=>Math.hypot(q.x-e.x,q.y-e.y)>T); if(others.length){ const q=pick(others); burst(e.x,e.y,14,['#9B7BFF',CREAM],240,'puff'); e.x=q.x; e.y=q.y; e.portalCd=1.2; burst(e.x,e.y,14,['#9B7BFF',CREAM],240,'puff'); fxRing(e.x,e.y,40,'#9B7BFF'); sfx('portal'); if(Math.random()<.4) say(e,pick(['Woah','Where am I?','Portal!']),.9); } }
   if(!alive(e)) continue;
   if(isMine(e)){ if(t2==='~') tip('ice','Ice: you slide. Every hit sends you a long way.'); else if(t2==='m') tip('mud',G.map.theme==='bog'&&!G.campaign?'Deep custard slows you right down. Dash through it.':'Mud slows you right down. Dash through it.'); else if(t2==='>'||t2==='<') tip('belt','Conveyor belts carry you along. Watch where they end.');
-   if(!TAUGHT.has('pit')&&[90,150,210].some(d=>tileAt(e.x+Math.cos(e.face)*d,e.y+Math.sin(e.face)*d)==='o'))tip('pit','That hole is a long drop. Dash to hop over it.',true);
+   if(!TAUGHT.has('pit')&&[90,150,210].some(d=>tileAt(e.x+Math.cos(e.face)*d,e.y+Math.sin(e.face)*d)==='o'))tip('pit',(G.campaign?'That water':'That hole')+' is a long drop. Dash to hop over it.',true);
    if(!TAUGHT.has('arrow')&&G.proj.some(q=>q.owner!==e&&['arrow','bolt','croissant','blob'].includes(q.k)&&Math.hypot(q.x-e.x,q.y-e.y)<220&&(e.x-q.x)*q.vx+(e.y-q.y)*q.vy>0)) tip('arrow','Face a target and Block just before impact to aim your return.'); }
   if(e.fx.magnet) for(const p of G.pickups){ const d=Math.hypot(p.x-e.x,p.y-e.y); if(d<260&&d>4){ const n=norm(e.x-p.x,e.y-p.y); p.x+=n.x*320*dt; p.y+=n.y*320*dt; } }
   // Steve tramples anyone in the way

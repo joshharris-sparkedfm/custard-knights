@@ -124,6 +124,12 @@ test('one of a thing is never written as many',()=>{
   assert.doesNotMatch(text,/honours\.wins\+' wins'/);assert.doesNotMatch(text,/\$\{(?:me|e)\.score\} (?:KOs|points|pies)/,file);
  }
 });
+// A phone's card has no room for the task, so the line under the title has to make sense alone.
+test('no opening line in Story starts half way through a sentence',()=>{
+ const src=fs.readFileSync(path.join(__dirname,'../game/campaign.js'),'utf8').replace(/\r/g,''),at=src.indexOf('const starts='),starts=src.slice(at,src.indexOf('});',at));
+ assert.match(starts,/bridge:'Hop the water, or walk round the edge\.'/);assert.doesNotMatch(src,/'(?:Or|And|But) [a-z]/);
+ assert.match(page,/tip\('pit',\(G\.campaign\?'That water':'That hole'\)\+' is a long drop/);
+});
 test('the Wardrobe says where Steve and Bramble turn up',()=>{
  const help={dataset:{}},c={wardPreview:'helm',wardRide:'',fitting:null,INPUT:'kbm',rideBindings:K.rideBindings(K.fresh()),lockText:()=>'50 coins',$:()=>help};
  vm.runInNewContext(cut('function wardNote()','function wardAngle')+';this.note=wardNote;',c);

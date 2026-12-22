@@ -97,6 +97,26 @@ test('the instructor raises the bow before firing on the correct side, including
  }
 });
 test('arrow trial counts actual reflections, grants extra-feat window, keeps archer alive',()=>{const h=harness('biscuit');h.tick(2);assert.equal(h.g.proj.length,1);h.g.ents[1].dead=true;h.c.event('ko',{v:1,a:0,src:'bow'});assert.equal(h.g.ents[1].dead,false);for(let i=0;i<3;i++)h.c.event('reflect',{id:0});h.tick(.1);assert.equal(h.c.run.status,'playing');assert.ok(h.c.run.exitT>h.c.run.elapsed);for(let i=0;i<2;i++)h.c.event('reflect',{id:0});h.tick(.1);assert.equal(h.finished[0].won,true);assert.equal(h.finished[0].spoons[1],true);});
+test('three returned arrows win the Biscuit Test, whatever the extra seconds bring',()=>{
+ const ends={
+  bonked:h=>{h.p.hp=0;h.p.dead=true;h.c.event('ko',{v:0,a:1,src:'bow'});},
+  'out of time':h=>{h.g.time=0;h.tick(.1);},
+  'told to give up':h=>h.c.finish(false,'Left.'),
+ };
+ for(const [name,end] of Object.entries(ends)){
+  const h=harness('biscuit');delete h.c.save.results.biscuit;h.c.event('hit',{v:0,a:1,damage:1,src:'bow'});
+  for(let i=0;i<3;i++)h.c.event('reflect',{id:0});h.tick(.1);assert.equal(h.g.banner.title,'PRACTICE COMPLETE');
+  end(h);assert.equal(h.finished.length,1,name);assert.equal(h.finished[0].won,true,name);
+  assert.deepEqual(h.finished[0].spoons,[true,false,false],name);assert.deepEqual(h.c.save.results.biscuit.spoons,[true,false,false],name);
+ }
+ for(const [name,go] of Object.entries({'back to the map':h=>h.c.stop(),'try again':h=>h.c.begin('biscuit',h.g,h.api)})){
+  const h=harness('biscuit');delete h.c.save.results.biscuit;for(let i=0;i<3;i++)h.c.event('reflect',{id:0});h.tick(.1);
+  go(h);assert.deepEqual(h.c.save.results.biscuit?.spoons,[true,false,false],name);assert.equal(h.finished.length,0,name);
+  assert.deepEqual(C.normalize(JSON.parse(h.storage.data)).results.biscuit.spoons,[true,false,false],name);
+ }
+ const short=harness('biscuit');delete short.c.save.results.biscuit;for(let i=0;i<2;i++)short.c.event('reflect',{id:0});short.p.dead=true;short.c.event('ko',{v:0,a:1,src:'bow'});
+ assert.equal(short.finished[0].won,false,'two arrows is still a loss');
+});
 test('bridge sequential checkpoints survive falls; third fall fails',()=>{const h=harness('bridge');h.p.x=1100;h.tick(.1);assert.equal(h.c.run.route,0);h.p.x=440;h.tick(.1);assert.equal(h.c.run.route,1);h.p.dead=true;h.c.event('ko',{v:0,src:'pit'});assert.equal(h.c.run.status,'playing');h.p.dead=false;h.c.event('respawn',{id:0});assert.equal(h.p.x,440);for(let i=0;i<2;i++)h.c.event('ko',{v:0,src:'pit'});assert.equal(h.finished[0].won,false);});
 test('bridge cannot finish by skipping gates; dash feat requires crossing the whole gap',()=>{const h=harness('bridge');h.p.x=300;h.p.dashT=.12;h.tick(.1);assert.notEqual(h.c.run.gapDash,true);h.p.x=380;h.tick(.1);assert.equal(h.c.run.gapDash,true);for(const x of [440,760,1100]){h.p.x=x;h.tick(.1);}h.tick(3);assert.equal(h.finished[0].won,true);assert.deepEqual(h.finished[0].spoons,[true,true,true]);});
 function advanceTools(h){for(let i=0;i<100&&h.c.run.phase===0;i++){h.p.x=h.c.run.tools.x;h.p.y=h.c.run.tools.y;h.tick(.1);}assert.equal(h.c.run.phase,1);}

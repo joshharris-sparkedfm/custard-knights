@@ -31,7 +31,7 @@
  #bonk.right #bonkTitle{left:auto;right:max(4%,env(safe-area-inset-right));bottom:max(12%,2.2% + 50px);transform:rotate(2deg)}
  #bonk.high #bonkTitle{bottom:auto;top:13%}
  #bonk.hit #bonkTitle{animation:bonkSlam .34s cubic-bezier(.2,1.5,.4,1)}
- #bonk #bonkLine{bottom:max(5.5% - 14px,env(safe-area-inset-bottom));max-width:calc(92% - 104px);margin:0;padding:3px 12px;overflow-wrap:anywhere}
+ #bonk #bonkLine{bottom:max(5.5% - 14px,env(safe-area-inset-bottom));box-sizing:border-box;max-width:calc(100% - max(4%,env(safe-area-inset-left)) - max(14px,env(safe-area-inset-right)) - 92px);margin:0;padding:3px 12px;overflow-wrap:anywhere}
 }
 @media(orientation:portrait){#bonk #bonkTitle{max-width:92%}#bonk #bonkLine{bottom:max(5.5% - 24px,env(safe-area-inset-bottom))}}
 @media(prefers-reduced-motion:reduce){#bonk::before,#bonk::after,#bonk.hit #bonkCard,#bonk.hit #bonkTitle{animation:none}}

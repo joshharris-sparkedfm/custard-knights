@@ -1049,7 +1049,7 @@ watch.paintEnemy=function(c,g,b,fallback,motion=true){
  c.save();shadow(c,b.x,b.y,b.r*(1.66-.7*high/LEAP.height));c.translate(b.x,b.y);
   if(b.flop&&b.stun>0)c.rotate(-1.25*Math.min(1,b.stun*6)); // Flat on its beak until it finds its feet.
  if(b.id==='roast'){
-  if(root.CKArmour.has(b)){c.translate(0,-high-.5*b.r);root.CKArmour.draw(c,b,b.r*1.06,motion);}
+  if(root.CKArmour.has(b)){c.translate(0,-high-.36*b.r);root.CKArmour.draw(c,b,b.r*.87,motion);}
   else{c.translate(0,-high);if(b.stun>0)c.scale(1,-1);c.scale(b.r/10,b.r/10);fallback({x:0,y:-6,p:b.walk||0,vx:b.vx});}
   c.restore();return;
  }

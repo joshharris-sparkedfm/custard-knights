@@ -22,7 +22,7 @@ module.exports=async function({send,run,snap,OUT,errors}){
  })()`);
  for(const [mode,width,height,other,fault=''] of [
   ['brawl',1280,720,false],['ctf',800,600,true],['siege',1280,800,false],
-  ['siege',1280,800,false,'once'],['siege',1280,800,false,'getter']
+  ['siege',1280,800,false,'swap'],['siege',1280,800,false,'once'],['siege',1280,800,false,'getter']
  ]){
   const name=mode+(fault?'-'+fault:'');
   await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false});
@@ -39,7 +39,9 @@ module.exports=async function({send,run,snap,OUT,errors}){
     resume:focus.textContent==='Resume battle'&&box.top>=0&&box.bottom<=innerHeight,pad:CK.massBattle().qa.aimState().padIndex};
   })(padCase)`);
   const start=await observe('');
-  const loss=await observe(fault?`pad.buttons[0].pressed=true;pad.axes[1]=1;padCase.fault='${fault}'`:
+  const loss=await observe(fault==='swap'?
+   "slots[0]=pads[0]={...pad,id:'replacement',axes:[0,1,0,0]};pads[0].buttons[0].pressed=true;":
+   fault?`pad.buttons[0].pressed=true;pad.axes[1]=1;padCase.fault='${fault}'`:
    (other?'pad.buttons[0].pressed=true;pad.axes[1]=1;':'')+'slots[0]=null');
   await snap(name+'-lost');
   const held=await observe("padCase.fault='';pad.buttons[0].pressed=true;pad.axes[1]=1;slots[pad.index]=pad");

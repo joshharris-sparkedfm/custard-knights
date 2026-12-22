@@ -370,7 +370,7 @@ test('a boss always gets the last word, and a lesson nobody had time to read com
   cross(t);a.equal(s.message,F.LINES.cross);t.run(.5);s.boss.special=0;t.run(DT*2);a.match(s.message,flop);a.ok(!s.fury.taught.cross);
   // Nothing about hens for as long as that line is up, or while the Roast is on its way down.
   s.hens=[];cross(t);t.hen(890,300,'hen',{eggs:3});let said='';t.run(1.5,()=>{if(Object.values(F.LINES).includes(s.message))said=s.message});a.equal(said,'');
-  calm(t);s.hens=[];cross(t);a.equal(s.message,F.LINES.cross,'now there is time');t.run(1.6);
+  s.hens=[];calm(t);cross(t);a.equal(s.message,F.LINES.cross,'now there is time');t.run(1.6);
   s.boss.special=0;t.run(DT*2);a.match(s.message,flop,'the boss still cuts in');a.ok(s.fury.taught.cross,'but that one has been read');
   calm(t);s.hens=[];cross(t);t.run(DT);a.notEqual(s.message,F.LINES.cross);
  }
@@ -379,6 +379,11 @@ test('a boss always gets the last word, and a lesson nobody had time to read com
   const t=court({heat:2,wave,at:[[640,440]]}),s=t.s;Object.assign(s.boss,{x:900,y:440,r:45,special:99,cd:99,stun:0,state:'walk'});t.run(4);t.you.hp=3;t.you.dead=false;s.hens=[];
   cross(t);a.equal(s.message,F.LINES.cross,'wave '+wave);s.boss.special=0;t.run(DT*2);a.match(s.message,line);
  }
+});
+test('two lessons at once take turns, so both get read',()=>{
+ const t=court({heat:1,wave:6});t.run(DT);t.s.show=0;cross(t);a.equal(t.s.message,F.LINES.cross);t.hen(890,300,'hen',{eggs:9});let began=0;
+ t.run(9,()=>{if(!began&&t.s.message===F.LINES.eggs)began=t.g.clock;return !began});a.ok(began-DT>=1.3,'the first one had its time: '+began);a.deepEqual(Object.keys(t.s.fury.taught).sort(),['cross','eggs']);
+ function cross(t){t.hen(t.you.x+34,440,'heavy',{cd:1e9});t.swing(t.you)}
 });
 test('a watch picked up again does not repeat a lesson, and a save from Beta 147 teaches each one once',()=>{
  const W=page.CKWatch,at=[[500,440],[1,1],[2,2],[3,3]],ID='8c6c637a-130a-4d73-b79b-fa1cee3df19a';

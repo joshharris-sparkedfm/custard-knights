@@ -65,8 +65,8 @@ function install(kit){
  const book=(s,e,n)=>{const f=own(s);f.rest[e.id]=Math.max(f.rest[e.id]||0,n)};
  const begin=(s,b,kind,step,t,e,more)=>{b.act={kind,step,t,who:e.id,n:++own(s).serial,age:0,...more};b.windTarget=null};
  function teach(s,kind){
-  // How to spend wood comes first, and so does anything a boss is up to. This one can wait.
-  const f=own(s);if(f.taught[kind]||busy(s)||s.loud>0||s.show>0&&/wood|stoke/.test(s.message))return;
+  // How to spend wood comes first, and so does anything a boss is up to. So does a lesson still being read. This one can wait.
+  const f=own(s);if(f.taught[kind]||f.lesson||busy(s)||s.loud>0||s.show>0&&/wood|stoke/.test(s.message))return;
   f.taught[kind]=1;f.lesson=kind;f.teach=0;message(s,LINES[kind],3.6);f.teach=2.2;
  }
  const landed=(kind,e,age)=>{api.note?.('hen-hit',{kind,id:e.id,human:e.human||0,warn:age})}

@@ -642,6 +642,7 @@
   if(!home||!away)return null;
   const target=(flag,label,title,message,team=flag.team)=>({x:flag.x,y:flag.y,team,label,title,message});
   const timer=f=>Math.max(1,Math.ceil(f.returnTimer||0))+'s';
+  if([home,away].some(f=>f.carrier==='hen'))return {x:1600,y:900,team:me.team,label:'HENS!',title:'Race for the middle',message:'The hens are dropping both flags there'};
   if(away.carrier===me.id){
    const waiting=home.carrier||home.dropped;
    const title=waiting?'Hold at your stand':'Run to your stand';

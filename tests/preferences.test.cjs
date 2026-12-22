@@ -7,7 +7,7 @@ test('old bot settings migrate without losing mode or seats and all four new lev
  a.equal(P.difficulty('__proto__'),'medium');
 });
 test('damaged settings cannot pass invalid volume values into browser audio',()=>{
- const s=P.settings({music:99,sfx:-10,shake:'loud',flash:'false',whole:1,names:'other'});a.deepEqual(s,{music:1,sfx:0,shake:1,flash:true,names:'near',classic:false,whole:false,replay:true,herald:true});
+ const s=P.settings({music:99,sfx:-10,shake:'loud',flash:'false',whole:1,names:'other'});a.deepEqual(s,{music:1,sfx:0,shake:1,flash:true,names:'near',classic:false,whole:false,replay:true,herald:true,text:'normal'});
  for(const raw of [null,[],4,'bad',{music:NaN,sfx:Infinity}])a.equal(P.settings(raw).music,.55);
 });
 test('unknown saved mode/arena and invalid seat counts recover to playable defaults',()=>{

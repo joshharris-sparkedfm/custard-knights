@@ -1,4 +1,4 @@
-window.CKCupUI={mount({root,localKeys,isHost,canLeave=()=>false,canReplay=()=>true,onLeave,onReady,onNext,onExit,onReplay,mapName,mapThumb}){
+window.CKCupUI={mount({root,localKeys,isHost,canLeave=()=>false,canReplay=()=>true,onLeave,keysFor=()=>null,onReady,onNext,onExit,onReplay,mapName,mapThumb}){
  const view=document.createElement('div');view.id='cupResults';view.className='overlay';view.hidden=true;
  const panel=document.createElement('div');panel.className='panel wide honours';view.append(panel);root.append(view);
  const make=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
@@ -62,13 +62,21 @@ window.CKCupUI={mount({root,localKeys,isHost,canLeave=()=>false,canReplay=()=>tr
    nextRound.append(previews);
    for(const p of locals){
     const row=make('div',undefined,'field');
-    if(!state.solo)row.append(make('b',p.name));
+    const keys=keysFor(p.key);row.classList.toggle('shared',locals.length>1);
+    if(!state.solo){
+     const who=make('b',p.name);row.append(who);
+     if(keys){
+      const hint=make('span',undefined,'cupKeys');
+      hint.append(make('kbd',keys[0]),make('kbd',keys[1]),' Vote ',make('kbd',keys[2]),' Ready');who.append(hint);
+     }
+    }
     const actions=make('div',undefined,'row');
     choices.forEach((choice,i)=>{
      const b=button(mapName(choice.map),()=>onReady(p.key,i,false));
      b.setAttribute('aria-pressed',String((state.votes[p.key]||0)===i));b.dataset.cupFocus=p.key+'-vote-'+i;actions.append(b);
     });
-    const ready=button(state.ready[p.key]?'Not ready':'Ready!',()=>onReady(p.key,state.votes[p.key]||0,!state.ready[p.key]));
+    const ready=button(state.ready[p.key]?'You’re in!':'Ready!',()=>onReady(p.key,state.votes[p.key]||0,!state.ready[p.key]));
+    ready.classList.add('cupReady');ready.setAttribute('aria-pressed',String(!!state.ready[p.key]));
     ready.dataset.cupFocus=p.key+'-ready';actions.append(ready);row.append(actions);nextRound.append(row);
    }
    if(!locals.length)nextRound.append(make('p',isHost()?'No local seats remain in this Cup. Vacant seats can join the next Cup.':'You joined after this Cup began. You can join the next Cup.','note'));

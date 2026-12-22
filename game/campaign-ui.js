@@ -17,10 +17,20 @@
   #campaignHUD[data-route=true]{max-width:90%;font-size:12px;line-height:1.25}#campaignHUD[data-quiet=true]{top:48px;max-width:90%;padding:4px 10px;font-size:14px;line-height:1.25;white-space:nowrap}
   #campaignHUD:not([data-quiet=true]){border:1px solid #d79655;color:#fff1dc;background:linear-gradient(#432328fa,#21141cf7);box-shadow:inset 0 1px #ffdf8e60,0 3px 8px #160b1666}
   #campaignHUD[data-heading]:before{color:#ffdc93}
+  #campaignHUD:not([data-quiet=true]){transition:opacity .15s}
+  #campaignHUD[data-behind]:not([data-quiet=true]){opacity:.24}
   @media(min-width:760px) and (min-height:456px){
    #campaignHUD:not([data-quiet=true]){top:clamp(6px,1.1vh,14px);max-width:min(64vw,100vh,820px);padding:7px 15px}
    #campaignHUD:not([data-quiet=true]):not([data-heading]){padding:11px 18px}
   }
+  /* A phone has one short strip for this, between the clock and Pause. News takes the place of the count. */
+  @media not all and (min-width:760px) and (min-height:456px){
+   #campaignHUD:not([data-quiet=true]):not([data-duel=true]){top:max(5px,env(safe-area-inset-top));left:calc(50% + 12px);max-width:calc(100% - 232px);padding:3px 12px 4px;font-size:13px;line-height:1.2}
+   #campaignHUD[data-heading]:not([data-quiet=true]):before{font-size:16px;margin-bottom:0}
+   #campaignHUD[data-note]:not([data-quiet=true]):after{font-size:13px;margin-top:1px}
+   #campaignHUD[data-heading] .story-count{display:none}
+  }
+  @media(max-width:600px){#campaignHUD:not([data-quiet=true]):not([data-duel=true]){top:44px;left:50%;max-width:94%}}
   .campaign-factions{font-size:13px}.campaign-factions p{margin:6px 0}.campaign-panel .btn{min-height:42px}
   .campaign-theatre{display:block;box-sizing:border-box;width:100%;max-height:46vh;aspect-ratio:1000/560;object-fit:contain;background:#291c31;border:2px solid #775b70;border-radius:12px}.campaign-captions{min-height:72px;padding:10px 14px;background:#221733;border-radius:10px}.campaign-captions{border-left:5px solid var(--custard)}
   .campaign-captions[data-voice="Mabel"]{border-color:var(--pink)}
@@ -265,7 +275,7 @@
    if(r.won){if(r.id==='rind'&&options.homecoming)result.p.appendChild(button('Continue: Story map',()=>open('rind')));else if(r.id==='banquet'&&options.aftermath)result.p.appendChild(button('Continue: Return to the bakery',()=>storyCard(r.outro,()=>options.aftermath(),'Return to the bakery','banquet','outro')));else result.p.appendChild(button(r.next?'Continue: '+C.byId[r.next].title:'Continue: Story map',()=>continueResult(r)));const replay=el('details',undefined,'result-ledger');replay.appendChild(el('summary','Replay options'));result.p.appendChild(replay);if(r.id==='rind'&&options.homecoming)replay.appendChild(button('Visit the saved bakery',()=>options.homecoming()));replay.appendChild(button('Replay aftermath scene',()=>storyCard(r.outro,()=>open(r.next||r.id),'Open story map',r.id,'outro')));replay.appendChild(button('Replay for spoons',()=>brief(r.id,false)));}else{if(r.checkpoint)result.p.appendChild(el('p','Saved checkpoint: '+C.checkpointLabel(r.checkpoint)+'. Health is restored when you retry.','campaign-next'));result.p.appendChild(button(r.checkpoint?'Retry: '+C.checkpointLabel(r.checkpoint):'Retry now',()=>{close();options.start(r.id,true);hud.hidden=false;refresh();}));result.p.appendChild(button('Retry with assistance',()=>{campaign.assist(true);close();options.start(r.id,true);hud.hidden=false;refresh();}));result.p.appendChild(el('p',n.tip,'note'));}
    result.p.appendChild(button('Story map',()=>open(r.next||r.id),true));show(result);if(!result.e.hidden&&result.p.dataset.resultReceipt===(r.receipt||''))options.resultPresented?.(r,result.p,[...unlocks]);
   }
-  function refresh(){const r=campaign.run;if(!r||r.status!=='playing'||r.g?.campaignInterlude){hud.hidden=true;speech.hidden=true;quietSkip.hidden=quietReplay.hidden=true;return;}const quiet=!!r.prelude,paused=options.isPaused?.();quietSkip.hidden=quietReplay.hidden=!quiet;quietSkip.textContent=r.quietKind==='homecoming'?'Skip homecoming':r.quietKind==='aftermath'?'Skip to Protect the Puddings':'Skip bakery opening';quietReplay.textContent=r.quietKind==='homecoming'?'Replay homecoming':r.quietKind==='aftermath'?'Replay return to the bakery':'Replay bakery opening';speech.hidden=!quiet||!!paused;if(quiet)speech.textContent=r.speech;hud.dataset.quiet=String(quiet);hud.dataset.route=String(!quiet&&['puddings','steve','rind'].includes(r.node.id));const text=quiet?campaign.objective()+' · '+(options.interactLabel?.()||'Swing'):C.difficulties[r.difficulty].label+' · '+(r.node.id==='rind'&&r.phase===3?campaign.objective().replaceAll('Swing',options.interactLabel?.()||'Swing'):campaign.objective())+(r.node.id==='puddings'?' · Bowl → ovens; cooling route blocked':'');const rival=!quiet&&(r.guard||(r.phase===1&&r.whisk));
+  function refresh(){const r=campaign.run;if(!r||r.status!=='playing'||r.g?.campaignInterlude){hud.hidden=true;speech.hidden=true;quietSkip.hidden=quietReplay.hidden=true;return;}const quiet=!!r.prelude,paused=options.isPaused?.();quietSkip.hidden=quietReplay.hidden=!quiet;quietSkip.textContent=r.quietKind==='homecoming'?'Skip homecoming':r.quietKind==='aftermath'?'Skip to Protect the Puddings':'Skip bakery opening';quietReplay.textContent=r.quietKind==='homecoming'?'Replay homecoming':r.quietKind==='aftermath'?'Replay return to the bakery':'Replay bakery opening';speech.hidden=!quiet||!!paused;if(quiet)speech.textContent=r.speech;hud.dataset.quiet=String(quiet);hud.dataset.route=String(!quiet&&['puddings','steve','rind'].includes(r.node.id));const text=quiet?campaign.objective()+' · '+(options.interactLabel?.()||'Swing'):C.difficulties[r.difficulty].label+' · '+(r.node.id==='rind'&&r.phase===3?campaign.objective().replaceAll('Swing',options.interactLabel?.()||'Swing'):campaign.objective());const rival=!quiet&&(r.guard||(r.phase===1&&r.whisk));
    if(rival){
     const count=r.guard?r.blocks:r.clashes;
     const key=[text,r.player.hp,rival.hp,count].join('|');
@@ -283,7 +293,7 @@
      lastHud=key;
     }
    }else if(text!==lastHud||hud.dataset.duel){
-    delete hud.dataset.duel;hud.textContent=text;lastHud=text;
+    delete hud.dataset.duel;hud.replaceChildren(el('span',text,'story-count'));lastHud=text;
    }
    const message=!quiet&&r.g?.banner;
    // One panel holds both the timed scene announcement and the live counter.

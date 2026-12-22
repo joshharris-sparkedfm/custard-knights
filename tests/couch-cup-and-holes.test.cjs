@@ -25,7 +25,7 @@ test('a pit warning jumps ahead of tips that are already waiting',()=>{
  a.deepEqual([...c.G.tips],['Hole','Bow','Ice']);a.equal(c.G.tipT+c.G.tipGap,0);
 });
 test('on a phone the knight you play is never under a thumb, and other screens keep the old view',()=>{
- const at=page.indexOf('function updateCamera(){'),code=page.slice(at,page.indexOf('\n}\n',at)+3);
+ const at=page.indexOf('function updateCamera(){'),code='function leanView(){}'+page.slice(at,page.indexOf('\n}\n',at)+3);
  const W=1280,H=800,see=(input,stW,stH,x,y)=>{
   const me={x,y,dead:false},fitS=Math.min(stW/W,stH/H);
   const c={W,H,stW,stH,fitS,fitX:0,fitY:0,scale:fitS,offX:0,offY:0,CAM_S:.8,INPUT:input,cam:{},practice:null,ADVENTURE:null,NET:{role:null},SET:{shake:true},isMine:()=>true,

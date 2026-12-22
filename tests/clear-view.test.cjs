@@ -1,0 +1,94 @@
+'use strict';
+// On a phone the next thing to reach is never lost under a thumb, and the story panel never hides it.
+const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const Ribbon=require('../game/match-ribbon.js'),C=require('../game/campaign.js');
+const page=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8').replaceAll('\r','');
+const cut=(from,to='\n}\n')=>{const at=page.indexOf(from);return at<0?'':page.slice(at,page.indexOf(to,at)+to.length);};
+const W=1280,H=800;
+// Button centres and radii from game/thumb-pad.css.
+const buttons=(w,h)=>[[w-61,h-67,47],[w-152,h-46,34],[w-137,h-125,33],[w-53,h-150,31],[80,h-82,66]];
+function view({w=844,h=390,input='touch',mode='race',me={x:640,y:440},extra={}}){
+ const fitS=Math.min(w/W,h/H),hudS=Math.min(w/1280,h/560),arrows=[];let turn;
+ const c={W,H,stW:w,stH:h,fitS,fitX:0,fitY:0,scale:fitS,offX:0,offY:0,CAM_S:.8,INPUT:input,cam:{},practice:null,ADVENTURE:null,NET:{role:null},SET:{shake:true},SEATS:null,touchWanted:true,touchSeat:()=>1,
+  isMine:e=>e===me,clamp:(v,a,b)=>Math.max(a,Math.min(b,v)),CKMatchRibbon:Ribbon,HUD_H:h/hudS,hudS,hudX:(w-1280*hudS)/2,hudY:0,
+  ctx:{save(){},restore(){},translate(x,y){turn=[x,y]},rotate(){},beginPath(){},moveTo(){},lineTo(){},closePath(){},stroke(){},fill(){arrows.push([c.hudX+turn[0]*hudS,c.hudY+turn[1]*hudS])}},
+  G:{ents:[me],mode,clock:9,roundId:'r',cps:[{x:540,y:140},{x:1220,y:420},{x:540,y:740},{x:60,y:420}],...extra}};
+ Object.assign(me,{laps:0,cp:me.cp||0,dead:false});vm.createContext(c);
+ vm.runInContext(cut('function thumbsOn(){','}\n')+cut('const THUMBS=',';\n')+cut('function underThumb(','}\n')+cut('function nextGoal(','}\n')+cut('function leanView(')+cut('function edgeGuide(')+cut('function updateCamera(){'),c);
+ return {c,arrows,settle(){for(let i=0;i<60;i++){c.G.clock+=.1;vm.runInContext('updateCamera()',c)}arrows.length=0;},
+  at:o=>[c.offX+c.scale*o.x,c.offY+c.scale*o.y]};
+}
+const under=([x,y],w,h,room=0)=>buttons(w,h).some(([bx,by,r])=>Math.hypot(x-bx,y-by)<r+room);
+test('every race gate is in the clear or has a pointer to it, wherever you stand',()=>{
+ for(const [w,h] of [[844,390],[667,375],[932,430]]){
+  let shown=0,pointed=0;
+  for(let cp=0;cp<4;cp++)for(let x=60;x<=1220;x+=145)for(let y=150;y<=740;y+=118){
+   const me={x,y,cp},v=view({w,h,me}),gate=v.c.G.cps[cp];v.settle();
+   vm.runInContext('edgeGuide(nextGoal(G.ents[0]))',v.c);
+   const g=v.at(gate),p=v.at({x,y:y-24}),name=[w,h,'gate',cp+1,'from',x,y].join(' ');
+   assert.ok(!under(p,w,h,4)&&p[0]>0&&p[0]<w&&p[1]>0&&p[1]<h,'you are covered: '+name);
+   const out=g[0]<0||g[0]>w||g[1]<40||g[1]>h,lost=out||under(g,w,h);
+   if(lost){pointed++;assert.equal(v.arrows.length,1,'no pointer: '+name);assert.ok(!under(v.arrows[0],w,h),'pointer covered: '+name);}else shown++;
+   if(Math.hypot((x-gate.x)*.8,(y-gate.y)*.8)<w*.27)assert.equal(lost,false,'a near gate must be shown: '+name);
+  }
+  assert.ok(shown>pointed*.6,w+': '+shown+' shown, '+pointed+' pointed');
+ }
+});
+test('the view never drifts for a mouse, a keyboard, or a goal already in the clear',()=>{
+ for(const input of ['kbm','pad']){const me={x:900,y:170,cp:1},v=view({input,me});v.settle();assert.deepEqual({...v.c.cam.lean},{x:0,y:0});}
+ const me={x:640,y:200,cp:0},v=view({me});v.settle();assert.deepEqual({...v.c.cam.lean},{x:0,y:0});
+ const alone=view({mode:'ffa',me:{x:900,y:170}});alone.settle();assert.deepEqual({...alone.c.cam.lean},{x:0,y:0});
+});
+test('you are never left standing under a button, with or without a goal, on a phone or a tablet',()=>{
+ for(const [w,h] of [[844,390],[667,375],[1148,804]])for(const mode of ['ffa','race'])for(let x=60;x<=1220;x+=58)for(let y=150;y<=740;y+=59){
+  const v=view({w,h,mode,me:{x,y}});vm.runInContext('updateCamera()',v.c);assert.ok(!under(v.at({x,y:y-18}),w,h,2),[mode,w,'covered in the first frame at',x,y].join(' '));
+  v.settle();assert.ok(!under(v.at({x,y:y-18}),w,h,2),[mode,w,'covered at',x,y].join(' '));
+ }
+});
+test('the view slides, it never jumps, when the next gate changes',()=>{
+ const me={x:700,y:180,cp:0},v=view({me});v.settle();me.cp=1;let last=v.at(me),most=0;
+ for(let i=0;i<120;i++){v.c.G.clock+=1/60;vm.runInContext('updateCamera()',v.c);const now=v.at(me);most=Math.max(most,Math.hypot(now[0]-last[0],now[1]-last[1]));last=now;}
+ assert.ok(most>0&&most<20,'moved '+most+' in one frame');
+});
+test('each story chapter names the thing to reach next',()=>{
+ const c=C.create({storage:null}),at=o=>o&&[o.x,o.y];assert.equal(c.goal?.()??null,null);
+ const run=(id,o)=>{const player={x:100,y:400,human:1,fx:{},...o.player};return {node:{id},player,status:'playing',warnings:[],g:{ents:[player,...(o.foes||[])]},...o,player};};
+ const goal=r=>{const code=fs.readFileSync(path.join(__dirname,'..','game','campaign.js'),'utf8').replaceAll('\r','');const from=code.indexOf('  function goal(){'),body=from<0?'function goal(){return null}':code.slice(from,code.indexOf('\n  }\n',from)+4);
+  return at(Function('run','distance','living','pipCaught',body+';return goal()')(r,(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),e=>e&&!e.dead,{x:1170,y:496}));};
+ assert.deepEqual(goal(run('banquet',{phase:0,cage:{x:740,y:420}})),[740,420]);
+ assert.deepEqual(goal(run('banquet',{phase:1,zone:{x:1100,y:420},staff:[{x:560,y:350,rescued:true},{x:540,y:420},{x:300,y:490,following:true}]})),[540,420]);
+ assert.deepEqual(goal(run('banquet',{phase:3})),[1170,496]);
+ assert.deepEqual(goal(run('puddings',{warnings:[{x:410,y:440,t:1.2,actor:1},{x:640,y:440,t:.4,actor:2}]})),[640,440],'the pudding about to go first');
+ assert.deepEqual(goal(run('puddings',{foes:[{x:900,y:400},{x:300,y:400},{x:120,y:400,dead:true}]})),[300,400]);
+ assert.deepEqual(goal(run('bridge',{route:1,gates:[{x:440,y:440},{x:760,y:440}]})),[760,440]);
+ assert.deepEqual(goal(run('steve',{egg:{x:380,y:420},cage:{x:380,y:420},gates:[{x:580,y:300}],route:0})),[380,420]);
+ assert.deepEqual(goal(run('steve',{player:{fx:{steve:9}},gates:[{x:580,y:300}],route:0})),[580,300]);
+ assert.deepEqual(goal(run('rind',{phase:3,finale:{jammed:true,jam:{x:980,y:500},winch:{x:970,y:600}}})),[980,500]);
+ assert.deepEqual(goal(run('rind',{phase:3,finale:{jammed:false,jam:{x:980,y:500},winch:{x:970,y:600}}})),[970,600]);
+ assert.equal(goal(run('rind',{status:'won',phase:3})),null);
+});
+test('a story label moves out from under the thumbs',()=>{
+ const pip={x:1170,y:496,r:46},hidden=(x,y,w)=>x+w>1000&&y>520;
+ const open=C.cuePosition(pip,60,[],null),clear=C.cuePosition(pip,60,[],null,null,hidden);
+ assert.ok(hidden(open.x,open.y,60),'this spot was used before');assert.ok(!hidden(clear.x,clear.y,60));
+});
+test('the story panel turns clear while a raider, a pudding, a speaker or the next goal is behind it',()=>{
+ const flags={},hud={hidden:false,toggleAttribute:(k,on)=>flags[k]=on,getBoundingClientRect:()=>({left:200,right:640,top:5,bottom:48})};
+ const c={G:{ents:[],bubbles:[]},ADVENTURE:{campaign:{run:{staff:[],stands:[]}}},$:()=>hud,cv:{getBoundingClientRect:()=>({left:0,top:0})},offX:0,offY:0,scale:.8};
+ vm.createContext(c);vm.runInContext('let panelLook=0;'+cut('function fadeStoryPanel('),c);
+ const look=goal=>{for(let i=0;i<6;i++)c.fadeStoryPanel(goal);return flags['data-behind'];};
+ const run=c.ADVENTURE.campaign.run,high={x:500,y:90},low={x:500,y:400},aside={x:900,y:90};
+ assert.equal(look(null),false);
+ c.G.ents=[low,aside];assert.equal(look(low),false);
+ c.G.ents=[high];assert.equal(look(null),true);c.G.ents=[{...high,dead:true}];assert.equal(look(null),false);
+ run.stands=[{...high,hp:3}];assert.equal(look(null),true);run.stands=[{...high,hp:0}];assert.equal(look(null),false);
+ run.staff=[{x:500,y:170,waiting:true}];assert.equal(look(null),true,'a cook calling out');run.staff=[{x:500,y:170}];assert.equal(look(null),false);
+ assert.equal(look(high),true);
+});
+test('on a phone the story panel is one strip beside the clock and drops the count for news',()=>{
+ const ui=fs.readFileSync(path.join(__dirname,'..','game','campaign-ui.js'),'utf8');
+ assert.match(ui,/@media not all and \(min-width:760px\) and \(min-height:456px\)\{\s*#campaignHUD:not\(\[data-quiet=true\]\):not\(\[data-duel=true\]\)\{top:max\(5px/);
+ assert.match(ui,/#campaignHUD\[data-heading\] \.story-count\{display:none\}/);assert.match(ui,/el\('span',text,'story-count'\)/);
+ assert.match(ui,/#campaignHUD\[data-behind\]:not\(\[data-quiet=true\]\)\{opacity:\.24\}/);
+ assert.doesNotMatch(page,/crossingOpponent\(\)\?99:640/);
+});

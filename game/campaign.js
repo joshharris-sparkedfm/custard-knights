@@ -48,7 +48,7 @@
  const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
  // Score the same finite list every frame. A player crossing the centre
  // should not flip a readable instruction to the other side of the action.
- function cuePosition(o,w,actors,player,scene){
+ function cuePosition(o,w,actors,player,scene,covered){
   // Witnesses and delivery crews render in front of the field but deliberately
   // do not participate in physics. Reserve their silhouettes for text as well.
   if(scene?.rescue){
@@ -61,6 +61,7 @@
    const x=o.x+side*(w+84),y=o.y+dy;
    let score=Math.abs(dy-(player?.fx?.steve&&o.y>510?-47:52))*.001;
    if(x-w<53||x+w>1227||y<153||y>713)continue;
+   if(covered?.(x,y,w))score+=50;
    for(const e of actors){
     if(!living(e)||Math.abs(x-e.x)>w+57||y<e.y-(e.fx?.steve?226:136)||y>e.y+31)continue;
     score+=e===player?20:1;
@@ -733,7 +734,7 @@
     ctx.font='bold 15px Nunito, sans-serif';
     if(o.callout&&globalThis.CKChapterArt&&ctx.measureText){
      const w=Math.ceil(ctx.measureText(label).width/2)+15;
-     const {x,y,side}=cuePosition(o,w,run.g.ents,run.player,run);
+     const {x,y,side}=cuePosition(o,w,run.g.ents,run.player,run,engine.covered);
      ctx.beginPath();ctx.moveTo(o.x+side*18,o.y+Math.sign(y-o.y)*13);ctx.lineTo(o.x+side*56,y);ctx.lineTo(x,y);
      ctx.strokeStyle='#382120';ctx.lineWidth=4;ctx.stroke();
      ctx.strokeStyle='#ffd98d';ctx.lineWidth=1.5;ctx.stroke();
@@ -907,9 +908,32 @@
    // The character rig and its overhead now own the sword warning.
    ctx.restore();
   }
+  // The one place to reach next. A phone keeps it clear of the thumbs, or points to it.
+  function goal(){
+   const r=run,p=r?.player;if(!p||r.status!=='playing')return null;
+   const near=list=>list.reduce((best,o)=>!best||distance(p,o)<distance(p,best)?o:best,null);
+   const foe=()=>near(r.g.ents.filter(e=>!e.human&&living(e)));
+   if(r.prelude)return r.quietKind==='homecoming'?r.mabel:r.quietKind==='opening'&&r.phase===0?r.mabel:r.phase<(r.quietKind==='opening'?2:1)?{x:605,y:505}:{x:1130,y:500};
+   switch(r.node.id){
+    case 'banquet':
+     if(r.phase===0)return r.barricadeOpen?foe():r.cage;
+     if(r.phase===1)return near(r.staff.filter(s=>!s.rescued&&(!s.following||s.waiting)))||r.zone;
+     if(r.phase===2)return r.hold<6?r.defence:foe();
+     return pipCaught;
+    // The stand whose clock is nearest to running out comes first.
+    case 'puddings':return r.warnings.filter(w=>w.actor!==undefined).sort((a,b)=>a.t-b.t)[0]||foe();
+    case 'guard':return r.guard||null;
+    case 'biscuit':return r.archer||null;
+    case 'bridge':return r.gates?.[r.route]||r.zone||null;
+    case 'stirling':return r.phase===0?r.tools:r.phase===1?r.whisk:r.zone;
+    case 'steve':return p.fx.steve?r.gates?.[r.route]||null:r.egg||r.cage||null;
+    case 'rind':return r.phase===2?(r.rescue?.freed?null:r.cage):r.phase===3?(r.finale.jammed?r.finale.jam:r.finale.winch):foe();
+    default:return null;
+   }
+  }
   function stop(){if(run){run.g.campaignInterlude=false;run.g.campaignRescuePaused=false;if(engine.clearBanner)engine.clearBanner();else run.g.banner=null;}run=null;}
   function restore(raw){save=normalize(raw);persist();return save;}
-  return {begin,beginFinale:(g,api)=>begin('rind',g,api,false,true),beginHomecoming,beginPrelude,beginAftermath,playerInput,drawScenery,drawForeground,tick,input,event,draw,finish,stop,select,assist,difficulty,restore,objective,get save(){return save;},get run(){return run;},get saveError(){return saveError;},unlocked:id=>unlocked(save,id),next:()=>next(save)};
+  return {begin,beginFinale:(g,api)=>begin('rind',g,api,false,true),beginHomecoming,beginPrelude,beginAftermath,playerInput,drawScenery,drawForeground,tick,input,event,draw,finish,stop,select,assist,difficulty,restore,objective,goal,get save(){return save;},get run(){return run;},get saveError(){return saveError;},unlocked:id=>unlocked(save,id),next:()=>next(save)};
  }
  // Choose from durable state on checkpoint resume and live choices in play.
  function score(r){

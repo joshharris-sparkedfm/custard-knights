@@ -73,9 +73,9 @@
 #campaignStory .campaign-captions strong{font:900 14px Nunito,sans-serif;letter-spacing:.4px}
 #campaignStory .campaign-story-actions{margin:0;display:flex;flex-wrap:wrap;gap:8px}
 #campaignStory .campaign-story-actions .btn{font-size:16px;padding:8px 10px;min-width:0;min-height:36px;border-width:1px;box-shadow:none;margin:0}
-#campaignStory .campaign-story-actions .btn:last-child:disabled,
-#campaignStory .campaign-story-actions:has(.btn:last-child:enabled) .btn:nth-last-child(2),
+#campaignStory .campaign-story-actions[data-last=true] .btn:nth-last-child(2),
 #campaignStory .campaign-story-actions .btn:first-child:disabled{display:none}
+#campaignStory .campaign-theatre{cursor:pointer}
 #campaignStory .campaign-story-actions .btn:last-child:enabled{background:#982c29;border-color:#eda24d}
 #campaignStory .campaign-scene-status{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
 #campaignStory .campaign-story-meta{font:700 14px Nunito,sans-serif;color:#dfc59c}

@@ -7107,7 +7107,8 @@ async function joinOnline(raw){
  peer.on('open',()=>{
   if(!onlineRecovery.isCurrent(token)||NET.peer!==peer)return;
   let conn;try{conn=peer.connect(PEER_PREFIX+code,{serialization:'json',reliable:true});}catch(e){onlineFailure('Could not connect to room '+code+'. Try again.');return;}NET.conn=conn;
-  conn.on('open',()=>{if(NET.peer!==peer){conn.close();return;}whenLineDies(conn,()=>{if(NET.peer===peer)onlineFailure('Connection to the host was lost. '+onlineRoundStatus(),'disconnected');});try{conn.send({t:'hello',name:myName(),kit:loadProfile(1),arenaSizeVersion:1,rosterVersion:1});lobbyMsg('Room reached. Waiting for the host to admit you… You can cancel.');}catch(e){onlineFailure('Could not reach the host. Try again.');}});
+  conn.on('open',()=>whenLineDies(conn,()=>{if(NET.peer===peer)onlineFailure('Connection to the host was lost. '+onlineRoundStatus(),'disconnected');}));
+  conn.on('open',()=>{if(NET.peer!==peer){conn.close();return;}try{conn.send({t:'hello',name:myName(),kit:loadProfile(1),arenaSizeVersion:1,rosterVersion:1});lobbyMsg('Room reached. Waiting for the host to admit you… You can cancel.');}catch(e){onlineFailure('Could not reach the host. Try again.');}});
   conn.on('data',d=>{if(NET.peer===peer&&NET.conn===conn)clientRecv(d);});
   conn.on('error',()=>{if(NET.peer===peer)onlineFailure('Connection to the host was lost. '+onlineRoundStatus(),'disconnected');});
   conn.on('close',()=>{if(NET.peer===peer)onlineFailure('The host left or the connection closed. '+onlineRoundStatus(),'disconnected');});

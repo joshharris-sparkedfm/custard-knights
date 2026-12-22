@@ -45,3 +45,10 @@ test('house choices survive wardrobe saves, presets and transfers for four local
  assert.equal(C.exportBackup(target),before);
  assert.deepEqual(C.cleanOutfit({...kit,house:'unknown'}),kit);
 });
+test('every round after the first choice counts towards a goal nobody had to pin',()=>{
+ assert.equal(C.aim({}).pinned,'steve-strut');
+ let s=C.choose(C.apply(C.aim({}),event('one')).state,'tea-towel');
+ for(let i=0;i<40;i++)s=C.apply(C.aim(s),event('auto'+i)).state;
+ assert.deepEqual([...s.owned].sort(),C.items.map(i=>i.id).sort());assert.equal(C.aim(s).pinned,null);
+});
+test('a goal the player pinned is never swapped for another',()=>{assert.equal(C.aim(C.pin({},'rooster-crown')).pinned,'rooster-crown')});

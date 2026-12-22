@@ -170,6 +170,7 @@ function install(api){
    if(b.hp<=0)api.sound('bawk');
   }else api.sound(b.hp<=0?'bawk':hp?'hit':'clang');
   if(b.hp<=0){
+   api.pluck?.(b.x,b.y,b===s.boss?46:b.type==='heavy'?20:13,player?Math.atan2(b.y-player.y,b.x-player.x):null);
    s.kills++;if(credit)credit.score++;
    if(b===s.boss){s.boss=null;message(s,b.name+' retreats!',2.5)}
    else if(s.kills%9===0&&s.wood<rules.WOOD_LIMIT){s.wood++;api.float(b.x,b.y-35,'+1 wood',colour)}

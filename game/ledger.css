@@ -1,0 +1,42 @@
+/* Results: a daft title beside each name, and how close that was to your best. */
+#end #board li .silly{margin-left:10px;font:italic 700 .82em/1 Nunito,sans-serif;color:#ffc979;white-space:nowrap}
+#end #board li .silly em{margin-left:8px;font-style:normal;font-weight:700;color:#f3dcc6;opacity:.85}
+#ledgerLine{margin:4px 0 0;display:flex;flex-wrap:wrap;gap:4px 14px;font:800 clamp(13px,1.8vh,17px)/1.3 Nunito,sans-serif;color:#f1d9c0}
+#ledgerLine[hidden]{display:none}
+#ledgerLine .best{color:#ffd35a}
+#ledgerLine .best::before{content:"★ "}
+/* The ledger page */
+#ledger{position:fixed;inset:0;background:linear-gradient(110deg,#100811ce,#24091788 62%,#160b16ac),url(great-hall.webp) 69% center/cover}
+#stage:has(#ledger:not([hidden])) #muteBtn{display:none}
+#ledger>.panel{width:min(1120px,100%);max-height:100%;overflow-y:auto;overscroll-behavior:contain;padding:clamp(14px,3vh,34px) clamp(14px,2.6vw,38px);gap:clamp(10px,1.8vh,18px);background:linear-gradient(130deg,#421a22ed,#23111af7 45%,#140c16f7);border:1px solid #bd8750;border-radius:5px;box-shadow:0 20px 55px #0a050b91,inset 0 0 0 4px #13091380;scrollbar-width:thin;scrollbar-color:#bb8051 #24121e}
+#ledger>.panel::before{display:none}
+#ledger>.panel>*{flex-shrink:0}
+#ledger .head{border-bottom:1px solid #d8a55f65;padding-bottom:clamp(6px,1vh,12px);margin:0}
+#ledger .head h2{margin:0;font:400 clamp(24px,4.35vh,46px)/1.09 "Lilita One",sans-serif;color:#ffebc7}
+#ledger .head .btn{border:1px solid #c888547a;border-radius:4px;box-shadow:none;background:linear-gradient(110deg,#48202a,#30151f);color:#fff0d0;font-weight:800;min-height:44px}
+#ledgerSum{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+#ledgerSum div{display:flex;align-items:baseline;justify-content:center;gap:9px;padding:9px 6px;background:#160c1480;border:1px solid #b37b4760;border-radius:5px}
+#ledgerSum b{font:400 clamp(22px,3.8vh,38px)/1 "Lilita One",sans-serif;color:#ffd35a}
+#ledgerSum span{font:800 clamp(12px,1.7vh,16px)/1.1 Nunito,sans-serif;color:#eed3b8}
+.ledgerCols{display:grid;grid-template-columns:1.15fr 1fr 1.1fr;gap:clamp(14px,2.2vw,30px);align-items:start}
+.ledgerCols h3{margin:0 0 6px;font:400 clamp(17px,2.4vh,23px)/1.1 "Lilita One",sans-serif;color:#ffce89;display:flex;justify-content:space-between;align-items:baseline}
+.ledgerCols h3 small{font:800 12px/1 Nunito,sans-serif;color:#d9b999}
+.ledgerCols ul{list-style:none;margin:0;padding:0}
+#ledgerBest li,#ledgerRivals li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 10px;padding:6px 2px;border-bottom:1px solid #b87b4b48;font:700 clamp(14px,1.9vh,17px)/1.25 Nunito,sans-serif;color:#fff0d8}
+#ledgerBest li{grid-template-columns:minmax(0,1fr) auto 62px}
+#ledgerBest li span{color:#ffd98a;font-weight:900}
+#ledgerBest li small{text-align:right;color:#dcbd9f;font-size:.82em}
+#ledgerBest li.empty span{color:#b8988a;font-weight:700}
+#ledgerRivals span{font-weight:900;font-variant-numeric:tabular-nums}
+#ledgerRivals i{grid-column:1/-1;height:6px;border-radius:3px;background:linear-gradient(90deg,#e9b24c var(--you),#8f2a3b var(--you))}
+#ledgerRivals .owed span{color:#ff9d86}
+#ledgerRivals .ahead span{color:#ffd35a}
+#ledgerTitles{display:flex;flex-wrap:wrap;gap:6px}
+#ledgerTitles li{padding:5px 10px;border-radius:5px;background:#6e2432;border:1px solid #e0a659;color:#fff0d2;font:800 clamp(12px,1.65vh,15px)/1.2 Nunito,sans-serif}
+#ledgerTitles li.empty{min-width:26px;text-align:center;background:#1b101a;border:1px dashed #8d6350;color:#b58d74}
+@media(max-width:760px){.ledgerCols{grid-template-columns:1fr}#ledgerSum{grid-template-columns:repeat(2,1fr)}#end #board li .silly em{display:none}}
+/* The hall keeps its small buttons on one row, with Quit on the desktop build. */
+#menu.home-ov .home-utilities{grid-template-columns:repeat(5,minmax(0,1fr))}
+#menu.home-ov .home-utilities:has(#tQuit[hidden]){grid-template-columns:repeat(4,minmax(0,1fr))}
+#plateGoal{color:#ffd98a}
+#plateGoal[hidden]{display:none}

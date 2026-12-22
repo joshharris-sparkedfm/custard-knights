@@ -1,9 +1,9 @@
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.CKPreferences=api;})(globalThis,()=>{
  'use strict';
  const record=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{};
- function settings(raw){const v=record(raw),r={music:.55,sfx:1,shake:1,flash:true,names:'near',classic:false,whole:false};
+ function settings(raw){const v=record(raw),r={music:.55,sfx:1,shake:1,flash:true,names:'near',classic:false,whole:false,replay:true};
   for(const k of ['music','sfx','shake'])if(Number.isFinite(v[k]))r[k]=Math.max(0,Math.min(1,v[k]));
-  for(const k of ['flash','classic','whole'])if(typeof v[k]==='boolean')r[k]=v[k];
+  for(const k of ['flash','classic','whole','replay'])if(typeof v[k]==='boolean')r[k]=v[k];
   if(['near','all'].includes(v.names))r.names=v.names;return r;
  }
  const legacyDifficulty={chill:'easy',spicy:'medium',brutal:'hard'};

@@ -16,6 +16,10 @@
  function normalize(raw){const r=raw&&typeof raw==='object'&&!Array.isArray(raw)?raw:{};return {version:1,completed:count(r.completed),choice:ids.slice(0,2).includes(r.choice)?r.choice:null,pinned:ids.includes(r.pinned)?r.pinned:null,progress:Object.fromEntries(items.map(i=>[i.id,Math.min(i.goal,count(r.progress&&r.progress[i.id]))])),owned:[...new Set((Array.isArray(r.owned)?r.owned:[]).filter(x=>ids.includes(x)))],receipts:[...new Set((Array.isArray(r.receipts)?r.receipts:[]).filter(x=>typeof x==='string'&&x.length>0&&x.length<=100))].slice(-512),milestones:[...new Set((Array.isArray(r.milestones)?r.milestones:[]).filter(x=>['rice-chapter','steve-rescue','cup-complete'].includes(x)))],presets:Array.from({length:3},(_,i)=>cleanOutfit(r.presets&&r.presets[i]))};}
  function owns(raw,kind,value){const item=items.find(x=>x.kind===kind&&x.value===value);return !!item&&normalize(raw).owned.includes(item.id);}
  function pin(raw,id){const s=normalize(raw);if(ids.includes(id)&&!s.owned.includes(id))s.pinned=id;return s;}
+ // The goal nearest to done. The first pair waits until one has been chosen.
+ function next(raw){const s=normalize(raw);return items.filter((i,n)=>!s.owned.includes(i.id)&&(n>1||s.choice)).map(i=>({item:i,left:i.goal-s.progress[i.id]})).sort((a,b)=>a.left-b.left)[0]?.item||null;}
+ // Every round counts towards something, even if nobody opens the wardrobe.
+ function aim(raw){const s=normalize(raw);if(!s.pinned||s.owned.includes(s.pinned))s.pinned=next(s)?.id||null;return s;}
  function choose(raw,id){const s=normalize(raw);if(s.completed>0&&!s.choice&&ids.slice(0,2).includes(id)){s.choice=id;if(!s.owned.includes(id))s.owned.push(id);}return s;}
  function apply(raw,event){const s=normalize(raw),unlocked=[];if(!event||event.participated!==true||typeof event.roundId!=='string'||!event.roundId||event.roundId.length>100||s.receipts.includes(event.roundId))return {state:s,unlocked,applied:false};
  s.completed++;s.receipts.push(event.roundId);s.receipts=s.receipts.slice(-512);
@@ -38,5 +42,5 @@
   writes[k]=outfit;}}
  // Validate every section before the first write. Keep an in-memory rollback for storage failures.
  const before=Object.fromEntries(Object.keys(writes).map(k=>[k,storage.getItem(k)]));try{for(const [k,v]of Object.entries(writes))storage.setItem(k,JSON.stringify(v));}catch(e){for(const[k,v]of Object.entries(before))try{v===null?storage.removeItem(k):storage.setItem(k,v);}catch{}throw Error('Could not save this backup. Your existing saves were restored where possible.');}return Object.keys(writes);}
- return {items,normalize,owns,pin,choose,apply,savePreset,merge,cleanOutfit,exportBackup,importBackup};
+ return {items,normalize,owns,pin,next,aim,choose,apply,savePreset,merge,cleanOutfit,exportBackup,importBackup};
 });

@@ -77,19 +77,21 @@
   const near=clamp((t-clip.start)/Math.max(.2,clip.t-clip.start),0,1),ease=near*near*(3-2*near);
   return {zoom:1+1.05*ease,x:(from.x+to.x)/2,y:(from.y+to.y)/2,ease};
  }
- // Where the caption covers the least of the two knights. Bottom left is home.
- // boxes, card and stage are in screen pixels, over the seconds it is showing.
- function caption(boxes,card,stage){
-  const edge=stage.w*.04,spots=[['',0,0,0],['right',1,0,.01],['high',0,1,.07],['high right',1,1,.08]];
-  const shared=(b,x,y,w,h)=>Math.max(0,Math.min(x+w,b.x+b.w)-Math.max(x,b.x))*Math.max(0,Math.min(y+h,b.y+b.h)-Math.max(y,b.y));
-  // Only what is in shot counts. A knight who has left cannot be covered.
-  const whole=boxes.reduce((n,b)=>n+shared(b,0,0,stage.w,stage.h),0)||1;let best='',least=Infinity;
-  for(const [name,right,high,dislike] of spots){
-   // The right one sits a little higher, clear of the Skip button.
-   const x=right?stage.w-edge-card.w:edge,y=high?stage.h*.15:stage.h*(right?.81:.85)-card.h;
-   const over=boxes.reduce((n,b)=>n+shared(b,x,y,card.w,card.h),0)/whole+dislike;
+ // Which corner hides the least of the two knights. spots come in the order we
+ // like them, each with the rows of words that would sit there. Everything is in
+ // screen pixels, over the seconds the words are up. A box counts the share of
+ // itself that is hidden, times its worth, so a knight who is mostly out of
+ // shot cannot excuse covering the other one.
+ function caption(boxes,spots,stage,looks=boxes.length){
+  // Only what is in shot can be hidden, between the two black bars.
+  const top=stage.h*.11,bottom=stage.h*.89;
+  const shared=(b,r)=>Math.max(0,Math.min(r.x+r.w,b.x+b.w,stage.w)-Math.max(r.x,b.x,0))*Math.max(0,Math.min(r.y+r.h,b.y+b.h,bottom)-Math.max(r.y,b.y,top));
+  let best='',least=Infinity;
+  spots.forEach(({name,rows},i)=>{
+   // A lower corner has to be clearly worse before the words go up top.
+   const over=boxes.reduce((n,b)=>n+rows.reduce((m,r)=>m+shared(b,r),0)/(b.w*b.h||1)*(b.worth??1),0)/(looks||1)+[0,.004,.02,.022][i];
    if(over<least-1e-9){least=over;best=name}
-  }
+  });
   return best;
  }
  return {judge,create,pace,pair,shot,caption,BEFORE,AFTER,GAP};

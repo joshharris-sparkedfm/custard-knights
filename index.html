@@ -4431,7 +4431,7 @@ function showBonk(){
   flags:G.flags?.map(copy),pies:G.pies?.map(copy),hill:G.hill&&copy(G.hill),hot:G.hot&&copy(G.hot),holes:[],parts:[],decals:[],bombs:[],proj:[],pickups:[],mines:[],bees:[],flock:[],bananas:[],floaters:[],bubbles:[],feed:[],
   banner:null,ev:null,mayhem:null,rareEvent:null,over:false,winners:[],wireSeq:undefined,shake:0,punch:0,clock:clip.start};
  bonkShow={clip,scene,t:clip.start,i:-1,fx:0,wall:0,phase:'play',u:0,view:null,byId:clip.byId,victimId:clip.victimId};scene.replay=bonkShow;
- $('bonkTitle').textContent=clip.verdict.title;$('bonkLine').textContent=clip.verdict.line;$('bonk').className='';$('bonk').hidden=false;$('stage').classList.add('bonking');
+ $('bonkTitle').textContent=clip.verdict.title;$('bonkTitle').style.setProperty('--fit',Math.min(1,18/clip.verdict.title.length).toFixed(2));$('bonkLine').textContent=clip.verdict.line;$('bonk').className='';$('bonk').hidden=false;$('stage').classList.add('bonking');
  return true;
 }
 function stopBonk(){
@@ -4482,26 +4482,42 @@ function stepBonk(dt){
  b.scene.shake*=Math.pow(.02,dt);
  if(b.u>(b.phase==='splat'?1.75:.7))stopBonk();
 }
-// Look at the whole knockout once, before it plays, and put the caption where
+// Watch the whole knockout once, before it plays, and put the caption where
 // neither knight will be. It stays there, so nobody has to chase the words.
+// This runs the replay's own camera, so change frameBonk and this together.
 function captionBonk(b){
- const {clip,scene}=b,ids=[clip.byId,clip.victimId].map(id=>scene.ents.findIndex(e=>e.id===id)),card=$('bonkCard'),boxes=[];
- const row=(i,t)=>{const p=CKBonk.pair(clip,t),r=p.a.e[i];return r&&{x:r[0],y:r[1]};};
- const sent=clip.effects.find(f=>f.name==='sendOff'&&Math.abs(f.t-clip.t)<.2),flight=sent&&CKSendOff.launch({x:sent.args[0],y:sent.args[1],vx:sent.args[2],vy:sent.args[3],kind:sent.args[5],calm:!SET.shake||!SET.flash||quietScenery.matches});
- let flown=clip.t,view;const r=16;
- // Ten looks a second as it is watched, so the slow moment of impact counts most.
- for(let t=clip.t;t<=clip.end;t+=.1*CKBonk.pace(t,clip.t)){
-  if(flight)for(;flown<t;flown+=1/60)CKSendOff.step(flight,1/60,{left:T+r,right:W-T-r,top:OY+T+r,bottom:H-T-r});
-  const lost=flight&&t>clip.t?{x:flight.x,y:flight.y-Math.min(flight.z,190)*.6}:row(ids[1],Math.min(t,clip.t)),by=ids[0]<0?null:row(ids[0],t);
-  const aim=aimBonk(b,t,by||lost,lost);view??=aim;for(const k in aim)view[k]+=(aim[k]-view[k])*.6;
-  const lens=lensBonk(view);
-  // Each knight, with the name and hearts that float above the helm. The
-  // camera only follows a flight so far, so use the height it is drawn at.
-  if(flight&&t>clip.t)lost.y=flight.y-flight.z;
-  for(const k of [by,lost])if(k)boxes.push({x:lens.x+(k.x-31)*lens.scale,y:lens.y+(k.y-112)*lens.scale,w:62*lens.scale,h:138*lens.scale});
+ const {clip,scene}=b,[by,who]=[clip.byId,clip.victimId].map(id=>scene.ents.findIndex(e=>e.id===id)),boxes=[],r=16;
+ const row=(i,t)=>{const p=i>=0&&CKBonk.pair(clip,t),e=p&&p.a.e[i];return e&&{x:e[0],y:e[1],gone:!!e[6],shown:!e[6]&&!(e[7]>0)};};
+ // Two knights can leave at once. Follow the one this replay is about.
+ const sent=clip.effects.find(f=>f.name==='sendOff'&&f.args[4]===clip.victimId&&Math.abs(f.t-clip.t)<.2);
+ let fly=null,mark=null,view=null,looks=0,wall=0;
+ for(let t=clip.start,dt;t<clip.end;t+=dt){
+  dt=CKBonk.pace(t,clip.t)/60;
+  if(fly){CKSendOff.step(fly,dt,{left:T+r,right:W-T-r,top:OY+T+r,bottom:H-T-r});if(fly.done)fly=null;}
+  else if(sent&&!mark?.sent&&t>=sent.t){const [x,y,vx,vy,,kind]=sent.args;fly=CKSendOff.launch({x,y,vx,vy,kind,calm:!SET.shake||!SET.flash||quietScenery.matches});}
+  const lost=row(who,t),won=row(by,t);
+  if(lost&&!lost.gone)mark={x:lost.x,y:lost.y};
+  if(fly)mark={x:fly.x,y:fly.y-Math.min(fly.z,190)*.6,sent:true};
+  const end=mark||{x:W/2,y:H/2},aim=aimBonk(b,t,won&&!won.gone?won:end,end);
+  view??=aim;for(const k in aim)view[k]+=(aim[k]-view[k])*.14;
+  // The words are only up from the hit. Ten looks a second are plenty.
+  if(t<clip.t||wall++%6)continue;
+  const lens=lensBonk(view),add=(x,y,w,h,worth)=>boxes.push({x:lens.x+(x-w/2)*lens.scale,y:lens.y+(y-h)*lens.scale,w:w*lens.scale,h:h*lens.scale,worth});looks++;
+  // Whoever did it, with the name and hearts that float above the helm.
+  if(won?.shown){add(won.x,won.y+22,52,94,1);add(won.x,won.y-72,62,40,.35);}
+  // Whoever it was done to, turning over and shrinking as they go.
+  if(fly){const wide=84*fly.size;add(fly.x,fly.y-fly.z-26+wide/2,wide,wide,fly.size*fly.size);}
+  else if(who!==by&&lost?.shown)add(lost.x,lost.y+22,52,94,1);
  }
  clip.at=0;
- return CKBonk.caption(boxes,{w:card.offsetWidth,h:card.offsetHeight},{w:stW,h:stH});
+ // Try the words in every corner, in the order we like them, and let the page
+ // say where they land. bonk.css is the only place that knows the corners.
+ const area=$('bonk'),card=$('bonkCard'),spots=['','right','high','high right'].map(name=>{
+  area.className=name;
+  return {name,rows:['bonkTitle','bonkLine'].map($).map(e=>({x:card.offsetLeft+e.offsetLeft,y:card.offsetTop+e.offsetTop,w:e.offsetWidth,h:e.offsetHeight}))};
+ });
+ area.className='';
+ return CKBonk.caption(boxes,spots,{w:stW,h:stH},looks);
 }
 function aimBonk(b,t,from,end){
  const s=CKBonk.shot(t,b.clip,from,end),chase=clamp((t-b.clip.t)/.45,0,1)*.7;

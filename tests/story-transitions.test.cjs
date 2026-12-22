@@ -89,6 +89,14 @@ test('a film keeps its words over the picture and Next on show on every phone he
  assert.match(rule,/\.campaign-theatre\{grid-area:2\/1\/3\/-1;height:calc\(100vh - 146px\);min-height:0\}/);
  assert.match(css.slice(at),/@media\(max-width:600px\) and \(orientation:landscape\)\{#campaignStory \.campaign-timeline output\{display:none\}\}/);
 });
+// The first chapter opens with two guards, and its tip only told you about the barricade.
+test('bonked in the first chapter, the card says how to beat a guard',()=>{
+ const tip=reason=>{const h=uiHarness();h.ui.ended({id:'banquet',next:null,won:false,reason,spoons:[false,false,false],added:[],outro:[]});return h.find(e=>e.className==='note').textContent;};
+ assert.equal(tip('You were bonked.'),'Guards lift their swords before they swing. Block, then Swing back.');
+ assert.match(tip('Time ran out.'),/^Swing at the wooden barricade/);
+ // The words have to be the ones the game gives.
+ assert.match(require('node:fs').readFileSync(require.resolve('../game/campaign.js'),'utf8'),/:'You were bonked\.'\);/);
+});
 test('the tip after a loss follows the player from the keys to a pad and back',()=>{
  let keys={atk:'Space',dash:'Shift',block:'E'};
  const h=uiHarness();h.campaign.named=t=>t.replace(/Dash/,'Dash ('+keys.dash+')');

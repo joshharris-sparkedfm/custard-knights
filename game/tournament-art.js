@@ -123,7 +123,7 @@
  // Arrange the entire stack in world space. Merge again if moving two bars
  // side by side would put either one over the next group.
  function brawlPlates(entries,left,right,ceiling,floor){
-  const slots=new Map(),groups=[];
+  const slots=new Map();
   const fit=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
   function arrange(row){
    row.sort((a,b)=>a.e.x-b.e.x||a.e.id-b.e.id);
@@ -141,21 +141,40 @@
    const y=below?fit(Math.max(...row.map(p=>p.e.y))+20+up,ceiling+up,floor-down-line*step):top;
    return {row,x,y,below,step,right:x+width,min:y-up,max:y+down+line*step};
   }
-  for(const entry of entries){
-   let group=arrange([entry]);
-   for(let i=0;i<groups.length;){
-    const o=groups[i];
-    if(o.x>=group.right||group.x>=o.right||o.min>=group.max+4||group.min>=o.max+4){i++;continue;}
-    group=arrange(group.row.concat(o.row));
-    groups.splice(i,1);i=0;
+  const clear=(a,b)=>a.x>=b.right||b.x>=a.right||a.min>=b.max+4||b.min>=a.max+4;
+  function gather(list){
+   const groups=[];
+   for(const entry of list){
+    let group=arrange([entry]);
+    for(let i=0;i<groups.length;){
+     const o=groups[i];
+     if(clear(o,group)){i++;continue;}
+     group=arrange(group.row.concat(o.row));
+     groups.splice(i,1);i=0;
+    }
+    groups.push(group);
    }
-   groups.push(group);
+   return groups;
+  }
+  // The people holding the controls never have to look for themselves: their
+  // tags stay on their own knight. Rivals move clear, or go without for a moment.
+  const groups=gather(entries.filter(p=>p.mine)),pinned=groups.length;
+  const bodies=entries.filter(p=>p.mine).map(p=>({x:p.e.x-27,right:p.e.x+27,min:p.head-6,max:p.e.y}));
+  for(const g of gather(entries.filter(p=>!p.mine)).sort((a,b)=>b.y-a.y)){
+   for(let n=0;pinned&&n<12&&!g.hidden;n++){
+    const hit=groups.concat(bodies).find(o=>!o.hidden&&!clear(o,g));
+    if(!hit)break;
+    const shift=g.below?hit.max+4-g.min:hit.min-4-g.max;
+    g.y+=shift;g.min+=shift;g.max+=shift;
+    if(g.min<ceiling||g.max>floor)g.hidden=true;
+   }
+   groups.push(g);
   }
   for(const g of groups){
    let x=g.x,y=g.y;
    for(const p of g.row){
     if(x+p.span>g.right+.001){x=g.x;y+=g.step;}
-    slots.set(p.e,{...p,x:x+p.span/2,y,under:g.below,min:g.min,max:g.max});
+    slots.set(p.e,{...p,x:x+p.span/2,y,hidden:!!g.hidden,under:g.below,min:g.min,max:g.max});
     x+=p.span;
    }
   }

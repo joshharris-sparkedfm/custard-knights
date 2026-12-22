@@ -54,3 +54,27 @@ test('separate groups do not collide after merging, clamping or moving below the
   verify(row,850);
  }
 });
+test('your own tag stays on your own knight in a pile, and rivals keep off your body',()=>{
+ let seed=9;const roll=(a,b)=>{seed=seed*48271%2147483647;return a+seed/2147483647*(b-a)};
+ let hidden=0,shown=0;
+ for(let n=0;n<400;n++){
+  const x=roll(180,1020),y=roll(260,640),own=entry(0,x,y);
+  const all=[Object.freeze({...own,mine:true})];
+  for(let i=1;i<8;i++)all.push(entry(i,x+roll(-90,90),y+roll(-80,80),84,undefined,34));
+  const slots=layout(all,30,1200,90,760),mine=slots.get(own.e);
+  assert.ok(!mine.hidden);assert.ok(Math.abs(mine.x-x)<1);assert.ok(Math.abs(mine.y-own.head)<20,'above the head');
+  for(const p of all.slice(1)){
+   const q=slots.get(p.e);if(q.hidden){hidden++;continue;}shown++;
+   const across=Math.abs(q.x-x),apart=(q.span+mine.span)/2;
+   assert.ok(across>=apart-.01||q.y+q.below<=mine.y-mine.above||q.y-q.above>=mine.y+mine.below);
+   assert.ok(across>=q.span/2+27-.01||q.y+q.below<=own.head-6||q.y-q.above>=y,'over the body');
+  }
+ }
+ assert.ok(shown>hidden,'most rivals still show their health: '+shown+' / '+hidden);
+});
+test('two people on one sofa both keep their tags',()=>{
+ const a=Object.freeze({...entry(0,600,400),mine:true}),b=Object.freeze({...entry(1,612,410),mine:true}),c=entry(2,606,430);
+ const slots=layout([a,b,c],30,1200,90,760);
+ for(const p of [a,b]){const q=slots.get(p.e);assert.ok(!q.hidden);assert.ok(Math.abs(q.x-p.e.x)<45);}
+ assert.ok(slots.get(a.e).x<slots.get(b.e).x);
+});

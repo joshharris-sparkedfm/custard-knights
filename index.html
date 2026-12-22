@@ -3000,6 +3000,14 @@ function crossingOpponent(){
 function brawlScale(e){
  return G&&!G.demo&&!G.campaign&&!G.horde&&!G.practice&&G.ents?.includes(e)&&!onHorse(e)&&!e.fx?.steve?1.235:KV;
 }
+// A ring at your own feet, in your colour. It sits on the floor under every
+// body, so it finds you again after a fall, a zoom or a pile of knights.
+function footRing(e,r){
+ const w=r*(onHorse(e)||e.fx.steve?1.75:1.32),h=w*.5;
+ ctx.save();ctx.beginPath();ctx.ellipse(0,r*.55,w,h,0,0,7);
+ ctx.lineWidth=5.5;ctx.strokeStyle='#1b1022b0';ctx.stroke();
+ ctx.lineWidth=2.8;ctx.strokeStyle=e.color||CUST;ctx.stroke();ctx.restore();
+}
 function drawKnight(e){
  const s=sizeMul(e), r=e.r*s, t=G.clock, sp=Math.hypot(e.vx,e.vy), moving=sp>30;
  const bob=e.fx.steve?0:moving?strideLift(e.walk)*3.5*s:Math.sin(t*3+e.id)*1.1*s;
@@ -3019,6 +3027,7 @@ function drawKnight(e){
  else {
   if(e.waterDepth)ctx.globalAlpha=1-e.waterDepth*.69;
   castContact(r,!!e.fx.steve||onHorse(e),e.dashT>0);
+  if(isMine(e)&&!G.demo&&!G.over&&!G.quietStory)footRing(e,r);
   if(e.waterDepth)ctx.globalAlpha=1;
   if(e.hot){ ctx.save(); ctx.globalCompositeOperation='lighter'; const hg=ctx.createRadialGradient(0,-r*.3,2,0,-r*.3,r*2); hg.addColorStop(0,`rgba(255,90,40,${.25+.15*Math.sin(t*14)})`); hg.addColorStop(1,'rgba(255,90,40,0)'); ctx.fillStyle=hg; ctx.fillRect(-r*2.2,-r*2.5,r*4.4,r*4.6); ctx.restore(); }
  if(e.fx.norr){ ctx.save(); ctx.globalCompositeOperation='lighter'; const ag=ctx.createRadialGradient(0,-r*.3,2,0,-r*.3,r*2.6); ag.addColorStop(0,`rgba(255,120,40,${.4+.1*Math.sin(t*12)})`); ag.addColorStop(1,'rgba(255,60,20,0)'); ctx.fillStyle=ag; ctx.fillRect(-r*2.7,-r*3,r*5.4,r*5.6); ctx.restore(); }
@@ -3295,7 +3304,7 @@ function brawlLabels(live){
   const hearts=below+6;if(lives)below+=12;
   const ammo=below+3;if(e.wpn)below+=11;
   const guard=below+2;if(mine&&(e.blocking||e.guard<1.5))below+=10;
-  entries.push({e,head,name,span,above,below,pie,reward,hearts,ammo,guard});
+  entries.push({e,mine,head,name,span,above,below,pie,reward,hearts,ammo,guard});
  }
  return CKTournamentArt.brawlPlates(entries,left,right,(hudY+hudS*88-offY)/scale,(stH-offY)/scale-12);
 }
@@ -4176,6 +4185,7 @@ function draw(){
  for(const e of live)if(e.falling<=0){
   if(e.spot>0&&isMine(e))arrivalLight(e);
   const slot=labels?.get(e);
+  if(slot?.hidden)continue;
   if(slot){
    ctx.save();ctx.translate(slot.x-e.x,0);drawOverhead(e,slot);ctx.restore();
   }else if(!covers?.has(e))drawOverhead(e);
@@ -4191,7 +4201,7 @@ function draw(){
     const left=Math.max(0,-offX/scale),right=Math.min(W,(stW-offX)/scale);
     x=clamp(who.x,left+half,right-half);
     const drift=18*(1-f.t/1.3);
-    const tag=labels?.get(who);
+    const near=labels?.get(who),tag=near?.hidden?null:near;
     y=tag&&!tag.under?tag.min-17-drift:headTop(who)-73-drift;
     // Step above names in a scrum, or below the boots at the upper rail.
     for(const other of live){

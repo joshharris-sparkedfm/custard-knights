@@ -1449,6 +1449,21 @@ function overlapLayer(side){
  patch.clearRect(0,0,patch.canvas.width,patch.canvas.height);
  return patch;
 }
+// Trace a covered player's whole silhouette in their own colour, so the
+// body showing through reads as one knight and not as part of the rival.
+let trace=null;
+function outlineBody(c,a){
+ const {frame,pose,e}=a,side=frame.side;
+ if(!trace){const canvas=document.createElement('canvas');trace=canvas.getContext('2d');if(!trace)return;}
+ if(trace.canvas.width<side||trace.canvas.height<side)trace.canvas.width=trace.canvas.height=Math.max(256,side);
+ const body=(dx,dy)=>trace.drawImage(frame.sheet||surface,frame.x,frame.y,side,side,dx,dy,side,side);
+ trace.resetTransform();trace.globalCompositeOperation='source-over';trace.clearRect(0,0,trace.canvas.width,trace.canvas.height);
+ const w=2.6*side/a.w;
+ for(let i=0;i<12;i++)body(Math.cos(i*Math.PI/6)*w,Math.sin(i*Math.PI/6)*w);
+ trace.globalCompositeOperation='source-in';trace.fillStyle=e.color||'#ffd23f';trace.fillRect(0,0,side,side);
+ trace.globalCompositeOperation='destination-out';body(0,0);
+ c.save();c.setTransform(pose);c.globalAlpha=.96;c.drawImage(trace.canvas,0,0,side,side,0,0,side,side);c.restore();
+}
 function endFight(){
  const pass=fight;fight=null;
  if(!pass)return;
@@ -1471,6 +1486,7 @@ function endFight(){
    mask.drawImage(f.sheet||surface,f.x,f.y,f.side,f.side,0,0,f.side,f.side);
   }
   if(!mask)continue;
+  outlineBody(c,a);
   mask.resetTransform();mask.globalCompositeOperation='source-in';
   mask.drawImage(frame.sheet||surface,frame.x,frame.y,side,side,0,0,side,side);
   // Keep the local helm clear but let the rival's face and weapon

@@ -39,9 +39,10 @@ test('the view never drifts for a mouse, a keyboard, or a goal already in the cl
  const me={x:640,y:200,cp:0},v=view({me});v.settle();assert.deepEqual({...v.c.cam.lean},{x:0,y:0});
  const alone=view({mode:'ffa',me:{x:900,y:170}});alone.settle();assert.deepEqual({...alone.c.cam.lean},{x:0,y:0});
 });
-test('you are never left standing under a button, with or without a goal',()=>{
- for(const [w,h] of [[844,390],[667,375]])for(const mode of ['ffa','race'])for(let x=60;x<=1220;x+=58)for(let y=150;y<=740;y+=59){
-  const v=view({w,h,mode,me:{x,y}});v.settle();assert.ok(!under(v.at({x,y:y-18}),w,h,2),[mode,w,'covered at',x,y].join(' '));
+test('you are never left standing under a button, with or without a goal, on a phone or a tablet',()=>{
+ for(const [w,h] of [[844,390],[667,375],[1148,804]])for(const mode of ['ffa','race'])for(let x=60;x<=1220;x+=58)for(let y=150;y<=740;y+=59){
+  const v=view({w,h,mode,me:{x,y}});vm.runInContext('updateCamera()',v.c);assert.ok(!under(v.at({x,y:y-18}),w,h,2),[mode,w,'covered in the first frame at',x,y].join(' '));
+  v.settle();assert.ok(!under(v.at({x,y:y-18}),w,h,2),[mode,w,'covered at',x,y].join(' '));
  }
 });
 test('the view slides, it never jumps, when the next gate changes',()=>{

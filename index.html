@@ -475,7 +475,7 @@ select{font:inherit;font-weight:800;border:3px solid var(--ink);border-radius:12
   </div>
 
   <div id="bonk" hidden role="status"><p id="bonkTag">Bonk of the Match</p><div id="bonkCard"><h2 id="bonkTitle"></h2><p id="bonkLine"></p></div><button id="bonkSkip" class="btn" type="button">Skip</button></div>
-  <div id="rotate" hidden role="status"><div class="rot-card"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="20" y="8" width="24" height="44" rx="5" fill="none" stroke="currentColor" stroke-width="4"/><path d="M50 40a18 18 0 0 1-18 18" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M28 56l4 4 4-4" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Turn your phone sideways</b><span>The arena needs the long side. The brawl waits for you.</span></div></div>
+  <div id="rotate" hidden role="status"><div class="rot-card"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="20" y="8" width="24" height="44" rx="5" fill="none" stroke="currentColor" stroke-width="4"/><path d="M50 40a18 18 0 0 1-18 18" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M28 56l4 4 4-4" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Turn your <span data-here>phone</span> sideways</b><span>The arena needs the long side. The brawl waits for you.</span></div></div>
   <div id="touch" hidden>
     <div id="joyZone"></div>
     <div id="joy"><div id="knob"></div></div>
@@ -4705,7 +4705,7 @@ function leanView(me){
   const goals=[[left+42,104,stW-right-42,stH-74],[42,104,stW-42,stH-high-12],[42,104,stW-right-42,stH-low-12]];
   // Never show more bare table past a wall than a thumb covers.
   const wall=[Math.min(0,stW-215-offX-scale*W),Math.min(0,stH-80-offY-scale*H),Math.max(0,160-offX),Math.max(0,60-offY)];
-  const mine=[...(buried?[]:[[px,py,px,py]]),[Math.max(left+24,stW*.2),100,stW-right-24,stH-36],[west,north,Math.max(stW*.88,px),stH-high-8],[west,north,stW-right-24,stH-low-8]];
+  const mine=[...(buried?[]:[[px,py,px,py]]),[left+24,100,stW-right-24,stH-36],[west,north,Math.max(stW*.88,px),stH-high-8],[west,north,stW-right-24,stH-low-8]];
   for(const a of goals)for(const b of mine){
    const x0=Math.max(a[0]-gx,b[0]-px,wall[0]),x1=Math.min(a[2]-gx,b[2]-px,wall[2]),y0=Math.max(a[1]-gy,b[1]-py,wall[1]),y1=Math.min(a[3]-gy,b[3]-py,wall[3]);
    if(x0>x1||y0>y1)continue;
@@ -4713,7 +4713,7 @@ function leanView(me){
    if(cost<best){best=cost;want={x,y};}
   }
  }
- const k=1-Math.exp(-dt*4.2);
+ const k=fresh?1:1-Math.exp(-dt*4.2);
  cam.lean.x+=(want.x-cam.lean.x)*k;cam.lean.y+=(want.y-cam.lean.y)*k;
  offX+=cam.lean.x;offY+=cam.lean.y;
 }

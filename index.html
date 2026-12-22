@@ -659,7 +659,7 @@ select{font:inherit;font-weight:800;border:3px solid var(--ink);border-radius:12
            <button type="button" data-ride="pony" aria-pressed="false">Horse</button>
            <button type="button" data-ride="steve" aria-pressed="false">Steve</button>
           </div>
-          <p class="note" id="wardHelp">Try any locked item. Owned pieces save automatically.</p>
+          <p class="note" id="wardHelp" role="status">Try any locked item. Owned pieces save automatically.</p>
           <button id="wardUndo" type="button" hidden>Return to my kit</button>
          </div></div>
         <div class="field" style="gap:10px">
@@ -5355,6 +5355,13 @@ function previewMount(ride){
  wardRide=ride;
  for(const b of $('wardMount').children)b.setAttribute('aria-pressed',String(b.dataset.ride===ride));
  $('wardCv').setAttribute('aria-label',wardPreview==='chick'?'Your chicken':ride==='pony'?'Your knight on horseback':ride?'Your knight riding Steve':'Your knight');
+ wardNote();
+}
+// The mounts are only a look here, so say where each one really turns up.
+function wardNote(){
+ const ride=wardPreview==='chick'?'':wardRide,help=$('wardHelp');help.dataset.ride=ride;
+ help.textContent=fitting?'Unlock with '+lockText(fitting.key,fitting.value)+'.':ride==='steve'?'Steve turns up mid-match. Grab the golden egg to ride him.':
+  ride?'Ride Bramble in a match: '+(INPUT==='touch'?'tick the box in Settings':rideBindings.help)+'.':'Try any locked item. Owned pieces save automatically.';
 }
 function wardAngle(view){
  // With motion reduced, each Turn press advances one eighth of a turn.
@@ -5399,7 +5406,7 @@ function syncWardrobe(){refreshHouses(); if(collectionUI)collectionUI.refresh();
  for(const b of document.querySelectorAll('#wardrobe [data-w=plume] button'))b.disabled=fixed;
  const accent=pr.house==='angel'?'Angel Delight':pr.house==='rice'?'rice pudding':'custard';
  $('wardFinish').textContent=fitting?'Preview · '+(NICE[fitting.value]||COLOR_NAMES[fitting.value]||fitting.value):wardPreview==='chick'?NICE[pr.chick]:NICE[pr.helm]+' with '+accent;
- $('wardHelp').textContent=fitting?'Unlock with '+lockText(fitting.key,fitting.value)+'.':'Try any locked item. Owned pieces save automatically.';
+ wardNote();
  $('wardUndo').hidden=!fitting;
  document.querySelectorAll('.seg[data-w]').forEach(seg=>{ const k=seg.dataset.w; seg.querySelectorAll('button').forEach(b=>{ const v=b.dataset.v, ok=k==='who'||owned(k,v); b.setAttribute('aria-pressed',String(k==='who'?+b.dataset.v===wardWho:v===pr[k])); b.classList.toggle('locked',!ok);b.classList.toggle('trying',fitting?.key===k&&fitting.value===v); if(k!=='who'){ const base=k==='color'?(COLOR_NAMES[v]||v):(NICE[v]||v); if(k==='color'){ b.title=ok?base:base+' (unlocks at '+lockText(k,v)+')'; } else { b.textContent=base; if(!ok){ const r=document.createElement('small'); r.className='req'; r.textContent=lockText(k,v); b.append(' ',r); } } } }); });
  const t=tierOf(), next=t<TRACK.length?TIER_COST*(t+1)-PROG.earned:0; $('wardProg').textContent=`Custard Coins earned: ${PROG.earned}. Tier ${t} of ${TRACK.length}.`+(next?` ${next} more coins unlock ${NICE[TRACK[t][1]]||COLOR_NAMES[TRACK[t][1]]||TRACK[t][1]} (${TRACK[t][0]}).`:' Everything on the track is yours.');

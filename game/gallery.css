@@ -171,7 +171,7 @@
  #wardrobe .ward>div:first-child{grid-template-columns:100%;top:0;margin:0}
  #wardrobe .ward #wardCv{width:min(100%,43vh)}
  #wardrobe>.panel{scroll-padding-top:8px}
- #wardrobe #wardHelp{display:none}
+ #wardrobe #wardHelp[data-ride=""],#wardrobe #wardHelp:not([data-ride]){display:none}
 }
 
 #wardrobe .ck-preview-row{justify-content:center;padding:12px 0;background:linear-gradient(90deg,transparent,#7d332c44,transparent)}

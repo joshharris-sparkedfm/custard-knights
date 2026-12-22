@@ -5,9 +5,9 @@ const cut=(from,to)=>{const a=page.indexOf(from);if(a<0)return '';return page.sl
 const COLS=32,ROWS=18,OY=80,SIZES={classic:40,roomier:44},MAPS=vm.runInNewContext('('+cut('const MAPS={','\n};').slice(11).replace(/;$/,'')+')');
 function arena(key,T,mode){
  const c={T,COLS,ROWS,OY,W:COLS*T,H:OY+ROWS*T,mode,MAPS,mapKey:key,setup:null,small:false,ents:Array.from({length:8},(_,id)=>({id,chick:true,human:id?0:1})),shuffle:a=>a,G:null};
- vm.runInNewContext([line('const SOLID='),cut('function buildGrid(','\n}'),line('const tcol='),line('const centerOf='),line('function tileAt('),line('function solid('),line('function passable('),cut('function flagSpots(','\n}'),cut('const RACE_MARKS={','\n};'),line('function openSpot('),line('function nearestFloor('),
-  "const grid=buildGrid(MAPS['"+key+"'].q),floor=[];for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++)if(grid[r][c]==='.')floor.push(centerOf(c,r));G={grid,floor,mapKey:'"+key+"',map:MAPS['"+key+"']};",
-  mode==='race'?cut("if(mode==='race'){",'\n if(!setup)').replace(/\n if\(!setup\)$/,''):line("if(mode==='flags'){"),'this.passable=passable;this.at=tileAt;'].join('\n'),c);
+ vm.runInNewContext([line('const SOLID='),cut('function buildGrid(','\n}'),line('const tcol='),line('const centerOf='),line('function tileAt('),line('function solid('),line('function passable('),cut('function flagSpots(','\n}'),cut('const RACE_MARKS={','\n};'),line('function openSpot('),line('function nearestFloor('),line('const norm='),cut('function clearWalk(','return true; }'),cut('function flowTo(','\n}'),cut('function steer(','\n}'),
+  "const grid=buildGrid(MAPS['"+key+"'].q),floor=[];for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++)if(grid[r][c]==='.')floor.push(centerOf(c,r));G={grid,floor,flows:new Map(),clock:0,mapKey:'"+key+"',map:MAPS['"+key+"']};",
+  mode==='race'?cut("if(mode==='race'){",'\n if(!setup)').replace(/\n if\(!setup\)$/,''):line("if(mode==='flags'){"),'this.passable=passable;this.at=tileAt;this.steer=steer;'].join('\n'),c);
  return c;
 }
 for(const key of Object.keys(MAPS))for(const [size,T] of Object.entries(SIZES))test(`Flag Frenzy is fair on ${MAPS[key].name}, ${size}`,()=>{
@@ -16,6 +16,17 @@ for(const key of Object.keys(MAPS))for(const [size,T] of Object.entries(SIZES))t
  assert.ok(Math.abs(b.x-c.W/2)<.01,'B is as near to red as to blue');
  assert.ok(Math.abs(a.x+d.x-c.W)<.01&&a.y===d.y,'A and C mirror each other');
  for(const f of [a,b,d]){let room=0;for(let r=0;r<ROWS;r++)for(let k=0;k<COLS;k++)if(c.passable(k,r)&&Math.hypot((k+.5)*T-f.x,OY+(r+.5)*T-f.y)<f.r)room++;assert.ok(room>=4,f.name+' has somewhere to stand');}
+});
+
+// Bots walk every arena. If they take the left of two equal routes, one team's flag is easy and the other's is hard.
+for(const key of Object.keys(MAPS))for(const [size,T] of Object.entries(SIZES))test(`the right half of ${MAPS[key].name} plays exactly like the left, ${size}`,()=>{
+ const c=arena(key,T,'flags');
+ let looked=0;const wrong=[];
+ for(const f of c.G.flags)for(const [dx,dy] of [[3.3,-7.7],[-21.1,12.9]]){const tx=f.x+dx,ty=f.y+dy;if(!c.passable(Math.floor(tx/T),Math.floor((ty-OY)/T)))continue;
+  for(let r=1;r<ROWS-1;r++)for(let k=1;k<COLS-1;k++){if(!c.passable(k,r))continue;const x=(k+.5)*T+2.3,y=OY+(r+.5)*T-3.1,a=c.steer({x,y},tx,ty),b=c.steer({x:c.W-x,y},c.W-tx,ty);looked++;
+   if(Math.abs(a.x+b.x)>1e-6||Math.abs(a.y-b.y)>1e-6)wrong.push(`${k},${r} to ${f.name}`);}}
+ assert.ok(looked>1000,'the whole floor was walked: '+looked);
+ assert.deepEqual(wrong,[],`${wrong.length} of ${looked} steps differ between the halves`);
 });
 
 // How far a chicken has to run to the first gate, in tiles, round the walls and pits.

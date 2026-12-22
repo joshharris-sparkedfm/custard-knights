@@ -1516,7 +1516,9 @@ function steer(e,tx,ty){
  if(clearWalk(e.x,e.y,tx,ty,'j')) return norm(tx-e.x,ty-e.y);
  const tc=tcol(tx),tr=trow(ty); if(!passable(tc,tr)) return norm(tx-e.x,ty-e.y);
  const d=flowTo(tc,tr,'j'), c=tcol(e.x), r=trow(e.y); let best=null,bv=1e9;
- for(let dc=-1;dc<=1;dc++)for(let dr=-1;dr<=1;dr++){ if(!dc&&!dr)continue; const nc=c+dc,nr=r+dr; if(!passable(nc,nr))continue; if(dc&&dr&&(!passable(c+dc,r)||!passable(c,r+dr)))continue; let v=d[nr*COLS+nc]; if(v<0)continue; v+=dc&&dr?.4:0; if(v<bv){bv=v;best=centerOf(nc,nr)} }
+ // Two routes the same length: lean to your own wall, so the right half of an arena plays exactly like the left.
+ const lean=c<COLS/2?-1:1;
+ for(const dc of [lean,0,-lean])for(let dr=-1;dr<=1;dr++){ if(!dc&&!dr)continue; const nc=c+dc,nr=r+dr; if(!passable(nc,nr))continue; if(dc&&dr&&(!passable(c+dc,r)||!passable(c,r+dr)))continue; let v=d[nr*COLS+nc]; if(v<0)continue; v+=dc&&dr?.4:0; if(v<bv){bv=v;best=centerOf(nc,nr)} }
  if(!best) return norm(tx-e.x,ty-e.y);
  return norm(best.x-e.x,best.y-e.y);
 }

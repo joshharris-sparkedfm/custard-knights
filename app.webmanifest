@@ -1,0 +1,23 @@
+{
+ "name": "Custard Knights",
+ "short_name": "Custard Knights",
+ "description": "A silly sword party game for up to four knights on one screen.",
+ "start_url": "index.html",
+ "scope": "./",
+ "display": "fullscreen",
+ "orientation": "landscape",
+ "background_color": "#201b2b",
+ "theme_color": "#201b2b",
+ "icons": [
+  {
+   "src": "art/app/icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "art/app/icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  }
+ ]
+}

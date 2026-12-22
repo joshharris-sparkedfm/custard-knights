@@ -4,6 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Custard Knights</title>
+<link rel="manifest" href="app.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="art/app/icon-192.png">
+<link rel="apple-touch-icon" href="art/app/icon-180.png">
+<meta name="theme-color" content="#201b2b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Custard Knights">
 <link rel="stylesheet" href="vendor/fonts.css">
 <style>
 :root{
@@ -15,7 +23,8 @@
 html,body{height:100%;margin:0}
 [hidden]{display:none!important}
 body{background:var(--plum);color:var(--cream);font-family:Nunito,"Trebuchet MS",system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
-#wrap{height:100%;background:#100e18;padding-block:8px;padding-inline:16px;box-sizing:border-box}
+/* Keep the stick, buttons and scores clear of an iPhone's notch and home bar. */
+#wrap{height:100%;background:#100e18;padding:8px max(16px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));box-sizing:border-box}
 #stage{position:relative;height:100%;width:100%}
 #game{position:absolute;left:0;top:0;width:100%;height:100%;display:block;touch-action:none}
 /* no double-tap zoom, text selection or long-press callout while mashing the touch buttons */
@@ -906,6 +915,7 @@ select{font:inherit;font-weight:800;border:3px solid var(--ink);border-radius:12
 <script src="game/mass-battle-ui.js"></script>
 <script src="audio/soundtrack.js"></script>
 <script src="audio/warning-mixer.js"></script>
+<script src="audio/stream.js"></script>
 <script>
 (()=>{
 const cv=document.getElementById('game'); let ctx=cv.getContext('2d');
@@ -1082,7 +1092,7 @@ function syncWarningAudio(){
 }
 
 /* ---------- audio ---------- */
-function audio(){ if(!AC){ try{AC=new (window.AudioContext||window.webkitAudioContext)();sfxMixer=CKWarningMixer.create(AC);sfxMixer.settings(SET.sfx,muted);}catch(e){} } if(AC&&AC.state==='suspended')AC.resume(); }
+function audio(){ if(!AC){ try{AC=new (window.AudioContext||window.webkitAudioContext)();sfxMixer=CKWarningMixer.create(AC);sfxMixer.settings(SET.sfx,muted);}catch(e){} } if(AC&&AC.state==='suspended')AC.resume();if(AC)stream.connect(AC); }
 // Ordinary voices leave eight slots for warning cues; both graphs use the local bus.
 const MAX_AUDIO_VOICES=CKWarningMixer.MAX;
 function tone(f,d,type='square',v=.12,f2=null,delay=0){ if(!AC||muted||SET.sfx<=0||!sfxMixer.admit(sfxWarning))return; v*=sfxScale;const t=AC.currentTime+delay,o=AC.createOscillator(),g=AC.createGain(); o.type=type;o.frequency.setValueAtTime(f,t); if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d); g.gain.setValueAtTime(v,t); g.gain.exponentialRampToValueAtTime(.001,t+d); o.connect(g).connect(sfxMixer.bus); sfxMixer.track(o,[g],sfxWarning); o.start(t); o.stop(t+d+.02); }
@@ -5161,14 +5171,15 @@ function drawWardrobe(){ const c=$('wardCv'); if(!c||$('wardrobe').hidden||!G) r
  const keep=ctx;ctx=px;
  try{ drawKnight(e);presentHall(c,px); }finally{ ctx=keep; }
 }
-const music=new Audio('menu-theme.mp3'); music.loop=true; music.preload='auto';
+const music=new Audio(); music.loop=true; music.preload='auto';
+const stream=CKStream.create(music);music.src=stream.use('menu-theme.mp3');
 let musicWant=true, fadeT=null, musicCue='menu',musicBaseVolume=0;
-function applyMusicVolume(){music.volume=muted?0:Math.max(0,Math.min(1,musicBaseVolume*warningDuck));}
+function applyMusicVolume(){stream.set(muted?0:Math.max(0,Math.min(1,musicBaseVolume*warningDuck)));}
 function setMusicVolume(){musicBaseVolume=SET.music;applyMusicVolume();}
 function cueMusic(cue){
  musicCue=cue;
- const tracks=window.CK_SOUNDTRACK||{},src=tracks[cue]||(cue==='wardrobe'?tracks.menu:null);
- if(src&&music.getAttribute('src')!==src){clearInterval(fadeT);music.pause();music.src=src;musicBaseVolume=0;applyMusicVolume();}
+ const tracks=window.CK_SOUNDTRACK||{},track=tracks[cue]||(cue==='wardrobe'?tracks.menu:null),src=CKStream.source(track);
+ if(src&&music.getAttribute('src')!==src){clearInterval(fadeT);music.pause();music.src=stream.use(track);musicBaseVolume=0;applyMusicVolume();}
  fadeMusic(!!src);
 }
 // Preview uses the same playback element, volume and mute state as gameplay.

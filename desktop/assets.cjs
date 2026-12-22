@@ -14,7 +14,7 @@ function resolveAsset(root, request) {
   const relative = path.relative(root, file);
   if (!relative || relative.startsWith('..') || path.isAbsolute(relative)) return {status: 403};
   const asset = relative.split(path.sep).join('/');
-  if (!['index.html', 'menu-theme.mp3', 'art/keyart/home.webp'].includes(asset) &&
+  if (!['index.html', 'menu-theme.mp3', 'art/keyart/home.webp', 'art/app/icon-192.png', 'art/app/icon-180.png', 'app.webmanifest'].includes(asset) &&
       !/^(sprites|vendor|game|audio)\/[^.][^\0]*\.(js|css|woff2|mp3|ogg|wav|webp|png|json|txt)$/.test(asset)) return {status: 403};
   try {
     if (!fs.statSync(file).isFile()) return {status: 404};

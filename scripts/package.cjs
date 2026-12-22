@@ -5,7 +5,7 @@ function createStage(project=root){
  const build=path.join(project,'build');fs.mkdirSync(build,{recursive:true});
  const stage=fs.mkdtempSync(path.join(build,'stage-'));
  try{
-  for(const file of ['index.html','menu-theme.mp3','art/keyart/home.webp',
+  for(const file of ['index.html','menu-theme.mp3','art/keyart/home.webp','art/app/icon-192.png','art/app/icon-180.png','app.webmanifest',
    'desktop/main.cjs','desktop/menu.cjs','desktop/assets.cjs','desktop/recovery.cjs','desktop/acceptance.cjs','desktop/online-smoke.cjs','desktop/faction-smoke.cjs','desktop/icon.png']){
    const target=path.join(stage,file);fs.mkdirSync(path.dirname(target),{recursive:true});
    fs.copyFileSync(path.join(project,file),target);
@@ -14,7 +14,7 @@ function createStage(project=root){
    fs.cpSync(path.join(project,directory),path.join(stage,directory),{recursive:true,filter:source=>{
     const stat=fs.lstatSync(source);
     if(stat.isSymbolicLink())throw Error('Release asset is a symlink: '+source);
-    if(path.basename(source).startsWith('.'))return false;
+    if(path.basename(source).startsWith('.')||path.relative(project,source)===path.join('audio','stream'))return false;
     return stat.isDirectory()||/\.(js|css|woff2|mp3|ogg|wav|webp|png|json|txt)$/i.test(source);
    }});
   const pkg=JSON.parse(fs.readFileSync(path.join(project,'package.json'),'utf8'));

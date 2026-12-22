@@ -781,7 +781,7 @@ select{font:inherit;font-weight:800;border:3px solid var(--ink);border-radius:12
       <label class="slider">Music <input type="range" id="sMusic" min="0" max="100"><output id="oMusic"></output></label>
       <label class="row" style="flex-wrap:wrap">Soundtrack <select id="scorePreview" aria-label="Preview soundtrack" style="min-width:0;max-width:100%"></select></label>
       <label class="slider">Sounds <input type="range" id="sSfx" min="0" max="100"><output id="oSfx"></output></label>
-      <label class="check"><input type="checkbox" id="cHerald"> Herald shouts your knockout streaks</label>
+      <label class="check"><input type="checkbox" id="cHerald"> Herald shouts your knockout streaks and big battle news</label>
       <h3>Comfort</h3>
       <div class="textSize" id="textSize" role="group" aria-labelledby="textSizeName"><span id="textSizeName">Text size</span><button class="btn" type="button" data-v="normal" aria-pressed="true">Normal</button><button class="btn" type="button" data-v="large" aria-pressed="false">Large</button></div>
       <label class="slider">Screen shake <input type="range" id="sShake" min="0" max="100"><output id="oShake"></output></label>
@@ -961,6 +961,7 @@ select{font:inherit;font-weight:800;border:3px solid var(--ink);border-radius:12
 <script src="game/herald.js"></script>
 <script src="game/thumb-pad.js"></script>
 <script src="game/scan-to-join.js"></script>
+<script src="game/mass-battle-news.js"></script>
 <script src="game/mass-battle-ui.js"></script>
 <script src="audio/soundtrack.js"></script>
 <script src="audio/warning-mixer.js"></script>
@@ -988,11 +989,22 @@ const LIL='"Lilita One", Impact, sans-serif', NUN='Nunito, "Trebuchet MS", sans-
 /* Maps: top-left quadrant (15x8), mirrored both ways. # wall  h hedge  w well  x crate  o pit  ^ spikes  ~ ice  > < conveyor  W weapon pad  S spawn */
 const MAPS={
  courtyard:{name:'Castle Courtyard',theme:'grass',q:["S.......S......","..hhh..........","..h.....^......",".......x....#..","....##.........","....#......h...",".x...........W.","...........^..w"]},
- frost:{name:'Frosty Keep',theme:'ice',q:["S.......S......","..~~~~~...##...",".~~##~~~....ooo","..~#.....x..ooo","...........~W~~","....##.....^ooo","..~~~~.x....ooo","..~~~~........x"]},
+ frost:{name:'Frosty Keep',theme:'ice',flagRow:5,q:["S.......S......","..~~~~~...##...",".~~##~~~....ooo","..~#.....x..ooo","...........~W~~","....##.....^ooo","..~~~~.x....ooo","..~~~~........x"]},
  factory:{name:'Pie Factory',theme:'factory',q:["S......x.......","...>>>>>>>>>>oo","...........x...","..#x#..S.^...##","..#.#..........","......>>>>>>>^.","..x..........W.","..........x...."]},
  dungeon:{name:"Dragon's Larder",theme:'dungeon',q:["S.....x.S....LL",".............LL","...LL.#....^.LL","...LL.#........","...x.....LL....",".........LL..#.","..........x..#.","..........W...^"]},
  roof:{name:'Rooftop Rumble',theme:'roof',q:["S.......S......","..x.........x..","....#..........","..oo.......ooo.","..oo.......ooo.","......j..#.....","...x..oo....W..","......oo..oo..."]},
  bog:{name:'Custard Bog',theme:'bog',q:["S....mm.S......",".....mm...hhh..",".....mmm.......","..p...mmm..x...","..hh....mmo....",".........mo..p.","....x.....W....","......^........"]}
+};
+// Chicken Racing starts by the last gate. Eight marks an arena, counted in tiles.
+// They are staggered like a running track: each is the same time from gate 1,
+// ice, mud and belts included. tests/arena-fairness checks the distances.
+const RACE_MARKS={
+ courtyard:[[1.625,1.875],[2.375,3.375],[3.125,4.625],[3.125,5.875],[4.375,6.375],[3.875,9.375],[4.625,10.375],[5.875,10.375]],
+ frost:[[2.375,3.625],[3.375,4.375],[2.625,5.375],[3.875,5.625],[3.125,6.625],[4.375,7.125],[6.625,8.625],[7.875,8.875]],
+ factory:[[2.375,7.125],[1.625,8.125],[2.875,8.375],[2.375,9.625],[4.375,11.125],[5.625,11.375],[6.625,12.125],[6.625,13.375]],
+ dungeon:[[3.375,4.875],[1.875,5.875],[3.125,6.125],[3.625,7.625],[2.875,8.625],[4.375,10.375],[5.625,10.375],[6.875,10.875]],
+ roof:[[1.875,7.125],[1.625,8.375],[2.875,8.375],[2.375,9.625],[3.625,9.625],[3.375,10.875],[5.875,12.625],[7.125,12.625]],
+ bog:[[3.625,6.625],[2.125,7.125],[4.375,7.625],[3.125,7.875],[5.125,8.625],[3.875,8.875],[6.125,9.625],[4.625,9.875]]
 };
 const THEMES={
  grass:{f1:'#7CC46A',f2:'#76BF64',top:'#9C8CBC',side:'#6A5A8C',line:'#8676A8'},
@@ -1163,7 +1175,11 @@ function heraldHush(){
  try{const t=AC.currentTime;p.gain.gain.setValueAtTime(p.gain.gain.value,t);p.gain.gain.linearRampToValueAtTime(0,t+.04);p.source.stop(t+.05);}catch{}
 }
 function heraldSay(id,x){
- if(x?.hush)return;heraldLoad();const b=heraldVoice[id];
+ if(x?.hush)return;
+ // News from a big battle is a few notes of our own, on the same bus.
+ const news=CKHerald.NEWS[id];
+ if(news){if(AC&&!muted&&SET.sfx>0&&SET.herald!==false&&!document.hidden){sfxMixer.settings(SET.sfx,muted);for(const n of news.tune)tone(...n);}return;}
+ heraldLoad();const b=heraldVoice[id];
  if(!b||!AC||muted||SET.sfx<=0||SET.herald===false||document.hidden)return;
  // Only ever one voice, and it comes when the fight is loudest, so it never waits for a free slot.
  heraldHush();sfxMixer.settings(SET.sfx,muted);
@@ -1318,10 +1334,11 @@ function newGame(demo,setup){ heraldStage.clear();
  // mode setup: the pie hill, the two pies, the race gates
  if(LIVES_MODES.has(mode)) G.chaosRate/=2; if(mode==='hotpie') G.hot={holder:null,t:12,max:12,round:0,wait:1.5,passT:-9};
  if(mode==='kotp'){ const c=openSpot(W/2,OY+(H-OY)/2,300); G.hill={x:c.x,y:c.y,r:110,t:30}; }
- if(mode==='flags'){ const my=OY+(H-OY)/2; G.flags=[[W*.5,my],[W*.27,my],[W*.73,my]].map(([x,y],i)=>{ const f=openSpot(x,y,180,70); return {x:f.x,y:f.y,r:78,cap:0,own:null,name:'ABC'[i],tick:0}; }); G.flags.sort((a,b)=>a.x-b.x); G.flags.forEach((f,i)=>f.name='ABC'[i]); G.teamPts={red:0,blue:0}; }
+ if(mode==='flags'){ G.flags=flagSpots(78).map((f,i)=>({x:f.x,y:f.y,r:78,cap:0,own:null,name:'ABC'[i],tick:0})); G.teamPts={red:0,blue:0}; }
  if(mode==='heist'){ const mid=pts=>pts.reduce((a,p)=>({x:a.x+p.x/pts.length,y:a.y+p.y/pts.length}),{x:0,y:0}); const rh=nearestFloor(Math.min(...left.map(p=>p.x))+T,mid(left).y), bh=nearestFloor(Math.max(...right.map(p=>p.x))-T,mid(right).y);
   G.pies=[{team:'red',hx:rh.x,hy:rh.y,x:rh.x,y:rh.y,carrier:null,home:true,dropT:0},{team:'blue',hx:bh.x,hy:bh.y,x:bh.x,y:bh.y,carrier:null,home:true,dropT:0}]; }
- if(mode==='race'){ G.cps=[nearestFloor(W/2,OY+T*1.5),nearestFloor(W-T*1.5,OY+(H-OY)/2),nearestFloor(W/2,H-T*1.5),nearestFloor(T*1.5,OY+(H-OY)/2)]; }
+ if(mode==='race'){ G.cps=[nearestFloor(W/2,OY+T*1.5),nearestFloor(W-T*1.5,OY+(H-OY)/2),nearestFloor(W/2,H-T*1.5),nearestFloor(T*1.5,OY+(H-OY)/2)]; G.marks=RACE_MARKS[mapKey].map(([x,y])=>({x:x*T,y:OY+y*T}));
+  if(!setup){ const lane=shuffle([...G.marks]); ents.forEach((e,i)=>{ const p=lane[i%lane.length]; e.x=p.x; e.y=p.y; e.face=Math.atan2(G.cps[0].y-p.y,G.cps[0].x-p.x); }); } }
  if(small)placeFew(ents,mode);
  if(!setup){for(const e of ents.filter(e=>e.human&&e.netId)){const rp=remote.find(p=>p.id===e.netId);if(rp&&rp.kit)applyKit(e,rp.kit,ents,mode);}for(const e of ents.filter(e=>e.human&&!e.netId))applyKit(e,seatLook(e.human-1),ents,mode);}
  for(let i=0;i<46;i++) G.amb.push({x:Math.random()*W,y:OY+Math.random()*(H-OY),s:rand(1.5,3.5),p:Math.random()*6});
@@ -1437,15 +1454,24 @@ function helmetFx(x,y,col,metal,id){
  G.parts.push({kind:'helmet',droppedHelm:true,kit:source?.kit||{metal},house:source?.house,color:col,x,y,z:30,vz:420,vx:rand(-160,160),vy:rand(-80,80),rot:0,vr:rand(-14,14),col,metal,life:2.4,max:2.4}); }
 function freeSpot(){ return pick(G.floor); }
 // the most open floor spot near a point: counts open tiles within the pie's radius
+// Flag Frenzy: B stands on the line down the middle, and A and C mirror each
+// other, so neither team starts nearer. Rings keep a sprint apart, so one knight
+// can never hold two. They like plain floor near the middle, unless the map
+// names a row for B.
+function flagSpots(ring){
+ const my=OY+(H-OY)/2,mid=COLS/2,row=G.map.flagRow;
+ const best=(list,x,y)=>list.map(p=>({...p,s:G.floor.reduce((n,f)=>n+(Math.hypot(f.x-p.x,f.y-p.y)<ring),0)-Math.hypot(p.x-x,p.y-y)/40})).sort((a,b)=>b.s-a.s)[0];
+ const clear=r=>G.grid[r][mid]==='.';
+ const b=row?{x:W/2,y:centerOf(mid,row).y}:best(G.grid.flatMap((_,r)=>clear(r)?[{x:W/2,y:centerOf(mid,r).y},...(clear(r+1)?[{x:W/2,y:centerOf(mid,r).y+T/2}]:[])]:[]),W/2,my)||nearestFloor(W/2,my);
+ const a=best(G.floor.filter(f=>f.x<W/2&&Math.hypot(f.x-b.x,f.y-b.y)>=ring*3.3),W*.27,my)||nearestFloor(W*.27,my);
+ return [a,b,{x:W-a.x,y:a.y}];
+}
 function openSpot(x,y,reach=250,r=110){ let best=null,bs=-1e9; for(const f of (G.floor||[])){ const d=Math.hypot(f.x-x,f.y-y); if(d>reach) continue; let n=0; for(const g of G.floor){ if(Math.abs(g.x-f.x)<r&&Math.abs(g.y-f.y)<r&&Math.hypot(g.x-f.x,g.y-f.y)<r) n++; } const sc=n-d/60; if(sc>bs){bs=sc;best=f} } return best||nearestFloor(x,y); }
 // A few knights start evenly: face to face, side by side at the gate, or in far corners.
 function placeFew(ents,mode){
  const n=ents.length,put=(e,p)=>{e.x=p.x;e.y=p.y;e.face=p.x<W/2?0:Math.PI;},mid=OY+(H-OY)/2;
  const across=p=>({x:W-p.x,y:p.y});
- if(mode==='race'){
-  const gate=G.cps[3],line=G.floor.slice().sort((a,b)=>Math.hypot(a.x-gate.x,a.y-gate.y)-Math.hypot(b.x-gate.x,b.y-gate.y)).slice(0,n);
-  shuffle(ents).forEach((e,i)=>put(e,line[i]));return;
- }
+ if(mode==='race')return; // Everybody is already on a starting mark, the same run from gate 1.
  if(n===2&&!['heist','flags'].includes(mode)){
   // Every arena is a mirror image, so both knights get the same ground and the same walk.
   const risky=p=>{for(let r=-1;r<=1;r++)for(let c=-1;c<=1;c++)if(!['.','p'].includes(tileAt(p.x+c*T,p.y+r*T)))return true;return false;};
@@ -2150,7 +2176,9 @@ function botInput(e,dt){
    const errand=f=>Math.hypot(f.x-e.x,f.y-e.y)+(G.small&&foes.some(o=>Math.hypot(o.x-f.x,o.y-f.y)<f.r+30)?420:0);
    const mine=G.flags.filter(f=>f.own===e.team), want=G.flags.filter(f=>f.own!==e.team).sort((a,b)=>errand(a)-errand(b)), guard=e.id%3===0&&mine.length;
    const f=guard?mine.sort((a,b)=>Math.hypot(a.x-e.x,a.y-e.y)-Math.hypot(b.x-e.x,b.y-e.y))[0]:want[0]||mine[0];
-   if(f){ const d=Math.hypot(f.x-e.x,f.y-e.y), foeNear=best&&Math.hypot(best.x-e.x,best.y-e.y)<110; if(!(d<f.r&&foeNear)){ ai.goal='go'; const a=Math.random()*6.3, rr2=Math.random()*f.r*.5; ai.gx=f.x+Math.cos(a)*rr2; ai.gy=f.y+Math.sin(a)*rr2; } } }
+   if(f){ const d=Math.hypot(f.x-e.x,f.y-e.y), foeNear=best&&Math.hypot(best.x-e.x,best.y-e.y)<110; if(!(d<f.r&&foeNear)){ ai.goal='go'; const a=Math.random()*6.3, rr2=Math.random()*f.r*.5; ai.gx=f.x+Math.cos(a)*rr2; ai.gy=f.y+Math.sin(a)*rr2;
+     // Never aim for a crate or a pit inside the ring. Stand on the nearest good tile instead.
+     if(!passable(tcol(ai.gx),trow(ai.gy))){ let bd=1e9; for(let r=trow(f.y)-2;r<=trow(f.y)+2;r++)for(let c=tcol(f.x)-2;c<=tcol(f.x)+2;c++){ const p=centerOf(c,r),d2=Math.hypot(p.x-e.x,p.y-e.y); if(passable(c,r)&&d2<bd&&Math.hypot(p.x-f.x,p.y-f.y)<f.r*.9){ bd=d2; ai.gx=p.x; ai.gy=p.y; } } } } } }
   else if(G.mode==='kotp'&&!ai.flee&&(!e.wpn||Math.random()<.5)){ const h=G.hill, d=Math.hypot(h.x-e.x,h.y-e.y); if(d<640&&Math.random()<(d<h.r?.9:.6)){ ai.goal='go'; const a=Math.random()*6.3, rr2=Math.random()*h.r*.45; ai.gx=h.x+Math.cos(a)*rr2; ai.gy=h.y+Math.sin(a)*rr2; if(d<h.r&&best&&Math.hypot(best.x-e.x,best.y-e.y)<120) ai.goal=null; } }
   else if(G.mode==='heist'){ const own=G.pies.find(q=>q.team===e.team), enemy=G.pies.find(q=>q.team!==e.team), attacker=e.id%2===0;
    if(e.carry){ ai.goal='go'; ai.gx=own.hx; ai.gy=own.hy; }
@@ -4013,7 +4041,10 @@ function drawFlag(f){ const col=f.own==='red'?TOM:f.own==='blue'?'#4DA8FF':CREAM
  if(silk.naturalWidth===1152){
   // The rug corners sit just inside the capture distance. Cords, post and
   // finial stay fixed through six poses of the fly.
-  standardRug(f.x,f.y,f.own,f.r*1.85,f.contested);
+  // No rug hangs over a drop. It would look like somewhere to stand.
+  ctx.save();ctx.beginPath();
+  for(let r=trow(f.y)-2;r<=trow(f.y)+2;r++)for(let c=tcol(f.x)-3;c<=tcol(f.x)+3;c++)if(!'oL'.includes(G.grid[r]?.[c]||'o'))ctx.rect(c*T,OY+r*T,T,T);
+  ctx.clip();standardRug(f.x,f.y,f.own,f.r*1.85,f.contested);ctx.restore();
   const frame=Math.floor(t*8+f.x)%6;
   regalia(frame,f.own==='red'?1:f.own==='blue'?2:0,f.x+22.2,f.y-26.5,86);
   ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='900 18px Georgia';
@@ -4053,6 +4084,15 @@ function objectiveEdges(x,y,rx,ry,col){
  ctx.save();ctx.translate(x,y);ctx.scale(rx,ry);ctx.fillStyle=col;
  for(let i=0;i<8;i++){ctx.rotate(Math.PI/4);ctx.fillRect(-.11,-1,.22,.055)}
  ctx.restore();
+}
+// A chequered box round each starting mark, open at the back.
+function drawStartLine(){
+ for(const p of G.marks){
+  ctx.save();ctx.globalAlpha=.88;ctx.translate(p.x,p.y+9);ctx.rotate(Math.atan2(G.cps[0].y-p.y,G.cps[0].x-p.x));
+  ctx.strokeStyle=CREAM;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-14,-21);ctx.lineTo(17,-21);ctx.moveTo(-14,21);ctx.lineTo(17,21);ctx.stroke();
+  for(let i=0;i<6;i++)for(let j=0;j<2;j++){ctx.fillStyle=(i+j)%2?INK:CREAM;ctx.fillRect(17+j*7,-22.5+i*7.5,7.3,7.8);}
+  ctx.restore();
+ }
 }
 function drawGate(c,i){ const me=G.ents.find(isMine), next=me&&!me.finished&&me.cp===i, col=next?CUST:'#C9B9E6'; ctx.save(); ctx.translate(c.x,c.y);
  if(silk.naturalWidth===1152){
@@ -4793,7 +4833,7 @@ function draw(){
  for(const b of G.bananas) drawBanana(b);
  if(G.mode==='kotp'&&G.hill) drawHill(G.hill);
  if(G.mode==='flags'&&G.flags) G.flags.forEach(drawFlag);
- if(G.mode==='race'&&G.cps) G.cps.forEach((c,i)=>drawGate(c,i));
+ if(G.mode==='race'&&G.cps){ if(G.marks)drawStartLine(); G.cps.forEach((c,i)=>drawGate(c,i)); }
  if(G.mode==='heist'&&G.pies) for(const pie of G.pies){
   if(!pie.carrier)drawPie(pie.x,pie.y,pie.team,1);
   if(!pie.home&&!silk.naturalWidth)drawPie(pie.hx,pie.hy,pie.team,.35);
@@ -6087,6 +6127,7 @@ function inspectKit(k='helm',trial=null){
  previewMount(wardRide);
 }
 const COLOR_NAMES={'#FF5A4E':'Tomato','#2EC4B6':'Teal','#FFD23F':'Custard','#FF8FB1':'Pink','#9B7BFF':'Violet','#9BE564':'Lime','#FF9F43':'Orange','#4DA8FF':'Sky','#C9B9E6':'Lilac','#8FF0C8':'Mint','#C98A4B':'Bronze'};
+const prizeName=([kind,v])=>{const n=kind==='color'?COLOR_NAMES[v]||v:NICE[v]||v,what=kind==='color'?'colour':kind==='chick'?'chicken':kind;return n.endsWith(what)?n:n+' '+what;};
 const NICE={closed:'Closed',open:'Open',teaTowel:'Tea Towel',burntToast:'Burnt Toast',goldenWhisk:'Golden Whisk',roosterCrown:'Rooster Crown',riceGuard:'Rice Guard',steveStrut:'Steve Strut',plain:'Plain',stripes:'Stripes',chevron:'Chevron',checker:'Checker',stars:'Stars',trim:'Gold trim',steel:'Steel',wooden:'Wooden',baguette:'Baguette',fish:'Fish',candy:'Candy cane',spoon:'Spoon',hen:'Hen',rooster:'Rooster',rubber:'Rubber chicken',knight:'Knight chicken',golden:'Golden',custard:'Custard',great:'Great helm',sallet:'Sallet',horned:'Horned',crest:'Crested',kettle:'Kettle hat',barbute:'Barbute',feather:'Feathers',twin:'Twin plumes',mohawk:'Mohawk',flame:'Flame',brush:'Brush',steel:'Steel',gold:'Gold',dark:'Dark iron',star:'Star',heart:'Heart',crown:'Crown',skull:'Skull',bolt:'Bolt',moon:'Moon',pie:'Pie',sun:'Sun'};
 function buildWardrobe(){ const lists={helm:HELMS,visor:['closed','open'],plume:PLUMES,metal:METAL_KEYS,emblem:EMBLEMS,color:PLAYER_COLS,cape:CAPES,blade:BLADES,chick:CHICKS};
  // Keep in sync with the transparent sheet generated by qa/gallery-icon.body.js.
@@ -6120,7 +6161,7 @@ function syncWardrobe(){refreshHouses(); if(collectionUI)collectionUI.refresh();
  wardNote();
  $('wardUndo').hidden=!fitting;
  document.querySelectorAll('.seg[data-w]').forEach(seg=>{ const k=seg.dataset.w; seg.querySelectorAll('button').forEach(b=>{ const v=b.dataset.v, ok=k==='who'||owned(k,v); b.setAttribute('aria-pressed',String(k==='who'?+b.dataset.v===wardWho:v===pr[k])); b.classList.toggle('locked',!ok);b.classList.toggle('trying',fitting?.key===k&&fitting.value===v); if(k!=='who'){ const base=k==='color'?(COLOR_NAMES[v]||v):(NICE[v]||v); if(k==='color'){ b.title=ok?base:base+' (unlocks at '+lockText(k,v)+')'; } else { b.textContent=base; if(!ok){ const r=document.createElement('small'); r.className='req'; r.textContent=lockText(k,v); b.append(' ',r); } } } }); });
- const t=tierOf(), next=t<TRACK.length?TIER_COST*(t+1)-PROG.earned:0; $('wardProg').textContent=`Custard Coins earned: ${PROG.earned}. Tier ${t} of ${TRACK.length}.`+(next?` ${next} more coins unlock ${NICE[TRACK[t][1]]||COLOR_NAMES[TRACK[t][1]]||TRACK[t][1]} (${TRACK[t][0]}).`:' Everything on the track is yours.');
+ const next=CKProgress.next(PROG); $('wardProg').textContent=`Custard Coins earned: ${PROG.earned}. Tier ${tierOf()} of ${TRACK.length}. `+(next?`${next.coins} more ${next.coins===1?'coin unlocks':'coins unlock'} ${prizeName(next.prize)}.`:'Everything on the track is yours.');
  $('wardCh').textContent='Challenges: '+Object.entries(CHALLENGES).map(([k,c])=>`${c.text} (${Math.min(c.goal,PROG.ch[k]||0)}/${c.goal})`).join(' · ');
  let n=''; try{ n=localStorage.getItem(wardWho===1?'ck-name':'ck-name'+wardWho)||''; }catch(e){} $('wardName').value=n; $('wardName').placeholder=wardWho===1?"Your knight's name":`Player ${wardWho}'s name`; }
 function localName(n){ try{ return (localStorage.getItem(n===1?'ck-name':'ck-name'+n)||'').trim().slice(0,14); }catch(e){ return ''; } }
@@ -6394,11 +6435,13 @@ function rivalFace(names){
 }
 function openLedger(){
  const t=CKLedger.read(localStorage),oven=CKWatchRecords.read(localStorage),sum=o=>Object.values(o).reduce((n,v)=>n+v,0),make=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
+ const tale=CKLedger.story(ADVENTURE?.campaign.save);t.rounds+=tale.tries;t.wins.story=tale.done;
  const fill=(id,rows,none)=>{const box=$(id);box.textContent='';if(rows.length)box.append(...rows);else box.append(make('p','note',none));};
  const arenas=Object.keys(MAPS).filter(k=>t.arenas[k]).length,earned=CKAwards.TITLES.filter(x=>t.titles[x.id]).length;
  fill('ledgerSum',[[t.rounds,CKLedger.plural(t.rounds,'round')],[sum(t.wins),CKLedger.plural(sum(t.wins),'win')],[arenas+'/'+Object.keys(MAPS).length,'arenas won'],[earned+'/'+CKAwards.TITLES.length,'titles']].map(([n,l])=>{const d=make('div');d.append(make('b','',n),make('span','',l));return d;}));
  const rows=Object.keys(MODES).map(m=>{const slots=Object.keys(t.best).filter(k=>k===m||k.startsWith(m+':')),top=slots.map(k=>t.best[k]).sort((a,b)=>CKLedger.LOW.has(m)?a.mark-b.mark:b.mark-a.mark)[0],li=make('li',top?'':'empty');
   li.append(make('b','',MODES[m].name),make('span','',top?CKLedger.show(m,top.mark):t.plays[m]?'No mark yet':'Not played yet'),make('small','',t.wins[m]?t.wins[m]+' '+CKLedger.plural(t.wins[m],'win'):''));return li;});
+ const told=make('li',tale.tries?'':'empty');told.append(make('b','','Story'),make('span','',tale.tries?tale.done+'/'+CKCampaign.nodes.length+' chapters':'Not played yet'),make('small','',tale.spoons?CKLedger.count(tale.spoons,'spoon'):''));rows.push(told);
  // The furthest wave at any heat. A tie goes to the hotter one.
  const [long,spice]=[0,1,2].map(n=>[Math.max(...CKWatchRecords.rows(oven,n).map(b=>b.wave)),n]).sort((a,b)=>b[0]-a[0]||b[1]-a[1])[0],li=make('li',long?'':'empty');
  li.append(make('b','','Horde'),make('span','',long?'Wave '+long:'Not played yet'),make('small','',long?CKHorde.SPICES[spice].name:''));rows.push(li);fill('ledgerBest',rows,'');
@@ -6445,14 +6488,13 @@ function grantMatch(award){
  }
  G.rewarded=true;offerNight(G.horde?.phase==='won'&&!G.horde.night&&!NET.role);Object.assign(PROG,award.progress);const coins=award.coins,got=award.got;
  if(!G.horde){saveProg();awardCollection(G.roundId,CUP&&CUP.round===2?['cup-complete']:[]);}
- const nm2=it=>it[0]==='color'?(COLOR_NAMES[it[1]]||it[1])+' colour':(NICE[it[1]]||it[1])+' '+(it[0]==='chick'?'chicken':it[0]);
- $('endReward').textContent=`+${coins} Custard Coins · Tier ${tierOf()} of ${TRACK.length}`+(got.length?' · Unlocked '+got.map(nm2).join(', '):'');
+ $('endReward').textContent=`+${coins} Custard Coins · Tier ${tierOf()} of ${TRACK.length}`+(got.length?' · Unlocked '+got.map(prizeName).join(', '):'');
  const pinned=CKCollection.items.find(i=>i.id===COLLECTION.pinned&&!COLLECTION.owned.includes(i.id));
- const next=TRACK.findIndex(([kind,v],j)=>j>=tierOf()&&!owned(kind,v));
- if(pinned||next>=0&&!got.length){
-  const bar=$('nextUnlock').querySelector('progress'),towards=PROG.earned-tierOf()*TIER_COST;
-  bar.max=pinned?pinned.goal:(next+1-tierOf())*TIER_COST;bar.value=pinned?COLLECTION.progress[pinned.id]||0:towards;
-  $('nextUnlock').querySelector('span').textContent=pinned?pinned.name+' · '+bar.value+' of '+bar.max+' rounds':CKLedger.count(bar.max-towards,'coin')+' to '+nm2(TRACK[next]);
+ const next=CKProgress.next(PROG);
+ if(pinned||next&&!got.length){
+  const bar=$('nextUnlock').querySelector('progress');
+  bar.max=pinned?pinned.goal:next.cost;bar.value=pinned?COLLECTION.progress[pinned.id]||0:next.towards;
+  $('nextUnlock').querySelector('span').textContent=pinned?pinned.name+' · '+bar.value+' of '+bar.max+' rounds':CKLedger.count(next.coins,'coin')+' to '+prizeName(next.prize);
   $('nextUnlock').hidden=false;
  }
  $('endReward').hidden=false; if(got.length){ const keep=G.demo; G.demo=false; try{ sfx('unlock'); }catch(e){} G.demo=keep; }
@@ -7278,12 +7320,13 @@ if(window.CKMassBattle&&window.CKMassBattleUI){
   profile:()=>loadProfile(1),
   onEnter:()=>{firstFightFinish('abandoned');endRareEvent(false);clearBanner();massBattleWalk.clear();clearFactionSprites();if(NET.role)leaveOnline();paused=true;for(const k of Object.keys(keys))delete keys[k];['menu','end','pause'].forEach(id=>$(id).hidden=true);audio();cueMusic('custardia');sprLoadSet(SPR);},
   onMusic:cueMusic,
-  herald:{offer:x=>SET.herald!==false&&heraldStage.offer({...x,who:''}),tick:dt=>heraldStage.tick(dt),clear:()=>heraldStage.clear(),still:()=>!SET.shake,get live(){return heraldStage.live}},
+  herald:{offer:x=>SET.herald!==false&&heraldStage.offer({...x,who:''}),tick:dt=>heraldStage.tick(dt),clear:()=>heraldStage.clear(),still:()=>!SET.shake||!SET.flash,shake:()=>SET.shake,get live(){return heraldStage.live}},
   onEffect:(effect,meta)=>{
    const sound={hit:'hit',finish:'finish',block:'clang',parry:'parry',riposte:'riposte',volley:'volley',guardBreak:'guard',defeat:'ko',bash:'bash',blast:'boom',heal:'potion',repair:'clang',siege:'bash',capture:'pickup'}[effect.kind];
    if(!sound)return;const demo=G.demo;
    try{G.demo=false;sfx(sound,undefined,meta.volume);}finally{G.demo=demo;}
   },
+  onFriends:()=>showScreen('friendsRoute'),
   onExit:()=>{massBattleWalk.clear();clearFactionSprites();for(const k of Object.keys(keys))delete keys[k];pollPads();primeHallPads();toMenu();},
   makeActor:p=>{
    const kind=p.attack&&SWINGS[p.attack.kind]?p.attack.kind:'light',duration=SWINGS[kind].dur;

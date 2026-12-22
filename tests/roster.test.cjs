@@ -54,7 +54,7 @@ function page(cfg,NET={role:null,players:[]},seats=null){
  const consts=[part('const MAPS={','const THEMES={'),part('const THEMES={','const FFA_COLS='),part('const FFA_COLS=','const NAMES='),part('const MODES={','const isTeams='),part('const isTeams=','const raceRank='),part('const KITS=','const MAYHEM='),part('const CAPES=','const EXTRA_COLS=')];
  vm.runInContext(consts.join('\n').replace(/^const /gm,'var ')+'\n'+part('function buildGrid(','function solid('),c);
  for(const name of ['oldRoomGuest','localSeatNumbers','solid','los','openSpot','nearestFloor','validNetSetupShape'])vm.runInContext(fn(name),c);
- vm.runInContext(part('function placeFew(','function nearestFloor(')+part('function newGame(','/* ---------- helpers ---------- */'),c);
+ vm.runInContext(source.slice(source.indexOf('function flagSpots('),source.indexOf('\n}\n',source.indexOf('function flagSpots('))+3)+part('const RACE_MARKS={','\n};').replace('const ','var ')+'\n};\n'+part('function placeFew(','function nearestFloor(')+part('function newGame(','/* ---------- helpers ---------- */'),c);
  c.CKCup={validState:()=>true};return c;
 }
 const deal=(cfg,NET,seats)=>{const c=page(cfg,NET,seats);c.newGame(false);return c;};
@@ -66,7 +66,8 @@ test('every mode and arena starts a small match on open floor, evenly and face t
   e.forEach((k,i)=>{assert.equal(k.id,i,tag);assert.ok(!c.solid(Math.floor(k.x/40),Math.floor((k.y-80)/40))&&!['o','L','^'].includes(c.tileAt(k.x,k.y)),tag+' stands on '+c.tileAt(k.x,k.y));});
   for(const a of e)for(const b of e)if(a.id<b.id)assert.ok(Math.hypot(a.x-b.x,a.y-b.y)>=40,tag+' apart');
   if(TEAMS.includes(mode)){const red=e.filter(k=>k.team==='red');assert.equal(red.length*2,e.length,tag);assert.ok(red.every(k=>k.x<640)&&e.every(k=>k.team==='red'||k.x>640),tag);}
-  if(mode==='race'){const gate=c.G.cps[3];assert.ok(e.every(k=>Math.hypot(k.x-gate.x,k.y-gate.y)<110),tag);}
+  if(mode==='race')assert.equal(new Set(e.map(k=>c.G.marks.findIndex(m=>m.x===k.x&&m.y===k.y))).size,e.length,tag+' each on a starting mark');
+  if(mode==='race')assert.ok(e.every(k=>c.G.marks.some(m=>m.x===k.x&&m.y===k.y)),tag);
   else if(e.length===2&&mode!=='flags'){
    assert.equal(e[0].y,e[1].y,tag);assert.ok(Math.abs(e[0].x+e[1].x-1280)<1,tag);
    const gap=Math.abs(e[0].x-e[1].x);assert.ok(gap>=260&&gap<=660,tag+' gap '+gap);assert.equal(Math.cos(e[0].face)>0,e[0].x<640);

@@ -20,6 +20,52 @@
   stuffing:{text:'STUFFING KNOCKED OUT!',ladder:'flock',tier:1,size:46,hold:1.6},
   hendemonium:{text:'TOTAL HENDEMONIUM!',ladder:'flock',tier:2,size:62,hold:2,loud:true,hot:true}
  };
+ // News from the big battles. It shares the one caption and the one voice with
+ // the chains above. rank says what matters most: a goal cuts a small call
+ // short, and nothing cuts a big one. tune is [pitch, seconds, wave, volume, slide to, wait].
+ const up=[[523,.13,'square',.07],[659,.13,'square',.07,null,.1],[784,.13,'square',.07,null,.2],[1047,.5,'triangle',.13,1050,.3],[1568,.45,'sine',.06,1575,.36]],
+  sad=[[311,.2,'sawtooth',.08,302],[294,.2,'sawtooth',.08,284,.22],[277,.2,'sawtooth',.08,268,.44],[262,.75,'sawtooth',.09,185,.66]],
+  dash=[[659,.09,'square',.06],[988,.16,'square',.06,null,.09]],
+  siren=[[740,.12,'square',.07,560],[740,.12,'square',.07,560,.17],[740,.16,'square',.07,560,.34]],
+  chime=[[784,.14,'triangle',.11],[1175,.3,'triangle',.1,null,.12]],
+  droop=[[587,.13,'triangle',.1],[392,.24,'triangle',.1,370,.12]],
+  splat=[[150,.3,'sine',.2,45],[523,.1,'square',.05,null,.16],[784,.26,'square',.06,null,.26]],
+  thud=[[130,.45,'sine',.22,38],[262,.22,'sawtooth',.07,190,.2]],
+  bell=[[1175,.4,'sine',.12],[1175,.4,'sine',.12,null,.28],[1175,.6,'sine',.12,null,.56]],
+  cluck=[[760,.08,'square',.07,480],[820,.08,'square',.07,500,.12],[700,.08,'square',.07,460,.24],[980,.3,'square',.08,560,.38]];
+ const NEWS={
+  __proto__:null,
+  mygoal:{text:'GET IN, YOU BEAUTY!',rank:61,size:62,hold:2.4,loud:true,cheer:true,tune:up},
+  scored:{text:'GET IN!',rank:60,size:68,hold:2.3,loud:true,cheer:true,tune:up},
+  conceded:{text:'OH, CRUMBS!',rank:59,size:60,hold:2.2,loud:true,tune:sad},
+  won:{text:"THAT'S YOUR LOT!",rank:71,size:64,hold:2.4,loud:true,cheer:true,tune:up},
+  lost:{text:"WE'RE TOAST!",rank:70,size:60,hold:2.4,loud:true,tune:sad},
+  drawn:{text:'HONOURS EVEN!',rank:70,size:58,hold:2.4,loud:true,tune:chime},
+  hens:{text:'THE HENS HAVE HAD ENOUGH!',rank:55,size:50,hold:2.6,loud:true,tune:cluck},
+  stale:{text:'STALE, MATE!',rank:34,size:50,hold:2.2,tune:cluck.slice(0,2)},
+  pied:{text:'PIE IN THE KEEP!',rank:45,size:58,hold:2,loud:true,cheer:true,tune:splat},
+  ouch:{text:"WE'VE BEEN PIED!",rank:44,size:54,hold:2,loud:true,tune:thud},
+  crumbs:{text:'LAST CRUMBS!',rank:42,size:52,hold:1.9,tune:bell},
+  minute:{text:'LAST MINUTE!',rank:41,size:52,hold:2,tune:bell},
+  nearly:{text:'NEARLY THERE!',rank:40,size:48,hold:1.9,tune:chime},
+  hurry:{text:"THEY'RE NEARLY THERE!",rank:40,size:46,hold:1.9,tune:siren},
+  level:{text:'DEAD LEVEL!',rank:39,size:50,hold:1.8,tune:chime},
+  ahead:{text:"WE'RE IN FRONT!",rank:38,size:48,hold:1.8,tune:dash},
+  behind:{text:"THEY'RE IN FRONT!",rank:38,size:46,hold:1.8,tune:droop},
+  groan:{text:"OUR KEEP'S CRUMBLING!",rank:37,size:46,hold:1.8,tune:siren},
+  crumble:{text:"THEIR KEEP'S CRUMBLING!",rank:36,size:46,hold:1.8,tune:dash},
+  mypinch:{text:"YOU'VE PINCHED THEIR FLAG!",rank:33,size:44,hold:1.7,tune:dash},
+  robbed:{text:"THEY'VE PINCHED OUR FLAG!",rank:31,size:42,hold:1.4,tune:siren},
+  pinched:{text:"WE'VE PINCHED THEIR FLAG!",rank:30,size:40,hold:1.3,tune:dash},
+  home:{text:"OUR FLAG'S HOME!",rank:28,size:42,hold:1.4,tune:chime},
+  away:{text:"THEIR FLAG'S GONE HOME!",rank:26,size:38,hold:1.3,tune:droop},
+  lostsquare:{text:"THEY'VE GOT THE SQUARE!",rank:25,size:40,hold:1.5,tune:droop},
+  square:{text:"THE SQUARE'S OURS!",rank:24,size:42,hold:1.5,tune:dash},
+  // One knockout of your own. A second within four seconds grows into a chain.
+  bonk:{text:'BONKED!',ladder:'chain',tier:0,rank:5,size:34,hold:1,tune:[[880,.07,'triangle',.09,1320],[1320,.1,'triangle',.07,1760,.07]]}
+ };
+ const SPLATS=['BONKED!','SPLAT!','WALLOPED!','CUSTARDED!','SAT DOWN!','FLATTENED!'];
+ const spec=id=>CALLS[id]||NEWS[id];
  // window: seconds allowed between one knockout and the next.
  const RULES={
   brawl:{window:3.5,chain:[2,3,4,5,6],streak:[3,6,8,11],stop:6},
@@ -55,22 +101,24 @@
    run:id=>people.get(id)?.run||0
   };
  }
- const weight=id=>{const c=CALLS[id];return c?(c.ladder==='chain'||c.ladder==='flock'?20:c.ladder==='streak'?10:0)+c.tier:-1};
+ const weight=id=>{const c=spec(id);return c?c.rank?c.rank:(c.ladder==='chain'||c.ladder==='flock'?20:c.ladder==='streak'?10:0)+c.tier:-1};
  // A full sofa or a huge battle would never stop talking, so the smallest
  // calls are only written up there. Everything bigger is still shouted.
  const spoken=(id,crowd=false)=>!!CALLS[id]&&!(crowd&&CALLS[id].tier===1&&(CALLS[id].ladder==='chain'||CALLS[id].ladder==='streak'));
  // One caption and one voice at a time. A bigger chain from the same knight
  // takes over at once. Anything else waits its turn or is dropped as old news.
  // A big moment is worth waiting for. A small one is old news almost at once.
- const SETTLE=.12,GAP=.12,stale=id=>CALLS[id].loud?3:1.6;
+ const SETTLE=.12,GAP=.12,stale=id=>spec(id).loud?3:1.6;
+ // Only a goal, the hens or the whistle may cut in, and only on something small.
+ const cuts=(x,o)=>(NEWS[x.call]?.rank||0)>=50&&!spec(o.call).loud&&weight(o.call)<50;
  function stage(speak=()=>{},hush=()=>{}){
   let live=null,wait=[],clock=0;
-  function open(x){live={...x,t:0,max:CALLS[x.call].hold||1.5,said:false};}
+  function open(x){live={...x,t:0,max:spec(x.call).hold||1.5,said:false};}
   return {
    offer(x){
-    if(!CALLS[x?.call])return false;
-    const rises=o=>o.by===x.by&&CALLS[o.call].ladder===CALLS[x.call].ladder&&weight(x.call)>weight(o.call);
-    if(live&&rises(live)){if(live.said)hush();open(x);return true;}
+    if(!spec(x?.call))return false;
+    const rises=o=>o.by===x.by&&spec(x.call).ladder&&spec(o.call).ladder===spec(x.call).ladder&&weight(x.call)>weight(o.call);
+    if(live&&(rises(live)||cuts(x,live))){if(live.said)hush();open(x);return true;}
     wait=wait.filter(o=>!rises(o));
     if(!live){open(x);return true;}
     wait.push({...x,at:clock});wait.sort((a,b)=>weight(b.call)-weight(a.call));wait.length=Math.min(wait.length,2);
@@ -102,12 +150,58 @@
  }
  const plural=(n,one,many)=>n+' '+(n===1?one:many);
  function detail(x){
+  if(NEWS[x.call])return x.note||'';
   const ladder=CALLS[x.call].ladder,who=x.who?x.who+'  \u00b7  ':'';
   return who+(ladder==='flock'?plural(x.n,'hen','hens')+' in a row':ladder==='chain'?plural(x.n,'knockout','knockouts')+' in a row':
    ladder==='streak'?plural(x.n,'knockout','knockouts')+' without falling':'A run of '+x.n+' ended');
  }
  const ease=u=>1-(1-u)**3;
+ // Where a caption may sit without covering your knight. It likes the space
+ // under the score, and drops below him when he fights near the top rail.
+ // you: the top and bottom of him on screen, name tag included.
+ function place(o){
+  const half=o.half,first=o.top+half,clear=y=>!o.you||y+half<=o.you.top||y-half>=o.you.bottom;
+  const like=Math.max(first,o.like);
+  if(clear(like))return like;
+  const above=o.you.top-half;
+  if(above>=first)return above;
+  const below=o.you.bottom+half;
+  return below+half<=o.bottom?below:Math.max(first,Math.min(o.bottom-half,o.you.top-o.top>o.bottom-o.you.bottom?above:below));
+ }
+ // A pennant in the colours of whoever it is about, with a picture for anyone
+ // who does not stop to read. The picture and the colours come from the battle.
+ function headline(c,x,o){
+  const call=NEWS[x.call],small=call.rank<10,size=call.size*(o.scale||1),left=x.max-x.t,words=x.text||call.text;
+  const enter=o.still?1:Math.min(1,x.t/.18),leave=Math.max(0,Math.min(1,left/.22)),land=ease(enter);
+  const note=detail(x),fine=(small?17:21)*Math.max(.8,o.scale||1);
+  c.save();c.globalAlpha=(o.still?Math.min(1,x.t/.12+.01):Math.min(1,.2+enter))*leave;c.translate(o.x,o.y);
+  c.font=size+'px '+o.big;c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';
+  const icon=!small&&x.icon&&o.icon?size*1.25:0,wide=c.measureText(words).width;
+  c.font='900 '+fine+'px '+o.small;const under=note?c.measureText(note).width:0;
+  const full=wide+(icon?icon*2+20:0),fit=Math.min(1,(o.width||900)/(Math.max(full,under)+(small?0:size*1.95)));
+  c.scale(fit,fit);
+  if(small)c.scale(1.35-.35*land,1.35-.35*land);
+  else{
+   const w=Math.max(full,under)/2+size*.45,h=size*.62+(note?fine*.78:0),tail=size*.5,open=.25+.75*land;
+   c.save();c.scale(open,1);
+   const g=c.createLinearGradient(0,-h,0,h);g.addColorStop(0,x.tint||'#8d4f7d');g.addColorStop(.09,'#4a2c50f2');g.addColorStop(.9,'#2a1836f2');g.addColorStop(1,x.tint||'#8d4f7d');
+   c.fillStyle='#150b1a90';c.beginPath();c.moveTo(-w-tail,-h+7);c.lineTo(w+tail,-h+7);c.lineTo(w+tail*.35,7);c.lineTo(w+tail,h+7);c.lineTo(-w-tail,h+7);c.lineTo(-w-tail*.35,7);c.closePath();c.fill();
+   c.fillStyle=g;c.strokeStyle='#1b0f1f';c.lineWidth=4;c.beginPath();c.moveTo(-w-tail,-h);c.lineTo(w+tail,-h);c.lineTo(w+tail*.35,0);c.lineTo(w+tail,h);c.lineTo(-w-tail,h);c.lineTo(-w-tail*.35,0);c.closePath();c.fill();c.stroke();
+   c.restore();
+   if(call.loud&&!o.still){const j=Math.max(0,.4-x.t)*14;c.translate(j*Math.sin(x.t*83),j*.5*Math.cos(x.t*71));c.scale(1.18-.18*land,1.18-.18*land);}
+  }
+  const y=note?-fine*.62:0;
+  if(icon)for(const side of [-1,1])o.icon(c,x.icon,side*(wide/2+icon*.5+10),y,icon,x);
+  c.font=size+'px '+o.big;c.lineWidth=size*.2;c.strokeStyle='#1b0f1f';c.strokeText(words,0,y);
+  const ink=c.createLinearGradient(0,y-size*.5,0,y+size*.42);ink.addColorStop(0,'#fffdf0');ink.addColorStop(1,x.tint||'#ffd75a');
+  c.fillStyle=ink;c.fillText(words,0,y);
+  if(note){c.font='900 '+fine+'px '+o.small;c.lineWidth=fine*.3;c.strokeStyle='#1b0f1f';const at=y+size*.5+fine*.62;c.strokeText(note,0,at);c.fillStyle='#fff1d2';c.fillText(note,0,at);}
+  c.restore();
+ }
+ // Half the height a call needs, so the battle can keep it off your knight.
+ const tall=(x,scale=1)=>{const n=NEWS[x.call],s=(n?n.size:CALLS[x.call]?.size||54)*scale;return n?.rank<10?s*.6+14:n?s*.62+(x.note?17*Math.max(.8,scale):0)+8:s*.75+8;};
  function paint(c,x,o){
+  if(NEWS[x.call])return headline(c,x,o);
   const call=CALLS[x.call],size=(call.size||54)*(o.scale||1)*(o.phone?.94:1),left=x.max-x.t;
   const enter=Math.min(1,x.t/.16),leave=Math.max(0,Math.min(1,left/.22));
   // Lands with a thump, then breathes. Reduced shake keeps it still.
@@ -130,5 +224,5 @@
   c.fillStyle='#fff1d2';c.fillText(note,tx+2,size*.6);
   c.restore();
  }
- return {CALLS,RULES,ids,tally,stage,spoken,weight,detail,paint,medal,CELL};
+ return {CALLS,NEWS,SPLATS,RULES,ids,tally,stage,spoken,weight,detail,paint,place,tall,medal,CELL};
 });

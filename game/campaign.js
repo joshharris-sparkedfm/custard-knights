@@ -442,7 +442,7 @@
    }else if(r.phase===0){r.phase=1;r.phaseT=0;r.tray.state='supplied';r.speech=r.promise==='pip'?'Pip: I’ll rig the bucket over the boards. First one through gets a bath.':'Alf: Tie the sack to the boards. They’ll be sneezing flour till Christmas.';}
    else{r.status='quiet-complete';r.g.over=true;options.onAftermath?.();}
   }
-  function begin(id,g,api,resume=false,finaleReplay=false){if(finaleReplay&&(id!=='rind'||!save.results.rind?.spoons[0]))throw Error('Complete Rind before replaying the finale.');if(!unlocked(save,id))throw Error('Campaign encounter is locked: '+id);engine=api;const n=byId[id];freshArena(g,n);g.quietStory=false;grid(g);
+  function begin(id,g,api,resume=false,finaleReplay=false){if(biscuitWon())stop();if(finaleReplay&&(id!=='rind'||!save.results.rind?.spoons[0]))throw Error('Complete Rind before replaying the finale.');if(!unlocked(save,id))throw Error('Campaign encounter is locked: '+id);engine=api;const n=byId[id];freshArena(g,n);g.quietStory=false;grid(g);
    const receipt=(g.roundId||'campaign')+':'+id+':'+(++serial);run={node:n,g,difficulty:save.difficulty,player:g.ents[0],receipt,elapsed:0,phase:0,phaseT:0,status:'playing',hits:0,falls:0,blocks:0,parries:0,reflects:0,heavies:0,dashes:0,hold:0,route:0,checkpoint:{x:180,y:440},wave:1,guardsHit:0,bonus:[false,false],warnings:[],effects:[],result:null};
    save.selected=id;const cp=finaleReplay?3:resume&&save.checkpoint&&save.checkpoint.id===id?save.checkpoint.phase:0;run.resumed=cp>0;if(!resume&&save.checkpoint&&save.checkpoint.id===id)save.checkpoint=null;persist();
    if(id==='banquet')banquet();
@@ -468,7 +468,9 @@
    if(id==='rind'&&cp===3){run.boss=null;finale(true);}else if(id==='rind'){run.boss=spawn('marshal',800,440,8,'Marshal Rind');run.boss.r=28;run.boss.marshal=true;run.boss.blade='spoon';run.boss.kit={helm:'crest',plume:'brush',metal:'steel'};run.boss.emblem='crown';if(cp===2)rescue(true);else if(cp){run.boss.hp=4;bossPhase(1);}else bossPhase(0);}
    rebuild();if(!(id==='rind'&&(cp>=2||run.aid)))banner(n.title,starts[id]||n.objective);return run;
   }
-  function finish(won,reason){if(!run||run.status!=='playing'||run.prelude||won&&run.node.id==='rind'&&!(run.phase===3&&run.finale?.bowlProgress>=1))return null;const completed=run;completed.status=won?'won':'failed';completed.g.campaignRescuePaused=false;completed.g.over=true;if(engine.clearBanner)engine.clearBanner();else completed.g.banner=null;const id=completed.node.id;let bonus;
+  // Three returned arrows win the Biscuit Test. The extra seconds can only add spoons.
+  const biscuitWon=()=>run?.status==='playing'&&!run.prelude&&run.node.id==='biscuit'&&run.reflects>=3;
+  function finish(won,reason){won=won||biscuitWon();if(!run||run.status!=='playing'||run.prelude||won&&run.node.id==='rind'&&!(run.phase===3&&run.finale?.bowlProgress>=1))return null;const completed=run;completed.status=won?'won':'failed';completed.g.campaignRescuePaused=false;completed.g.over=true;if(engine.clearBanner)engine.clearBanner();else completed.g.banner=null;const id=completed.node.id;let bonus;
    if(id==='banquet')bonus=[completed.hits===0&&completed.falls===0,completed.elapsed<=90];
    if(id==='puddings')bonus=[completed.stands.every(s=>s.hp===s.max),completed.blocks>=3];
    if(id==='guard')bonus=[completed.staged||completed.heavies>0,completed.hits===0&&completed.falls===0];
@@ -964,7 +966,7 @@
     default:return null;
    }
   }
-  function stop(){if(run){run.g.campaignInterlude=false;run.g.campaignRescuePaused=false;if(engine.clearBanner)engine.clearBanner();else run.g.banner=null;}run=null;}
+  function stop(){if(biscuitWon()){save=award(save,'biscuit',{receipt:run.receipt,spoons:[true,run.reflects>=5,false],elapsed:run.elapsed,assisted:save.assist}).save;persist();}if(run){run.g.campaignInterlude=false;run.g.campaignRescuePaused=false;if(engine.clearBanner)engine.clearBanner();else run.g.banner=null;}run=null;}
   function restore(raw){save=normalize(raw);ovenLosses=0;persist();return save;}
   return {begin,beginFinale:(g,api)=>begin('rind',g,api,false,true),beginHomecoming,beginPrelude,beginAftermath,playerInput,drawScenery,drawForeground,tick,input,event,draw,finish,stop,select,assist,difficulty,restore,objective,goal,named,get save(){return save;},get run(){return run;},get saveError(){return saveError;},
    // The one thing in this scene that only a swing can open.

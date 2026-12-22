@@ -1471,7 +1471,7 @@ let ws;chrome.stderr?.on('data',d=>diagnostics+=d);process.on('exit',()=>chrome.
    }
   }
   await run('CK.massBattle().open();0');await sleep(140);await snap('return');
-  await run("document.querySelector('.ck-battle-online').open=true;0");await sleep(400);await snap('expanded');
+  await run("document.querySelector('.ck-battle-friends').open=document.querySelector('.ck-battle-online').open=true;0");await sleep(400);await snap('expanded');
   console.log('JS heap',samples.map(s=>s.usedSize));
   fs.writeFileSync(path.join(OUT,'switches.json'),JSON.stringify({rows,samples,nav,errors},null,2));
   if(errors.length)throw Error(JSON.stringify(errors));
@@ -1622,7 +1622,7 @@ let ws;chrome.stderr?.on('data',d=>diagnostics+=d);process.on('exit',()=>chrome.
    if(rows.length)console.log(await pick(mode,house,rival));
    const result=await dims(mode,house,rival);rows.push(result);console.log(JSON.stringify(result));await snap(mode+'-'+width);
   }
-  await run("(()=>{const n=document.querySelector('.ck-battle-online');n.open=true;n.scrollIntoView({block:'end'});})()");
+  await run("(()=>{const n=document.querySelector('.ck-battle-online');n.open=n.parentElement.open=true;n.scrollIntoView({block:'end'});})()");
   await sleep(250);await snap('online');
   fs.writeFileSync(path.join(OUT,'room.json'),JSON.stringify({rows,errors},null,2));
   if(errors.length||!baseline&&rows.some(r=>!r.alpha||r.overflow>1||r.size[0]>=1000&&r.primary[1]+r.primary[3]>r.size[1]))throw Error('Setup layout '+errors);

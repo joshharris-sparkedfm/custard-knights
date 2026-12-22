@@ -5,7 +5,7 @@ const vm=require('node:vm');
 const Core=require('../game/mass-battle.js');
 const source=fs.readFileSync(require.resolve('../game/mass-battle-ui.js'),'utf8');
 
-function harness(wire,qa=false){
+function harness(wire,qa=false,options={serverUrl:'ws://localhost:8787'}){
  const events={},pads=[];
  const nodes=[],sockets=[],timers=new Map();let nextTimer=0,now=0;
  const document={activeElement:null,addEventListener(){},removeEventListener(){}};
@@ -32,7 +32,7 @@ function harness(wire,qa=false){
   message(data){this.onmessage?.({data:JSON.stringify(data)});}
  }
  const context={document,CKControls:require('../game/controls.js'),CKMassBattleWire:wire,CKFactionArt:require('../game/faction-art.js'),CKRenderer:require('../game/renderer.js'),CKMassBattle:Core,WebSocket:Socket,URL,console,innerWidth:1280,innerHeight:800,performance:{now:()=>now},location:{protocol:'file:',search:qa?'?qa':''},navigator:{getGamepads:()=>pads},CKInputAim:{stick:()=>null},addEventListener(name,fn){events[name]=fn},removeEventListener(){},requestAnimationFrame:()=>1,cancelAnimationFrame(){},setTimeout:(fn,delay)=>{const id=++nextTimer;timers.set(id,{fn,delay});return id;},clearTimeout:id=>timers.delete(id),setInterval:(fn,delay)=>{const id=++nextTimer;timers.set(id,{fn,delay,interval:true});return id;},clearInterval:id=>timers.delete(id)};
- vm.runInNewContext(source,context);const api=context.CKMassBattleUI.connect();api.open();
+ vm.runInNewContext(source,context);const api=context.CKMassBattleUI.connect(options);api.open();
  const find=predicate=>{const result=nodes.find(predicate);assert.ok(result,'UI element exists');return result;};
  const button=text=>{const result=[...nodes].reverse().find(n=>n.tagName==='BUTTON'&&n.textContent===text);assert.ok(result,'Button exists: '+text);return result;};
  const field=label=>find(n=>n.attributes['aria-label']===label);
@@ -289,4 +289,38 @@ test('replacement model in the same slot with no disconnect event cannot inherit
  next.axes[0]=0;assert.equal(q.readInput().attack,false);
  next.buttons[0].pressed=false;q.readInput();
  next.buttons[0].pressed=true;assert.equal(q.readInput().attack,true);
+});
+
+test('the scoreboard opens at your own row',()=>{
+ const h=harness(),proto=Object.getPrototypeOf(h.modal);
+ const ws=h.join();ws.open();ws.message({type:'welcome',protocol:1,ranked:false,sessionId:'player'});
+ const state=h.snapshot();state.players.forEach((p,i)=>{p.score=p.bot?100+i:60;});
+ ws.message({type:'snapshot',state});
+ // A 340 tall window on 34 tall rows, as a browser would lay it out.
+ proto.closest=function(s){let e=this;while(e&&e.className!==s.slice(1))e=e.parentElement;return e||null;};
+ Object.defineProperty(proto,'clientHeight',{configurable:true,get(){return this.className==='ck-battle-table-wrap'?340:0;}});
+ const plain=proto.getBoundingClientRect;proto.scrollTop=0;
+ proto.getBoundingClientRect=function(){
+  if(this.className==='ck-battle-table-wrap')return {top:170,height:340};
+  if(this.tagName==='TR'&&this.dataset.local!==undefined){const box=this.closest('.ck-battle-table-wrap');return {top:204+34*this.parentElement.children.indexOf(this)-(box.scrollTop||0),height:34};}
+  return plain.call(this);
+ };
+ h.button('Scoreboard').onclick();
+ const box=[...h.nodes].reverse().find(n=>n.className==='ck-battle-table-wrap'),row=box.querySelector('tbody').children.find(r=>r.dataset.local==='true');
+ assert.equal(box.querySelector('tbody').children.at(-1),row,'the last of forty');assert.match(row.textContent,/Knight/);
+ const at=row.getBoundingClientRect().top;assert.ok(at>=170&&at+34<=510,'your row is in the window, at '+at);
+});
+
+test('friends are offered what works first, and nobody is sent to a server that is not there',()=>{
+ let went=0;const h=harness(undefined,false,{onFriends:()=>went++});
+ const drawer=h.nodes.find(n=>n.className==='ck-battle-friends'),server=h.nodes.find(n=>n.className==='ck-battle-online');
+ assert.equal(drawer.children[0].textContent,'Play with friends');
+ assert.equal(drawer.children[1].tagName,'BUTTON','the way that works is the first thing in it');
+ assert.equal(server.parentElement,drawer);assert.ok(drawer.children.indexOf(server)>1);
+ assert.match(drawer.textContent,/no room codes yet.*run a battle server/);
+ assert.equal(h.url.value,'','no made-up address');
+ h.join();assert.equal(h.sockets.length,0);assert.match(h.status(),/whoever runs the battle server/);
+ // An address from a friend still works as before.
+ h.url.value='ws://localhost:8787';h.join();assert.equal(h.sockets.length,1);
+ h.button('Share a Quick Brawl').onclick();assert.equal(went,1);assert.equal(h.api.active(),false,'the Front is closed behind you');
 });

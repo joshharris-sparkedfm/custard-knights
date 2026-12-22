@@ -40,5 +40,10 @@
   }
   return {progress:p,applied:true,coins,got,before,after};
  }
- return {normalize,apply,validRows,track};
+ // What the next tier will hand over, by the same rule apply() pays it.
+ function next(raw){
+  const p=normalize(raw),tier=Math.min(track.length,Math.floor(p.earned/25)),prize=track.find((x,j)=>j>=tier&&!p.unlocked.includes(x));
+  return prize?{prize:prize.split(':'),tier,towards:p.earned-tier*25,cost:25,coins:(tier+1)*25-p.earned}:null;
+ }
+ return {normalize,apply,next,validRows,track};
 });

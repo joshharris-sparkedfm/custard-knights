@@ -38,6 +38,14 @@ test('there are never more feathers than the floor has room for, and fewer on a 
  // Those on the floor go before those in the air.
  const lying={kind:'feather',life:1,rest:1},up={kind:'feather',life:1,rest:0};F.sweep([up,lying],1,2);assert.ok(!lying.life&&up.life);
 });
+test('when several hens go at once, every one of them leaves in a puff',()=>{
+ for(const [room,size,least] of [[F.ROOM.big,26,7],[F.ROOM.small,13,3]]){
+  const parts=[],bursts=[];
+  for(let k=0;k<8;k++){F.sweep(parts,size,room);const fresh=F.shed({x:100+k*90,y:300,n:size,random:dice(k+5)});bursts.push(fresh);parts.push(...fresh);}
+  const left=bursts.map(b=>b.filter(p=>p.life>0).length);
+  assert.ok(Math.min(...left)>=least,left.join());assert.equal(left.at(-1),size);assert.ok(left.reduce((a,b)=>a+b)<=room);
+ }
+});
 // Where each feather is painted, and in which of the two passes.
 function painted(parts,scene){
  const zones=F.warnings(scene),put=low=>{const out=[];let at=null;

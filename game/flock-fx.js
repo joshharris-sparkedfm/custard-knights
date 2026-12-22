@@ -94,18 +94,25 @@ function spot(sharp){
  return s.shade={x,y,w:s.w,h:s.h};
 }
 // How many may be about at once. A burst always gets in: the oldest on the floor are swept up to make room.
-const ROOM={big:84,small:40};
+// Then the clouds in the air each give up a few, the biggest first, so that when four hens go
+// together all four of them leave in a puff.
+const ROOM={big:84,small:40};let bursts=0;
 function sweep(parts,n,room){
  const all=parts.filter(p=>p.kind==='feather'&&p.life>0);let over=all.length+n-room;
- for(const lying of [true,false])for(const p of all){if(over<=0)return;if(p.life>0&&!!p.rest===lying){p.life=0;over--;}}
+ for(const p of all){if(over<=0)return;if(p.rest){p.life=0;over--;}}
+ const clouds=new Map();for(const p of all)if(p.life>0){if(!clouds.has(p.burst))clouds.set(p.burst,[]);clouds.get(p.burst).push(p);}
+ for(;over>0&&clouds.size;over--){
+  let most=null;for(const c of clouds.values())if(!most||c.length>most.length)most=c;
+  if(!most.length)return;most.pop().life=0;
+ }
 }
 function shed({x,y,n,dir=null,coat='hen',random=Math.random}){
- const list=[],rand=(a,b)=>a+(b-a)*random();
+ const list=[],burst=++bursts,rand=(a,b)=>a+(b-a)*random();
  for(let i=0;i<n;i++){
   // Every other one is a scrap of down: out in a puff, and gone before it lands.
   const down=i%2===1,a=dir===null?random()*TAU:dir+rand(-1.2,1.2)*(down?1.4:1),v=down?rand(150,520):rand(40,340),life=down?rand(.40,.74):rand(2.4,2.9),shape=down?0:1+Math.floor(random()*3);
   // One feather in six lies about for a bit. The rest go almost as soon as they touch the flags.
-  list.push({kind:'feather',x:x+rand(-7,7),y:y+rand(-4,4),vx:cos(a)*v,vy:sin(a)*v*.6,z:rand(10,30),vz:rand(130,370),sway:random()*TAU,swing:rand(4.4,6.6),drift:rand(24,52)*(shape?1:.7),size:down?rand(.78,1.18):rand(.84,1.22),rot:random()*TAU,vr:rand(-10,10),flip:random()<.5?-1:1,shape,tone:random()<.62?0:1+Math.floor(random()*2),coat:COATS[coat]?coat:'hen',rest:0,lie:i%12===10?1.1:rand(.30,.62),life,max:life});
+  list.push({kind:'feather',burst,x:x+rand(-7,7),y:y+rand(-4,4),vx:cos(a)*v,vy:sin(a)*v*.6,z:rand(10,30),vz:rand(130,370),sway:random()*TAU,swing:rand(4.4,6.6),drift:rand(24,52)*(shape?1:.7),size:down?rand(.78,1.18):rand(.84,1.22),rot:random()*TAU,vr:rand(-10,10),flip:random()<.5?-1:1,shape,tone:random()<.62?0:1+Math.floor(random()*2),coat:COATS[coat]?coat:'hen',rest:0,lie:i%12===10?1.1:rand(.30,.62),life,max:life});
  }
  return list;
 }

@@ -854,6 +854,7 @@ select{font:inherit;font-weight:800;border:3px solid var(--ink);border-radius:12
       <p class="tag" id="endSub"></p>
       <p id="watchSaveNotice" role="alert" hidden></p>
       <p class="ovenLine" id="ovenLine" hidden></p>
+      <p class="sofaLine" id="sofaLine" hidden></p>
       <p id="ledgerLine" hidden></p>
       <ol id="board" aria-label="Standings"></ol>
       <button class="btn" id="showPlaces" aria-controls="board" aria-expanded="false" type="button">Full standings</button>
@@ -914,9 +915,9 @@ select{font:inherit;font-weight:800;border:3px solid var(--ink);border-radius:12
 <script src="game/campaign-integration.js"></script>
 <script src="game/preferences.js"></script>
 <script src="game/roster.js"></script>
-<script src="game/controls.js"></script>
 <script src="game/seats.js"></script>
 <script src="game/sofa-tally.js"></script>
+<script src="game/controls.js"></script>
 <script src="game/chaos.js"></script>
 <script src="game/difficulty.js"></script>
 <script src="game/weapons.js"></script>
@@ -1060,8 +1061,8 @@ function lockText(kind,v){ const item=CKCollection.items.find(i=>i.kind===kind&&
 const DEFAULT_PROFILE={visor:'closed',helm:'great',plume:'feather',metal:'steel',emblem:'star',color:'#FF5A4E',cape:'plain',blade:'steel',chick:'hen',pose:'plain'};
 function cleanKit(k,strict){ k=k&&typeof k==='object'?k:{}; const o={house:k.house==='rice'||k.house==='angel'?k.house:'custardia',visor:k.visor==='open'?'open':'closed',helm:HELMS.includes(k.helm)?k.helm:DEFAULT_PROFILE.helm,plume:PLUMES.includes(k.plume)?k.plume:DEFAULT_PROFILE.plume,metal:METAL_KEYS.includes(k.metal)?k.metal:DEFAULT_PROFILE.metal,emblem:EMBLEMS.includes(k.emblem)?k.emblem:DEFAULT_PROFILE.emblem,color:PLAYER_COLS.includes(k.color)?k.color:DEFAULT_PROFILE.color,cape:CAPES.includes(k.cape)?k.cape:'plain',blade:BLADES.includes(k.blade)?k.blade:'steel',chick:CHICKS.includes(k.chick)?k.chick:'hen',pose:k.pose==='steveStrut'?'steveStrut':'plain'};
  if(strict){ if(!owned('helm',o.helm))o.helm='great';if(!owned('pose',o.pose))o.pose='plain'; if(!owned('cape',o.cape)) o.cape='plain'; if(!owned('blade',o.blade)) o.blade='steel'; if(!owned('chick',o.chick)) o.chick='hen'; if(!owned('color',o.color)) o.color=DEFAULT_PROFILE.color; } return o; }
-const PROFILES=[null,null,null];
 // null: not read yet. false: nobody has dressed this seat, so it borrows a look unlike the seats before it.
+const PROFILES=[null,null,null];
 function loadProfile(n){ if(PROFILES[n]==null){ let k=null; try{ k=JSON.parse(localStorage.getItem('ck-profile'+(n>1?n:''))||'null'); }catch(e){} PROFILES[n]=k||n<2?cleanKit(k,true):false; } return PROFILES[n]||cleanKit(CKSeats.look(n,Array.from({length:n-1},(_,i)=>loadProfile(i+1))),true); }
 function saveProfile(n,k){ PROFILES[n]=cleanKit(k,true); try{ localStorage.setItem('ck-profile'+(n>1?n:''),JSON.stringify(PROFILES[n])); }catch(e){} if(n===1&&NET.role==='client'&&NET.conn&&NET.conn.open)try{NET.conn.send({t:'kit',kit:PROFILES[n]});}catch(e){} return PROFILES[n]; }
 // give a knight a chosen look; in free-for-all it also takes the chosen colour and hands its old one to whoever had it
@@ -3195,10 +3196,10 @@ function footRing(e,r){
  const w=r*(onHorse(e)||e.fx.steve?1.75:1.32),h=w*.5;
  CKSeats.paint(ctx,sofa()?e.human:1,0,r*.55,w,h,seatInk(e));
 }
-function drawKnight(e){
 // With more than one person at this screen, every ring has its own pattern as well as its own colour.
 function sofa(){return G.ents.filter(isMine).length>1;}
 function seatInk(e){return CKSeats.ink(sofa()?e.human:1,e.color||CUST,isTeams(G.mode));}
+function drawKnight(e){
  const s=sizeMul(e), r=e.r*s, t=G.clock, sp=Math.hypot(e.vx,e.vy), moving=sp>30;
  const bob=e.fx.steve?0:moving?strideLift(e.walk)*3.5*s:Math.sin(t*3+e.id)*1.1*s;
  const fx=Math.cos(e.face), fy=Math.sin(e.face);
@@ -3485,11 +3486,15 @@ function brawlLabels(live){
   if(!mine&&(e.x<left||e.x>right||e.y<-offY/scale||head>(stH-offY)/scale))continue;
   const name=!mine&&showName(e)&&(e.human||SET.names==='all'||!live.some(o=>o!==e&&Math.abs(o.x-e.x)<87&&Math.abs(headTop(o)-head)<32&&(o.human||o.id<e.id)));
   const bounty=G.mayhem?.kind==='bounty'&&G.mayhem.who===e;
-  const span=Math.max(maxHp(e)>3?84:56,e.protect>0||e.fx.shield?(maxHp(e)>3?118:88):0,
-   bounty?108:0,name?(SET.names==='all'||e.human?114:84):0,e.hot||e.carry?70:0,e.wpn?64:0);
-  let above=mine?48:name?34:13;
-  const pie=above+31;if(e.hot||e.carry)above+=64;
-  const reward=above+13;if(bounty)above+=28;
+  // The same tag with and without a name, so a crowd can drop the name and keep the health.
+  const size=name=>{
+   const span=Math.max(maxHp(e)>3?84:56,e.protect>0||e.fx.shield?(maxHp(e)>3?118:88):0,
+    bounty?108:0,name?(SET.names==='all'||e.human?114:84):0,e.hot||e.carry?70:0,e.wpn?64:0);
+   let above=mine?48:name?34:13;
+   const pie=above+31;if(e.hot||e.carry)above+=64;
+   const reward=above+13;if(bounty)above+=28;
+   return {name,span,above,pie,reward};
+  };
   let below=e.charge>0?8:3;
   const hearts=below+6;if(lives)below+=12;
   const ammo=below+3;if(e.wpn)below+=11;
@@ -5053,7 +5058,7 @@ function devLabel(d,n=1,seats=SEATS||[...classicDevices.values()]){return d.miss
 function partyJoin(d){const i=PARTY.seats.findIndex(x=>!x);if(i<0||PARTY.seats.some(x=>x&&!x.missing&&x.dev===d.dev&&(d.dev!=='pad'||x.idx===d.idx)))return false;PARTY.seats[i]=bindDevice({...d});if(SEATS){SEATS[i]={...PARTY.seats[i]};cfg.players=SEATS.filter(Boolean).length;if(cupRules)cupRules.players=cfg.players;}sfx('pickup');renderParty();return true;}
 // Keep the current button edge through release. Otherwise holding B exits
 // both seat and menu, and A on Leave joins again on the following frame.
-function partyLeave(i){if(!Number.isInteger(i)||i<0||i>=4)return false;const st=partyOpen()?PARTY.seats[i]:SEATS?.[i]||PARTY.seats[i];if(!st)return false;PARTY.seats[i]=null;if(SEATS){SEATS[i]=null;cfg.players=SEATS.filter(Boolean).length;if(cupRules)cupRules.players=cfg.players;}if(CUP){CKCup.disconnect(CUP,'local:'+(i+1));const e=G&&!G.demo&&!G.over?G.ents.find(e=>!e.netId&&e.human===i+1):null;if(e){e.human=0;e.name=e.name.slice(0,14)+' (bot)';feed('Player '+(i+1)+' left. A bot takes over.');}syncCup();}if(st.dev==='pad'){if(!partyOpen()||st.missing)delete padPrev[st.idx];CKControls.dropPad(st.idx,arenaTaps);blockedArenaPads.delete(st.idx);recoveryArmed.delete(st.idx);}renderDeviceRecovery();sfx('guard');renderParty();return true;}
+function partyLeave(i){if(!Number.isInteger(i)||i<0||i>=4)return false;const st=partyOpen()?PARTY.seats[i]:SEATS?.[i]||PARTY.seats[i];if(!st)return false;sofaTally=null;PARTY.seats[i]=null;if(SEATS){SEATS[i]=null;cfg.players=SEATS.filter(Boolean).length;if(cupRules)cupRules.players=cfg.players;}if(CUP){CKCup.disconnect(CUP,'local:'+(i+1));const e=G&&!G.demo&&!G.over?G.ents.find(e=>!e.netId&&e.human===i+1):null;if(e){e.human=0;e.name=e.name.slice(0,14)+' (bot)';feed('Player '+(i+1)+' left. A bot takes over.');}syncCup();}if(st.dev==='pad'){if(!partyOpen()||st.missing)delete padPrev[st.idx];CKControls.dropPad(st.idx,arenaTaps);blockedArenaPads.delete(st.idx);recoveryArmed.delete(st.idx);}renderDeviceRecovery();sfx('guard');renderParty();return true;}
 function partyLeavePad(idx){ const i=PARTY.seats.findIndex(x=>x?.dev==='pad'&&x.idx===idx); if(i>=0) partyLeave(i); }
 function partyPad(idx,e){ const i=PARTY.seats.findIndex(x=>x?.dev==='pad'&&x.idx===idx);
  if(i<0){ if(e.a||e.pause){if(partyJoin({dev:'pad',idx}))$(PARTY.watch?'partyHorde':'partyGo').focus({preventScroll:true});} else if(e.back&&!PARTY.seats.some(Boolean)) menuBack(); return; }
@@ -5108,13 +5113,13 @@ function drawParty(){ if(!partyOpen()||!G) return; const cvs=[...$('seats').quer
  cvs.forEach(c=>{ const i=Number(c.dataset.seat)-1,e=PARTY.ents[i], pr=seatLook(i), px=c.getContext('2d');
   px.setTransform(1,0,0,1,0,0);px.clearRect(0,0,400,400);
   carpetShadow(px,200,299,177);
+  CKSeats.paint(px,i+1,200,300,112,33,pr.color,5.5);
   px.setTransform(3.15,0,0,3.15,200,297); e.x=0; e.y=-16; e.kit={helm:pr.helm,plume:pr.plume,metal:pr.metal,visor:pr.visor}; e.emblem=pr.emblem; e.color=pr.color; e.cape=pr.cape; e.blade=pr.blade;e.pose=pr.pose; e.plume=pr.color===CUST?PINK:CUST; e.face=Math.PI/2+(quietHall()?0:Math.sin(G.clock*.8+i)*.6); e.vx=e.vy=0;
   e.house=pr.house;stageCast([e],quietHall()?0:G.clock,true);const keep=ctx; ctx=px; try{ drawKnight(e); }finally{ ctx=keep; } }); }
 function openParty(watch=false){
  PARTY.watch=watch===true;
  $('party').classList.toggle('watch',PARTY.watch);$('watchBrief').hidden=!PARTY.watch;
  $('party').querySelector('h2').textContent=PARTY.watch?'Horde · Oven Watch':'Couch party';
-  CKSeats.paint(px,i+1,200,300,112,33,pr.color,5.5);
  const progress=CKWatch.read(PROG.receipts);
  $('partyHorde').textContent=PARTY.watch?(progress?'Oven Watch · Wave '+progress.state.wave:'Defend the oven'):'Horde · Oven Watch';
  prepareArenaSeats(); if(SEATS)PARTY.seats=Array.from({length:4},(_,i)=>SEATS[i]?{...SEATS[i]}:null);renderParty(); showScreen('party');reconcileDevices();
@@ -5319,7 +5324,7 @@ function prepareHonours(result){
  }
  honoursCast=people.map((p,i)=>mkKnight({
   id:200+i,hero:1,house:p.house,kit:{...p.kit},emblem:p.emblem,color:p.color,plume:p.plume,cape:p.cape,blade:p.blade,
-  pose:p.pose,honour:result&&G.winners.includes(p),face:Math.PI*.5
+  pose:p.pose,honour:result&&G.winners.includes(p),face:Math.PI*.5,plate:p.name
  }));
  honoursStart=performance.now();honoursFrame=-1;
  drawHonours();
@@ -5360,6 +5365,20 @@ function drawBakehouse(c,people,t,won,quiet){
  if(won)draw(hen,825-158*pace,520,62);
  return true;
 }
+// Two people or more: a name under every pair of boots. The back row of four wears it overhead.
+function stageNames(c,cast,centres,feet){
+ const n=cast.length;if(n<2)return;
+ c.save();c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';
+ cast.forEach((e,i)=>{
+  const high=n===4&&i>1,room=[0,0,244,204,high?200:158][n];
+  let px=[0,0,34,32,28][n];
+  const font=()=>c.font=px+'px "Lilita One",sans-serif';font();
+  while(px>18&&c.measureText(e.plate||'').width>room){px-=2;font();}
+  const x=clamp(centres[i],room/2+6,794-room/2),y=feet+(high?-270:46);
+  c.lineWidth=px*.28;c.strokeStyle='#1c0f1c';c.strokeText(e.plate||'',x,y,room);c.fillStyle='#fff1d5';c.fillText(e.plate||'',x,y,room);
+ });
+ c.restore();
+}
 function drawHonours(){
  const result=!$('end').hidden,cup=!$('cupResults').hidden&&$('cupCast'),welcome=!$('firstLaunch').hidden;
  if(!cup&&!welcome&&!result&&$('pause').hidden||!honoursCast.length)return;
@@ -5367,7 +5386,7 @@ function drawHonours(){
  const now=performance.now(),quiet=quietHall(),t=quiet?1.2:(now-honoursStart)/1000;
  if(honoursFrame>0&&now-honoursFrame<(quiet?240:1000/30))return;
  honoursFrame=now;
- if(!cup&&!welcome&&G?.horde&&drawBakehouse(px,honoursCast,t,result&&G.horde.phase==='won',quiet))return;
+ if(!cup&&!welcome&&G?.horde&&drawBakehouse(px,honoursCast,t,result&&G.horde.phase==='won',quiet)){stageNames(px,honoursCast,[[],[396],[320,524],[292,442,592],[333,499,242,584]][n],468);return;}
  const centres=[[],[400],[274,526],[192,400,608],[319,481,205,595]][n];
  const size=[0,3.85,3.02,2.65,2.13][n];
  for(let i=0;i<n;i++){
@@ -5389,6 +5408,7 @@ function drawHonours(){
   else{const keep=ctx;ctx=px;try{drawKnight(e)}finally{ctx=keep}}
   px.restore();
  }
+ stageNames(px,honoursCast,centres,506);
 }
 function drawCollectionPodiums(){for(const c of document.querySelectorAll('.collectionPodium'))if(c.getClientRects().length)drawCollectionPreview(c,loadProfile(1),{time:quietHall()?2.1:performance.now()/1000,pose:true});}
 
@@ -5632,6 +5652,17 @@ function start(watch=false,checkpoint=null,replaceId=null,spice=cfg.spice){ cons
 function toMenu(){ if(practice){leavePractice();return;}clearArenaInput();NET.menuOpen=false;firstFightFinish('abandoned');firstFightResult=null;$('firstFightRecognition').hidden=true; if(ADVENTURE)ADVENTURE.stop(); cancelCup(); if(NET.role==='host'){ newGame(true); showLobby(); menuMusic(true); broadcast({t:'tolobby'}); return; } if(NET.role==='client'){ leaveOnline(); return; } menuMusic(true); newGame(true); paused=false; showScreen('menu'); $('pauseBtn').hidden=true; showTouch(false); }
 function setPause(p){ if(!G||G.demo||G.over)return;if(p)menuFocus.delete('pause');if(!p&&!NET.role&&missingDevices().length){renderDeviceRecovery();return;} clearArenaInput();if(NET.role){NET.menuOpen=p;paused=false;$('pauseTitle').textContent='Match menu';$('pauseNote').hidden=false;$('pauseRestart').hidden=$('pauseSetup').hidden=true;$('matchOptions').hidden=false;$('quitBtn').textContent=NET.role==='host'?'Close room and leave':'Leave room';if(p){showTouch(false);showScreen('pause');$('resumeBtn').focus();}else{showScreen(null);matchMusic();showTouch(true);}return;}paused=p; $('pauseTitle').textContent='Paused';$('pauseNote').hidden=true;$('pauseRestart').hidden=$('pauseSetup').hidden=!localMatch();$('matchOptions').hidden=false;$('quitBtn').textContent=practice?'Leave practice':'Quit to menu';showScreen(p?'pause':null);if(practice)$('practiceHud').hidden=p; if(p){ const b=$('resumeBtn'); if(b) b.focus(); }else{if(!G.rareMusic)matchMusic();else cueMusic('oh-nae-nae');syncRareMusic();}if(G.quietStory)ADVENTURE?.ui.refresh(); }
 addEventListener('keydown',ev=>{ if(ev.code==='Escape'&&!(G&&!G.demo&&!G.over)){ const sc=visibleScreen(); if(sc&&sc.id!=='menu') menuBack(); } });
+// Two people or more on this PC: say who by name, and keep the evening's score between them.
+let sofaTally=null;
+function sofaPlace(sorted){const i=sorted.findIndex(isMine),n=i+1;return i?'Best on the sofa: '+sorted[i].name+', '+(['1st','2nd','3rd'][i]||n+'th')+'.':sorted[0].name+' rules the sofa.';}
+function sofaSides(won){const all=G.ents.filter(isMine),names=all.filter(e=>e.team===won).map(e=>e.name);return names.length&&names.length<all.length?' '+names.join(names.length>2?', ':' and ')+(names.length>1?' take':' takes')+' the pie.':null;}
+function tallySofa(){
+ const people=G.ents.filter(isMine),seat=id=>{const e=G.ents[id];return e&&isMine(e)?e.human:0;};$('sofaLine').hidden=true;
+ if(people.length<2||G.horde||G.campaign||G.practice||G.firstFight)return;
+ sofaTally=CKSofaTally.record(sofaTally,{people:people.map(e=>({seat:e.human,name:e.name,team:e.team})),teams:isTeams(G.mode),winners:G.winners.filter(isMine).map(e=>e.human),
+  deeds:(G.deeds||[]).filter(d=>!d.self&&seat(d.byId)&&seat(d.victimId)).map(d=>({by:seat(d.byId),who:seat(d.victimId)}))});
+ $('sofaLine').textContent=CKSofaTally.line(sofaTally);$('sofaLine').hidden=false;
+}
 // Titles are handed out on every screen from what that screen saw.
 function writeLedger(roster){
  $('ledgerLine').hidden=true;
@@ -5716,11 +5747,12 @@ function endMatch(remoteResults){
  $('setupBtn').textContent=G.horde?'Change players':'Change setup';
  $('againBtn').hidden=$('setupBtn').hidden=NET.role==='client';$('againBtn').textContent='Rematch'; $('menuBtn').textContent=NET.role==='host'?'Back to lobby':NET.role==='client'?'Leave':'Menu';
  const m=G.mode, sorted=G.ents.slice().sort((a,b)=>LIVES_MODES.has(m)?((b.chick?0:1)-(a.chick?0:1)||b.lives-a.lives||b.score-a.score||a.deaths-b.deaths):m==='race'?raceRank(a,b):b.score-a.score||a.deaths-b.deaths);
- let title,sub; const me=G.ents.find(isMine), myTeam=me?me.team:null;
+ // "You" only means one person when one person is playing.
+ let title,sub; const me=G.ents.find(isMine), myTeam=me?me.team:null, you=e=>isMine(e)&&!sofa();
  if(isTeams(m)){ let rs=0,bs=0; G.ents.forEach(e=>e.team==='red'?rs+=e.score:bs+=e.score); G.winners=rs===bs?[]:G.ents.filter(e=>e.team===(rs>bs?'red':'blue')); } else G.winners=[sorted[0]];
- if(isTeams(m)){ let rs=0,bs=0; G.ents.forEach(e=>e.team==='red'?rs+=e.score:bs+=e.score); const unit=m==='heist'?'pies':m==='flags'?'points':'KOs'; title=rs===bs?'Dead heat!':(rs>bs?'Red team wins!':'Blue team wins!'); const won=(rs>bs?'red':rs<bs?'blue':null); sub=`Red ${rs}, Blue ${bs} ${unit} on ${G.map.name}.`+(won&&myTeam?(won===myTeam?' Your side takes the pie.':' Not your side this time.'):''); }
- else { const w=sorted[0]; title=isMine(w)?'You win!':w.name+' wins!'; if(LIVES_MODES.has(m)) title=isMine(w)?(m==='hotpie'?'You dodged the hot pie!':'You are the last knight standing!'):w.name+(m==='hotpie'?' survived the hot pie!':' is the last knight standing!'); if(m==='race') title=isMine(w)?'You win the race!':w.name+' wins the race!';
-  sub=me?(LIVES_MODES.has(m)?`You finished #${sorted.indexOf(me)+1} with ${me.score} KOs.`:m==='kotp'?`You finished #${sorted.indexOf(me)+1} with ${me.score} points on the pie.`:m==='race'?`You finished #${sorted.indexOf(me)+1}, ${me.finished?'over the line':me.laps+' laps done'}.`:`You finished #${sorted.indexOf(me)+1} with ${me.score} KOs on ${G.map.name}.`):''; }
+ if(isTeams(m)){ let rs=0,bs=0; G.ents.forEach(e=>e.team==='red'?rs+=e.score:bs+=e.score); const unit=m==='heist'?'pies':m==='flags'?'points':'KOs'; title=rs===bs?'Dead heat!':(rs>bs?'Red team wins!':'Blue team wins!'); const won=(rs>bs?'red':rs<bs?'blue':null); sub=`Red ${rs}, Blue ${bs} ${unit} on ${G.map.name}.`+(won&&myTeam?(sofaSides(won)??(won===myTeam?' Your side takes the pie.':' Not your side this time.')):''); }
+ else { const w=sorted[0]; title=you(w)?'You win!':w.name+' wins!'; if(LIVES_MODES.has(m)) title=you(w)?(m==='hotpie'?'You dodged the hot pie!':'You are the last knight standing!'):w.name+(m==='hotpie'?' survived the hot pie!':' is the last knight standing!'); if(m==='race') title=you(w)?'You win the race!':w.name+' wins the race!';
+  sub=sofa()?sofaPlace(sorted):me?(LIVES_MODES.has(m)?`You finished #${sorted.indexOf(me)+1} with ${me.score} KOs.`:m==='kotp'?`You finished #${sorted.indexOf(me)+1} with ${me.score} points on the pie.`:m==='race'?`You finished #${sorted.indexOf(me)+1}, ${me.finished?'over the line':me.laps+' laps done'}.`:`You finished #${sorted.indexOf(me)+1} with ${me.score} KOs on ${G.map.name}.`):''; }
  if(G.horde){
   collectionUnlocks=[];
   const s=G.horde,won=s.phase==='won'||!!s.night;G.winners=won?sorted.slice():[];
@@ -5753,7 +5785,7 @@ function endMatch(remoteResults){
    li.children[4].textContent=e.human?(e.work||0)+' jobs':'';
   }
   li.children[2].textContent=e.name; ol.appendChild(li); });
- writeLedger(roster);
+ tallySofa();writeLedger(roster);
  productEvent('round_completed',{roundId:G.roundId,result:G.winners.length?(G.winners.some(isMine)?'win':'loss'):'draw'});
  cueMusic(G.winners.some(isMine)?'victory':'defeat');
  menuFocus.delete('end');$('end').hidden=false;prepareHonours(true);
@@ -6300,12 +6332,13 @@ function cupAllowsPeer(id){return !CUP||CUP.players.some(p=>p.peer===id&&p.conne
 const cupUI=CKCupUI.mount({root:$('stage'),localKeys:cupLocalKeys,isHost:()=>NET.role!=='client',canLeave:()=>!!SEATS,canReplay:()=>localSeatNumbers(true).length+(NET.role==='host'?NET.players.length-1:0)>0,onLeave:key=>partyLeave(Number(key.split(':')[1])-1),onReady:cupReady,onNext:nextCupRound,onReplay:()=>{if(G)productEvent('rematch_selected',{roundId:G.roundId,source:'results'});startCup(CUP?.solo===true);},onExit:toMenu,mapName:k=>MAPS[k].name,mapThumb});
 function showCup(){if(!CUP||CUP.status==='playing')return;$('end').hidden=true;const resultCue=musicCue;showScreen('cupResults');cueMusic(CUP.status==='complete'?(CKCup.winners(CUP).some(k=>cupLocalKeys().includes(k))?'victory':'defeat'):resultCue);cupUI.render(CUP);
  if(CUP.status==='complete'){
+  if(sofaTally&&cupLocalKeys().length>1){const p=document.createElement('p');p.className='sofaLine';p.textContent=CKSofaTally.line(sofaTally);$('cupResults').querySelector('.cupLead')?.after(p);}
   const winners=CKCup.winners(CUP),locals=cupLocalKeys();
   $('cupResults').classList.toggle('lit',winners.some(k=>locals.includes(k)));
   const key=e=>e.human?cupKey(e):'rival:'+e.id;
   honoursCast=G.ents.filter(e=>winners.includes(key(e))).sort((a,b)=>Number(isMine(b))-Number(isMine(a))).slice(0,4).map((e,i)=>mkKnight({
    id:220+i,hero:1,house:e.house,kit:{...e.kit},emblem:e.emblem,color:e.color,plume:e.plume,cape:e.cape,blade:e.blade,pose:e.pose,honour:true,
-   localWinner:isMine(e)&&(NET.role==='client'||e.human===1)
+   localWinner:isMine(e)&&(NET.role==='client'||e.human===1),plate:e.name
   }));
   honoursStart=performance.now();honoursFrame=-1;drawHonours();
  }

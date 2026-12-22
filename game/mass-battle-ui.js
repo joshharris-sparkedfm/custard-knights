@@ -1089,6 +1089,8 @@
      ctx.fillRect(-1,-(8+11*(1-a)),2,5*a);ctx.restore();
     }
     ctx.globalAlpha=1;}
+   // Who a caption must never cover: your knight with his label, then the hens.
+   const span=(top,bottom)=>({top:(top-camera.y)*z+viewH/2,bottom:(bottom-camera.y)*z+viewH/2});let seen=[null];
    const actors=[];let myTop=-65;const visible=snap.players.filter(p=>p.alive&&Math.abs(p.x-camera.x)<viewW/2/z+100&&Math.abs(p.y-camera.y)<viewH/2/z+120).sort((a,b)=>a.y-b.y);
    // Position actors once, then use the same sample for warnings and bodies.
    const live=new Set();
@@ -1180,7 +1182,9 @@
     const pos=drawCache.get(me.id)||me;
     const flag=(snap.flags||[]).some(f=>f.carrier===me.id);
     const top=(pos.y-camera.y+myTop-23)*z+viewH/2;
-    const labelBelow=top<151&&pos.y<camera.y;
+    // Only where the camera has stopped, so the label holds still on a walk.
+    const labelBelow=top<151&&pos.y<camera.y&&camera.y<=viewH/2/z+1;
+    seen=[span(pos.y+myTop-(labelBelow?14:50),pos.y+(labelBelow?62:30))];
     CKTournamentArt.marker(ctx,pos.x,labelBelow?pos.y+63:pos.y+myTop-23,flag?(Core.escorted(snap,me)?'ESCORTED':'FLAG'):'YOU',honours?career.badge(honours).trim:TEAM[me.team].color,labelBelow);
    }
    for(const p of snap.projectiles||[]){
@@ -1202,22 +1206,22 @@
     CKTournamentArt.knockout(ctx,between?(viewW-width)/2:margin,viewH-76,width,compact||by?title:TEAM[me.team].short+'  \u00b7  '+title,tip,1-me.respawn/Core.respawnSeconds);
    }
    const shout=options.herald?.live;
-   if(shout)announce(shout,me,still||options.herald.still(),dt);
+   if(mode==='ctf')for(const f of snap.flags)if(f.carrier===Core.standoff.carrier&&Math.abs(f.x-camera.x)*z<viewW*.4)seen.push(span(f.y-105,f.y+22));
+   if(shout)announce(shout,me,still||options.herald.still(),dt,seen);
   }
-  // The caption keeps under the score and off your knight. It slides out of the
+  // The caption keeps under the score and off your knight. It gets out of the
   // way if he runs into it, and stays clear of the map and the thumb controls.
-  function announce(shout,me,calm,dt){
-   const small=viewW<900,scale=small?(viewH<520?(root.CKHerald.NEWS[shout.call]?.loud?.58:.52):.72):1,H=root.CKHerald;
+  function announce(shout,me,calm,dt,[you,...others]){
+   const small=viewW<900||viewH<520,scale=small?(viewH<520?(root.CKHerald.NEWS[shout.call]?.loud?.58:.52):.72):1,H=root.CKHerald;
    if(!shout.room){
     const edge=(n,side)=>{const r=!n.hidden&&n.getClientRects().length?n.getBoundingClientRect():null;return r?r[side]:side==='bottom'?0:viewH;};
     shout.room={top:Math.max(edge(score,'bottom'),edge(objective,'bottom'),0)+10,bottom:Math.min(edge(bottom,'top'),viewH)-10,art:new Map()};
     if(shout.call==='hens')shout.room.hens=true;
    }
-   const pos=me?.alive&&(drawCache.get(me.id)||me),y=n=>(n-camera.y)*zoom()+viewH/2,half=H.tall(shout,scale);
-   const to=H.place({half,like:small?viewH*.3:viewH*.25,top:shout.room.top,bottom:shout.room.bottom,you:pos?{top:y(pos.y-118),bottom:y(pos.y+(pos.y<camera.y?84:30))}:null});
-   shout.y=shout.y===undefined||calm?to:shout.y+(to-shout.y)*Math.min(1,dt*9);
+   const pos=me?.alive&&(drawCache.get(me.id)||me);
+   const clear=H.settle(shout,{scale,calm,dt,you,others,like:small?viewH*.3:viewH*.25,top:shout.room.top,bottom:shout.room.bottom});
    if(!calm&&root.CKHerald.NEWS[shout.call]?.loud)celebrate(shout,pos);
-   H.paint(ctx,shout,{x:viewW/2,y:shout.y,scale,width:viewW*(!thumbs?.active?.8:viewW>viewH?.57:.92),big:'"Lilita One", Impact, sans-serif',small:'Nunito, "Trebuchet MS", sans-serif',still:calm,phone:!!thumbs?.active,icon:emblem});
+   if(clear)H.paint(ctx,shout,{x:viewW/2,y:shout.y,scale,width:viewW*(!thumbs?.active?.8:viewW>viewH?.57:.92),big:'"Lilita One", Impact, sans-serif',small:'Nunito, "Trebuchet MS", sans-serif',still:calm,phone:!!thumbs?.active,icon:emblem});
   }
   // A picture beside the words: the flag in question, a pie, the bell or a hen.
   function emblem(c,kind,x,y,size,item){

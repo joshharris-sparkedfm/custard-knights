@@ -3121,7 +3121,7 @@ function metalStops(g,m){ const M=METALS[m]; g.addColorStop(0,M[0]); g.addColorS
 function metalL(m,x0,y0,x1,y1){ return metalStops(ctx.createLinearGradient(x0,y0,x1,y1),m); }
 function metalR(m,x,y,r){ return metalStops(ctx.createRadialGradient(x-r*.4,y-r*.45,r*.05,x,y,r*1.1),m); }
 function gauntlet(e,x,y,r){ const gr=r*.23, p=new Path2D(); p.arc(x,y,gr,0,7); cel(p,e.color,shade(e.color,-.32),shade(e.color,.42),gr*.55,gr*.28,2.5); }
-function plumeCols(e){ if(G.ev&&G.ev.kind==='disco'){ const h=Math.round(G.clock*240+e.id*45)%360; return [`hsl(${h},95%,60%)`,`hsl(${h},100%,82%)`,`hsl(${h},80%,36%)`]; } return [e.color,shade(e.color,.5),shade(e.color,-.38)]; }
+function plumeCols(e){ if(G.ev&&G.ev.kind==='disco'){ const h=Math.round(G.clock*240+e.id*45)%360; return [`hsl(${h},95%,60%)`,`hsl(${h},100%,82%)`,`hsl(${h},80%,36%)`]; } const c=e.tuft||e.color; return [c,shade(c,.5),shade(c,-.38)]; }
 /* ---------- cel shading ----------
    Every part is a flat base colour, a crisp shadow crescent on the lower right, a crisp highlight crescent on the upper left,
    and a bold ink outline. The crescents are the part minus a shifted copy of itself (even-odd fill inside a clip). */
@@ -5153,7 +5153,21 @@ function showBonk(){
   banner:null,ev:null,mayhem:null,rareEvent:null,over:false,winners:[],wireSeq:undefined,shake:0,punch:0,clock:clip.start};
  bonkShow={clip,scene,t:clip.start,i:-1,fx:0,wall:0,phase:'play',u:0,view:null,byId:clip.byId,victimId:clip.victimId};scene.replay=bonkShow;
  $('bonkTitle').textContent=clip.verdict.title;$('bonkTitle').style.setProperty('--fit',Math.min(1,18/clip.verdict.title.length).toFixed(2));$('bonkLine').textContent=clip.verdict.line;$('bonk').className='';$('bonk').hidden=false;$('stage').classList.add('bonking');
+ fitBonk($('bonkTitle'));fitBonk($('bonkLine'));
  return true;
+}
+// The fewer rows of words, the less of the shot they hide. A line a little too
+// long for one row is set smaller. A longer one gets two even rows, and its box
+// closes up round them, so no word is ever left alone in a wide empty box.
+function fitBonk(e){
+ const s=e.style;s.width='';s.setProperty('--row',1);
+ s.whiteSpace='nowrap';s.maxWidth='none';const want=e.offsetWidth,one=e.offsetHeight;s.whiteSpace=s.maxWidth='';
+ if(e.offsetHeight<one*1.4)return;
+ const pad=getComputedStyle(e),room=e.offsetWidth,edge=['paddingLeft','paddingRight','borderLeftWidth','borderRightWidth'].reduce((n,k)=>n+(parseFloat(pad[k])||0),0),k=(room-edge-1)/(want-edge);
+ if(k>=.8){s.setProperty('--row',k.toFixed(3));if(e.offsetHeight<one*1.4)return;}
+ for(const small of [1,.95,.9,.85,.8]){s.setProperty('--row',small);if(e.offsetHeight<one*small*2.1&&e.scrollWidth<=e.clientWidth+1)break;}
+ const tall=e.offsetHeight;let w=e.offsetWidth;while(w>room*.4){s.width=w-4+'px';if(e.offsetHeight>tall||e.scrollWidth>e.clientWidth+1)break;w-=4;}
+ s.width=w+'px';
 }
 function stopBonk(){
  if(!bonkShow)return;
@@ -6519,6 +6533,7 @@ function writeLedger(roster){
 // A court portrait for each rival, painted once from the knights themselves.
 // Bots dress differently every match, so here each of them sits in their best:
 // pudding, helm, plume, metal, cloth, plume colour, emblem and the wall behind.
+// Everywhere else a plume takes its colour from the pudding. Only a tuft beats that.
 const COURT={
  'Sir Loin':['custardia','horned','brush','steel','#FF5A4E','#FF5A4E','heart','#4a78ad'],
  'Lady Bug':['angel','sallet','twin','dark','#d8263a','#2a1a2e','sun','#6c9a45'],
@@ -6537,7 +6552,7 @@ const rivalFaces={};
 function rivalFace(names){
  const size=Math.round(50*Math.min(3,Math.max(1.5,window.devicePixelRatio||1))),due=names.filter(n=>!rivalFaces[n]);
  const cast=due.map((n,j)=>{const [house,helm,plume,metal,color,tuft,emblem]=COURT[n]||COURT['Sir Loin'];
-  return mkKnight({id:230+j,hero:1,house,kit:{helm,plume,metal},color,plume:tuft,emblem,face:Math.PI*(NAMES.indexOf(n)%2?.42:.58)});});
+  return mkKnight({id:230+j,hero:1,house,kit:{helm,plume,metal},color,tuft,emblem,face:Math.PI*(NAMES.indexOf(n)%2?.42:.58)});});
  const drawn={},keep=ctx;
  try{
   if(cast.length)stageCast(cast,0,true);
@@ -7462,7 +7477,8 @@ if(window.CKMassBattle&&window.CKMassBattleUI){
    if(!sound)return;const demo=G.demo;
    try{G.demo=false;sfx(sound,undefined,meta.volume);}finally{G.demo=demo;}
   },
-  onFriends:()=>{showScreen('friendsRoute');screenReturn.set('friendsRoute','front');}, // Back returns to the Front, not the menu.
+  // Back returns to the Front, not the menu.
+  onFriends:()=>{showScreen('friendsRoute');screenReturn.set('friendsRoute','front');},
   onExit:()=>{massBattleWalk.clear();clearFactionSprites();for(const k of Object.keys(keys))delete keys[k];pollPads();primeHallPads();toMenu();},
   makeActor:p=>{
    const kind=p.attack&&SWINGS[p.attack.kind]?p.attack.kind:'light',duration=SWINGS[kind].dur;

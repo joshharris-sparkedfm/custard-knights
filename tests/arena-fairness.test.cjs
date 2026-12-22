@@ -57,6 +57,22 @@ for(const key of Object.keys(MAPS))test(`the start of ${MAPS[key].name} is one l
   if(i){const step=Math.hypot(p.x-m[i-1].x,p.y-m[i-1].y);assert.ok(step<=2.8,`mark ${i+1} is ${step.toFixed(1)} tiles from its neighbour`);}
  }
 });
+test('a map that names a row for B gets it: in Frosty Keep B is on the ice bridge between the pits',()=>{
+ for(const [key,m] of Object.entries(MAPS))if(m.flagRow)for(const T of Object.values(SIZES)){const b=arena(key,T,'flags').G.flags[1];assert.equal(Math.floor((b.y-OY)/T),m.flagRow,m.name);}
+ for(const T of Object.values(SIZES)){const c=arena('frost',T,'flags'),b=c.G.flags[1];assert.equal(c.at(b.x,b.y),'~','B is on the ice');assert.ok([-1,1].every(s=>[1,2,3].some(k=>c.at(b.x+s*k*T,b.y)==='W')),'with cold water on both sides');}
+});
+test('the start line is drawn on the floor: one chequered band ahead of the marks, never over a pit, and only in a race',()=>{
+ const draw=(mode,c)=>{
+  const squares=[],ctx={beginPath(){},fill(){},moveTo:(x,y)=>squares.push([x,y]),lineTo:(x,y)=>squares.at(-1).push(x,y)};
+  vm.runInNewContext(cut('function drawStartLine(){','\n}')+line("if(G.mode==='race'&&G.cps){"),{G:{...c.G,mode},T:c.T,tileAt:c.at,ctx,INK:'',CREAM:'',drawGate(){}});return squares;
+ };
+ for(const key of Object.keys(MAPS)){
+  const c=arena(key,40,'race'),all=draw('race',c),marks=c.G.marks;assert.ok(all.length>60,key+' has '+all.length+' squares');
+  for(const q of all){const x=(q[0]+q[4])/2,y=(q[1]+q[5])/2;assert.ok(!'oL'.includes(c.at(x,y)),key+' paints over a pit');assert.ok(marks.some(m=>Math.hypot(m.x-x,m.y-y)<140),key+' strays from the marks');}
+  for(const m of marks)assert.ok(all.some(q=>Math.hypot(q[0]-m.x,q[1]-m.y)<90)||[-1,0,1].some(i=>'oL'.includes(c.at(m.x+i*40,m.y+40)+c.at(m.x+i*40,m.y-40))),key+' has a gap in front of a mark');
+  assert.equal(draw('ffa',c).length,0);
+ }
+});
 test('starting marks are drawn by lot, and a guest never moves the host\'s chickens',()=>{
  const code=cut("if(mode==='race'){",'\n if(!setup)');assert.match(code,/if\(!setup\)\{ const lane=shuffle\(/);
 });

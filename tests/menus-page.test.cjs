@@ -5,7 +5,7 @@ const {test}=require('node:test'),a=require('node:assert/strict'),fs=require('no
 const read=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8').replaceAll('\r',''),page=read('index.html');
 const between=(from,to)=>{const i=page.indexOf(from),j=page.indexOf(to,i);a.ok(i>=0&&j>i,from);return page.slice(i,j)};
 
-// Boxes measured in the page, before any scrolling. '=' stays put while the rest scrolls, '*' is a list to choose from.
+// Boxes measured in the page, before any scrolling. '=' stays put while the rest scrolls, '*' is a list to choose from, '~' a slider.
 const SETUP={
  '932x430':'Back 826 22 71 40|knight 105 75 260 48|pudding 371 75 260 48|angel 637 75 260 48|ffa 105 130 193 59|teams 305 130 193 59|lks 504 130 193 59|kotp 703 130 193 59|heist 105 195 193 59|race 305 195 193 59|flags 504 195 193 59|hotpie 703 195 193 59|courtyard 105 289 108 91|frost 219 289 108 91|factory 333 289 108 91|dungeon 447 289 108 91|roof 561 289 108 91|bog 675 289 108 91|random 789 289 108 91|classic 105 387 321 40|roomier 433 387 464 40|1 25 456 84 40|2 115 456 36 40|3 157 456 36 40|4 199 456 36 40|easy 246 456 89 40|medium 341 456 115 40|hard 246 502 95 40|steve 347 502 109 40|simple 466 456 100 40|normal 572 456 104 40|insane 466 502 210 40|90s 686 456 210 40|180s 686 502 102 40|300s 795 502 102 40|off 25 590 103 40|on 135 590 101 40|=start 25 364 872 46',
  '1000x500':'Back 892 22 71 40|knight 107 75 281 48|pudding 394 75 281 48|angel 682 75 281 48|ffa 107 130 210 60|teams 323 130 210 60|lks 538 130 210 60|kotp 754 130 210 60|heist 107 196 210 60|race 323 196 210 60|flags 538 196 210 60|hotpie 754 196 210 60|courtyard 107 291 117 97|frost 230 291 117 97|factory 353 291 117 97|dungeon 476 291 117 97|roof 600 291 117 97|bog 723 291 117 97|random 846 291 117 97|classic 107 395 354 40|roomier 467 395 496 40|1 27 464 88 40|2 121 464 40 40|3 167 464 40 40|4 213 464 40 40|easy 264 464 62 40|medium 331 464 88 40|hard 425 464 65 40|steve 264 510 227 40|simple 500 464 108 40|normal 614 464 112 40|insane 500 510 227 40|90s 737 464 115 40|180s 858 464 105 40|300s 737 510 227 40|off 27 598 111 40|on 144 598 109 40|=start 27 434 936 46'
@@ -13,12 +13,12 @@ const SETUP={
 function keys(screen,boxes,high){
  const doc={activeElement:null};let down=0;
  const els=boxes.split('|').map(line=>{
-  const [,mark,name,...n]=line.match(/^([=*]?)(\S+) (\d+) (\d+) (\d+) (\d+)$/),[left,top0,width,height]=n.map(Number),top=()=>top0-(mark==='='?0:down);
-  const el={name,tagName:mark==='*'?'SELECT':'BUTTON',options:[],parentElement:null,getBoundingClientRect:()=>({left,top:top(),width,height,right:left+width,bottom:top()+height}),focus(){doc.activeElement=el},
-   scrollIntoView(){if(mark!=='='){if(top()<8)down+=top()-8;if(top()+height>high-70)down+=top()+height-high+70}},matches:q=>mark==='*'&&/select/.test(q),closest:()=>null};return el});
- const c={document:doc,visibleScreen:()=>({id:screen}),menuControls:()=>els,clamp:(v,x,y)=>Math.max(x,Math.min(y,v))};vm.createContext(c);vm.runInContext(between('function menuNav(','\nfunction menuActivate'),c);
+  const [,mark,name,...n]=line.match(/^([=*~]?)(\S+) (\d+) (\d+) (\d+) (\d+)$/),[left,top0,width,height]=n.map(Number),top=()=>top0-(mark==='='?0:down);
+  const el={name,tagName:mark==='*'?'SELECT':mark==='~'?'INPUT':'BUTTON',options:[],value:50,stepUp(){this.value+=5},stepDown(){this.value-=5},told:[],dispatchEvent(e){this.told.push(e.type)},parentElement:null,getBoundingClientRect:()=>({left,top:top(),width,height,right:left+width,bottom:top()+height}),focus(){doc.activeElement=el},
+   scrollIntoView(){if(mark!=='='){if(top()<8)down+=top()-8;if(top()+height>high-70)down+=top()+height-high+70}},matches:q=>mark==='*'&&/select/.test(q)||mark==='~'&&/input\[type=range\]/.test(q),closest:()=>null};return el});
+ const c={document:doc,visibleScreen:()=>({id:screen}),menuControls:()=>els,Event:class{constructor(type){this.type=type}},clamp:(v,x,y)=>Math.max(x,Math.min(y,v))};vm.createContext(c);vm.runInContext(between('function menuNav(','\nfunction menuActivate'),c);
  const press=(from,k,at)=>{doc.activeElement=els.find(e=>e.name===from);if(at)down+=doc.activeElement.getBoundingClientRect().top-at;c.menuNav(...{D:[0,1],U:[0,-1],L:[-1,0],R:[1,0]}[k]);return doc.activeElement.name};
- return {press,missed(from){const seen=new Set([from]);for(const n of seen)for(const k of 'RLDU')seen.add(press(n,k));return els.map(e=>e.name).filter(n=>!seen.has(n))}};
+ return {els,press,missed(from){const seen=new Set([from]);for(const n of seen)for(const k of 'RLDU')seen.add(press(n,k));return els.map(e=>e.name).filter(n=>!seen.has(n))}};
 }
 test('on a wide phone the arrows and a pad reach everything in Custom setup, Roomier too',()=>{
  for(const [size,boxes] of Object.entries(SETUP)){
@@ -29,6 +29,16 @@ test('on a wide phone the arrows and a pad reach everything in Custom setup, Roo
   // Scrolled by hand until the row sits under the big Start button, right still means right.
   const under=+boxes.match(/=start \d+ (\d+)/)[1];a.equal(k.press('4','R',under),'easy',size);
  }
+});
+test('up and down leave a slider or a list, and left and right move it',()=>{
+ // Films on a wide phone: the slider is in the bottom row, with nothing under it.
+ const films='theft 31 20 148 36|bridge 185 20 97 36|return 287 20 122 36|supper 415 20 183 36|*scene 604 20 209 36|play 31 334 269 36|~seek 308 344 220 16|back 542 334 271 36',k=keys('cinema',films,390);
+ a.equal(k.press('seek','D'),'back','down goes on to the next thing');a.equal(k.press('seek','U'),'play','up goes to the one before');
+ a.equal(k.press('scene','D'),'play');a.equal(k.press('scene','U'),'supper');a.deepEqual(k.missed('theft'),[]);
+ const seek=k.els.find(e=>e.name==='seek');seek.value=50;seek.told.length=0;a.equal(k.press('seek','R'),'seek');a.equal(seek.value,55);a.equal(k.press('seek','L'),'seek');a.equal(seek.value,50);a.deepEqual(seek.told,['input','change','input','change']);
+ // The first launch has three in a column on an upright phone.
+ const first=keys('firstLaunch','~music 91 426 214 16|~sounds 104 490 202 16|~shake 146 554 159 16|flash 42 616 19 19|jump 33 708 218 44|learn 33 761 218 44',844);
+ a.deepEqual(['music','sounds','shake'].map(n=>first.press(n,'D')),['sounds','shake','flash']);a.deepEqual(['shake','sounds'].map(n=>first.press(n,'U')),['sounds','music']);
 });
 
 // Just enough of a page to build rows in.
@@ -53,6 +63,12 @@ test('one of anything in the results table is one, in every mode',()=>{
  const status=page.match(/const status=people\.map\((.*?)\)\.join/)[1],say=(mode,e)=>new Function('G','some','LIVES_MODES','return '+status)({mode},L.count,new Set(['lks','hotpie']))(e);
  a.equal(say('race',{laps:1}),'1 lap');a.equal(say('lks',{lives:1}),'1 life');a.equal(say('lks',{lives:2}),'2 lives');a.equal(say('ffa',{score:1}),1);
  for(const f of ['index.html','game/match-ribbon.js','game/podium.js','game/ledger.js'])for(const [i,l] of read(f).split('\n').entries())a.doesNotMatch(l,/\.lives\+' lives'|\.laps\+' laps'|\.score\+' (KOs|pies)'/,f+' line '+(i+1));
+});test('the line under a Horde result counts one of everything',()=>{
+ const line=page.split('\n').find(l=>l.startsWith("  sub=(s.night?some(s.completed,'wave')"));a.ok(line);
+ const say=s=>new Function('s','some','let sub;'+line+';return sub')({night:false,completed:3,kills:0,builds:0,repairs:0,...s},L.count);
+ a.equal(say({kills:1,builds:1,repairs:1}),'3 of 15 waves held \u00b7 1 foe turned back \u00b7 1 defence \u00b7 1 repair');
+ a.equal(say({kills:2,builds:3,repairs:4}),'3 of 15 waves held \u00b7 2 foes turned back \u00b7 3 defences \u00b7 4 repairs');
+ a.match(say({night:true,completed:1,kills:1}),/^1 wave held \u00b7 1 foe turned back/);a.match(say({}),/ 0 foes turned back/);
 });
 test('your own row says why you got the silly title, and nobody else is explained',()=>{
  const d=desk(),ents=[{id:0,name:'You',human:1,score:4,walk:200},{id:1,name:'Sir Loin',score:2,walk:90},{id:2,name:'Earl Grey',score:0,walk:20}],saved={};
@@ -119,10 +135,10 @@ test('a phone shows the modes and arenas in rows, with each picture beside its n
 });
 
 // The mode pictures, painted onto canvases that only write down what was asked.
-function painter({silk=true,live=true,pending=false}={}){
+function painter({silk=true,joinery=true,live=true,pending=false}={}){
  const made=[],shown=[],seen=[],art=loaded=>({complete:loaded,on:[],addEventListener(k,f){if(k==='load')this.on.push(f)},arrive(){this.complete=true;for(const f of this.on.splice(0))f()}});
  const canvas=()=>{const c={width:0,height:0,dataset:{},className:'',from:[]};c.getContext=()=>({save(){},restore(){},translate(){},scale(){},clearRect(){c.from.length=0},setTransform(...m){c.at=m},drawImage(img,x,y,w,h){c.from.push([img,w,h])}});made.push(c);return c};
- const c={document:{createElement:canvas,querySelectorAll:()=>shown},ctx:null,TOM:'#f00',silk:art(silk),joinery:art(true),portraitPending:pending,liveCast:()=>live,mkKnight:o=>o,stageCast(){},carpetShadow(){},drawKnight:e=>seen.push([e,c.ctx.at?.()]),drawFlag(){},drawPie(){},drawGate(){},heart(){},fuseSpark(){}};
+ const c={document:{createElement:canvas,querySelectorAll:()=>shown},ctx:null,TOM:'#f00',silk:art(silk),joinery:art(joinery),portraitPending:pending,liveCast:()=>live,mkKnight:o=>o,stageCast(){},carpetShadow(){},drawKnight:e=>seen.push([e,c.ctx.at?.()]),drawFlag(){},drawPie(){},drawGate(){},heart(){},fuseSpark(){}};
  vm.createContext(c);vm.runInContext(between('const modeIcons={};','\n// Repaint any card')+between('function copyCanvas(','\nfunction modeLine('),c);return {c,made,shown,seen};
 }
 const SCENES=[...between('function modeIcon(','\nfunction repaintModes').matchAll(/k==='(\w+)'/g)].map(m=>m[1]);
@@ -147,6 +163,10 @@ test('pies, flags and gates that load late are painted onto cards already up',()
  a.equal(Object.keys(vm.runInContext('modeIcons',c)).length,0,'an unfinished picture is not kept');const old=first.from[0][0];
  c.silk.arrive();a.notEqual(first.from[0][0],old,'painted again in place, on the same card');a.equal(shown[0],first);a.equal(first.from.length,1,'and not on top of the old one');
  a.equal(Object.keys(vm.runInContext('modeIcons',c)).join(),'flags','now it is worth keeping');
+ // The gates are in a picture of their own, and it can be the late one.
+ const gates=painter({joinery:false}),race=gates.c.modeIcon('race');gates.shown.push(race);const bare=race.from[0][0];
+ a.equal(Object.keys(vm.runInContext('modeIcons',gates.c)).length,0);gates.c.joinery.arrive();a.notEqual(race.from[0][0],bare,'the race card gets its gate');a.equal(race.from.length,1);
+ a.equal(Object.keys(vm.runInContext('modeIcons',gates.c)).join(),'race');
  // Without the live armour the cards wait for the drawn knights instead.
  const slow=painter({live:false,pending:true});slow.c.modeIcon('ffa');a.equal(Object.keys(vm.runInContext('modeIcons',slow.c)).length,0);
  a.match(page,/portraitPending=false;if\(!liveCast\(\)\)repaintModes\(\)/);

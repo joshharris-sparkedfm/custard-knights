@@ -5660,7 +5660,7 @@ $('showPlaces').onclick=()=>standings($('board').classList.contains('abridged'))
 function prepareHonours(result){
  const area=$(result?'end':'pause'),s=G.horde;
  const people=G.ents.filter(isMine).sort((a,b)=>a.human-b.human).slice(0,4);
- const win=result&&people.some(p=>G.winners.includes(p));
+ const cheers=p=>G.winners.includes(p)||!!G.level?.includes(p),win=result&&people.some(cheers);
  area.classList.toggle('lit',win);
  area.classList.toggle('watchEnd',!!s);
  if(result){
@@ -5689,7 +5689,7 @@ function prepareHonours(result){
  }
  honoursCast=people.map((p,i)=>mkKnight({
   id:200+i,hero:1,house:p.house,kit:{...p.kit},emblem:p.emblem,color:p.color,plume:p.plume,cape:p.cape,blade:p.blade,
-  pose:p.pose,honour:result&&G.winners.includes(p),face:Math.PI*.5,plate:p.name
+  pose:p.pose,honour:result&&cheers(p),face:Math.PI*.5,plate:p.name
  }));
  honoursStart=performance.now();honoursFrame=-1;
  drawHonours();
@@ -6026,12 +6026,34 @@ function setPause(p){ if(!G||G.demo||G.over)return;if(p)menuFocus.delete('pause'
 addEventListener('keydown',ev=>{ if(ev.code==='Escape'&&!(G&&!G.demo&&!G.over)){ const sc=visibleScreen(); if(sc&&sc.id!=='menu') menuBack(); } });
 // Two people or more on this PC: say who by name, and keep the evening's score between them.
 let sofaTally=null;
-function sofaPlace(sorted){const i=sorted.findIndex(isMine),n=i+1;return i?'Best on the sofa: '+sorted[i].name+', '+(['1st','2nd','3rd'][i]||n+'th')+'.':sorted[0].name+' rules the sofa.';}
+// The order at the final whistle. Fewer times bonked splits a level score, and people go above bots.
+const survival=e=>[e.chick?0:1,e.lives,e.score,-e.deaths],knockouts=e=>[e.score,-e.deaths];
+function byMarks(marks,a,b){const p=marks(a),q=marks(b),i=p.findIndex((v,n)=>v!==q[n]);return i<0?0:q[i]-p[i];}
+const finalOrder=m=>m==='race'?raceRank:(a,b)=>byMarks(LIVES_MODES.has(m)?survival:knockouts,a,b);
+// Level on everything is a draw between people, or in a duel. A bot never takes a tie off a person.
+function wholeDraw(sorted){
+ const order=finalOrder(G.mode),top=sorted.filter(e=>!order(e,sorted[0])),people=top.filter(e=>e.human);
+ if(top.length<2||sorted[0].finished)return null;
+ return people.length>1?people:sorted.length===2?top:null;
+}
+const nameList=list=>list.slice(0,-1).join(', ')+(list.length>1?' and ':'')+list.at(-1);
+// Why one of two people finished above the other, when the score alone does not say.
+function levelNote(a,b,you=()=>false){
+ const lives=LIVES_MODES.has(G.mode),by=!a||!b||G.mode==='race'?-1:(lives?survival:knockouts)(a).findIndex((v,i)=>v!==(lives?survival:knockouts)(b)[i]);
+ if(by<(lives?2:1))return '';
+ const kos=lives&&by===2,on=!kos?some(a.score,G.mode==='kotp'?'point':'KO'):a.lives+(a.lives===1?' life':' lives'),low=you(b);
+ return (kos&&!a.lives?' Out like ':' Level with ')+(low?a:b).name+(kos&&!a.lives?'':' on '+on)+', but '+(kos?'with '+(low?'fewer':'more')+' KOs.':low?'bonked more often.':'bonked less.');
+}
+function sofaPlace(sorted){
+ const mine=sorted.filter(isMine),order=finalOrder(G.mode),level=mine.filter(e=>!order(e,mine[0])),i=sorted.indexOf(mine[0]),place=['1st','2nd','3rd'][i]||i+1+'th';
+ if(level.length>1&&!mine[0].finished)return 'Best on the sofa: '+nameList(level.map(e=>e.name))+', level in '+place+'.';
+ return (i?'Best on the sofa: '+mine[0].name+' in '+place+'.':mine[0].name+' rules the sofa.')+levelNote(mine[0],mine[1]);
+}
 function sofaSides(won){const all=G.ents.filter(isMine),names=all.filter(e=>e.team===won).map(e=>e.name);return names.length&&names.length<all.length?' '+names.join(names.length>2?', ':' and ')+(names.length>1?' take':' takes')+' the pie.':null;}
 function tallySofa(){
  const people=G.ents.filter(isMine),seat=id=>{const e=G.ents[id];return e&&isMine(e)?e.human:0;};$('sofaLine').hidden=true;
  if(people.length<2||G.horde||G.campaign||G.practice||G.firstFight)return;
- sofaTally=CKSofaTally.record(sofaTally,{people:people.map(e=>({seat:e.human,name:e.name,team:e.team})),teams:isTeams(G.mode),winners:G.winners.filter(isMine).map(e=>e.human),
+ sofaTally=CKSofaTally.record(sofaTally,{people:people.map(e=>({seat:e.human,name:e.name,team:e.team})),teams:isTeams(G.mode),drawn:isTeams(G.mode)?!G.winners.length:!!G.level?.some(isMine),winners:G.winners.filter(isMine).map(e=>e.human),
   deeds:(G.deeds||[]).filter(d=>!d.self&&seat(d.byId)&&seat(d.victimId)).map(d=>({by:seat(d.byId),who:seat(d.victimId)}))});
  $('sofaLine').textContent=CKSofaTally.line(sofaTally);$('sofaLine').hidden=false;
 }
@@ -6067,7 +6089,7 @@ function openLedger(){
 }
 function finalResults(sorted){
  return G.ents.filter(e=>e.human).map(e=>{
-  const place=sorted.indexOf(e)+1,won=G.winners.includes(e),m=G.mode;
+  const place=G.level?.includes(e)?1:sorted.indexOf(e)+1,won=G.winners.includes(e),m=G.mode;
   let coins=3+(won?5:0)+(place<=(G.small?Math.max(1,Math.round(G.ents.length*3/8)):3)?2:0);
   if(m==='heist')coins+=e.score*4;else if(m==='kotp')coins+=Math.floor(e.score/4);else if(m==='race')coins+=e.laps*2;else coins+=Math.min(20,e.score);
   if(G.horde)coins=CKHorde.earnings(G.horde);
@@ -6118,13 +6140,17 @@ function endMatch(remoteResults){
  endRareEvent(false);G.over=true;clearBanner();heraldStage.rest();sfxMixer?.stopWarnings(); $('pauseBtn').hidden=true; showTouch(false);
  $('setupBtn').textContent=G.horde?'Change players':'Change setup';
  $('againBtn').hidden=$('setupBtn').hidden=NET.role==='client';$('againBtn').textContent='Rematch'; $('menuBtn').textContent=NET.role==='host'?'Back to lobby':NET.role==='client'?'Leave':'Menu';
- const m=G.mode, sorted=G.ents.slice().sort((a,b)=>LIVES_MODES.has(m)?((b.chick?0:1)-(a.chick?0:1)||b.lives-a.lives||b.score-a.score||a.deaths-b.deaths):m==='race'?raceRank(a,b):b.score-a.score||a.deaths-b.deaths);
+ const m=G.mode,order=finalOrder(m),sorted=G.ents.slice().sort((a,b)=>order(a,b)||Number(!!b.human)-Number(!!a.human));
  // "You" only means one person when one person is playing.
  let title,sub; const me=G.ents.find(isMine), myTeam=me?me.team:null, you=e=>isMine(e)&&!sofa();
- if(isTeams(m)){ let rs=0,bs=0; G.ents.forEach(e=>e.team==='red'?rs+=e.score:bs+=e.score); G.winners=rs===bs?[]:G.ents.filter(e=>e.team===(rs>bs?'red':'blue')); } else G.winners=[sorted[0]];
+ if(isTeams(m)){ let rs=0,bs=0; G.ents.forEach(e=>e.team==='red'?rs+=e.score:bs+=e.score); G.winners=rs===bs?[]:G.ents.filter(e=>e.team===(rs>bs?'red':'blue')); } else{G.level=wholeDraw(sorted);G.winners=G.level?[]:[sorted[0]];}
  if(isTeams(m)){ let rs=0,bs=0; G.ents.forEach(e=>e.team==='red'?rs+=e.score:bs+=e.score); const unit=m==='heist'?'pies':m==='flags'?'points':'KOs'; title=rs===bs?'Dead heat!':(rs>bs?'Red team wins!':'Blue team wins!'); const won=(rs>bs?'red':rs<bs?'blue':null); sub=`Red ${rs}, Blue ${bs} ${unit} on ${G.map.name}.`+(won&&myTeam?(sofaSides(won)??(won===myTeam?' Your side takes the pie.':' Not your side this time.')):''); }
- else { const w=sorted[0]; title=you(w)?'You win!':w.name+' wins!'; if(LIVES_MODES.has(m)) title=you(w)?(m==='hotpie'?'You dodged the hot pie!':'You are the last knight standing!'):w.name+(m==='hotpie'?' survived the hot pie!':' is the last knight standing!'); if(m==='race') title=you(w)?'You win the race!':w.name+' wins the race!';
-  sub=sofa()?sofaPlace(sorted):me?(LIVES_MODES.has(m)?`You finished #${sorted.indexOf(me)+1} with ${some(me.score,'KO')}.`:m==='kotp'?`You finished #${sorted.indexOf(me)+1} with ${some(me.score,'point')} on the pie.`:m==='race'?`You finished #${sorted.indexOf(me)+1}, ${me.finished?'over the line':some(me.laps,'lap')+' done'}.`:`You finished #${sorted.indexOf(me)+1} with ${some(me.score,'KO')} on ${G.map.name}.`):''; }
+ else if(G.level){
+  title='It’s a draw!';const names=G.level.map(e=>you(e)?'You':e.name);
+  sub=nameList(names)+' are level on everything.'+(me&&!G.level.some(isMine)?` You finished #${sorted.indexOf(me)+1}.`:' Rematch?');
+ }
+ else { const w=sorted[0]; title=you(w)?'You win!':w.name+' wins!'; if(LIVES_MODES.has(m)&&(m==='hotpie'||sorted.filter(e=>!e.chick).length<2)) title=you(w)?(m==='hotpie'?'You dodged the hot pie!':'You are the last knight standing!'):w.name+(m==='hotpie'?' survived the hot pie!':' is the last knight standing!'); if(m==='race') title=you(w)?'You win the race!':w.name+' wins the race!';
+  sub=sofa()?sofaPlace(sorted):me?(LIVES_MODES.has(m)?`You finished #${sorted.indexOf(me)+1} with ${some(me.score,'KO')}.`:m==='kotp'?`You finished #${sorted.indexOf(me)+1} with ${some(me.score,'point')} on the pie.`:m==='race'?`You finished #${sorted.indexOf(me)+1}, ${me.finished?'over the line':some(me.laps,'lap')+' done'}.`:`You finished #${sorted.indexOf(me)+1} with ${some(me.score,'KO')} on ${G.map.name}.`)+(sorted[0].human&&sorted[1]?.human&&sorted.indexOf(me)<2?levelNote(sorted[0],sorted[1],isMine):''):''; }
  if(G.horde){
   collectionUnlocks=[];
   const s=G.horde,won=s.phase==='won'||!!s.night;G.winners=won?sorted.slice():[];
@@ -6150,7 +6176,7 @@ function endMatch(remoteResults){
  const roster=G.horde?G.ents:sorted;
  roster.forEach((e,i)=>{ const li=document.createElement('li'); if(isMine(e))li.className='me';
   const big=LIVES_MODES.has(G.mode)?(e.chick?'out':e.lives+'♥'):G.mode==='race'?(e.finished?'done':some(e.laps,'lap')):String(e.score), small=G.mode==='heist'?some(e.score,'pie'):G.mode==='race'?'':`${e.deaths} bonked`;
-  li.innerHTML=`<span class="ko">${i+1}</span><span class="dot" style="background:${e.color}"></span><span></span><span class="ko">${big}</span><span class="dd">${small}</span>`;
+  li.innerHTML=`<span class="ko">${G.level?.includes(e)?1:i+1}</span><span class="dot" style="background:${e.color}"></span><span></span><span class="ko">${big}</span><span class="dd">${small}</span>`;
   if(G.horde){
    li.children[0].textContent=e.human?'P'+e.human:'AI';
    li.children[3].textContent=some(e.score,'KO');
@@ -6159,7 +6185,7 @@ function endMatch(remoteResults){
   li.children[2].textContent=e.name; ol.appendChild(li); });
  tallySofa();writeLedger(roster);
  productEvent('round_completed',{roundId:G.roundId,result:G.winners.length?(G.winners.some(isMine)?'win':'loss'):'draw'});
- cueMusic(G.winners.some(isMine)?'victory':'defeat');
+ cueMusic(G.winners.concat(G.level||[]).some(isMine)?'victory':'defeat');
  menuFocus.delete('end');$('end').hidden=false;prepareHonours(true);
  queueMicrotask(()=>{if(!$('end').hidden){focusScreen($('end'));$('end').querySelector('.ledger').scrollTop=0;}});
  if(G.firstFight){if(SET.replay&&!location.search.includes('qa'))showBonk();firstFightFinish('completed');for(const el of $('end').querySelectorAll('.collectionReward,.collectionPodium'))el.remove();return;}
@@ -6712,7 +6738,6 @@ function showCup(){if(!CUP||CUP.status==='playing')return;
  if($('cupResults').hidden){cupRover=null;cupCalm=performance.now()+1200;}
  $('end').hidden=true;const resultCue=musicCue;showScreen('cupResults');cueMusic(CUP.status==='complete'?(CKCup.winners(CUP).some(k=>cupLocalKeys().includes(k))?'victory':'defeat'):resultCue);cupUI.render(CUP);
  if(CUP.status==='complete'){
-  if(sofaTally&&cupLocalKeys().length>1){const p=document.createElement('p');p.className='sofaLine';p.textContent=CKSofaTally.line(sofaTally);$('cupResults').querySelector('.cupLead')?.after(p);}
   const winners=CKCup.winners(CUP),locals=cupLocalKeys();
   $('cupResults').classList.toggle('lit',winners.some(k=>locals.includes(k)));
   const key=e=>e.human?cupKey(e):'rival:'+e.id;
@@ -6723,6 +6748,7 @@ function showCup(){if(!CUP||CUP.status==='playing')return;
   honoursStart=performance.now();honoursFrame=-1;drawHonours();
  }
  if(cupLocalKeys().some(k=>CUP.players.some(p=>p.key===k&&p.connected)))showCollectionReward($('cupPrizes'));
+ if(sofaTally&&cupLocalKeys().length>1){const p=document.createElement('p');p.className='sofaLine';p.textContent=CKSofaTally.line(sofaTally);$('cupResults').querySelector('.cupLead')?.after(p);}
 }
 function syncCup(){if(NET.role==='host')broadcast({t:'cup',state:CUP});showCup();}
 function receiveCup(state){

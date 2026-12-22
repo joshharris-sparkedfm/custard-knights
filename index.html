@@ -3136,8 +3136,11 @@ function drawKnight(e){
 
    ctx.save();
    CKCollectionArt.pose(ctx,e,r,t,G.over||e.collectionPreview);
-   CKArmour.draw(ctx,e,r,SET.flash);ctx.restore();
-   if(isBoss(e)&&!e.marshal)drawCrown(r,sprTop(r)-lift+r*.55);
+   if(e.fx.thorns&&!isChicken(e))CKTrifle.belt(ctx,r,-r*.36-lift,stillNow()?0:t*.5,false);
+   CKArmour.draw(ctx,e,r,SET.flash);
+   if(e.goo>0&&!isChicken(e))CKTrifle.dollop(ctx,0,-r*1.98-lift,r*1.5,e.goo);
+   ctx.restore();
+   if(isBoss(e)&&!e.marshal)drawCrown(e,r);
    if(!isChicken(e))knightFx(e,r,t,fx,fy,moving);ctx.restore();return;
   }
  }
@@ -3156,7 +3159,7 @@ function drawKnight(e){
   const weapon=()=>{ctx.save();ctx.translate(0,-bob-r*.3);if(e.swing>0&&e.swingKind==='bash')drawShield(e,r);else if(e.wpn)drawHeld(e,r);else if(proceduralBlade(e))drawSword(e,r);ctx.restore();};
   ctx.save(); ctx.translate(0,-lift); const ok=drawKnightSprite(e,r,moving&&!ride&&!pony,bob,weapon); ctx.restore();
   if(ok){ // a knight riding Steve stands on his back; the boss wears its crown on top of the baked helm
-   if(isBoss(e)) drawCrown(r,sprTop(r)-lift+r*.55);
+   if(isBoss(e)) drawCrown(e,r);
    CKCollectionArt.drawFront(ctx,e,r,G.clock,{results:G.over,preview:e.collectionPreview,headY:sprTop(r)+r*.65-lift});
    knightFx(e,r,t,fx,fy,moving); ctx.restore(); return; }
   if(ride){ ctx.restore(); return; } }
@@ -3186,7 +3189,7 @@ function drawKnight(e){
  if(!front) drawPlume(e,hy-hr*.18,hr,fx,moving);
  if(e.goo>0){ const k=Math.min(1,e.goo/2.5); custardBlob(0,hy-hr*.55,hr*.85,e.id*3.1,Math.min(1,e.goo),1.1,0); ctx.fillStyle=CU.body; ctx.strokeStyle=CU.edge; ctx.lineWidth=2; for(const k2 of [-.5,.2,.6]){ const L=hr*(.5+(1-k)*.9); ctx.beginPath(); ctx.moveTo(k2*hr-hr*.1,hy-hr*.2); ctx.quadraticCurveTo(k2*hr-hr*.12,hy+L*.5,k2*hr,hy+L); ctx.quadraticCurveTo(k2*hr+hr*.12,hy+L*.5,k2*hr+hr*.1,hy-hr*.2); ctx.closePath(); ctx.fill(); ctx.stroke(); } }
  if(SET.flash&&e.flash>0){ circle(0,hy,hr,'rgba(255,255,255,.7)'); ell(0,r*.05,r*.66,r*.5,'rgba(255,255,255,.6)'); }
- if(isBoss(e)) drawCrown(r,hy-hr*.8);
+ if(isBoss(e)&&!CKTrifle.crown(ctx,0,hy-hr*.74-r*1.2,r*1.4)) drawPlainCrown(r,hy-hr*.8);
  ctx.restore();
  if(!shieldBehind) drawShield(e,r);
  if(fy>=-.25) weapon();
@@ -3194,13 +3197,20 @@ function drawKnight(e){
  knightFx(e,r,t,fx,fy,moving);
  ctx.restore();
 }
-function drawCrown(r,y){ ctx.fillStyle=lgrad(ctx,0,y-r*.55,0,y,['#FFF1B0','#FFC933','#B7791A']); ctx.strokeStyle=INK; ctx.lineWidth=3; ctx.lineJoin='round'; ctx.beginPath(); ctx.moveTo(-r*.5,y); ctx.lineTo(-r*.5,y-r*.45); ctx.lineTo(-r*.25,y-r*.2); ctx.lineTo(0,y-r*.55); ctx.lineTo(r*.25,y-r*.2); ctx.lineTo(r*.5,y-r*.45); ctx.lineTo(r*.5,y); ctx.closePath(); ctx.fill(); ctx.stroke(); circle(0,y-r*.15,r*.08,TOM,INK,1.5); }
+// The crown sits on the pudding, clear of the visor. headTop() allows for the
+// crest as well, so hand that back: plumes stand up behind the points.
+function drawCrown(e,r){
+ const live=liveCast()&&CKArmour.has(e),crest=e.kit?.plume;
+ const y=(headTop(e)-e.y)/brawlScale(e)+(live?r*(crest==='flame'?.49:crest==='feather'?.28:.14)+(e.fx.steve||onHorse(e)?r*.34:r*.05):8-r*.26);
+ if(!CKTrifle.crown(ctx,0,y,r*1.42,stillNow()?.05:.05+.045*Math.sin(G.clock*3+e.walk)))drawPlainCrown(r,y+r*1.2);
+}
+function drawPlainCrown(r,y){ ctx.fillStyle=lgrad(ctx,0,y-r*.55,0,y,['#FFF1B0','#FFC933','#B7791A']); ctx.strokeStyle=INK; ctx.lineWidth=3; ctx.lineJoin='round'; ctx.beginPath(); ctx.moveTo(-r*.5,y); ctx.lineTo(-r*.5,y-r*.45); ctx.lineTo(-r*.25,y-r*.2); ctx.lineTo(0,y-r*.55); ctx.lineTo(r*.25,y-r*.2); ctx.lineTo(r*.5,y-r*.45); ctx.lineTo(r*.5,y); ctx.closePath(); ctx.fill(); ctx.stroke(); circle(0,y-r*.15,r*.08,TOM,INK,1.5); }
 function knightFx(e,r,t,fx,fy,moving){
  if(e.guardLock>0){ctx.save();ctx.strokeStyle=TOM;ctx.lineWidth=3;ctx.lineCap='round';for(const k of [-1,1]){ctx.beginPath();ctx.moveTo(k*r*.78,-r*.4);ctx.lineTo(k*r*1.05,-r*.12);ctx.lineTo(k*r*.88,r*.15);ctx.stroke();}ctx.restore();}
  if(e.whiffT>0&&e.swing<=0){ctx.save();ctx.globalAlpha=clamp(e.whiffT/.25,0,1);ctx.strokeStyle=CREAM;ctx.lineWidth=2;ctx.beginPath();ctx.arc(fx*r*1.25,fy*r*.6,r*.2,.15,2.2);ctx.stroke();ctx.restore();}
 
  if(e.stun>0){ ctx.fillStyle=CUST; ctx.strokeStyle=INK; ctx.lineWidth=1.5; for(let i=0;i<3;i++){ const a=G.clock*9+i*2.09; star4(ctx,Math.cos(a)*r*.7,-r*(e.kit.helm==='roosterCrown'?3:useSprites()?2.5:2.8)+Math.sin(a)*r*.2,5); ctx.fill(); ctx.stroke(); } }
- if(e.fx.thorns){ ctx.strokeStyle=INK; ctx.fillStyle='#C9D0EE'; ctx.lineWidth=1.5; for(let i=0;i<8;i++){ const a=i*Math.PI/4+t*.6, x1=Math.cos(a)*r*.95, y1=-r*.4+Math.sin(a)*r*.76; ctx.beginPath(); ctx.moveTo(x1+Math.cos(a+1.57)*4,y1+Math.sin(a+1.57)*3); ctx.lineTo(x1+Math.cos(a)*11,y1+Math.sin(a)*9); ctx.lineTo(x1-Math.cos(a+1.57)*4,y1-Math.sin(a+1.57)*3); ctx.closePath(); ctx.fill(); ctx.stroke(); } }
+ if(e.fx.thorns&&!CKTrifle.belt(ctx,r,-r*.36,stillNow()?0:t*.5,true)){ ctx.strokeStyle=INK; ctx.fillStyle='#C9D0EE'; ctx.lineWidth=1.5; for(let i=0;i<8;i++){ const a=i*Math.PI/4+t*.6, x1=Math.cos(a)*r*.95, y1=-r*.4+Math.sin(a)*r*.76; ctx.beginPath(); ctx.moveTo(x1+Math.cos(a+1.57)*4,y1+Math.sin(a+1.57)*3); ctx.lineTo(x1+Math.cos(a)*11,y1+Math.sin(a)*9); ctx.lineTo(x1-Math.cos(a+1.57)*4,y1-Math.sin(a+1.57)*3); ctx.closePath(); ctx.fill(); ctx.stroke(); } }
  if(e.fx.regen){ ctx.save(); ctx.globalCompositeOperation='lighter'; for(let i=0;i<3;i++){ const ph=((t*.8+i/3)%1); ctx.fillStyle=`rgba(255,220,90,${(1-ph)*.9})`; star4(ctx,Math.sin(t*3+i*2.1)*r*.6,-r*.2-ph*r*1.4,3+(1-ph)*3); ctx.fill(); } ctx.restore(); }
  // Tiny inward sparks show attraction. Fire glints share the existing amber glow.
  if(e.fx.magnet||e.fx.norr){
@@ -3367,7 +3377,7 @@ function drawBakeryActor(target,p){
 const sprTop=r=>r*.72-(SPR?(SPR.anchorY-SPR.topY)*sprScale(r):r*3);
 function heart(x,y,s,fill){ ctx.beginPath(); ctx.moveTo(x,y+s*.9); ctx.bezierCurveTo(x-s*1.5,y-s*.1,x-s*.7,y-s*1.2,x,y-s*.35); ctx.bezierCurveTo(x+s*.7,y-s*1.2,x+s*1.5,y-s*.1,x,y+s*.9); ctx.closePath(); ctx.fillStyle=fill; ctx.fill(); ctx.lineWidth=2; ctx.strokeStyle=INK; ctx.stroke(); }
 const headTop=e=>{const r=e.r*sizeMul(e),helm=e.kit&&e.kit.helm;let top;
- if(useSprites()&&!isChicken(e))top=sprTop(r)-(helm==='roosterCrown'?r*.87:helm==='riceGuard'?r*.12:0)-(isBoss(e)?r*.3:0)-(e.fx.steve?r*1.55:0)-8;
+ if(useSprites()&&!isChicken(e))top=sprTop(r)-(helm==='roosterCrown'?r*.87:helm==='riceGuard'?r*.12:0)-(isBoss(e)?r*.1:0)-(e.fx.steve?r*1.55:0)-8;
  else top=-r*(isChicken(e)?2.1:helm==='roosterCrown'?3.35:3.05)-(isBoss(e)?r*.35:0)-(e.fx.steve?r*1.55:0);
  if(liveCast()&&CKArmour.has(e)&&!isChicken(e)){
   // The live saddle sits above the old atlas anchor. Leave room for the
@@ -3375,7 +3385,7 @@ const headTop=e=>{const r=e.r*sizeMul(e),helm=e.kit&&e.kit.helm;let top;
   const crest=e.kit?.plume;
   const lift=onHorse(e)?1.60:e.fx.steve?1.54:0;
   const crown=crest==='flame'?3.39:crest==='feather'?3.18:3.04;
-  return e.y-(crown+lift+(isBoss(e)?.35:0))*r*brawlScale(e);
+  return e.y-(crown+lift)*r*brawlScale(e);
  }
  return e.y+(top-(onHorse(e)?1.24*r:0))*brawlScale(e);};
 function brawlLabels(live){
@@ -3599,6 +3609,7 @@ function drawPadItem(p){
  ctx.restore();
 }
 function drawBanana(b){
+ if(CKTrifle.peel(ctx,b.x,b.y,b.a,b.t))return;
  ctx.save(); ctx.translate(b.x,b.y); ctx.rotate(b.a); ctx.globalAlpha=Math.min(1,b.t);
  ctx.lineCap='round'; ctx.strokeStyle=INK; ctx.lineWidth=11; ctx.beginPath(); ctx.arc(0,-6,12,.3,Math.PI-.3); ctx.stroke();
  ctx.strokeStyle=CUST; ctx.lineWidth=6; ctx.stroke(); ctx.strokeStyle='rgba(255,255,255,.6)'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(0,-7,11,.8,1.9); ctx.stroke(); ctx.restore();
@@ -3748,7 +3759,7 @@ function drawBases(){
  } for(const [pts,team] of [[G.left,'red'],[G.right,'blue']]){ if(!pts.length) continue; const cx0=pts.reduce((a,p)=>a+p.x,0)/pts.length, cy0=pts.reduce((a,p)=>a+p.y,0)/pts.length, col=team==='red'?TOM:'#4DA8FF';
  objectiveEdges(cx0,cy0,150,110,col);
  otext(team.toUpperCase()+' BASE',cx0,cy0-124,16,col); } }
-function drawBees(b){ for(let i=0;i<7;i++){ const a=G.clock*9+i*1.9, x=b.x+Math.cos(a)*(10+i*2.2)+Math.sin(G.clock*23+i)*4, y=b.y-12+Math.sin(a*1.3)*8;
+function drawBees(b){ if(CKTrifle.bees(ctx,b.x,b.y,G.clock,stillNow()))return; for(let i=0;i<7;i++){ const a=G.clock*9+i*1.9, x=b.x+Math.cos(a)*(10+i*2.2)+Math.sin(G.clock*23+i)*4, y=b.y-12+Math.sin(a*1.3)*8;
   ctx.fillStyle='rgba(255,255,255,.7)'; ctx.beginPath(); ctx.ellipse(x-3,y-3,4,2.5,-.5,0,7); ctx.fill(); ctx.fillStyle=CUST; ctx.strokeStyle=INK; ctx.lineWidth=1.5; ctx.beginPath(); ctx.ellipse(x,y,5,3.5,0,0,7); ctx.fill(); ctx.stroke(); ctx.fillStyle=INK; ctx.fillRect(x-1.5,y-3.5,2,7); } }
 // Preserve a readable blast boundary without the spinning dashed overlay.
 // Draw the light under the action. Scattered embers trace the reach

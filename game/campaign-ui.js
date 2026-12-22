@@ -264,7 +264,7 @@
     rind:campaign.save.sharedBun?'Pip has a new neighbour at supper. Mabel sets seven places every night now.':'At dusk the seventh place is set. This time the king leaves it alone.'
    }[id];
   }
-  function ended(r,unlocks=[]){close();result.p.replaceChildren();result.p.dataset.resultReceipt=r.receipt||'';const n=C.byId[r.id];const banner=el('div',undefined,'result-banner');banner.appendChild(plate(n.id));result.p.appendChild(banner);
+  function ended(r,unlocks=[]){close();result.p.replaceChildren();result.p.dataset.resultReceipt=r.receipt||'';result.p.dataset.lost=String(!r.won);const n=C.byId[r.id];const banner=el('div',undefined,'result-banner');banner.appendChild(plate(n.id));result.p.appendChild(banner);
 
    result.p.appendChild(el('small',r.won?'Chapter complete':'Regroup','folio-kicker'));result.p.appendChild(el('h2',chapters[n.id][0]));result.p.appendChild(el('p',r.won?chapterOutcome(n.id):r.reason||n.tip,'result-echo'));const list=el('ol',undefined,'campaign-spoons');const saved=campaign.save.results[r.id];
    const ledger=el('details',undefined,'result-ledger');

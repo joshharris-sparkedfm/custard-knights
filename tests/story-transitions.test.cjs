@@ -50,6 +50,16 @@ test('a film always offers one next step, by button or by touching the picture, 
   gold.onclick();gold.onclick();assert.deepEqual(h.launches,[[id,false]],'the last press starts the chapter once');
  }
 });
+// Phones on their side hide every note, and the tall picture pushed the help off the screen.
+test('a lost chapter offers both retries and its tip, on a phone as well',()=>{
+ const lost=(assisted,help)=>{const h=uiHarness();h.ui.ended({id:'puddings',next:null,won:false,reason:'All three puddings got smashed.',spoons:[false,false,false],added:[],outro:[],assisted,help});return h;};
+ let h=lost(false,0);h.button('Retry now');h.button('Retry with assistance');
+ assert.equal(h.find(e=>e.dataset?.lost==='true').dataset.lost,'true');
+ h=lost(true,2);h.button('Retry now');assert.ok(h.find(e=>e.className==='note'&&e.textContent==='Next try: tougher puddings and slower raiders.'));
+ const css=require('node:fs').readFileSync(require.resolve('../game/seventh-place.css'),'utf8').replace(/\r/g,'');
+ const small=css.slice(css.indexOf('both ways to try again are on show'),css.indexOf('A phone on its side'));
+ assert.match(small,/max-height:433px/);assert.match(small,/\[data-lost=true\]>\.note\{display:block/);assert.match(small,/\.result-banner\{height:48px;min-height:48px/);
+});
 test('unchanged encounters retain full authored outro and next briefing on default Continue',()=>{
  for(const [id,next] of [['bridge','stirling'],['stirling','steve'],['steve','rind']]){
   const h=uiHarness();h.ui.ended({id,next,won:true,added:[],outro:C.byId[id].outro});h.button('Continue: '+C.byId[next].title).onclick();

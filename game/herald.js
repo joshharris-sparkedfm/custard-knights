@@ -158,28 +158,50 @@
  const ease=u=>1-(1-u)**3;
  // Where a caption may sit without covering your knight. It likes the space
  // under the score, and drops below him when he fights near the top rail.
- // you: the top and bottom of him on screen, name tag included.
+ // you: the top and bottom of him on screen, name tag included. others: anyone
+ // else worth seeing. at: where it is now, which it keeps for as long as it can.
  function place(o){
-  const half=o.half,first=o.top+half,clear=y=>!o.you||y+half<=o.you.top||y-half>=o.you.bottom;
-  const like=Math.max(first,o.like);
-  if(clear(like))return like;
-  const above=o.you.top-half;
-  if(above>=first)return above;
-  const below=o.you.bottom+half;
-  return below+half<=o.bottom?below:Math.max(first,Math.min(o.bottom-half,o.you.top-o.top>o.bottom-o.you.bottom?above:below));
+  const half=o.half,first=o.top+half,last=Math.max(first,o.bottom-half),you=o.you,others=o.others||[];
+  const clear=(y,k)=>!k||y+half<=k.top+.01||y-half>=k.bottom-.01;
+  const like=Math.max(first,o.like),spots=[...(o.at===undefined?[]:[o.at]),like];
+  for(const k of [you,...others])if(k)spots.push(k.top-half,k.bottom+half);
+  const free=spots.filter(y=>y>=first-.01&&(y<=last+.01||y===like)&&clear(y,you)),best=free.find(y=>others.every(k=>clear(y,k)))??free[0];
+  if(best!==undefined||!you)return best??like;
+  return Math.max(first,Math.min(last,you.top-o.top>o.bottom-you.bottom?you.top-half:you.bottom+half));
+ }
+ // Moves a caption to its place. x keeps where it is, how big and on which side.
+ // It is pushed along in front of your knight, and when that side runs out it
+ // hops over and fades in again. A slide to the other side would cross his face.
+ // Says whether it found room. A window too small for both of you shows only him.
+ function settle(x,o){
+  const room=o.you?Math.max(o.you.top-o.top,o.bottom-o.you.bottom,1):o.bottom-o.top,full=tall(x,o.scale)*2;
+  // A phone on its side has little room. The second line goes first, then some size.
+  if(x.note&&full*.8>room)x.bare=true;
+  const need=tall(x.bare?{...x,note:''}:x,o.scale)*2;
+  x.fit=Math.max(.45,Math.min(x.fit||1,room/need));
+  const half=x.half=need*x.fit/2,to=place({...o,half,at:x.y});
+  const across=k=>{const mid=(k.top+k.bottom)/2;return x.y<mid!==to<mid;};
+  if(x.hop!==undefined)x.hop+=o.dt;
+  if(x.y===undefined||o.calm)x.y=to;
+  else if([o.you,...(o.others||[])].some(k=>k&&across(k))){x.y=to;x.hop=0;}
+  else{
+   x.y+=(to-x.y)*Math.min(1,o.dt*9);
+   if(o.you)x.y=to<(o.you.top+o.you.bottom)/2?Math.min(x.y,Math.max(to,o.you.top-half)):Math.max(x.y,Math.min(to,o.you.bottom+half));
+  }
+  return !o.you||x.y+half<=o.you.top+1||x.y-half>=o.you.bottom-1;
  }
  // A pennant in the colours of whoever it is about, with a picture for anyone
  // who does not stop to read. The picture and the colours come from the battle.
  function headline(c,x,o){
   const call=NEWS[x.call],small=call.rank<10,size=call.size*(o.scale||1),left=x.max-x.t,words=x.text||call.text;
   const enter=o.still?1:Math.min(1,x.t/.18),leave=Math.max(0,Math.min(1,left/.22)),land=ease(enter);
-  const note=detail(x),fine=(small?17:21)*Math.max(.8,o.scale||1);
-  c.save();c.globalAlpha=(o.still?Math.min(1,x.t/.12+.01):Math.min(1,.2+enter))*leave;c.translate(o.x,o.y);
+  const note=x.bare?'':detail(x),fine=(small?17:21)*Math.max(.8,o.scale||1);
+  c.save();c.globalAlpha=(o.still?Math.min(1,x.t/.12+.01):Math.min(1,.2+enter))*leave*landed(x);c.translate(o.x,o.y);
   c.font=size+'px '+o.big;c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';
   const icon=!small&&x.icon&&o.icon?size*1.25:0,wide=c.measureText(words).width;
   c.font='900 '+fine+'px '+o.small;const under=note?c.measureText(note).width:0;
   const full=wide+(icon?icon*2+20:0),fit=Math.min(1,(o.width||900)/(Math.max(full,under)+(small?0:size*1.95)));
-  c.scale(fit,fit);
+  c.scale(fit*(x.fit||1),fit*(x.fit||1));
   if(small)c.scale(1.35-.35*land,1.35-.35*land);
   else{
    const w=Math.max(full,under)/2+size*.45,h=size*.62+(note?fine*.78:0),tail=size*.5,open=.25+.75*land;
@@ -200,17 +222,19 @@
  }
  // Half the height a call needs, so the battle can keep it off your knight.
  const tall=(x,scale=1)=>{const n=NEWS[x.call],s=(n?n.size:CALLS[x.call]?.size||54)*scale;return n?.rank<10?s*.6+14:n?s*.62+(x.note?17*Math.max(.8,scale):0)+8:s*.75+8;};
+ // How much of it shows just after it hopped over your knight.
+ const landed=x=>x.hop===undefined?1:Math.min(1,.1+x.hop/.16);
  function paint(c,x,o){
   if(NEWS[x.call])return headline(c,x,o);
   const call=CALLS[x.call],size=(call.size||54)*(o.scale||1)*(o.phone?.94:1),left=x.max-x.t;
   const enter=Math.min(1,x.t/.16),leave=Math.max(0,Math.min(1,left/.22));
   // Lands with a thump, then breathes. Reduced shake keeps it still.
   const zoom=o.still?1:enter<1?1.55-.55*ease(enter):1+.035*Math.exp(-7*(x.t-.16))*Math.sin(34*(x.t-.16));
-  c.save();c.globalAlpha=Math.min(1,.25+enter)*leave;c.translate(o.x,o.y);c.scale(zoom,zoom);
+  c.save();c.globalAlpha=Math.min(1,.25+enter)*leave*landed(x);c.translate(o.x,o.y);c.scale(zoom,zoom);
   if(!o.still&&call.loud&&x.t<.5){const j=(.5-x.t)*5;c.translate(j*Math.sin(x.t*91),j*Math.cos(x.t*77));}
   c.font=size+'px '+o.big;c.textAlign='left';c.textBaseline='middle';c.lineJoin='round';
   const art=medal(),box=art?size*1.75:0,wide=c.measureText(call.text).width,full=box+wide+(box?10:0),fit=Math.min(1,(o.width||900)/full);
-  c.scale(fit,fit);
+  c.scale(fit*(x.fit||1),fit*(x.fit||1));
   const start=-full/2,tx=start+box+(box?10:0);
   if(art){
    const i=Object.keys(CALLS).indexOf(x.call),tilt=o.still?0:-.1+.1*ease(enter);
@@ -224,5 +248,5 @@
   c.fillStyle='#fff1d2';c.fillText(note,tx+2,size*.6);
   c.restore();
  }
- return {CALLS,NEWS,SPLATS,RULES,ids,tally,stage,spoken,weight,detail,paint,place,tall,medal,CELL};
+ return {CALLS,NEWS,SPLATS,RULES,ids,tally,stage,spoken,weight,detail,paint,place,settle,tall,medal,CELL};
 });

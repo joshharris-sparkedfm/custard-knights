@@ -102,7 +102,7 @@ test('one player picks with the arrows and Enter, or a controller, and the same 
   const s=cup([{dev:'pad',idx:0}],{solo:true});s.c.PADS=[{index:0}];
   s.key('ArrowRight');assert.equal(s.nav,1,'arrows walk the menu');s.find('local:1-vote-1').focus();press(s);assert.deepEqual(s.votes(),[1]);
   s.find('local:1-ready').focus();press(s);assert.deepEqual([s.ready(),s.at()],[[true],'next']);
-  press(s);assert.equal(s.c.started,undefined);s.wait(700);press(s);assert.equal(s.c.started,1);assert.equal(s.state.choice,1);
+  press(s);assert.equal(s.c.started,undefined);s.wait(700);s.find('local:1-vote-0').focus();press(s);assert.equal(s.c.started,1,'from a vote as well');assert.equal(s.state.choice,1,'and the vote stands');
  }
 });
 test('a guest at their own screen can be ready, stay ready, and still change their mind',()=>{

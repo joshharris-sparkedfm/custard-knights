@@ -932,6 +932,7 @@ select{font:inherit;font-weight:800;border:3px solid var(--ink);border-radius:12
 <script src="game/herald.js"></script>
 <script src="game/thumb-pad.js"></script>
 <script src="game/scan-to-join.js"></script>
+<script src="game/mass-battle-news.js"></script>
 <script src="game/mass-battle-ui.js"></script>
 <script src="audio/soundtrack.js"></script>
 <script src="audio/warning-mixer.js"></script>
@@ -1130,7 +1131,11 @@ function heraldHush(){
  try{const t=AC.currentTime;p.gain.gain.setValueAtTime(p.gain.gain.value,t);p.gain.gain.linearRampToValueAtTime(0,t+.04);p.source.stop(t+.05);}catch{}
 }
 function heraldSay(id,x){
- if(x?.hush)return;heraldLoad();const b=heraldVoice[id];
+ if(x?.hush)return;
+ // News from a big battle is a few notes of our own, on the same bus.
+ const news=CKHerald.NEWS[id];
+ if(news){if(AC&&!muted&&SET.sfx>0&&SET.herald!==false&&!document.hidden){sfxMixer.settings(SET.sfx,muted);for(const n of news.tune)tone(...n);}return;}
+ heraldLoad();const b=heraldVoice[id];
  if(!b||!AC||muted||SET.sfx<=0||SET.herald===false||document.hidden||!sfxMixer.admit())return;
  heraldHush();sfxMixer.settings(SET.sfx,muted);
  const source=AC.createBufferSource(),gain=AC.createGain();source.buffer=b;source.connect(gain).connect(sfxMixer.bus);
@@ -6336,7 +6341,7 @@ if(window.CKMassBattle&&window.CKMassBattleUI){
   profile:()=>loadProfile(1),
   onEnter:()=>{firstFightFinish('abandoned');endRareEvent(false);clearBanner();massBattleWalk.clear();clearFactionSprites();if(NET.role)leaveOnline();paused=true;for(const k of Object.keys(keys))delete keys[k];['menu','end','pause'].forEach(id=>$(id).hidden=true);audio();cueMusic('custardia');sprLoadSet(SPR);},
   onMusic:cueMusic,
-  herald:{offer:x=>SET.herald!==false&&heraldStage.offer({...x,who:''}),tick:dt=>heraldStage.tick(dt),clear:()=>heraldStage.clear(),still:()=>!SET.shake,get live(){return heraldStage.live}},
+  herald:{offer:x=>SET.herald!==false&&heraldStage.offer({...x,who:''}),tick:dt=>heraldStage.tick(dt),clear:()=>heraldStage.clear(),still:()=>!SET.shake||!SET.flash,shake:()=>SET.shake,get live(){return heraldStage.live}},
   onEffect:(effect,meta)=>{
    const sound={hit:'hit',finish:'finish',block:'clang',parry:'parry',riposte:'riposte',volley:'volley',guardBreak:'guard',defeat:'ko',bash:'bash',blast:'boom',heal:'potion',repair:'clang',siege:'bash',capture:'pickup'}[effect.kind];
    if(!sound)return;const demo=G.demo;

@@ -290,3 +290,23 @@ test('replacement model in the same slot with no disconnect event cannot inherit
  next.buttons[0].pressed=false;q.readInput();
  next.buttons[0].pressed=true;assert.equal(q.readInput().attack,true);
 });
+
+test('the scoreboard opens at your own row',()=>{
+ const h=harness(),proto=Object.getPrototypeOf(h.modal);h.url.value='ws://localhost:8787';
+ const ws=h.join();ws.open();ws.message({type:'welcome',protocol:1,ranked:false,sessionId:'player'});
+ const state=h.snapshot();state.players.forEach((p,i)=>{p.score=p.bot?100+i:60;});
+ ws.message({type:'snapshot',state});
+ // A 340 tall window on 34 tall rows, as a browser would lay it out.
+ proto.closest=function(s){let e=this;while(e&&e.className!==s.slice(1))e=e.parentElement;return e||null;};
+ Object.defineProperty(proto,'clientHeight',{configurable:true,get(){return this.className==='ck-battle-table-wrap'?340:0;}});
+ const plain=proto.getBoundingClientRect;proto.scrollTop=0;
+ proto.getBoundingClientRect=function(){
+  if(this.className==='ck-battle-table-wrap')return {top:170,height:340};
+  if(this.tagName==='TR'&&this.dataset.local!==undefined){const box=this.closest('.ck-battle-table-wrap');return {top:204+34*this.parentElement.children.indexOf(this)-(box.scrollTop||0),height:34};}
+  return plain.call(this);
+ };
+ h.button('Scoreboard').onclick();
+ const box=[...h.nodes].reverse().find(n=>n.className==='ck-battle-table-wrap'),row=box.querySelector('tbody').children.find(r=>r.dataset.local==='true');
+ assert.equal(box.querySelector('tbody').children.at(-1),row,'the last of forty');assert.match(row.textContent,/Knight/);
+ const at=row.getBoundingClientRect().top;assert.ok(at>=170&&at+34<=510,'your row is in the window, at '+at);
+});

@@ -175,5 +175,9 @@ test('the page loads the news before the battle and plays it through the Herald 
  vm.runInNewContext(code+';this.say=heraldSay',c);
  c.say('scored',{});assert.equal(played.length,H.NEWS.scored.tune.length);
  c.SET.herald=false;c.say('scored',{});c.SET.herald=true;c.muted=true;c.say('scored',{});assert.equal(played.length,H.NEWS.scored.tune.length,'off means off');
+ // The best of the news is spoken as well, on the same switch.
+ const spoken=[],node=()=>({connect(){return this;},gain:{value:1,setValueAtTime(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){}},addEventListener(){},start(){spoken.push(this.buffer);}});
+ Object.assign(c,{AC:{currentTime:0,destination:{},createBufferSource:node,createGain:node},heraldVoice:{scored:'get in'},heraldHush(){},heraldQuiet(){},heraldPlaying:null,heraldNext:null});c.sfxMixer={settings(){},track(){},bus:{}};c.muted=false;
+ c.say('scored',{});assert.deepEqual(spoken,['get in']);c.SET.herald=false;c.say('scored',{});assert.equal(spoken.length,1);
  assert.match(page,/still:\(\)=>!SET\.shake\|\|!SET\.flash/);
 });

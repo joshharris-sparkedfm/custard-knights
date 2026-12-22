@@ -1211,11 +1211,11 @@ function heraldMatch(id,wait){
 }
 // Whoever shows the notice says it, so a guest hears what the host's match put up.
 function heraldNotices(){
- const b=G?.banner,key=b?G.roundId+b.title:'';if(key===heraldRead)return;
- heraldRead=key;if(b)heraldMatch(CKHerald.called(b.title));
+ const id=G?.banner&&CKHerald.called(G.banner.title);if(!id||G.roundId+id===heraldRead)return;
+ heraldRead=G.roundId+id;heraldMatch(id);
 }
 // The words change from match to match.
-function heraldOpening(){return CKHerald.MATCH[CKHerald.opening(heraldTurn++,G.mode==='race',G.ents.length===2)].text;}
+function heraldOpening(){return CKHerald.MATCH[CKHerald.opening(heraldTurn++,G.mode==='race',G.ents.length===2)];}
 function heraldClock(){
  if(G.horde){
   const s=G.horde,at=s.phase==='attack'?s.wave:0;if(at===G.heraldWave)return;
@@ -1223,17 +1223,17 @@ function heraldClock(){
   if(at)heraldMatch(s.boss?.id==='roast'?'roast':first?'oven':'');return;
  }
  if(G.over||G.campaign||G.practice||NET.role==='client')return;
- const say=(id,sub,t)=>showBanner({title:CKHerald.MATCH[id].text,sub,col:CUST,t,max:t},'objective','match:'+id);
+ const say=(id,sub)=>{const {text:title,hold:t}=CKHerald.MATCH[id];return showBanner({title,sub,col:CUST,t,max:t},'objective','match:'+id);};
  // A bigger notice may be up. Then this one waits its turn, while it is still true.
- if(!G.lastOrders&&G.time<=30&&G.time>25&&G.clock>30)G.lastOrders=say('orders','Half a minute left.',1.8);
+ if(!G.lastOrders&&G.time<=30&&G.time>25&&G.clock>30)G.lastOrders=say('orders','Half a minute left.');
  if(!G.lastTwo&&LIVES_MODES.has(G.mode)&&G.ents.length>2){
   const left=G.ents.filter(e=>!e.chick).sort((a,b)=>Number(isMine(b))-Number(isMine(a)));
-  if(left.length<2)G.lastTwo=true;else if(left.length===2)G.lastTwo=say('two',left[0].name+' against '+left[1].name+'.',2);
+  if(left.length<2)G.lastTwo=true;else if(left.length===2)G.lastTwo=say('two',left[0].name+' against '+left[1].name+'.');
  }
 }
 function heraldResult(){
  if(SET.herald===false)return;
- const mine=G.winners.some(isMine)||sofa()&&G.winners.some(e=>e.human);
+ const mine=G.winners.some(isMine);
  const s=G.horde;heraldMatch(s?s.night?s.record?.beaten?'win':'goose':mine?'ovenwon':'goose':G.level||!G.winners.length?'level':mine?'win':'lose',true);
 }
 function heraldShow(x){
@@ -1328,7 +1328,7 @@ function passable(c,r){ return !solid(c,r)&&G.grid[r][c]!=='o'&&G.grid[r][c]!=='
 function spikeState(){ if(G.practice)return 'down';const p=G.clock%3.4; return p>=2.8?'up':p>=2.25?'warn':'down'; }
 
 /* ---------- setup ---------- */
-function newGame(demo,setup){ heraldStage.clear();
+function newGame(demo,setup){ heraldStage.clear();heraldHush();heraldRead='';
  stopBonk();BONK=null;
  arenaTaps.clear();
  clearBanner();sfxMixer?.stopWarnings();
@@ -6180,7 +6180,7 @@ $('cNames').onchange=e=>{ SET.names=e.target.checked?'all':'near'; saveSet(); };
 $('cRide').onchange=e=>setRide(e.target.checked);
 $('cSprites').onchange=e=>{ SET.classic=e.target.checked; saveSet(); };
 $('cReplay').onchange=e=>{ SET.replay=e.target.checked; saveSet(); };
-$('cHerald').onchange=e=>{ SET.herald=e.target.checked; saveSet(); audio(); if(SET.herald)heraldSay(CKHerald.ids('chain')[0]);else heraldStage.clear(); };
+$('cHerald').onchange=e=>{ SET.herald=e.target.checked; saveSet(); audio(); if(SET.herald)heraldSay(CKHerald.ids('chain')[0]);else{heraldStage.clear();heraldHush();} };
 $('cWhole').onchange=e=>{ SET.whole=e.target.checked; saveSet(); };
 $('tipsReset').onclick=()=>{ TAUGHT.clear(); try{ localStorage.removeItem('ck-taught'); localStorage.setItem('ck-hits','0'); }catch(e){} hitsLanded=0; $('tipsReset').textContent='Tips are back on'; };
 /* ---------- shared household collection and costume previews ---------- */
@@ -6598,7 +6598,7 @@ function start(watch=false,checkpoint=null,replaceId=null,spice=cfg.spice){ cons
  }else{newGame(false);G.loan=loan();matchMusic();}
  showScreen(null); paused=false; $('pauseBtn').hidden=false; showTouch(true); try{ if(!G.firstFight)localStorage.setItem('ck-played',String((+localStorage.getItem('ck-played')||0)+1)); }catch(e){}
  if(!G.horde)initArenaChaos();firstFightAccepted();productArenaStart();
- if(!G.horde)showBanner({title:heraldOpening(),sub:(CUP?'Cup round '+(CUP.round+1)+' of 3. ':'')+G.map.name+'. '+(MODES[G.mode]?MODES[G.mode].name:'')+(G.mode==='ffa'&&!CUP&&G.ents.length>2?'. Every knight for themselves.':'.'),col:CUST,t:2,max:2},'objective','match:start','event');
+ if(!G.horde){const {text:title,hold:t}=heraldOpening();showBanner({title,sub:(CUP?'Cup round '+(CUP.round+1)+' of 3. ':'')+G.map.name+'. '+(MODES[G.mode]?MODES[G.mode].name:'')+(G.mode==='ffa'&&!CUP&&G.ents.length>2?'. Every knight for themselves.':'.'),col:CUST,t,max:t},'objective','match:start','event');}
  for(const e of G.ents) if(isMine(e)) e.spot=2.6;
  $('pauseBtn').textContent=NET.role?'Menu':'Pause';if(NET.role==='host')broadcast({t:'start',setup:netSetup()}); }
 function toMenu(){ if(practice){leavePractice();return;}clearArenaInput();NET.menuOpen=false;firstFightFinish('abandoned');firstFightResult=null;$('firstFightRecognition').hidden=true; if(ADVENTURE)ADVENTURE.stop(); cancelCup(); if(NET.role==='host'){ newGame(true); showLobby(); menuMusic(true); broadcast({t:'tolobby'}); return; } if(NET.role==='client'){ leaveOnline(); return; } menuMusic(true); newGame(true); paused=false; showScreen('menu'); $('pauseBtn').hidden=true; showTouch(false); }

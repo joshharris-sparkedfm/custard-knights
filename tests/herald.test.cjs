@@ -139,22 +139,22 @@ test('every call has its own medal and its own recorded line',()=>{
 // The start, the last half minute and the end, run from the page's own code.
 function matchCalls(over={}){
  const from=page.indexOf('function heraldMatch('),code=page.slice(from,page.indexOf('\n}\n',page.indexOf('function heraldResult('))+3),said=[],shown=[];
- const c={CKHerald:H,SET:{herald:true},NET:{role:null},CUST:'',LIVES_MODES:new Set(['lks','hotpie']),performance:{now:()=>0},heraldLoad(){},isMine:e=>e.human===1&&!e.netId,sofa:()=>false,heraldSay:id=>said.push(id),
+ const c={CKHerald:H,SET:{herald:true},NET:{role:null},CUST:'',LIVES_MODES:new Set(['lks','hotpie']),performance:{now:()=>0},heraldLoad(){},isMine:e=>!!e.human&&!e.netId,sofa:()=>false,heraldSay:id=>said.push(id),
   heraldVoice:Object.fromEntries(H.LINES.map(id=>[id,'a recording'])),G:{roundId:'r1',mode:'ffa',time:90,clock:0,winners:[],ents:[1,0,0].map((human,id)=>({id,human,name:human?'You':'Bot '+id}))},...over};
  c.showBanner=b=>{if(c.busy)return false;shown.push(b);c.G.banner=b;return true;};vm.createContext(c);
  vm.runInContext("var heraldPlaying=null,heraldNext=null,heraldLate=null,heraldTurn=0,heraldRead='';"+code,c);return {c,said,shown};
 }
 test('a match opens with a different line each time, and a duel and a race have their own',()=>{
- const {c}=matchCalls(),open=()=>c.heraldOpening();
+ const {c}=matchCalls(),open=()=>c.heraldOpening().text;
  a.deepEqual([open(),open(),open(),open()],['KNIGHTS, TO YOUR SPOONS!','RAISE YOUR PUDDINGS!','BONK RESPONSIBLY!','KNIGHTS, TO YOUR SPOONS!']);
  c.G.ents.length=2;a.equal(open(),'ONE OF YOU IS TOAST!');c.G.mode='race';a.equal(open(),'RELEASE THE CHICKENS!');
- a.match(page,/showBanner\(\{title:heraldOpening\(\),sub:\(CUP\?/);a.equal(H.called('FIGHT!'),null,'an older host is simply not read out');
+ a.match(page,/=heraldOpening\(\);showBanner\(\{title,sub:\(CUP\?.*,t,max:t\},'objective','match:start'/);a.equal(H.called('FIGHT!'),null,'an older host is simply not read out');
 });
 test('whoever sees the notice hears it once, a guest online included, and never over a shout',()=>{
  for(const role of [null,'host','client']){
   const {c,said}=matchCalls({NET:{role}});c.G.banner={title:H.MATCH.raise.text};
   for(let i=0;i<5;i++)c.heraldNotices();a.deepEqual(said,['raise'],String(role));
-  c.G.banner=null;c.heraldNotices();c.G.banner={title:'PIE CATAPULT'};c.heraldNotices();a.equal(said.length,1);
+  c.G.banner=null;c.heraldNotices();c.G.banner={title:'PIE CATAPULT'};c.heraldNotices();c.G.banner={title:H.MATCH.raise.text};c.heraldNotices();a.equal(said.length,1,'nor when a late update brings the notice back');
   c.G.roundId='r2';c.G.banner={title:H.MATCH.raise.text};c.heraldNotices();a.equal(said.length,2,'the next match says its own');
   c.heraldPlaying={};c.G.banner={title:H.MATCH.orders.text};c.heraldNotices();a.equal(said.length,2);a.equal(c.heraldNext,null);
  }
@@ -181,7 +181,7 @@ test('Horde is opened once, and the Roast is announced whenever it is served',()
 test('the result is said after the last shout has finished, and matches what happened to you',()=>{
  const end=(G,more={})=>{const {c,said}=matchCalls(more);Object.assign(c.G,G);c.heraldResult();return said[0];},me={human:1},bot={human:0},pal={human:2};
  a.equal(end({winners:[me]}),'win');a.equal(end({winners:[bot]}),'lose');a.equal(end({winners:[],level:[me,bot]}),'level');a.equal(end({winners:[],level:null}),'level','alone in a side that drew');
- a.equal(end({winners:[pal]},{sofa:()=>true}),'win');a.equal(end({winners:[me]},{SET:{herald:false}}),undefined);
+ a.equal(end({winners:[pal]}),'win','two on one sofa');a.equal(end({winners:[{human:2,netId:'far'}]}),'lose','a friend online won, not this sofa');a.equal(end({winners:[me]},{SET:{herald:false}}),undefined);
  a.equal(end({winners:[me],horde:{phase:'won'}}),'ovenwon');a.equal(end({winners:[],horde:{phase:'lost'}}),'goose');
  a.equal(end({winners:[me],horde:{phase:'lost',night:{},record:{beaten:true}}}),'win');a.equal(end({winners:[me],horde:{phase:'lost',night:{},record:{}}}),'goose');
  const {c,said}=matchCalls();c.heraldPlaying={};c.G.winners=[me];c.heraldResult();a.deepEqual(said,[]);a.equal(c.heraldNext,'win');
@@ -190,4 +190,16 @@ test('the result is said after the last shout has finished, and matches what hap
 test('the first match still gets its opening line when the recording lands a moment late',()=>{
  const {c,said}=matchCalls();delete c.heraldVoice.raise;c.G.banner={title:H.MATCH.raise.text};c.heraldNotices();a.deepEqual(said,[]);a.equal(c.heraldLate.id,'raise');
  a.match(page,/if\(heraldLate\?\.id===id&&heraldLate\.g===G&&performance\.now\(\)-heraldLate\.at<1500\)heraldMatch\(id\);/);
+});
+test('a new match, the menu and the Options switch all cut off what he was saying',()=>{
+ a.match(page,/^function newGame\(demo,setup\)\{ heraldStage\.clear\(\);heraldHush\(\);heraldRead='';/m);
+ a.match(page,/else\{heraldStage\.clear\(\);heraldHush\(\);\} \};/);
+ const at=page.indexOf('function heraldHush('),code=page.slice(at,page.indexOf('\n}\n',at)+3),stopped=[];
+ const c={AC:{currentTime:1},heraldQuiet(){},heraldPlaying:{gain:{gain:{value:1,setValueAtTime(){},linearRampToValueAtTime(){}}},source:{stop:t=>stopped.push(t)}},heraldNext:'win',heraldLate:{}};
+ vm.createContext(c);vm.runInContext(code+';heraldHush()',c);a.equal(stopped.length,1);a.equal(c.heraldNext,null,'a result still waiting goes too');a.equal(c.heraldPlaying,null);a.equal(c.heraldLate,null);
+});
+test('the page really calls him: every recording is fetched, the clock is watched and the result is said',()=>{
+ a.match(page,/for\(const id of CKHerald\.LINES\)fetch\('audio\/herald\/'\+id\+'\.mp3'\)/);
+ a.match(page,/^ if\(!G\.demo&&!G\.over\)heraldClock\(\);$/m);
+ a.match(page,/\?'victory':'defeat'\);heraldResult\(\);$/m);
 });

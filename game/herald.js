@@ -21,18 +21,19 @@
   hendemonium:{text:'TOTAL HENDEMONIUM!',ladder:'flock',tier:2,size:62,hold:2.4,loud:true,hot:true}
  };
  // How a match begins, runs down and ends. A notice or a title already shows
- // these, so they have a voice and no caption or medal of their own.
+ // these, so they have a voice and no caption or medal of their own. A notice
+ // stays up for hold seconds, which is at least as long as its words take.
  const MATCH={
   __proto__:null,
-  spoons:{text:'KNIGHTS, TO YOUR SPOONS!',loud:true},
-  raise:{text:'RAISE YOUR PUDDINGS!',loud:true},
-  polite:{text:'BONK RESPONSIBLY!'},
-  duel:{text:'ONE OF YOU IS TOAST!',loud:true},
-  race:{text:'RELEASE THE CHICKENS!',loud:true},
+  spoons:{text:'KNIGHTS, TO YOUR SPOONS!',loud:true,hold:2.8},
+  raise:{text:'RAISE YOUR PUDDINGS!',loud:true,hold:2.2},
+  polite:{text:'BONK RESPONSIBLY!',hold:2.6},
+  duel:{text:'ONE OF YOU IS TOAST!',loud:true,hold:2.4},
+  race:{text:'RELEASE THE CHICKENS!',loud:true,hold:2.2},
   oven:{text:'DEFEND THE OVEN!'},
   roast:{text:'DINNER IS SERVED!',loud:true},
-  orders:{text:'LAST ORDERS!',loud:true},
-  two:{text:'TWO PUDDINGS LEFT!'},
+  orders:{text:'LAST ORDERS!',loud:true,hold:1.8},
+  two:{text:'TWO PUDDINGS LEFT!',hold:2.2},
   win:{text:'VICTORY IS SERVED!',loud:true},
   lose:{text:'BETTER LUCK NEXT PUDDING!'},
   level:{text:'HALF BAKED!'},

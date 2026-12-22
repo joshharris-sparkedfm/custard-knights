@@ -3494,7 +3494,7 @@ function brawlLabels(live){
   const hearts=below+6;if(lives)below+=12;
   const ammo=below+3;if(e.wpn)below+=11;
   const guard=below+2;if(mine&&(e.blocking||e.guard<1.5))below+=10;
-  entries.push({e,mine,head,name,span,above,below,pie,reward,hearts,ammo,guard});
+  entries.push({e,mine,head,...size(name),slim:name?size(false):null,first:!!(e.human||e.hot||e.carry||bounty),below,hearts,ammo,guard});
  }
  return CKTournamentArt.brawlPlates(entries,left,right,(hudY+hudS*88-offY)/scale,(stH-offY)/scale-12);
 }
@@ -4482,7 +4482,8 @@ function draw(){
  for(const e of live)if(e.falling<=0&&isMine(e)&&!e.rescue&&!crossingOpponent()){
   const tag=labels?.get(e);
   if(tag){
-   CKTournamentArt.marker(ctx,tag.x,tag.y-(tag.under?13:19),youLabel(e),e.color,tag.under);
+   if(!tag.under&&Math.abs(tag.x-e.x)>18)CKTournamentArt.leash(ctx,tag.x,tag.y+tag.below,e.x,tag.head+4,seatInk(e));
+   CKTournamentArt.marker(ctx,tag.x,tag.y-(tag.under?13:19),youLabel(e),seatInk(e),tag.under);
    continue;
   }
   const slot=covers?.get(e);

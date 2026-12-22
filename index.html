@@ -3197,6 +3197,10 @@ function drawKnight(e){
  knightFx(e,r,t,fx,fy,moving);
  ctx.restore();
 }
+function slowTrail(e){
+ const r=e.r*sizeMul(e),k=brawlScale(e);
+ CKTrifle.trail(ctx,e,r*k,c=>{if(!liveCast()||!CKArmour.has(e))return false;c.scale(k,k);return CKArmour.draw(c,e,r,false);});
+}
 // The crown sits on the pudding, clear of the visor. headTop() allows for the
 // crest as well, so hand that back: plumes stand up behind the points.
 function drawCrown(e,r){
@@ -3839,8 +3843,31 @@ function drawFlockChicken(c){ const fx=c.vx>0?1:-1, r=11, hop=strideLift(G.clock
  ctx.strokeStyle=INK; ctx.lineWidth=2; for(const sd of [-1,1]){ ctx.beginPath(); ctx.moveTo(sd*4,6); ctx.lineTo(sd*4+Math.sin(G.clock*30+c.p+sd)*3,12); ctx.stroke(); }
  ell(0,0,r,r*.85,'#FFFFFF',INK,2.5); ctx.save(); ctx.translate(-fx*4,1); ctx.rotate(Math.sin(G.clock*30+c.p)*.5*fx); ell(-fx*2,0,5,3,'#EDE6D6',INK,2); ctx.restore();
  circle(fx*3,-r*.9,2.5,TOM,INK,1.5); ctx.fillStyle='#F2A93B'; ctx.beginPath(); ctx.moveTo(fx*10,-3); ctx.lineTo(fx*16,-1); ctx.lineTo(fx*10,1); ctx.closePath(); ctx.fill(); ctx.stroke(); circle(fx*6,-4,1.5,INK); ctx.restore(); }
+// The jelly event sets crates and hedges in raspberry. They wobble from the foot.
+const jellyNow=()=>G.ev?.kind==='jelly'&&CKTrifle.ready()&&joinery.naturalWidth===1152&&courtRows[G.map.theme]!=null?CKTrifle.fade(G.ev):0;
+function inJelly(col,c,r,amount){
+ const size=T*1.56,foot=OY+(r+.94)*T,row=courtRows[G.map.theme];
+ CKTrifle.jelly(ctx,row+'/'+col,q=>courtModel(q,col,row,96,96,192),(c+.5)*T,foot,size,T*.06+size*14/120,stillNow()?0:G.clock,c*2.3+r,amount);
+}
+function drawWallRow(r){
+ const y=OY+r*T-HH,amount=jellyNow(),strip=(a,b)=>{if(b>a)ctx.drawImage(wl,a*2,r*WB*2,(b-a)*2,WB*2,a,y,b-a,WB)};
+ if(amount<1)strip(0,W);
+ if(!amount)return;
+ const row=G.grid[r],hedges=[];let from=0;
+ for(let c=1;c<COLS-1;c++){
+  if(row[c]!=='h'||!r||r===ROWS-1)continue;
+  hedges.push(c);
+  // Leave the hedge out of the strip, with the leaves that lean over its neighbours.
+  if(amount===1)strip(from,c*T-(STATIC_SOLID(row[c-1])?0:T*.3));
+  from=(c+1)*T+(STATIC_SOLID(row[c+1])?0:T*.3);
+ }
+ if(amount===1)strip(from,W);
+ for(const c of hedges)inJelly(4+(c+r)%2,c,r,amount);
+}
 function drawCrate(c,r){
- const x=c*T,y=OY+r*T, hp=G.crateHp[r*COLS+c];
+ const x=c*T,y=OY+r*T, hp=G.crateHp[r*COLS+c], amount=jellyNow();
+ if(amount===1){inJelly(hp<2?3:2,c,r,1);return;}
+ if(amount){courtProp(ctx,G.map.theme,hp<2?3:2,x,y);inJelly(hp<2?3:2,c,r,amount);return;}
  if(courtProp(ctx,G.map.theme,hp<2?3:2,x,y))return;
  if(CKTournamentArt.tile(ctx,G.map.theme,6,x+T/2,y+T*.36,T*1.09,T*1.39)){
   if(hp<2){ctx.strokeStyle='#51283e';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x+10,y-4);ctx.lineTo(x+17,y+4);ctx.lineTo(x+15,y+9);ctx.lineTo(x+20,y+14);ctx.stroke();}
@@ -4227,6 +4254,11 @@ function draw(){
  const ev=G.ev?G.ev.kind:null;
  if(ev==='custard') drawCustardFlood(G.ev);
  else if(custCv.width>W){custCv.width=W;custCv.height=H;custBuilt=-9;custKey='';}
+ // Lights, weather and curses. Colour goes under the cast, edges go over it.
+ const party={ev:G.ev,mayhem:G.mayhem,t:G.clock,still:stillNow(),W,H,OY,T,ents:G.ents,view:{x:Math.max(0,-offX/scale),y:Math.max(0,-offY/scale),w:0,h:0,top:0}};
+ party.view.w=Math.min(W,(stW-offX)/scale)-party.view.x;party.view.h=Math.min(H,(stH-offY)/scale)-party.view.y;
+ party.view.top=clamp((hudY+hudS*74-offY)/scale-party.view.y,0,party.view.h*.4);
+ CKTrifle.under(ctx,party);
  drawBases();
  for(const b of G.bombs){
   if(b.meteor){
@@ -4263,6 +4295,7 @@ function draw(){
  const bakedInterior=fieldState&&['bridge','stirling'].includes(fieldState.active);
  const rows=Array.from({length:ROWS},()=>[]);
  const showDepth=liveCast()&&!G.demo&&!G.over&&!G.quietStory&&!G.campaignInterlude;
+ if(G.mayhem?.kind==='slowmo'&&!stillNow())for(const e of cast)if(e.fx&&alive(e)&&!e.kind&&!e.chick)slowTrail(e);
  if(showDepth)CKArmour.beginFight(ctx,G.ents.filter(e=>isMine(e)&&!e.dead&&!isChicken(e)&&!e.rescue));
  for(const e of G.ents) if(!e.dead) rows[clamp(trow(e.y),0,ROWS-1)].push(e);
  if(G.horde)for(const b of [...kitchen,...flock,...benches])if(b.kind!=='trap')rows[clamp(trow(b.y),0,ROWS-1)].push(b);
@@ -4272,7 +4305,7 @@ function draw(){
    // and the original per-row occlusion pass on every other map.
    if(bakedInterior&&r>0&&r<ROWS-1){
     for(const x of [0,W-T])ctx.drawImage(wl,x*2,r*WB*2,T*2,WB*2,x,OY+r*T-HH,T,WB);
-   }else ctx.drawImage(wl,0,r*WB*2,W*2,WB*2,0,OY+r*T-HH,W,WB);
+   }else drawWallRow(r);
   }
   for(let c=0;c<COLS;c++) if(G.grid[r][c]==='x') drawCrate(c,r);
   const list=rows[r]; if(list.length>1) list.sort((a,b)=>a.y-b.y); for(const e of list){if(G.horde&&e.kind)CKWatch.paintProp(ctx,G,e,SET.flash&&SET.shake?G.clock:0);else if(G.horde&&e.chick)CKWatch.paintEnemy(ctx,G,e,drawFlockChicken,SET.flash&&!!SET.shake);else{drawKnight(e);drawInCustard(e);}}
@@ -4388,13 +4421,7 @@ function draw(){
   ctx.fillStyle=lgrad(ctx,0,y-20,0,y+2,['#FFD23F','#FF7A2B']); ctx.strokeStyle=INK; ctx.lineWidth=2.5; ctx.beginPath(); ctx.moveTo(x-7,y+2); ctx.quadraticCurveTo(x-8,y-12,x+fl,y-21); ctx.quadraticCurveTo(x+8,y-10,x+7,y+2); ctx.closePath(); ctx.fill(); ctx.stroke();
   ctx.fillStyle=CREAM; ctx.beginPath(); ctx.ellipse(x+fl*.3,y-4,3,5.5,0,0,7); ctx.fill(); }
  }
- if(ev==='disco'&&SET.flash){ ctx.save(); ctx.globalCompositeOperation='lighter'; const cols=['rgba(255,90,78,.16)','rgba(46,196,182,.16)','rgba(155,123,255,.16)','rgba(255,210,63,.16)'];
-  cols.forEach((c,i)=>{ const a=G.clock*1.6+i*1.57; ctx.fillStyle=c; ctx.beginPath(); ctx.arc(W/2+Math.cos(a)*380,OY+(H-OY)/2+Math.sin(a*1.3)*220,220,0,7); ctx.fill(); }); ctx.restore(); }
- if(ev==='mirror'){ ctx.fillStyle='rgba(155,123,255,.12)'; ctx.fillRect(0,OY,W,H-OY); }
- if(ev==='jelly'){ ctx.fillStyle=`rgba(255,143,177,${.1+.05*Math.sin(G.clock*6)})`; ctx.fillRect(0,OY,W,H-OY); }
- if(G.mayhem&&G.mayhem.kind==='slowmo'){ ctx.fillStyle='rgba(77,168,255,.13)'; ctx.fillRect(0,OY,W,H-OY); }
- if(G.mayhem&&G.mayhem.kind==='gust'){ const m=G.mayhem; ctx.save(); ctx.strokeStyle='rgba(255,255,255,.4)'; ctx.lineWidth=2.5; ctx.lineCap='round';
-  for(let i=0;i<18;i++){ const ph=(G.clock*1.3+i*.173)%1, ox=m.dx?(m.dx>0?ph*(W+240)-120:W+120-ph*(W+240)):(i*79)%W, oy=m.dy?(m.dy>0?OY-120+ph*(H-OY+240):H+120-ph*(H-OY+240)):OY+(i*53)%(H-OY); ctx.beginPath(); ctx.moveTo(ox-m.dx*50,oy-m.dy*50); ctx.lineTo(ox,oy); ctx.stroke(); } ctx.restore(); }
+ CKTrifle.over(ctx,party);
  if(ev==='tiny'||ev==='chicken'||ev==='boss'){ const o=G.ev.owner; if(alive(o)){ ctx.save(); ctx.globalAlpha=.5+.3*Math.sin(G.clock*8); circle(o.x,o.y,o.r*sizeMul(o)*2.2,null,CUST,4); ctx.restore(); } }
  // light and vignette
  ctx.save(); ctx.globalCompositeOperation='lighter'; ctx.fillStyle=lgrad(ctx,0,OY,0,OY+280,['rgba(255,214,150,.09)','rgba(255,214,150,0)']); ctx.fillRect(0,OY,W,280); ctx.restore();

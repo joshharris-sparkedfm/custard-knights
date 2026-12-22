@@ -688,12 +688,12 @@ function animate(e,t,mount,win,beat){
   const airborne=e.shove?sin(PI*clamp(e.shove.age/.30)):0;
   const drop=.15*squat+.10*dizzy+.05*peck-.38*airborne;
   // On foot she waddles, bounces and gives under her own weight. The saddle stays level.
-  const waddle=ride?0:travel*(1-dizzy),bounce=waddle*Math.abs(sin(gait));
+  const waddle=ride?0:Math.min(1,travel*1.45)*(1-dizzy),bounce=waddle*Math.abs(sin(gait));
   const jolt=ride?0:clamp((e.flash||0)*7.2);
-  const give=ride?1:1+.13*waddle*(Math.abs(sin(gait))-.55)-.19*squat+.17*airborne+.10*wind-.09*peck+.15*jolt*cos((e.flash||0)*44)+.028*(1-travel)*sin(t*3.1+(Number(e.id)||0));
+  const give=ride?1:1+.19*waddle*(Math.abs(sin(gait))-.55)-.19*squat+.17*airborne+.10*wind-.09*peck+.15*jolt*cos((e.flash||0)*44)+.028*(1-travel)*sin(t*3.1+(Number(e.id)||0));
   const roll=.045*sin(t*3+gait)+.17*dizzy*sin(t*8)+.15*waddle*sin(gait);
   const lean=.048*travel*cos(gait)+.22*peck-.18*wind+.20*dizzy+.115*squat+.14*rushBird-.64*airborne;
-  const base=pose(0,0,hoofLift+.042*travel-drop+.13*bounce,lean,roll,yaw,ride?1.14:1.03);
+  const base=pose(0,0,hoofLift+.042*travel-drop+.17*bounce,lean,roll,yaw,ride?1.14:1.03);
   const high=ride?base:times(base,pose(0,0,.62*(give-1)));
   // Blender sockets keep the eyes, beak, visor and crown rigid through the lunge.
   // Counter-rotate the head on the running cycle to steady the sight line.
@@ -710,7 +710,7 @@ function animate(e,t,mount,win,beat){
    plant(foot,contact.bird_base[i],.12*Math.max(0,cos(a))**2*travel+.48*airborne);
    joints.set(foot,16*(11+i));
    const flare=ride?.14+(.27+.24*sin(2*gait))*travel:
-    (.16+(.47+.43*sin(2*gait))*travel+.94*flutter+.69*wind)*(1-dizzy)-.15*dizzy+1.38*airborne;
+    (.16+(.47+.43*sin(2*gait))*travel+.94*flutter+.69*wind+.42*bounce)*(1-dizzy)-.15*dizzy+1.38*airborne;
    joints.set(pivot(high,sign*.52,.07,.97,-.39*dizzy,-sign*flare,0),16*(13+i));
   }
   // Nobody is riding this one. Her own face uses the joints of his arms.
@@ -1357,7 +1357,7 @@ function flocks(actors,detail,options){
  for(const e of actors)(options.mounted(e)==='bird'&&!(e.id==='coop'&&e.broodBoss)?flock:rest).push(e);
  return {rest,flock};
 }
-const magnify=1.2;
+const magnify=1.3;
 function flockCells(flock,top,bottom,density){
  const wide=surface.width,seen=e=>(e.r||22)*magnify*1.28*2*lens({tight:true})[0]*density;
  const order=flock.map((e,i)=>({e,i,size:seen(e)})).sort((a,b)=>b.size-a.size||a.i-b.i);

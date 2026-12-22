@@ -926,6 +926,7 @@ select{font:inherit;font-weight:800;border:3px solid var(--ink);border-radius:12
 <script src="game/silly-awards.js"></script>
 <script src="game/ledger.js"></script>
 <script src="game/send-off.js"></script>
+<script src="game/flock-fx.js"></script>
 <script src="game/bonk-replay.js"></script>
 <script src="game/thumb-pad.js"></script>
 <script src="game/scan-to-join.js"></script>
@@ -1281,9 +1282,11 @@ function sendOff(x,y,vx,vy,id,kind){
  G.parts.push({...CKSendOff.launch({x,y,vx,vy,kind:kind==='sky'?'sky':'tumble',calm}),sendOff:kind==='sky'?'sky':'tumble',ghost,life:3,max:3,vr0:0});
 }
 function stepSendOff(p,dt){
+ if(p.sendOff==='hen')CKFlockFx.flap(p.ghost,p.age);
  const r=16,news=CKSendOff.step(p,dt,{left:T+r,right:W-T-r,top:OY+T+r,bottom:H-T-r}),e=p.ghost;
  if(news==='wall'){sfxLocal('bash');G.shake=Math.max(G.shake,5);puffLocal(p.x,p.y-p.z*.5,5);}
- else if(news==='bounce'){sfxLocal('crate');puffLocal(p.x,p.y,5);}
+ else if(news==='bounce'){sfxLocal('crate');puffLocal(p.x,p.y,5);if(p.sendOff==='hen')quietNet(()=>feathers(p.x,p.y,3,null,p.coat));}
+ else if(news==='land'&&p.sendOff==='hen'){puffLocal(p.x,p.y,8);quietNet(()=>feathers(p.x,p.y,7,null,p.coat));p.life=0;}
  else if(news==='land'){puffLocal(p.x,p.y,9);dropHelm(p.x,p.y,e.color,e.kit.metal,e);p.life=0;}
  else if(news==='twinkle'){sfxLocal('pickup');G.parts.push({kind:'twinkle',x:p.x,y:Math.max(OY+12,p.y-p.z),vx:0,vy:0,life:.5,max:.5});p.life=0;}
 }
@@ -1292,12 +1295,37 @@ function sfxLocal(k){quietNet(()=>sfx(k));}
 function puffLocal(x,y,n){quietNet(()=>dust(x,y,n));}
 function quietNet(run){const was=netMuted;netMuted=true;try{run();}finally{netMuted=was;}}
 // A beaten hen leaves in a hurry and forgets most of her coat.
-function feathers(x,y,n,dir=null){
+function feathers(x,y,n,dir=null,coat='hen'){
  netfx('feathers',arguments);if(G.parts.length>340)return;
- for(let i=0;i<Math.min(60,n);i++){
-  const a=dir===null?Math.random()*Math.PI*2:dir+rand(-1.1,1.1),v=rand(50,330),life=rand(1.1,2.1);
-  G.parts.push({kind:'feather',x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v*.6,z:rand(8,26),vz:rand(110,330),sway:Math.random()*6.3,size:rand(10,19),rot:Math.random()*6.3,vr:rand(-9,9),col:i%5?(i%2?'#fff6e2':'#f3dcb6'):'#e8a25a',life,max:life});
- }
+ // They lie about for a while now, so a busy floor drops fewer new ones.
+ const lying=G.parts.reduce((t,p)=>t+(p.kind==='feather'),0);
+ G.parts.push(...CKFlockFx.shed({x,y,n:Math.min(60,lying>150?Math.ceil(n/3):n),dir,coat}));
+}
+// Then the hen herself goes, end over end, and never quite gets home with dignity.
+function henOff(x,y,vx,vy,facts,sky){
+ netfx('henOff',arguments);
+ if(!facts||![x,y,vx,vy,facts.r].every(Number.isFinite)||G.parts.reduce((t,p)=>t+(p.sendOff==='hen'),0)>=10)return;
+ const calm=!SET.shake||!SET.flash||quietScenery.matches,bird=CKFlockFx.parcel(facts);
+ const flight=CKSendOff.launch({x,y,vx,vy,kind:sky?'sky':'tumble',calm});
+ G.parts.push({...flight,sendOff:'hen',coat:bird.broodQueen?'queen':bird.chickSkin,ghost:CKFlockFx.ghost({...bird,r:clamp(bird.r,8,60)},70000+G.parts.length),life:3,max:3,vr0:0});
+}
+function bonkStar(x,y,size,word=-1){netfx('bonkStar',arguments);if([x,y,size].every(Number.isFinite))G.parts.push(CKFlockFx.star(x,y,clamp(size,10,130),CKFlockFx.WORDS[word]?word:-1,Math.random()*3));}
+const henAt=(x,y)=>G.horde?.boss?.x===x&&G.horde.boss.y===y?G.horde.boss:G.horde?.hens.find(b=>b.x===x&&b.y===y);
+// The watch reports each hit by position. Work out who was standing there.
+function watchSpark(x,y){
+ const b=henAt(x,y+12);sparks(x,y,b?6:8,[CREAM,CUST],b?300:220);
+ if(b&&b.hp>0&&b.flash>=.13)bonkStar(x,y-b.r*.6,b.r*1.25);
+}
+function watchPluck(x,y,n,dir=null){
+ const b=henAt(x,y),coat=b?.broodQueen?'queen':b?.chickSkin||'hen';feathers(x,y,n,dir,coat);
+ if(!b||b.hp>0)return;
+ const by=G.ents.find(e=>alive(e)&&e.swing>0&&Math.hypot(e.x-x,e.y-y)<150),big=!by||by.swingKind==='heavy'||by.cutStep===3;
+ const {sky,speed,word}=CKFlockFx.throwOf(b,{power:big?1.6:1,roll:Math.random()}),a=dir??rand(-.7,.7);
+ bonkStar(x,y-b.r*(word?1.5:.95),b===G.horde.boss?72:word?42+b.r*.2:b.r*2.05,word?Math.floor(Math.random()*CKFlockFx.WORDS.length):-1);
+ dust(x-Math.cos(a)*8,y+6,5);henOff(x,y,Math.cos(a)*speed,Math.sin(a)*speed,CKFlockFx.parcel(b),sky);
+ G.shake=Math.max(G.shake,b===G.horde.boss?13:b.type==='heavy'?6:3.4);
+ // A blink of stillness for the knight who landed it. Never twice in a row.
+ if(by&&isMine(by)&&SET.shake&&!(G.clock-G.bonkAt<.35)){G.bonkAt=G.clock;G.hitstop=Math.max(G.hitstop||0,b.type==='heavy'?.07:.045);}
 }
 function dropHelm(x,y,col,metal,source){
  G.parts.push({kind:'helmet',droppedHelm:true,kit:source?.kit||{metal},house:source?.house,color:col,x,y,z:12,vz:300,vx:rand(-120,120),vy:rand(-60,60),rot:0,vr:rand(-14,14),col,metal,life:1.5,max:1.5});
@@ -1627,7 +1655,7 @@ const watchGame=CKWatch.install({
  counter:counterStrike,riposteTime:COMBAT.riposteTime,
  cut:e=>COMBAT.landCut(e,G.clock),finishPush:COMBAT.finishPush,
  alive,angle:angDiff,sound:sfx,music:cueMusic,blocks:blockedFrom,block:clang,parry:parryOk,damage:hurt,finish:endMatch,
- spark:(x,y)=>sparks(x,y,8,[CREAM,CUST],220),pluck:feathers,float:floater,saveBreak:CKWatch.remember
+ spark:watchSpark,pluck:watchPluck,float:floater,saveBreak:CKWatch.remember
 });
 function bombWall(x,y){
  for(const u of [-8,8])for(const v of [-8,8])if(solid(tcol(x+u),trow(y+v)))return true;
@@ -1971,8 +1999,7 @@ function botInput(e,dt){
 function updateParts(dt){
  for(const p of G.parts.slice()){ p.life-=dt; if(p.sendOff){stepSendOff(p,dt);continue;} p.x+=p.vx*dt; p.y+=p.vy*dt;
   if(p.kind==='helmet'){ p.vz-=1100*dt; p.z+=p.vz*dt; if(p.z<0){p.z=0;p.vz=-p.vz*.45;p.vx*=.6;p.vy*=.6} p.rot+=p.vr*dt; p.vr*=.99; }
-  // Feathers leap, then hang about in the air on their way down.
-  else if(p.kind==='feather'){p.vx-=p.vx*2.4*dt;p.vy-=p.vy*2.4*dt;p.vz=Math.max(-46,p.vz-620*dt);p.z=Math.max(0,p.z+p.vz*dt);if(p.z>0){p.sway+=dt*5;p.x+=Math.sin(p.sway)*34*dt;p.rot+=p.vr*dt;p.vr*=1-1.6*dt;}else p.vx=p.vy=0;}
+  else if(p.kind==='feather')CKFlockFx.drift(p,dt);
   else { const fr=p.kind==='puff'?3:2.2; p.vx-=p.vx*fr*dt; p.vy-=p.vy*fr*dt; if(p.rot!==undefined)p.rot+=p.vr*dt; } }
  G.parts=G.parts.filter(p=>p.life>0);
  for(const a of G.amb){ if(G.map.theme==='ice'){a.y+=a.s*18*dt;a.x+=Math.sin(G.clock+a.p)*12*dt; if(a.y>H){a.y=OY;a.x=Math.random()*W}} else {a.y-=a.s*(G.map.theme==='dungeon'?22:6)*dt;a.x+=Math.sin(G.clock*.7+a.p)*8*dt; if(a.y<OY){a.y=H;a.x=Math.random()*W}} }
@@ -4077,7 +4104,7 @@ const impactDust=(()=>{
  return result;
 })();
 function drawSendOff(p){
- const e=p.ghost,r=e.r*sizeMul(e),grow=KV*p.size,hip=r*.62;
+ const hen=p.sendOff==='hen',e=p.ghost,r=hen?e.r*1.17:e.r*sizeMul(e),grow=(hen?1+Math.min(.45,p.z/330):KV)*p.size,hip=r*.62;
  ctx.save();ctx.translate(p.x,p.y);
  ctx.globalAlpha=.55*(1-.8*clamp(p.z/170,0,1));ctx.drawImage(impactDust.shadow,-20,-7,40,14);
  ctx.globalAlpha=1;ctx.translate(0,-p.z);ctx.scale(grow,grow);
@@ -4091,6 +4118,8 @@ function drawTwinkle(p,lf){
  for(const turn of [0,Math.PI/4]){const long=turn?R*.45:R;ctx.save();ctx.rotate(turn);ctx.beginPath();for(let i=0;i<8;i++){const a=i*Math.PI/4,d=i%2?long*.13:long;ctx.lineTo(Math.cos(a)*d,Math.sin(a)*d);}ctx.closePath();ctx.fill();ctx.restore();}
  ctx.restore();
 }
+// Feathers that have landed belong to the floor, under every boot and claw.
+function drawFallen(){for(const p of G.parts)if(p.kind==='feather'&&p.rest)CKFlockFx.drawFeather(ctx,p);ctx.globalAlpha=1;}
 function drawParts(){
  for(const p of G.parts){ const lf=clamp(p.life/p.max,0,1), a=clamp(lf*1.5,0,1); ctx.globalAlpha=a;
   if(p.sendOff){drawSendOff(p);}
@@ -4104,8 +4133,8 @@ function drawParts(){
    ctx.fillStyle=metalR(p.metal||'steel',0,0,14); ctx.lineWidth=3; ctx.beginPath(); ctx.arc(0,4,14,Math.PI,0); ctx.closePath(); ctx.fill(); ctx.stroke();
    ctx.fillStyle='#120C1C'; ctx.fillRect(-9,-2,18,3.5); ctx.restore(); }
   else if(p.kind==='lightning'){ctx.save();ctx.globalAlpha=lf*(SET.flash?1:.45);ctx.strokeStyle='#9DDCFF';ctx.lineWidth=SET.flash?4:2;ctx.beginPath();ctx.moveTo(p.x,p.y);for(let i=1;i<=5;i++)ctx.lineTo(p.x+(p.tx-p.x)*i/5+(i<5?(i%2?8:-8):0),p.y+(p.ty-p.y)*i/5);ctx.stroke();ctx.restore();}
-  else if(p.kind==='feather'){const s=p.size;ctx.save();ctx.globalAlpha=Math.min(1,lf*3);ctx.translate(p.x,p.y-p.z);ctx.rotate(p.rot+Math.sin(p.sway)*.5);ctx.scale(1,.55+.45*Math.abs(Math.cos(p.sway*.8)));
-   ctx.fillStyle=p.col;ctx.strokeStyle='#6b3a2a';ctx.lineWidth=1.3;ctx.beginPath();ctx.moveTo(-s,0);ctx.quadraticCurveTo(-s*.35,-s*.62,s*.75,-s*.2);ctx.quadraticCurveTo(s*1.05,0,s*.75,s*.2);ctx.quadraticCurveTo(-s*.35,s*.62,-s,0);ctx.fill();ctx.stroke();ctx.beginPath();ctx.moveTo(-s*1.25,0);ctx.lineTo(s*.6,0);ctx.stroke();ctx.restore();}
+  else if(p.kind==='feather'){if(!p.rest)CKFlockFx.drawFeather(ctx,p);}
+  else if(p.kind==='bonk')CKFlockFx.drawStar(ctx,p,SET.flash,quietScenery.matches);
   else if(p.kind==='conf'){const d=p.size*(1.8-lf);ctx.globalAlpha=lf*.42;ctx.drawImage(impactDust.flour,p.x-d,p.y-d*.7,2*d,d*1.4)}
   else if(p.kind==='spark'){ ctx.save(); ctx.globalCompositeOperation='lighter'; ctx.strokeStyle=p.col; ctx.lineCap='round'; ctx.lineWidth=p.size*.5*lf+1; ctx.beginPath(); ctx.moveTo(p.x,p.y); ctx.lineTo(p.x-p.vx*.035,p.y-p.vy*.035); ctx.stroke(); ctx.restore(); }
   else if(p.kind==='ring'){
@@ -4226,6 +4255,7 @@ function draw(){
  const benches=G.horde?CKWatch.props(G):[];
  // A pie press is a floor hazard. Keep hen feet and defenders above it.
  for(const p of benches)if(p.kind==='trap')CKWatch.paintProp(ctx,G,p,SET.flash&&SET.shake?G.clock:0);
+ drawFallen();
  const cast=G.ents.filter(e=>!e.dead);
  const kitchen=G.horde?CKWatch.kitchen(G,SET.flash&&SET.shake?G.clock:0):[];
  cast.push(...kitchen);
@@ -5803,7 +5833,7 @@ $('bShout').addEventListener('pointerdown',ev=>{ev.preventDefault(); shout(1,Mat
 // The host runs the whole match. Joined players send their controls and draw the
 // snapshots the host sends back 20 times a second. PeerJS connects browsers directly.
 const PEER_PREFIX='custard-knights-v2-';
-const FXF={sfx,burst,dust,sparks,shieldFx,skipFx,sendOff,feathers,fxRing,fxFlash,fxStar,fxLightning,smoke,helmetFx};
+const FXF={sfx,burst,dust,sparks,shieldFx,skipFx,sendOff,feathers,henOff,bonkStar,fxRing,fxFlash,fxStar,fxLightning,smoke,helmetFx};
 function myName(){ let n=($('nameIn').value||'').trim().slice(0,14); if(!n){ n='Knight '+Math.floor(rand(10,99)); $('nameIn').value=n; } try{ localStorage.setItem('ck-name',n); }catch(e){} return n; }
 try{ const n=localStorage.getItem('ck-name'); if(n) $('nameIn').value=n; }catch(e){}
 let peerLoad=null;

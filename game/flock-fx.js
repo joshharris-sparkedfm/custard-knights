@@ -1,0 +1,171 @@
+// Feathers, comic stars and hens on their way home. Presentation only: the watch
+// has already scored the bonk before anything here begins.
+(function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.CKFlockFx=api;})(globalThis,()=>{
+'use strict';
+const TAU=Math.PI*2,{sin,cos,min,max,abs,PI}=Math;
+const clamp=(v,a,b)=>max(a,min(b,v));
+const INK='#3a1730';
+function dice(n){return()=>{n=n+0x6D2B79F5|0;let t=Math.imul(n^n>>>15,1|n);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+/* ---------- feathers ---------- */
+// A tuft of down, a curled body feather, a long flight feather and a broad one.
+// The vane runs from "bare" to the tip. Everything below it is loose fluff.
+const SHAPES=[
+ {long:82,wide:12,curl:2.5,bare:.33,fluff:17,split:0},
+ {long:92,wide:13.5,curl:1.35,bare:.25,fluff:12,split:1},
+ {long:108,wide:10,curl:.60,bare:.17,fluff:8,split:2},
+ {long:90,wide:15,curl:-1.15,bare:.29,fluff:14,split:1},
+];
+// Two tones a coat. The second colours the tip, as it does on the bird herself.
+const COATS={
+ hen:[['#fffaf0','#fff0d6'],['#fff6e4','#f0c48a']],
+ rooster:[['#f3823c','#ffb850'],['#d9602a','#f3823c'],['#38b6c6','#1c7f96']],
+ knight:[['#f4cf8c','#a86b3c'],['#eebc6b','#f8dfae']],
+ queen:[['#fff8ea','#d97a36'],['#fffaf0','#fff0d6']],
+};
+const art=new Map();
+const SW=136,SH=96;
+const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),blend=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t),css=a=>`rgb(${a.map(Math.round)})`;
+const DUSK=rgb('#8a4a52');
+function paintFeather(c,shape,pair,seed){
+ const [base,tip]=pair.map(rgb),rnd=dice(seed),n=48,spine=[];
+ let x=0,y=0,a=-shape.curl*.45;
+ for(let i=0;i<=n;i++){const t=i/n;spine.push([x,y,a]);x+=cos(a)*shape.long/n;y+=sin(a)*shape.long/n;a+=shape.curl*(.30+1.4*t)/n;}
+ const mid=k=>{const v=spine.map(p=>p[k]);return (max(...v)+min(...v))/2};
+ c.translate(SW/2-mid(0),SH/2-mid(1));c.lineCap='round';c.lineJoin='round';
+ const at=t=>spine[Math.round(clamp(t,0,1)*n)];
+ // Loose fluff at the root curls back on itself, light enough to see through.
+ for(let i=0;i<shape.fluff*2;i++){
+  const t=.11+shape.bare*rnd(),side=i%2?1:-1,[px,py,pa]=at(t),len=shape.wide*(.85+.65*rnd())*(.55+.9*t/shape.bare*.5),b=pa+side*(.95+.45*rnd());
+  c.strokeStyle=css(blend(base,DUSK,.04+.13*rnd()));c.lineWidth=2.1;c.globalAlpha=.9;
+  c.beginPath();c.moveTo(px,py);c.bezierCurveTo(px+cos(b)*len*.5,py+sin(b)*len*.5,px+cos(b)*len*.95,py+sin(b)*len*.95,px+cos(b-side*.62)*len*1.08,py+sin(b-side*.62)*len*1.08);c.stroke();
+ }
+ c.globalAlpha=1;
+ // The vane is one soft leaf. Its far side turns away from the light.
+ const wide=t=>shape.wide*Math.pow(sin(PI*Math.pow(clamp((t-shape.bare)/(1-shape.bare),0,1)*.96+.03,.72)),.7);
+ const rim=(side,t)=>{const [px,py,pa]=at(t),w=wide(t)*(side<0?.86:1.1);return [px+cos(pa+side*1.12)*w,py+sin(pa+side*1.12)*w]};
+ const ends=[...spine[0],...spine[n]],glow=dark=>{const g=c.createLinearGradient(ends[0],ends[1],ends[3],ends[4]);[[0,0],[.5,.05],[.78,.75],[1,1]].forEach(([t,k])=>g.addColorStop(t,css(blend(blend(base,tip,k),DUSK,dark))));return g};
+ for(const side of [-1,1]){
+  c.fillStyle=glow(side<0?.02:.17);c.beginPath();c.moveTo(...at(shape.bare).slice(0,2));
+  for(let t=shape.bare;t<=1.001;t+=.02)c.lineTo(...rim(side,t));
+  for(let t=1;t>=shape.bare;t-=.05)c.lineTo(...at(t).slice(0,2));c.fill();
+  // Fine barbs, all leaning towards the tip.
+  for(let t=shape.bare+.03;t<.97;t+=.032){const [px,py]=at(t),[qx,qy]=rim(side,min(1,t+.05));c.strokeStyle=css(blend(blend(base,tip,clamp((t-.5)*2,0,1)),side<0?rgb('#ffffff'):DUSK,side<0?.35:.30));c.globalAlpha=.5;c.lineWidth=1;c.beginPath();c.moveTo(px,py);c.quadraticCurveTo((px+qx)/2+cos(at(t)[2])*2,(py+qy)/2+sin(at(t)[2])*2,qx,qy);c.stroke();}
+  c.globalAlpha=1;
+ }
+ // A split or two where it has been out in the weather.
+ c.globalCompositeOperation='destination-out';
+ for(let i=0;i<shape.split;i++){const side=(seed+i)%2?1:-1,t=.52+.24*rnd(),[ax,ay]=rim(side,t),[bx,by]=rim(side,t+.045),[px,py]=at(t-.05);c.beginPath();c.moveTo(ax+(ax-px)*.2,ay+(ay-py)*.2);c.lineTo(px+(ax-px)*.45,py+(ay-py)*.45);c.lineTo(bx+(bx-px)*.2,by+(by-py)*.2);c.fill();}
+ c.globalCompositeOperation='source-over';
+ // The quill runs clear of the fluff and thins away before the tip.
+ for(let i=0;i<n-3;i++){const [ax,ay]=spine[i],[bx,by]=spine[i+1];c.strokeStyle=i<6?'#e6b071':css(blend([255,253,244],tip,.25));c.lineWidth=2.5*(1-i/n)+.4;c.beginPath();c.moveTo(ax,ay);c.lineTo(bx,by);c.stroke();}
+}
+function feather(coat,tone,shape){
+ const tones=COATS[coat]||COATS.hen,pair=tones[tone%tones.length],key=coat+tone%tones.length+shape;
+ let out=art.get(key);if(out)return out;
+ const plain=document.createElement('canvas');plain.width=SW;plain.height=SH;
+ paintFeather(plain.getContext('2d'),SHAPES[shape],pair,shape*17+5);
+ // The same soft dark line as the birds, so white down shows on pale stone.
+ const line=document.createElement('canvas');line.width=SW;line.height=SH;
+ const l=line.getContext('2d');for(let i=0;i<10;i++)l.drawImage(plain,cos(i/10*TAU)*2,sin(i/10*TAU)*2);
+ l.globalCompositeOperation='source-in';l.fillStyle=INK;l.fillRect(0,0,SW,SH);
+ out=document.createElement('canvas');out.width=SW;out.height=SH;
+ const c=out.getContext('2d');c.globalAlpha=.72;c.drawImage(line,0,0);c.globalAlpha=1;c.drawImage(plain,0,0);
+ art.set(key,out);return out;
+}
+function shed({x,y,n,dir=null,coat='hen',random=Math.random}){
+ const list=[],rand=(a,b)=>a+(b-a)*random();
+ for(let i=0;i<n;i++){
+  const a=dir===null?random()*TAU:dir+rand(-1.2,1.2),v=rand(40,340),life=rand(2.7,4.2),shape=i%4===0?0:1+Math.floor(random()*3);
+  list.push({kind:'feather',x:x+rand(-7,7),y:y+rand(-4,4),vx:cos(a)*v,vy:sin(a)*v*.6,z:rand(10,30),vz:rand(120,360),sway:random()*TAU,swing:rand(3.4,5.6),drift:rand(20,46)*(shape?1:.7),size:rand(.84,1.22),rot:random()*TAU,vr:rand(-10,10),flip:random()<.5?-1:1,shape,tone:random()<.62?0:1+Math.floor(random()*2),coat:COATS[coat]?coat:'hen',rest:0,life,max:life});
+ }
+ return list;
+}
+// Up with a jolt, then side to side on the way down like a leaf. Once it touches
+// the flags it slides a hand's width, lies flat and waits for the broom.
+function drift(p,dt){
+ if(p.rest){p.rest+=dt;const k=Math.exp(-7*dt);p.vx*=k;p.vy*=k;return;}
+ p.vx-=p.vx*2.5*dt;p.vy-=p.vy*2.5*dt;
+ p.vz=max(-60-20*abs(sin(p.sway)),p.vz-640*dt);
+ p.sway+=dt*p.swing;p.vr*=1-2.1*dt;
+ if(p.vz<0){const ease=min(1,-p.vz/60);p.x+=sin(p.sway)*p.drift*ease*dt;p.z+=abs(cos(p.sway))*9*ease*dt;p.rot+=(cos(p.sway)*1.5*ease+p.vr)*dt;}
+ else p.rot+=p.vr*dt;
+ p.z+=p.vz*dt;
+ if(p.z<=0){p.z=0;p.vz=0;p.vx=sin(p.sway)*26;p.vy=0;p.rest=.0001;}
+}
+function drawFeather(c,p){
+ const s=p.size*.36*(1+min(.5,p.z/210)),fade=min(1,p.life*1.5);
+ const turn=p.rest?.60+.36*Math.exp(-6*p.rest)*abs(cos(p.sway)):.34+.66*abs(cos(p.sway*.9+p.rot*.3));
+ if(p.z>5){c.globalAlpha=.20*fade*(1-min(.8,p.z/130));c.fillStyle='#160a1c';c.beginPath();c.ellipse(p.x,p.y+2,10*p.size,3.6*p.size,0,0,TAU);c.fill();}
+ c.save();c.globalAlpha=fade;c.translate(p.x,p.y-p.z);
+ // Foreshorten along the floor, not along the quill, once it is lying down.
+ if(p.rest)c.scale(1,turn);
+ c.rotate(p.rot);c.scale(s,s*p.flip*(p.rest?1:turn));
+ c.drawImage(feather(p.coat,p.tone,p.shape),-SW/2,-SH/2);c.restore();
+}
+/* ---------- the comic star ---------- */
+const WORDS=['BONK!','DOINK!','CLONK!','BOINK!'];
+const boards=new Map();
+function spikes(c,points,outer,inner,seed){
+ const rnd=dice(seed);c.beginPath();
+ for(let i=0;i<points*2;i++){const a=i/(points*2)*TAU,d=i%2?inner*(.92+.16*rnd()):outer*(.76+.30*rnd());c.lineTo(cos(a)*d,sin(a)*d)}
+ c.closePath();
+}
+function burst(kind,calm){
+ const key=kind+(calm?'-calm':'');let out=boards.get(key);if(out)return out;
+ out=document.createElement('canvas');out.width=out.height=220;const c=out.getContext('2d');c.translate(110,110);c.lineJoin='round';
+ const word=kind>=0,points=word?13:9;
+ spikes(c,points,96,word?66:46,kind+31);
+ c.fillStyle=INK;c.strokeStyle=INK;c.lineWidth=11;c.stroke();c.fill();
+ c.fillStyle=calm?'#e0a94e':'#ff8a22';c.fill();
+ c.save();c.scale(.83,.83);spikes(c,points,96,word?68:47,kind+31);c.fillStyle=calm?'#ecc87e':'#ffd23c';c.fill();c.restore();
+ if(!word){c.save();c.scale(.52,.52);spikes(c,points,96,50,kind+31);c.fillStyle=calm?'#f3dfb4':'#fffbe6';c.fill();c.restore();}
+ else{
+  c.rotate(-.12);c.textAlign='center';c.textBaseline='middle';c.font='900 47px "Lilita One", "Arial Black", sans-serif';
+  const w=c.measureText(WORDS[kind]).width,k=min(1,140/w);c.scale(k,k*1.12);
+  c.lineWidth=13;c.strokeStyle=INK;c.strokeText(WORDS[kind],0,3);c.fillStyle='#fffbe6';c.fillText(WORDS[kind],0,3);
+ }
+ boards.set(key,out);return out;
+}
+const STAR=.30;
+function star(x,y,size,word=-1,dir=0){const life=word>=0?.48:STAR;return {kind:'bonk',x,y,vx:0,vy:0,size,word,dir,life,max:life}}
+function drawStar(c,p,flash,still){
+ const age=p.max-p.life,u=clamp(age/p.max,0,1),calm=!flash||still;
+ // Calm play keeps the star, small and steady: no pop, no streaks, no white heart.
+ const pop=calm?.72:age<.05?.45+.80*age/.05:age<.11?1.25-.25*(age-.05)/.06:1-.10*u;
+ const fade=calm?.62*min(1,(1-u)*2.2):min(1,(1-u)*(p.word>=0?4:2.6)),R=p.size*pop;
+ c.save();c.translate(p.x,p.y-(p.word>=0?26*u*(calm?0:1):0));
+ if(!calm){
+  const reach=1-(1-u)*(1-u),rnd=dice(Math.round(p.x*7+p.y));
+  c.lineCap='round';
+  for(let i=0;i<9;i++){
+   const a=i/9*TAU+rnd()*.5,near=p.size*(.72+.62*reach),far=near+p.size*(.18+.42*rnd())*(1-u);
+   for(const [w,col] of [[5.4,INK],[2.6,i%3?'#ffe08a':'#fffbe6']]){c.globalAlpha=(1-u)*(w>4?.62:1);c.strokeStyle=col;c.lineWidth=w*(1-.6*u);c.beginPath();c.moveTo(cos(a)*near,sin(a)*near*.8);c.lineTo(cos(a)*far,sin(a)*far*.8);c.stroke();}
+  }
+ }
+ c.globalAlpha=fade;if(!calm&&p.word<0)c.rotate(.5*u+p.dir);
+ c.drawImage(burst(p.word,calm),-R*1.15,-R*1.15,R*2.3,R*2.3);c.restore();
+}
+// Three dizzy stars over a hen who has lost her place.
+function dizzy(c,x,y,r,t,weight,still){
+ c.save();c.globalAlpha=weight;c.lineJoin='round';
+ for(let i=0;i<3;i++){
+  const a=(still?.6:t*5.2)+i*TAU/3,px=x+cos(a)*r*.92,py=y+sin(a)*r*.30,s=r*(.23+.06*sin(a));
+  c.save();c.translate(px,py);c.rotate(a);c.beginPath();for(let k=0;k<10;k++){const d=k%2?s*.46:s,b=k*PI/5;c.lineTo(cos(b)*d,sin(b)*d)}c.closePath();
+  c.lineWidth=2.6;c.strokeStyle=INK;c.stroke();c.fillStyle=i?'#ffd84a':'#fff6cf';c.fill();c.restore();
+ }
+ c.restore();
+}
+/* ---------- a hen going home ---------- */
+const FIELDS=['type','chickSkin','broodQueen','broodBoss','color','kit','r','face'];
+// Only the plain facts of the bird travel, so every screen can throw the same one.
+function parcel(b){const o={};for(const k of FIELDS)if(b[k]!=null)o[k]=b[k];return o}
+// She turns to the room on her way past, because the face is the best part.
+function ghost(facts,id){return {...facts,id,face:PI*(.5+(cos(facts.face||0)<0?.16:-.16)),chick:true,fx:{},startled:1,shove:{age:.15},flutter:1,stun:0,flash:.10,hp:1,max:1,walk:0,vx:0,vy:0,peck:0,peckWind:0,peckStrike:0}}
+function flap(e,age){e.flutter=.5+.5*sin(age*34);e.flash=max(0,.10-age);e.startled=1}
+// Heavier birds are harder to throw. The mother hen only ever tumbles.
+function throwOf(b,{power=1,roll=1}={}){
+ const heavy=b.type==='heavy'||b.broodBoss,sky=!b.broodBoss&&roll<(power>1?.45:.10);
+ return {sky,speed:(heavy?250:360)*(.85+.25*power),word:sky||heavy||b.broodBoss};
+}
+return {COATS,SHAPES,WORDS,STAR,feather,shed,drift,drawFeather,star,drawStar,dizzy,parcel,ghost,flap,throwOf};
+});

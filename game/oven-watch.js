@@ -616,6 +616,21 @@ function label(c,x,y,t,tint=cream,size=18){
 function prop(c,i,x,y,w){
  if(art.naturalWidth)c.drawImage(art,i%3*512,Math.floor(i/3)*512,512,512,x-w*.5,y-w*.71,w,w);
 }
+// A hen touches the floor in one small place. Keep a dark patch right under her
+// feet inside a wide soft one, and let both thin out as she leaves the ground.
+let underfoot;
+function perch(c,b,size,lift){
+ if(!underfoot){
+  underfoot=document.createElement('canvas');underfoot.width=128;underfoot.height=64;
+  const k=underfoot.getContext('2d');k.scale(1,.5);
+  for(const [r,a,b] of [[63,'#1a0a22b0','#1a0a2200'],[36,'#0c0412cc','#0c041200']]){
+   const g=k.createRadialGradient(64,64,0,64,64,r);g.addColorStop(0,a);g.addColorStop(.45,a);g.addColorStop(1,b);k.fillStyle=g;k.fillRect(0,0,128,128);
+  }
+ }
+ // Her feet stand below the middle of the circle the rules use for her.
+ const w=size*(1.12-.22*lift),y=b.y+size*.62;
+ c.save();c.globalAlpha*=1-.38*lift;c.drawImage(underfoot,b.x-w+size*.08,y-w*.46,w*2,w*.92);c.restore();
+}
 function shadow(c,x,y,w){
  c.save();c.translate(x,y);c.scale(w,w*.42);
  const g=c.createRadialGradient(0,0,0,0,0,1);
@@ -859,7 +874,8 @@ watch.paintOffers=function(c,g,least=0){
 };
 watch.paintEnemy=function(c,g,b,fallback,motion=true){
  const boss=g.horde.boss===b;
- c.save();shadow(c,b.x,b.y,b.r*1.66);c.translate(b.x,b.y);
+ const size=b.r*(b.r<20?1.34:b.r<30?1.22:1.17),hop=b.shove?Math.sin(Math.PI*Math.min(1,b.shove.age/.30)):.35*Math.min(1,Math.hypot(b.vx||0,b.vy||0)/155)*Math.abs(Math.sin((b.walk||0)*1.44));
+ c.save();if(b.id==='coop')shadow(c,b.x,b.y,b.r*1.66);else perch(c,b,size,hop);c.translate(b.x,b.y);
   if(b.flop&&b.stun>0)c.rotate(-1.25*Math.min(1,b.stun*6)); // Flat on its beak until it finds its feet.
  if(b.state==='tell'){
   const wind=Math.min(1,Math.max(0,1-b.timer/1.12));
@@ -885,10 +901,11 @@ watch.paintEnemy=function(c,g,b,fallback,motion=true){
    root.CKArmour.draw(c,b,radius,motion);
   }else prop(c,5,0,motion?Math.sin(g.clock*7)*3:0,168);
  }
- else if(root.CKArmour.has(b))root.CKArmour.draw(c,b,b.r*1.17,true);
+ else if(root.CKArmour.has(b))root.CKArmour.draw(c,b,size,true);
  else{c.save();c.scale(b.r/10,b.r/10);fallback({x:0,y:-6,p:b.walk||0,vx:b.vx});c.restore()}
  if(!boss&&b.max>1&&b.hp<b.max)meter(c,-20,-60,40,b.hp/b.max,rose);
  c.restore();
+ if(b.stun>.12&&b.id!=='coop')root.CKFlockFx?.dizzy(c,b.x-(b.flop?b.r*1.2:0),b.y-b.r*(b.flop?.9:2.5),b.r*.9,g.clock,Math.min(1,(b.stun-.12)*6),!motion);
 };
 // When defenders stand shoulder to shoulder the front player's number
 // can hide the rear player's health. Keep each colour, seat and guard

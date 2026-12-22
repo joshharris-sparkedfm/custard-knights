@@ -1217,7 +1217,9 @@ watch.paintEnemy=function(c,g,b,fallback,motion=true){
  if(extra){extra.after(c,g,b,motion);c.restore()}
  if(!boss&&b.max>1&&b.hp<b.max)meter(c,-20,-60-(b.lift||0),40,b.hp/b.max,rose);
  c.restore();
- if(b.stun>.12&&b.id!=='coop')root.CKFlockFx?.dizzy(c,b.x-(b.flop?b.r*1.2:0),b.y-b.r*(b.flop?.9:2.5),b.r*.9,g.clock,Math.min(1,(b.stun-.12)*6),!motion);
+ // Round the head, wherever a drooping boss has put it. A small hen's stars go above her, clear of the crowd.
+ const at=boss?{x:.95*Math.cos(b.face),y:-1.05+.5*Math.sin(b.face)}:b.flop?{x:-1.2,y:-.9}:{x:0,y:-2.5};
+ if(b.stun>.12&&b.id!=='coop')root.CKFlockFx?.dizzy(c,b.x+at.x*b.r,b.y+at.y*b.r,b.r*.9,g.clock,Math.min(1,(b.stun-.12)*6),!motion);
 };
 // When defenders stand shoulder to shoulder the front player's number
 // can hide the rear player's health. Keep each colour, seat and guard

@@ -346,6 +346,21 @@ test('help comes once for each attack and nothing talks over it',()=>{
  const d=t.hen(700,440,'heavy');t.s.hens=[d];t.s.fury.teach=0;t.s.message='';Object.assign(t.you,{x:640,y:440,stun:0,slip:0,hp:3,dead:false});t.swing(t.you);a.equal(d.act?.kind,'cross');a.notEqual(t.s.message,F.LINES.cross,'once is enough');
  for(const line of Object.values(F.LINES)){a.ok(line.length<58);a.doesNotMatch(line,/[\u2013\u2014]|kill/i)}
 });
+test('dizzy stars go round the head of a big boss, whichever way it is facing',()=>{
+ const seen=[],ctx=load();ctx.CKFlockFx={dizzy:(c,x,y,r)=>seen.push([x,y,r])};ctx.CKArmour={has:()=>true,draw(){}};
+ const c=new Proxy({},{get:(o,k)=>k in o?o[k]:()=>({addColorStop(){}}),set:(o,k,v)=>{o[k]=v;return true}});
+ ctx.document={createElement:()=>({getContext:()=>c})};
+ for(const wave of [5,15]){
+  const t=court({heat:2,wave,ctx}),b=Object.assign(t.s.boss,{x:700,y:440,vx:0,vy:0,r:wave>5?55:45,stun:1});
+  for(let i=0;i<8;i++){
+   b.face=i*Math.PI/4;seen.length=0;ctx.CKWatch.paintEnemy(c,t.g,b,()=>{});a.equal(seen.length,1);
+   const x=(seen[0][0]-b.x)/b.r,y=(seen[0][1]-b.y)/b.r,front=Math.cos(b.face);
+   a.ok(y<-.5&&y>-1.6,'level with the head: '+y);a.ok(Math.abs(front)<.1?Math.abs(x)<.1:x*front>.4,'over the head, not the tail: '+x);
+  }
+ }
+ // A small hen is as she was.
+ const t=court({heat:2}),b=t.hen(700,440,'heavy',{stun:1});seen.length=0;ctx.CKWatch.paintEnemy(c,t.g,b,()=>{});a.deepEqual(seen,[[700,440-24*2.5,24*.9]]);
+});
 test('the ribbon names the seat it means when more than one person is playing',()=>{
  const t=court({wave:4,at:[[640,440],[300,300]],humans:2});a.equal(F.advice(t.g),null);t.run(DT);
  t.s.fury.eggs.push({id:9,who:1,back:null,t:0,fl:9,tx:300,ty:300,x:0,y:0,z:0,sx:0,sy:0});a.equal(F.advice(t.g)[2],2);

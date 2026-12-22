@@ -90,3 +90,35 @@ test('arrow keys and a pad treat the heat row as one step, on a wide screen and 
  const phone={row:box(160,245,534),items:[['start',box(160,202,264)],['horde',box(431,202,264)],['mild',box(250,245,133),{heat:1}],['hot',box(389,245,130),{heat:1}],['extra',box(525,245,170),{heat:1}],['custom',box(160,292,264)],['cup',box(431,292,264)],['modes',box(160,346,534,30),{summary:1}],['chip',box(160,390,120),{hidden:1}]]};
  a.equal(walk(phone,'start',[...'RDDLRDUU']),'horde hot custom custom cup modes hot start');
 });
+test('on a phone every mode and arena card can be reached with the arrows or a pad',()=>{
+ const page=fs.readFileSync(path.join(root,'index.html'),'utf8').replaceAll('\r',''),at=page.indexOf('function menuNav('),code=page.slice(at,page.indexOf('\nfunction menuActivate',at));
+ // Boxes measured in the page at 844 x 390 and 390 x 844.
+ const row=(n,left,top,w,h,gap,name)=>Array.from({length:n},(_,i)=>[name+i,left+i*(w+gap),top,w,h]);
+ const wide=[['back',740,22,71,40],...row(3,103,75,232,48,6,'house'),...row(4,103,130,173,54,5.6,'mode'),...row(4,103,190,173,54,5.6,'mode2-'),...row(7,103,279,96,97,6,'arena'),['classic',103,383,280,40],['roomier',389,383,423,40],['start',23,324,788,46]];
+ const tall=[['back',304,22,71,40],...row(3,15,97,115,58,7,'house'),...[0,1,2,3].flatMap(i=>row(2,15,184+i*61,177,55,6,'mode'+i+'-')),...[0,1].flatMap(i=>row(3,15,498+i*103,116,97,6,'arena'+i+'-')),['arena2-0',15,704,116,97],['classic',15,820,180,40],['start',15,778,360,46]];
+ for(const boxes of [wide,tall]){
+  const doc={activeElement:null},els=boxes.map(([name,left,top,width,height])=>{const el={name,tagName:'BUTTON',parentElement:null,getBoundingClientRect:()=>({left,top,width,height,right:left+width,bottom:top+height}),focus:()=>{doc.activeElement=el},scrollIntoView(){},matches:()=>false,closest:()=>null};return el});
+  const c={document:doc,visibleScreen:()=>({id:'setup'}),menuControls:()=>els,clamp:(v,x,y)=>Math.max(x,Math.min(y,v))};
+  require('node:vm').createContext(c);require('node:vm').runInContext(code,c);
+  const seen=new Set([els.find(e=>e.name.startsWith('mode'))]);
+  for(const from of seen)for(const [x,y] of [[1,0],[-1,0],[0,1],[0,-1]]){doc.activeElement=from;c.menuNav(x,y);seen.add(doc.activeElement)}
+  a.deepEqual(els.filter(e=>!seen.has(e)&&e.name!=='start').map(e=>e.name),[]);
+ }
+});
+test('with nowhere left to go, down reads on through the page',()=>{
+ const page=fs.readFileSync(path.join(root,'index.html'),'utf8').replaceAll('\r',''),at=page.indexOf('function menuNav('),code=page.slice(at,page.indexOf('\nfunction menuActivate',at));
+ const back={tagName:'BUTTON',parentElement:null,getBoundingClientRect:()=>({left:0,top:0,width:80,height:40}),matches:()=>false,closest:()=>null},moved=[];
+ const c={document:{activeElement:back},visibleScreen:()=>({id:'ledger',querySelector:q=>q==='.panel'&&{scrollBy:o=>moved.push(o.top)}}),menuControls:()=>[back],clamp:(v)=>v};
+ require('node:vm').createContext(c);require('node:vm').runInContext(code,c);c.menuNav(0,1);c.menuNav(1,0);c.menuNav(0,-1);
+ a.equal(moved.length,2);a.ok(moved[0]>0&&moved[1]<0);
+});
+test('a phone sees all eight modes at once, painted at the size they are shown',()=>{
+ const css=fs.readFileSync(path.join(root,'game/gallery.css'),'utf8').replaceAll('\r',''),page=fs.readFileSync(path.join(root,'index.html'),'utf8').replaceAll('\r','');
+ const low=css.slice(css.indexOf('@media(max-height:540px) and (orientation:landscape){\n #setup'));
+ a.match(low.slice(0,low.indexOf('\n}')),/#setup #modeCards\{grid-template-columns:repeat\(4,/);
+ const code=page.slice(page.indexOf('function sharpenModeCards('),page.indexOf('\ntry{new ResizeObserver(sharpenModeCards)'));
+ const run=(shown,ratio,width)=>{const made=[],card={clientWidth:shown,width,dataset:{icon:'ffa'},replaceWith:n=>made.push(n)},c={window:{devicePixelRatio:ratio},document:{querySelectorAll:()=>[card]},modeIcon:(k,w)=>k+w};
+  require('node:vm').createContext(c);require('node:vm').runInContext(code,c);c.sharpenModeCards();return made.join()};
+ a.equal(run(76,2,320),'ffa152');a.equal(run(76,2,152),'','already right');a.equal(run(0,2,320),'','hidden');a.equal(run(100,5,320),'ffa300','three times is plenty');
+ a.match(page,/new ResizeObserver\(sharpenModeCards\)\.observe\(\$\('modeCards'\)\)/);
+});

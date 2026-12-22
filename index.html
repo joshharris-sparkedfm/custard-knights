@@ -4839,18 +4839,41 @@ function mapThumb(key){
  return c;
 }
 const modeIcons={};
-function modeIcon(k){ if(modeIcons[k]) return modeIcons[k].cloneNode?copyCanvas(modeIcons[k]):modeIcons[k]; const c=document.createElement('canvas'); c.width=320; c.height=170; c.className='icon'; const x=c.getContext('2d'); const keep=ctx; ctx=x;
- try{ x.setTransform(2,0,0,2,0,0); const K=(o)=>mkKnight(o), red='#FF5A4E', blue='#4DA8FF';
-  const put=(e,px,py,sc=.82)=>{ x.setTransform(2*sc,0,0,2*sc,px*2,(py+12)*2); drawKnight(e); x.setTransform(2,0,0,2,0,0); };
-  if(k==='ffa'){ put(K({face:0,color:red,swing:.12,kit:{helm:'great',plume:'feather',metal:'steel'}}),48,52); put(K({id:34,face:Math.PI,color:'#9BE564',emblem:'bolt',kit:{helm:'horned',plume:'twin',metal:'gold'},blocking:true}),112,52); }
-  else if(k==='teams'||k==='flags'){ if(k==='flags') drawFlag({x:80,y:60,r:40,cap:.4,own:'red',name:'A',contested:false,tick:0}); put(K({face:.3,color:red,emblem:'crown'}),k==='flags'?40:52,56); put(K({id:35,face:Math.PI-.3,color:blue,emblem:'moon',kit:{helm:'barbute',plume:'mohawk',metal:'steel'}}),k==='flags'?120:108,56); }
-  else if(k==='lks'){ put(K({face:.4,color:'#FF9F43',kit:{helm:'kettle',plume:'brush',metal:'steel'}}),56,54); put(K({id:36,chick:true,face:Math.PI,chickSkin:'rooster'}),112,62); for(let i=0;i<3;i++) heart(100+i*14,18,6,TOM); }
-  else if(k==='kotp'){ drawHill({x:80,y:70,r:44,t:20,king:null,contested:false}); put(K({face:Math.PI/2,color:'#FF8FB1',emblem:'heart'}),80,50); }
-  else if(k==='heist'){ drawPie(46,60,'blue',1); put(K({face:0,color:red,carry:'blue'}),100,52); }
-  else if(k==='race'){ drawGate({x:120,y:66},0); put(K({chick:true,face:0,chickSkin:'golden'}),52,52,1.1); put(K({id:37,chick:true,face:0,chickSkin:'rubber'}),88,60,.95); }
-  else if(k==='hotpie'){ put(K({face:.2,color:'#9B7BFF',hot:true}),70,56); drawPie(112,40,'hot',1); fuseSpark(128,24,7); }
- }catch(err){} finally{ ctx=keep; } modeIcons[k]=c; return copyCanvas(c); }
-function copyCanvas(c){ const d=document.createElement('canvas'); d.width=c.width; d.height=c.height; d.className=c.className; d.getContext('2d').drawImage(c,0,0); return d; }
+// One small scene for each mode, 160 x 85 in its own units. wide is the number
+// of real pixels across, so a card is as sharp as the screen it is shown on.
+function modeIcon(k,wide=320){
+ // Keep the usual size and the latest other one, however often a window is dragged.
+ const id=wide===320?k:k+' to fit';if(modeIcons[id]?.width===wide)return copyCanvas(modeIcons[id]);
+ const c=document.createElement('canvas');c.width=wide;c.height=Math.round(wide*85/160);c.className='icon';c.dataset.icon=k;
+ const x=c.getContext('2d'),z=wide/160,keep=ctx,red='#FF5A4E',blue='#4DA8FF',cast=[],back=[],front=[];
+ const put=(o,px,py,sc=.9)=>cast.push([mkKnight({hero:1,...o}),px,py,sc]),big=(px,py,sc,draw)=>()=>{ctx.save();ctx.translate(px,py);ctx.scale(sc,sc);draw();ctx.restore();};
+ if(k==='ffa'){put({id:40,face:.35,color:red,cape:'plain'},50,57);put({id:41,face:Math.PI-.35,color:'#9BE564',emblem:'bolt',house:'angel',kit:{helm:'horned',plume:'twin',metal:'gold'}},112,57);}
+ else if(k==='teams'){put({id:42,face:.62,color:red,emblem:'crown',kit:{helm:'sallet',plume:'feather',metal:'steel'}},27,49,.7);put({id:43,face:Math.PI-.62,color:blue,emblem:'moon',kit:{helm:'kettle',plume:'brush',metal:'steel'}},133,49,.7);
+  put({id:44,face:.4,color:red,emblem:'crown'},56,61,.82);put({id:45,face:Math.PI-.4,color:blue,emblem:'moon',kit:{helm:'barbute',plume:'mohawk',metal:'steel'}},105,61,.82);}
+ else if(k==='flags'){back.push(()=>drawFlag({x:80,y:62,r:40,cap:1,own:'red',name:'A',contested:false,tick:0}));put({id:46,face:.45,color:red,emblem:'crown'},36,60,.82);put({id:47,face:Math.PI-.45,color:blue,emblem:'moon',kit:{helm:'barbute',plume:'mohawk',metal:'steel'}},125,60,.82);}
+ else if(k==='lks'){put({id:48,face:.7,color:'#FF9F43',kit:{helm:'kettle',plume:'brush',metal:'steel'}},52,59,.94);put({id:49,chick:true,face:Math.PI-.5,chickSkin:'rooster'},115,66,.84);front.push(()=>{for(let i=0;i<3;i++)heart(98+i*17,16,7,i<2?TOM:'#4a3a55');});}
+ // The live pie carries a clock above it. A picture of the pie does not need one.
+ else if(k==='kotp'){back.push(big(80,66,2.3,()=>drawPie(0,0,'hot',1)));put({id:50,face:Math.PI*.5,color:'#FF8FB1',emblem:'heart',kit:{helm:'crest',plume:'feather',metal:'gold'}},80,51,.98);}
+ else if(k==='heist'){put({id:51,face:.5,color:red,walk:1.2,vx:140},100,59,.94);front.push(big(47,56,1.35,()=>drawPie(0,0,'blue',1)));}
+ else if(k==='race'){back.push(()=>drawGate({x:122,y:66},0));put({id:52,chick:true,face:.4,chickSkin:'golden',walk:1.1,vx:150},42,58,1.05);put({id:53,chick:true,face:.4,chickSkin:'rubber',walk:2.4,vx:150},86,68,.92);}
+ else if(k==='hotpie'){put({id:54,face:.5,color:'#9B7BFF'},66,59,.94);front.push(big(116,42,1.4,()=>{drawPie(0,0,'hot',1);fuseSpark(11,-14,7);}));}
+ try{ctx=x;const at=(px,py,sc)=>x.setTransform(z*sc,0,0,z*sc,px*z,(py+12)*z);x.setTransform(z,0,0,z,0,0);for(const f of back)f();
+  const actors=cast.map(a=>a[0]);stageCast(actors,0,true);
+  for(const [e,px,py,sc] of cast){carpetShadow(x,px*z,(py+24)*z,46*sc*z);at(px,py,sc);drawKnight(e);}
+  x.setTransform(z,0,0,z,0,0);for(const f of front)f();
+ }catch(err){}finally{ctx=keep;}
+ // Do not keep a picture made before its props had arrived.
+ if([silk,joinery].every(i=>i.complete))modeIcons[id]=c;return copyCanvas(c);
+}
+// Repaint any card whose picture is not the size it is shown at.
+function sharpenModeCards(){
+ for(const c of document.querySelectorAll('#modeCards canvas.icon')){
+  const wide=Math.round(c.clientWidth*Math.min(3,window.devicePixelRatio||1));
+  if(wide>=40&&c.width!==wide)c.replaceWith(modeIcon(c.dataset.icon,wide));
+ }
+}
+try{new ResizeObserver(sharpenModeCards).observe($('modeCards'));}catch(e){}
+function copyCanvas(c){ const d=document.createElement('canvas'); d.width=c.width; d.height=c.height; d.className=c.className; if(c.dataset.icon)d.dataset.icon=c.dataset.icon; d.getContext('2d').drawImage(c,0,0); return d; }
 function modeLine(m){const b=CKLedger.read(localStorage).best[CKLedger.slot(m,cfg.length)];return MODES[m].name+' · '+MODES[m].desc+(b?' Your best: '+CKLedger.show(m,b.mark)+'.':'');}
 function buildSetup(){
  const mc=$('modeCards'); mc.innerHTML=''; for(const k in MODES){ const b=document.createElement('button'); b.type='button'; b.className='card'; b.dataset.mode=k; b.appendChild(modeIcon(k)); const s1=document.createElement('span'), s2=document.createElement('small'); b.appendChild(s1); b.appendChild(s2); s1.textContent=MODES[k].name; s2.textContent=MODES[k].desc;b.setAttribute('aria-label',MODES[k].name+'. '+MODES[k].desc);
@@ -5798,7 +5821,9 @@ function menuNav(dx,dy){ const sc=visibleScreen(); if(!sc) return; const els=men
  const cr=(heat||cur).getBoundingClientRect(), cx0=cr.left+cr.width/2, cy0=cr.top+cr.height/2; let best=null,bs=1e9;
  for(const el of els){ if(el===cur) continue; const row=el.closest('#quickRoute .heat');if(row&&(dx||row===heat)||!el.matches('summary')&&el.closest('details:not([open])'))continue;
   const r=(row||el).getBoundingClientRect(), ex=row&&dy&&cx0>=r.left&&cx0<=r.right?0:r.left+r.width/2-cx0, ey=r.top+r.height/2-cy0; const along=ex*dx+ey*dy, across=Math.abs(ex*dy)+Math.abs(ey*dx); if(along<8) continue; const sc2=heat?along*4+across:along+across*(dx?5:2.5); if(sc2<bs){bs=sc2;best=el} }
- best=best?.closest('#quickRoute .heat')?.querySelector('[aria-pressed=true]')||best;if(best){ best.focus(); best.scrollIntoView({block:'nearest'}); } }
+ best=best?.closest('#quickRoute .heat')?.querySelector('[aria-pressed=true]')||best;if(best){ best.focus(); best.scrollIntoView({block:'nearest'}); }
+ // Nothing further that way, but there may be more to read. The ledger has one button.
+ else if(dy)sc.querySelector?.('.panel')?.scrollBy({top:Math.sign(dy)*110}); }
 function menuActivate(){ const sc=visibleScreen(),el=document.activeElement,recovery=$('deviceRecovery'); if(sc&&(sc.contains(el)||recovery&&!recovery.hidden&&recovery.contains(el))&&!el.disabled&&(el.tagName==='BUTTON'||el.tagName==='SUMMARY'||el.matches('input[type=checkbox],input[type=radio]'))) el.click(); }
 function menuBack(){ const sc=visibleScreen(); if(!sc) return;if(sc.id==='ovenReturn'&&cancelReplacement())return;if(sc.id==='pause'){setPause(false);return;}if(sc.id==='end'){if($('showPlaces').getAttribute('aria-expanded')==='true'){standings(false);$('showPlaces').focus();return;}toMenu();return;}if(sc.id==='lobby'){leaveOnline();return;} const b=sc.querySelector('[data-back]'); if(b) b.click(); }
 addEventListener('keydown',ev=>{

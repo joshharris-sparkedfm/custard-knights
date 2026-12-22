@@ -72,6 +72,34 @@
 #setup .gobar #startBtn{font-size:clamp(21px,3vh,30px);padding:9px 18px}
 #setup .card{border-radius:4px}
 #setup .card canvas{border-radius:2px}
+/* A small screen shows every mode at once, four across, with the arenas in
+   view underneath. The pictures are painted at this size in sharpenModeCards. */
+#setup .card canvas.icon{aspect-ratio:160/85;height:auto}
+@media(max-height:540px) and (orientation:landscape),(max-width:600px){
+ #setup>.panel{gap:7px;padding-block:9px 0;scroll-padding:8px 0 70px}
+ #setup .head{padding-bottom:5px}
+ #setup .head h2{font-size:22px}
+ #setup .head .btn{padding:6px 16px;min-height:40px}
+ #setup #modeCards{gap:6px}
+ #setup #modeCards .card{display:grid;grid-template-columns:min(46%,86px) minmax(0,1fr);gap:7px;padding:4px;min-height:50px;text-align:left}
+ #setup #modeCards .card span,#setup #arenaCards .card span{font-size:13px;line-height:1.1}
+ #setup #modeDetail{padding:4px 9px;font-size:13px;line-height:1.25}
+ #setup #arenaCards .card{padding:4px;gap:3px;justify-content:start}
+ #setup .gobar{padding-block:7px}
+ #setup .gobar #startBtn{font-size:21px;padding:6px 18px;min-height:46px}
+}
+@media(max-height:540px) and (orientation:landscape){
+ #setup>.panel>.field{display:grid;grid-template-columns:70px minmax(0,1fr);gap:4px 10px;align-items:center}
+ #setup>.panel>.field>.lab{font-size:11px;line-height:1.2;letter-spacing:.8px}
+ #setup>.panel>.field>:nth-child(n+3){grid-column:2}
+ #setup .house-pick button[data-house]{min-height:42px}
+ #setup #modeCards{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #setup #arenaCards{grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+ #setup #arenaCards .card span{font-size:12px}
+}
+@media(max-width:600px){
+ #setup #arenaCards{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+}
 #setup :is(.card,.seg button)[aria-pressed=true],#party :is(.chip,.seg button)[aria-pressed=true],#quickRoute .house-pick button[aria-pressed=true]{
  border:1px solid #ffd891;box-shadow:inset 4px 0 #ffd891;border-radius:4px;background:linear-gradient(110deg,#932a27,#5d1c2a);color:#fff0ce;
 }

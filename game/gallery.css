@@ -287,6 +287,7 @@
 #tParty{--carving:33.33333%}
 #tOnline{--carving:66.66667%}
 #tCustom{--carving:100%}
+#quickDuel{--carving:33.33333%}
 #quickRoute #quickStart::before{background:url(doorways.webp) 100% 100%/400% 200% no-repeat;transform:scale(1.2)}
 :is(#quickRoute,#friendsRoute) :is(#quickHorde,#friendsHorde)::before{
  background:url(hearth.webp) 0 0/400% 400% no-repeat;transform:translateY(11%) scale(1.18)

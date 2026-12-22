@@ -5167,7 +5167,7 @@ const esc=t=>String(t).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[
 function menuControls(sc){const recovery=$('deviceRecovery'),roots=[sc];if(recovery&&!recovery.hidden&&!sc.contains(recovery))roots.push(recovery);return roots.flatMap(root=>[...root.querySelectorAll('button,input,select,summary,[tabindex="0"]')]).filter(el=>!el.hidden&&el.getClientRects().length&&!el.disabled);}
 function rememberMenuFocus(){const sc=visibleScreen();if(sc&&sc.contains(document.activeElement))menuFocus.set(sc.id,document.activeElement);return sc;}
 function focusScreen(el){if(!el||el.hidden||el.id==='cupResults'&&el.contains(document.activeElement))return;const controls=menuControls(el),saved=menuFocus.get(el.id),action=el.id==='firstLaunch'?$('onboardingJump'):el.id==='practiceResult'?$('practiceLeave'):el.id==='cupResults'?controls.find(b=>b.dataset.cupFocus?.includes('-vote-')||b.dataset.cupFocus==='next'):el.id==='end'&&controls.find(b=>b.closest('.podiumActions')),target=controls.includes(saved)?saved:action||controls.find(b=>!b.hasAttribute('data-back'))||controls[0];if(target){target.focus();target.scrollIntoView({block:'nearest'});}}
-function showScreen(id){ warningAudioBlocked=!!id;syncWarningAudio();const from=rememberMenuFocus();if(from?.id==='controls'&&id!=='controls')controlsDraft=null;if(id==='settings')syncSettings();if(id==='howto')refreshControlHelp();if(id&&from&&from.id!==id&&['menu','quickRoute','friendsRoute','lobby'].includes(from.id)&&id!=='menu')screenReturn.set(id,from.id); if(id&&id!=='pause')cueMusic(id==='wardrobe'?'wardrobe':'menu'); SCREENS.forEach(k=>{ const el=$(k); if(el) el.hidden=(k!==id); }); if(id==='pause')prepareHonours(false);if(id==='menu')refreshHome();if(id==='quickRoute')refreshQuick();if(id==='setup')refreshHouses(); if(id)queueMicrotask(()=>focusScreen($(id))); }
+function showScreen(id){ if(id==='practiceResult')calmCard();warningAudioBlocked=!!id;syncWarningAudio();const from=rememberMenuFocus();if(from?.id==='controls'&&id!=='controls')controlsDraft=null;if(id==='settings')syncSettings();if(id==='howto')refreshControlHelp();if(id&&from&&from.id!==id&&['menu','quickRoute','friendsRoute','lobby'].includes(from.id)&&id!=='menu')screenReturn.set(id,from.id); if(id&&id!=='pause')cueMusic(id==='wardrobe'?'wardrobe':'menu'); SCREENS.forEach(k=>{ const el=$(k); if(el) el.hidden=(k!==id); }); if(id==='pause')prepareHonours(false);if(id==='menu')refreshHome();if(id==='quickRoute')refreshQuick();if(id==='setup')refreshHouses(); if(id)queueMicrotask(()=>focusScreen($(id))); }
 function backScreen(){const sc=visibleScreen();if(sc?.id==='controls'){showScreen('settings');return;}if((NET.menuOpen||paused&&G&&!G.demo&&!G.over)&&sc?.id==='settings'){showScreen('pause');return;}if(NET.role==='client'){leaveOnline();return;}if(NET.role==='host'&&sc?.id==='setup'){showLobby();return;}showScreen(screenReturn.get(sc?.id)||'menu');}
 document.querySelectorAll('[data-back]').forEach(b=>{if(b.closest('#quitDialog,#firstLaunch,#practiceResult'))return;b.addEventListener('click',backScreen);});
 function quickRules(){let played=0;try{played=+localStorage.getItem('ck-played')||0;}catch(_){}return {mode:cfg.mode==='teams'?'teams':'ffa',diff:played<2?'easy':cfg.diff,first:played<2};}
@@ -5602,7 +5602,10 @@ function practicePartner(e){
  return out;
 }
 function restorePractice(){if(!practice)return null;const old=practice.previous;practice=null;Object.assign(cfg,old.cfg);SEATS=old.seats;partyGo=old.partyGo;TAUGHT.clear();old.taught.forEach(k=>TAUGHT.add(k));hitsLanded=old.hits;$('practiceHud').hidden=true;$('practicePauseRetry').hidden=true;$('quitBtn').textContent='Quit to menu';return old.origin;}
-function leavePractice(){const origin=restorePractice();if(!origin)return;clearArenaInput();newGame(true);paused=false;$('pauseBtn').hidden=true;showTouch(false);menuMusic(true);showScreen(origin);}
+function leavePractice(){const done=practice?.lesson.state().completed,origin=restorePractice();if(!origin)return;
+ // One press too many used to land on the button that starts the lesson again.
+ if(done){calmCard();if(origin==='howto')menuFocus.set(origin,$(origin).querySelector('[data-back]'));}
+ clearArenaInput();newGame(true);paused=false;$('pauseBtn').hidden=true;showTouch(false);menuMusic(true);showScreen(origin);menuFocus.delete('practiceResult');}
 function retryPractice(){const origin=practice?.previous.origin,returns=practice?.returns;if(!origin)return;leavePractice();startPractice(origin,returns);}
 $('returnStart').onclick=()=>startPractice('howto',true);
 $('bombStart').onclick=()=>startPractice('howto','bombs');
@@ -6295,10 +6298,16 @@ function padEdges(){
    }
   }
   else if(partyOpen()){ partyPad(gp.index,{a,back,pause,up,down,left,right});menuUsed=!partyOpen(); }
-  else { if(a) menuActivate(); else if(back) menuBack(); }
+  else if((a||back)&&!stillSwinging()){ if(a) menuActivate(); else menuBack(); }
  });
 }
 addEventListener('gamepaddisconnected',ev=>loseDevice(ev.gamepad.index));
+// Somebody still swinging when a card lands has not read it yet. Presses count again
+// once they stop for a moment, and always after two and a half seconds.
+let cardAt=0,cardCalm=0;
+function calmCard(){cardAt=performance.now();cardCalm=cardAt+700;}
+function stillSwinging(){const now=performance.now();if(now>=cardCalm)return false;cardCalm=Math.max(cardCalm,Math.min(cardAt+2500,now+450));return true;}
+addEventListener('click',ev=>{if(ev.isTrusted&&stillSwinging()){ev.preventDefault();ev.stopImmediatePropagation();}},true);
 function visibleScreen(){ const overlays=[...document.querySelectorAll('.overlay')].filter(o=>!o.hidden);return overlays.find(o=>o.getAttribute('aria-modal')==='true')||overlays.at(-1); }
 function menuNav(dx,dy){ const sc=visibleScreen(); if(!sc) return; const els=menuControls(sc); if(!els.length) return;
  let cur=document.activeElement; if(!els.includes(cur)){ els[0].focus(); return; }
@@ -6329,7 +6338,7 @@ addEventListener('keydown',ev=>{
  if(cupVoting()&&cupType(ev)){ev.preventDefault();ev.stopImmediatePropagation();return;}
  const arrows={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]};
  if(arrows[ev.code]){ev.preventDefault();ev.stopImmediatePropagation();menuNav(...arrows[ev.code]);return;}
- if(ev.code==='Enter'||ev.code==='Space'){ev.preventDefault();ev.stopImmediatePropagation();if(!ev.repeat)menuActivate();}
+ if(ev.code==='Enter'||ev.code==='Space'){ev.preventDefault();ev.stopImmediatePropagation();if(!ev.repeat&&!stillSwinging())menuActivate();}
 },true);
 addEventListener('keyup',ev=>{ keys[ev.code]=false; });
 addEventListener('blur',()=>{ for(const k in keys)keys[k]=false; });
@@ -6874,11 +6883,11 @@ ADVENTURE=CKCampaignIntegration.connect({
  isPaused:()=>paused,
  interactLabel:()=>{if(INPUT==='touch')return 'Interact';const seat=SEATS?.[0]||classicDevices.get(1);return storyKey('atk')+(INPUT==='pad'||seat?.dev==='kb2'?'':' / left click');},
  controlLabel:storyKey,
- sceneStarted:()=>{clearArenaInput();if(G)G.over=true;paused=false;$('pauseBtn').hidden=true;showTouch(false);showScreen(null);},
+ sceneStarted:()=>{calmCard();clearArenaInput();if(G)G.over=true;paused=false;$('pauseBtn').hidden=true;showTouch(false);showScreen(null);},
  sceneMusic:(id,phase,t)=>cueMusic(CKCinema.storyMusic(id,phase,t)),
  phaseMusic:matchMusic,
  play:()=>{clearArenaInput();showScreen(null);paused=false;$('pauseBtn').hidden=false;showTouch(true);matchMusic();},
- finished:r=>{clearBanner();sfxMixer?.stopWarnings();if(r.won)campaignCollectionReward(r,ADVENTURE.campaign.save);else collectionUnlocks=[];paused=false;$('pauseBtn').hidden=true;showTouch(false);if(!r.won||r.id!=='rind')cueMusic(r.won?'victory':'defeat');return [...collectionUnlocks];},
+ finished:r=>{calmCard();clearBanner();sfxMixer?.stopWarnings();if(r.won)campaignCollectionReward(r,ADVENTURE.campaign.save);else collectionUnlocks=[];paused=false;$('pauseBtn').hidden=true;showTouch(false);if(!r.won||r.id!=='rind')cueMusic(r.won?'victory':'defeat');return [...collectionUnlocks];},
  resultPresented:(r,panel,unlocks)=>{const overlay=$('campaignResult');if(overlay.hidden||panel!==overlay.querySelector('.panel')||panel.dataset.resultReceipt!==(r.receipt||''))return;showCollectionReward(panel,unlocks);cueMusic(!r.won?'defeat':r.id==='rind'?'credits':'victory');},
  mapOpened:()=>{if(NET.role)return;firstFightFinish('abandoned');cancelCup();if(G&&!G.demo)G.over=true;clearBanner();showScreen(null);$('pauseBtn').hidden=true;showTouch(false);cueMusic('bakery');},
  menu:toMenu

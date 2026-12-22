@@ -51,6 +51,28 @@ test('the page hands over the bow after the dash and lets the arrow land before 
  c.practiceAction('fire');assert.deepEqual(screens,[]);assert.match(nodes.practicePrompt.textContent,/Good shot/);
  c.G.clock=1;frame();assert.deepEqual(screens,['practiceResult']);
 });
+// Fire and "press this button" are the same key, so the last shot used to close the card and start the lesson again.
+test('presses left over from the last shot never close the finish card or start the lesson again',()=>{
+ const page=require('node:fs').readFileSync(require('node:path').join(__dirname,'../index.html'),'utf8').replace(/\r/g,'');
+ const cut=(from,to)=>{const i=page.indexOf(from),j=page.indexOf(to,i);assert.ok(i>0&&j>i,from);return page.slice(i,j);};
+ let now=0,click;const shown=[],focus=new Map(),back={},c={performance:{now:()=>now},addEventListener:(k,f)=>{click=f;},Math,menuFocus:focus,practice:null,
+  restorePractice(){c.practice=null;return 'howto';},$:()=>({querySelector:()=>back}),clearArenaInput(){},newGame(){},showTouch(){},menuMusic(){},showScreen:id=>shown.push(id)};
+ require('node:vm').runInNewContext(cut('let cardAt=0','function visibleScreen')+cut('function leavePractice','function retryPractice')+';this.calm=calmCard;this.busy=stillSwinging;this.leave=leavePractice;',c);
+ const mash=(every,until)=>{let heard=null;for(;now<until;now+=every)if(!c.busy()){heard=now;break;}return heard;};
+ assert.equal(c.busy(),false,'an ordinary menu listens at once');
+ now=1000;c.calm();assert.equal(mash(130,9000)>=3500,true,'hammering is ignored for two and a half seconds');
+ now=10000;c.calm();now=10300;assert.equal(c.busy(),true);now=10760;assert.equal(c.busy(),false,'one stray press, then a breath, and it listens');
+ // A finger or a mouse on the card is a press too. A pad or a key arrives as a click the page makes itself.
+ now=20000;c.calm();let stopped=0;const ev=isTrusted=>({isTrusted,preventDefault(){},stopImmediatePropagation(){stopped++;}});
+ click(ev(true));click(ev(false));assert.equal(stopped,1);now=21000;click(ev(true));assert.equal(stopped,1);
+ now=30000;focus.set('practiceResult',{});c.practice={lesson:{state:()=>({completed:true})}};c.leave();
+ assert.deepEqual(shown,['howto']);assert.equal(focus.get('howto'),back,'the way out, not the start of the lesson');assert.equal(focus.has('practiceResult'),false);assert.equal(c.busy(),true);
+ now=40000;focus.clear();c.practice={lesson:{state:()=>({completed:false})}};c.leave();assert.equal(focus.size,0,'leaving early keeps your place');assert.equal(c.busy(),false);
+ // Every road from a fight to a card starts the same pause, and both ways of pressing obey it.
+ assert.match(page,/function showScreen\(id\)\{ if\(id==='practiceResult'\)calmCard\(\);/);
+ assert.match(page,/ finished:r=>\{calmCard\(\);/);assert.match(page,/ sceneStarted:\(\)=>\{calmCard\(\);/);
+ assert.match(page,/if\(!ev\.repeat&&!stillSwinging\(\)\)menuActivate\(\)/);assert.match(page,/else if\(\(a\|\|back\)&&!stillSwinging\(\)\)\{ if\(a\) menuActivate\(\); else menuBack\(\); \}/);
+});
 test('retry creates a fresh lesson and cannot carry completed actions',()=>{
  const a=onboarding.create(0,0);a.move(60,0,{mx:1});a.action('swing');a.action('guard');a.action('dash');a.action('fire');
  const b=onboarding.create(200,300);assert.equal(b.state().stage,'move');assert.equal(b.state().completed,false);

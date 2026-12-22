@@ -5618,11 +5618,13 @@ function writeLedger(roster){
 }
 function openLedger(){
  const t=CKLedger.read(localStorage),oven=CKWatchRecords.read(localStorage),sum=o=>Object.values(o).reduce((n,v)=>n+v,0),make=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
+ const tale=CKLedger.story(ADVENTURE?.campaign.save);t.rounds+=tale.tries;t.wins.story=tale.done;
  const fill=(id,rows,none)=>{const box=$(id);box.textContent='';if(rows.length)box.append(...rows);else box.append(make('p','note',none));};
  const arenas=Object.keys(MAPS).filter(k=>t.arenas[k]).length,earned=CKAwards.TITLES.filter(x=>t.titles[x.id]).length;
  fill('ledgerSum',[[t.rounds,'rounds'],[sum(t.wins),'wins'],[arenas+'/'+Object.keys(MAPS).length,'arenas won'],[earned+'/'+CKAwards.TITLES.length,'titles']].map(([n,l])=>{const d=make('div');d.append(make('b','',n),make('span','',l));return d;}));
  const rows=Object.keys(MODES).map(m=>{const slots=Object.keys(t.best).filter(k=>k===m||k.startsWith(m+':')),top=slots.map(k=>t.best[k]).sort((a,b)=>CKLedger.LOW.has(m)?a.mark-b.mark:b.mark-a.mark)[0],li=make('li',top?'':'empty');
   li.append(make('b','',MODES[m].name),make('span','',top?CKLedger.show(m,top.mark):t.plays[m]?'No mark yet':'Not played yet'),make('small','',t.wins[m]?t.wins[m]+(t.wins[m]===1?' win':' wins'):''));return li;});
+ const told=make('li',tale.tries?'':'empty');told.append(make('b','','Story'),make('span','',tale.tries?tale.done+'/'+CKCampaign.nodes.length+' chapters':'Not played yet'),make('small','',tale.spoons?tale.spoons+(tale.spoons===1?' spoon':' spoons'):''));rows.push(told);
  // The furthest wave at any heat. A tie goes to the hotter one.
  const [long,spice]=[0,1,2].map(n=>[Math.max(...CKWatchRecords.rows(oven,n).map(b=>b.wave)),n]).sort((a,b)=>b[0]-a[0]||b[1]-a[1])[0],li=make('li',long?'':'empty');
  li.append(make('b','','Horde'),make('span','',long?'Wave '+long:'Not played yet'),make('small','',long?CKHorde.SPICES[spice].name:''));rows.push(li);fill('ledgerBest',rows,'');

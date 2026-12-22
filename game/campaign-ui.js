@@ -30,7 +30,7 @@
    #campaignHUD[data-note]:not([data-quiet=true]):after{font-size:13px;margin-top:1px}
    #campaignHUD[data-heading] .story-count{display:none}
   }
-  @media(max-width:600px){#campaignHUD:not([data-quiet=true]):not([data-duel=true]){top:44px;left:50%;max-width:94%}}
+  @media(max-width:600px) and (orientation:portrait){#campaignHUD:not([data-quiet=true]):not([data-duel=true]){top:44px;left:50%;max-width:94%}}
   .campaign-factions{font-size:13px}.campaign-factions p{margin:6px 0}.campaign-panel .btn{min-height:42px}
   .campaign-theatre{display:block;box-sizing:border-box;width:100%;max-height:46vh;aspect-ratio:1000/560;object-fit:contain;background:#291c31;border:2px solid #775b70;border-radius:12px}.campaign-captions{min-height:72px;padding:10px 14px;background:#221733;border-radius:10px}.campaign-captions{border-left:5px solid var(--custard)}
   .campaign-captions[data-voice="Mabel"]{border-color:var(--pink)}

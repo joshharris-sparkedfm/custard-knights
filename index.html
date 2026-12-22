@@ -4491,19 +4491,21 @@ function edgeGuide(target){
  ctx.restore();
 }
 // The story panel lies over the arena. Let the player see through it to a person, a pudding or the next goal.
-// New words come first: they stay solid until there has been time to read them, unless you are behind them.
-let panelLook=0,panelSaid='',panelTask='',panelLeft=0,panelAt=0;
+// New words come first: they stay solid until there has been time to read them. Words you have
+// already read this round give way to your own knight.
+let panelLook=0,panelSaid='',panelTask='',panelLeft=0,panelAt=0,panelRound=null,panelNew=false;const panelRead=new Set();
 function fadeStoryPanel(goal){
  if(panelLook=(panelLook+1)%6)return;
  const hud=$('campaignHUD'),run=ADVENTURE?.campaign.run;if(!hud||hud.hidden||!run)return;
  const r=hud.getBoundingClientRect(),s=cv.getBoundingClientRect();
  const behind=(o,head,half)=>{const x=s.left+offX+scale*o.x,y=s.top+offY+scale*o.y;return x+half*scale>r.left&&x-half*scale<r.right&&y+8>r.top&&y-head*scale<r.bottom;};
  const news=[hud.dataset.heading,hud.dataset.note].filter(Boolean).join(' '),task=hud.textContent.replace(/\d+/g,'');
- if(news?news!==panelSaid:task!==panelTask)panelLeft=Math.min(4,1+(news||task).length/25);
+ if(panelRound!==G){panelRound=G;panelRead.clear();panelSaid=panelTask='';}
+ if(news?news!==panelSaid:task!==panelTask){panelLeft=Math.min(4,1+(news||task).length/25);panelNew=!panelRead.has(news||task);panelRead.add(news||task);}
  panelSaid=news;if(!news)panelTask=task;
  const passed=clamp(G.clock-panelAt,0,1);panelAt=G.clock;
  const knight=e=>!e.dead&&!(e.falling>0)&&behind(e,G.bubbles.some(b=>b.e===e)?140:92,26);
- if(panelLeft>0&&!G.ents.some(e=>isMine(e)&&knight(e))){panelLeft-=passed;hud.toggleAttribute('data-behind',false);return;}
+ if(panelLeft>0&&(panelNew||!G.ents.some(e=>isMine(e)&&knight(e)))){panelLeft-=passed;hud.toggleAttribute('data-behind',false);return;}
  const covers=G.ents.some(knight)||[...(run.staff||[]),run.rescue?.rind,run.rescue?.guard].some(e=>e&&behind(e,e.waiting?126:78,22))||(run.stands||[]).some(q=>q.hp>0&&behind(q,64,44))||!!goal&&behind(goal,46,40);
  hud.toggleAttribute('data-behind',covers);
 }

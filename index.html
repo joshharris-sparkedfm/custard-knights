@@ -3035,7 +3035,7 @@ function drawHelm(e,hy,hr,fx,fy){
 function liveCast(){return R_MODE!=='classic'&&R_MODE!=='sprite'&&!SET.classic&&window.CKArmour;}
 function stageCast(actors,t,detail=false,scene=detail?null:G?.map?.theme,world=null){
  if(!liveCast())return;
- CKArmour.prepare(actors,t,detail,{scene,world,local:e=>e.factionSpriteCache?!!e.human:isMine(e),motion:!!SET.flash&&!!SET.shake,mounted:e=>e.droppedHelm?"":isChicken(e)?"bird":e.fx?.steve?"steve":onHorse(e)?"pony":"",winner:e=>!!G.over&&G.winners?.includes(e),beat:combatBeat});
+ CKArmour.prepare(actors,t,detail,{scene,world,density:dpr*scale,local:e=>e.factionSpriteCache?!!e.human:isMine(e),motion:!!SET.flash&&!!SET.shake,mounted:e=>e.droppedHelm?"":isChicken(e)?"bird":e.fx?.steve?"steve":onHorse(e)?"pony":"",winner:e=>!!G.over&&G.winners?.includes(e),beat:combatBeat});
 }
 // Drag a warm, fading wake along the ground behind the boots. Align to
 // velocity so a sideways dodge and a retreat read differently from a lunge.

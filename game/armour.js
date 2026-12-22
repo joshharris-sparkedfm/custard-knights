@@ -46,7 +46,9 @@ uniform float thrust;
 uniform float bird;
 uniform vec4 motion;
 uniform float pitch;
-out vec3 N;
+uniform vec2 lens;
+uniform float ink;
+centroid out vec3 N;
 out vec3 P;
 out vec3 local;
 flat out int material;
@@ -100,15 +102,19 @@ void main(){
  altitude=p.z;
  P=camera*p;
  N=normalize(camera*mat3(m)*normalLocal);
- float halfSize=2.56+.67*max(mounted,thrust);
- gl_Position=vec4(P.x/halfSize,(P.y-.91-.67*mounted)/halfSize,P.z/5.,1.);
+ gl_Position=vec4(P.x/lens.x,(P.y-lens.y)/lens.x,P.z/5.,1.);
+ // The contour sits behind the whole bird, so it never draws lines across her.
+ if(ink>0.){gl_Position.xy+=normalize(N.xy+vec2(0.,.0001))*ink;gl_Position.z=.995;}
 }`;
 const fragment=`#version 300 es
 precision highp float;
 in float cavity;
 in float altitude;
 uniform float waterDepth;
-in vec3 N;
+uniform float ink;
+uniform vec3 coat;
+uniform vec3 accent;
+centroid in vec3 N;
 in vec3 P;
 in vec3 local;
 flat in int material;
@@ -135,14 +141,19 @@ vec3(.95,.61,.28),vec3(.11,.62,.74),vec3(1.,.93,.8),vec3(.85,.13,.18),vec3(.06,.
 vec3(.33,.143,.157),vec3(.96,.35,.33),vec3(.13,.38,.48),vec3(.76,.43,.184),vec3(.999,.972,.91),
 vec3(.301,.216,.37),vec3(.471,.322,.49),vec3(1.,.74,.16),vec3(.046,.031,.104),vec3(.215,.137,.287));
 void main(){
+ if(ink>0.){result=vec4(.135,.055,.125,1.)*.86;return;}
  int m=material;
+ bool hen=bird>0.&&(link>=10||mounted==0.);
  vec3 base=m==0?team:m==8?plumage:colors[clamp(m,0,26)];
- if(link>=10&&bird>0.&&m==6)base=bird>2.?vec3(.98,.58,.11):bird>1.?vec3(1.,.85,.20):vec3(.98,.91,.80);
+ if(hen&&m==6)base=coat;
+ if(hen&&m==10)base=accent;
  if(m==1&&link!=6)base=alloy;
  if(m==2&&link!=6)base=alloy*vec3(.65,.69,.81);
  if(link==8&&(m==0||m==6)&&motion.w==1.)base=m==6?vec3(.11,.31,.51):vec3(.95,.83,.64);
  if(link==8&&(m==0||m==6)&&motion.w==2.)base=m==6?vec3(.24,.11,.09):vec3(.68,.33,.15);
- vec3 n=normalize(N);if(n.z>.0)n=-n;
+ // Just past the silhouette, fold the normal back at the edge. Turning it right
+ // round lit the far side and left bright specks along a round body.
+ vec3 n=normalize(N);if(n.z>.0)n=hen&&n.z<.5?vec3(n.xy,-n.z):-n;
  vec3 V=vec3(0.,0.,-1.),L=normalize(vec3(-.59,.84,-.53));
  float f=max(0.,dot(n,L));
  float rim=pow(1.-max(dot(n,V),0.),3.);
@@ -220,8 +231,22 @@ void main(){
   float beam=max(0.,dot(n,normalize(vec3(-.66,.71,-.4))));
   color*=1.+pool.x*(.09+.17*beam);
   color+=mix(vec3(1.,.61,.23),skylight,pool.y)*pool.x*(.16*beam+(shiny?.135:.035)*rim);
-  color*=1.-.49*cavity;
-  color*=1.-.47*rim;
+  color*=1.-(hen?.40:.49)*cavity;
+  color*=1.-(hen?.12:.47)*rim;
+  if(hen&&m!=15&&m!=16){
+   // Down is soft. Shade it in broad overlapping scallops, then let the
+   // fire catch one side and the moonlit hatches the other.
+   if((m==6||m==10)&&(link==10||link==13||link==14)){
+    vec2 q=vec2(local.y*6.4,atan(local.x,local.z-.62)*3.4);
+    q.y+=.5*mod(floor(q.x),2.);
+    vec2 s=fract(q)-vec2(0.,.5);
+    float tip=length(vec2(s.x,s.y*1.25)),seen=1.-smoothstep(.16,.42,max(fwidth(q.x),fwidth(q.y)));
+    color*=1.+seen*(.05-.17*smoothstep(.60,.80,tip)*(1.-smoothstep(.80,1.02,tip)));
+   }
+   float glow=pow(clamp(1.+n.z,0.,1.),1.8);
+   color+=glow*(vec3(.62,.30,.09)*smoothstep(.1,.9,-n.x+.25*n.y)+vec3(.16,.27,.52)*smoothstep(.15,.95,n.x+.35*n.y));
+   color=mix(color,color*vec3(.74,.66,.92),.55*smoothstep(.15,.95,-n.y));
+  }
   // A grazing reflection on the lit side of a unit. Keep the shadow
   // side dark between two adjacent helmets, even in warm sunlight.
   if(link!=6&&link<9)color+=field*team*rim*(.075+.22*sideLight);
@@ -327,7 +352,7 @@ function initialise(){
  gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
  gl.useProgram(program);
  gl.disable(gl.SCISSOR_TEST);
- for(const key of ['joint[0]','bowPull','mounted','thrust','bird','motion','pitch','team','plumage','alloy','sunset','houseFinish','skylight','pool','field','keyLight','counterLight','waterDepth'])locations[key]=gl.getUniformLocation(program,key);
+ for(const key of ['joint[0]','bowPull','mounted','thrust','bird','motion','pitch','team','plumage','alloy','sunset','houseFinish','skylight','pool','field','keyLight','counterLight','waterDepth','lens','ink','coat','accent'])locations[key]=gl.getUniformLocation(program,key);
  const buffers=[];let offset=0;
  for(const key of Object.keys(kit.parts)){
   const {v,idx}=readMesh(key);
@@ -426,7 +451,9 @@ function outfit(e,mount,inspect){
   if(mount==='bird')arr.length=0;
   else arr.push('rooster_saddle');
   const k=mount==='steve'?'rooster':e.chickSkin;
-  arr.push('bird_base',k==='rooster'?'bird_rtail':'bird_tail',k==='knight'?'bird_helm':'bird_comb');
+  arr.push('bird_base',mount==='steve'?'bird_stare':'bird_face',...(e.broodQueen?[]:[k==='rooster'?'bird_rtail':'bird_tail']),k==='knight'?'bird_helm':k==='rooster'?'bird_crest':'bird_comb');
+  if(mount==='bird'&&k==='knight')arr.push('bird_plate');
+  if(mount==='bird'&&e.kit)arr.push('bird_scarf');
   if(k==='custard')arr.push('bird_custard');
   if(e.broodQueen)arr.push('bird_mother');
   if(mount==='bird'&&e.bundle)arr.push('bird_kindling');
@@ -499,11 +526,18 @@ function reachGrip(arm,goal,w,x,y,z,sign=-1){
 }
 const joints=new Float32Array(19*16);
 // One rig drives both the GPU and the software z-buffer.
-const skin={ride:0,bird:0,pull:-1,t:0,speed:0,sway:0,cloth:0};
+const skin={ride:0,bird:0,pull:-1,t:0,speed:0,sway:0,cloth:0,tight:false,coat:null};
+// Half the width of a cell and the height of its centre, in model units. A hen
+// is barely half as wide as a knight with his sword out, so she gets a closer view.
+function lens(s){return s.tight?[1.56,1.16]:[2.56+.67*(s.wide?1:s.ride),.91+.67*s.ride];}
+// Every breed keeps her own coat and trim, on both renderers.
+const breeds={hen:['#fff3dd','#eab676'],rooster:['#ea6f2c','#ffb941'],knight:['#ecbd6c','#8a5430'],custard:['#fff3dd','#ffcf3a'],rubber:['#ffd933','#ff9a2c'],golden:['#fa941c','#ffd75e'],queen:['#fff1dc','#c9652c']};
+const breed=(e,mount)=>mount==='steve'?breeds.hen:breeds[e.broodQueen?'queen':e.chickSkin]||breeds.hen;
 function sendRig(t,speed,sway,cloth){
  skin.t=t;skin.speed=speed;skin.sway=sway;skin.cloth=cloth;
  if(offline)return;
  gl.uniform1f(locations.thrust,skin.wide?1:0);
+ const [half,eye]=lens(skin);gl.uniform2f(locations.lens,half,eye);
  gl.uniform1f(locations.mounted,skin.ride);gl.uniform1f(locations.bird,skin.bird);
  gl.uniform1f(locations.bowPull,skin.pull);
  gl.uniformMatrix4fv(locations['joint[0]'],false,joints);
@@ -546,6 +580,33 @@ function castOrigin(sidearm,angle,r,mount,t=0,e={}){
  }else point=times(pose(0,0,.047*Math.abs(cos(e.walk||0))*travel,0,0,yaw),pose(x,y,z));
  const height=.42*point[13]+Math.sqrt(1-.42*.42)*point[14];
  return {x:u*point[12],y:r*.72-u*height};
+}
+// Stretch a joint without moving its anchor. Keeps the volume of the bird.
+function squash(parent,x,y,z,k){
+ const wide=1/Math.sqrt(k);
+ return times(parent,[wide,0,0,0,0,wide,0,0,0,0,k,0,x*(1-wide),y*(1-wide),z*(1-k),1]);
+}
+// A hen has one plan and it shows. Heavy lids while she runs, saucer eyes when
+// somebody interrupts, and a bill that opens for both.
+const brow=[[-1,-.80],[1,.80]];
+function face(e,t,skull,dizzy,peck,wind,prep,run){
+ const seed=(Number(e.id)||0)*1.37;
+ const shock=clamp(Math.max((e.flash||0)*7.2,(e.stun||0)*3.4,e.shove?1:0,e.startled||0));
+ const blink=shock||prep||wind?1:clamp((Math.abs(((t+seed)%2.9)-1.45)-.03)*15);
+ // Wide eyes grow away from the skull. A blink closes them on the line of the lid.
+ const s=1+.30*shock+.08*wind,lid=Math.max(.12,blink);
+ joints.set(times(skull,[s,0,0,0,0,s,0,0,0,0,s*lid,0,0,-.36*(1-s),1.325*(1-s*lid)-.02*shock,1]),64);
+ for(const [side,a] of brow){
+  const spin=t*11*side+seed,far=dizzy*(e.stun>.12?1:0);
+  const out=.391+.437*(s-1)+.016*shock;
+  const x=out*sin(a)+.04*far*cos(spin),y=-.40-out*cos(a),z=1.325+.045*far*sin(spin)-.02*shock;
+  const p=(1-.36*shock)*Math.min(1,lid+.05);
+  joints.set(times(skull,times(pose(x,y,z,0,0,0,p),pose(-.391*sin(a),.40+.391*cos(a),-1.316))),side<0?32:80);
+ }
+ // Raised brows for a surprise, a hard frown for the wind-up.
+ joints.set(times(skull,pose(0,-.03*shock,.115*shock-.035*wind-.03*prep*(1-shock))),16);
+ const gape=.72*shock+.58*wind*(1-shock)+.42*prep+.10*run*(1+sin(t*13+seed))-.05*peck;
+ joints.set(pivot(skull,0,-.64,1.18,gape,0,0),48);
 }
 function animate(e,t,mount,win,beat){
  // Unfold the light-swing anticipation over the enemy's entire warning.
@@ -626,17 +687,23 @@ function animate(e,t,mount,win,beat){
   // A driven hen tucks its feet and catches its balance with both wings.
   const airborne=e.shove?sin(PI*clamp(e.shove.age/.30)):0;
   const drop=.15*squat+.10*dizzy+.05*peck-.38*airborne;
-  const roll=.045*sin(t*3+gait)+.17*dizzy*sin(t*8);
+  // On foot she waddles, bounces and gives under her own weight. The saddle stays level.
+  const waddle=ride?0:travel*(1-dizzy),bounce=waddle*Math.abs(sin(gait));
+  const jolt=ride?0:clamp((e.flash||0)*7.2);
+  const give=ride?1:1+.13*waddle*(Math.abs(sin(gait))-.55)-.19*squat+.17*airborne+.10*wind-.09*peck+.15*jolt*cos((e.flash||0)*44)+.028*(1-travel)*sin(t*3.1+(Number(e.id)||0));
+  const roll=.045*sin(t*3+gait)+.17*dizzy*sin(t*8)+.15*waddle*sin(gait);
   const lean=.048*travel*cos(gait)+.22*peck-.18*wind+.20*dizzy+.115*squat+.14*rushBird-.64*airborne;
-  const base=pose(0,0,hoofLift+.042*travel-drop,lean,roll,yaw,ride?1.14:1.03);
+  const base=pose(0,0,hoofLift+.042*travel-drop+.13*bounce,lean,roll,yaw,ride?1.14:1.03);
+  const high=ride?base:times(base,pose(0,0,.62*(give-1)));
   // Blender sockets keep the eyes, beak, visor and crown rigid through the lunge.
   // Counter-rotate the head on the running cycle to steady the sight line.
   const nod=.046*idle-.095*travel*cos(gait)+.51*peck-.21*wind+.32*dizzy-.19*squat+.07*rushBird;
-  const neck=pivot(base,0,-.30,1.10,nod,-roll*.64,.075*idle+.23*dizzy*sin(6*t));
-  joints.set(times(neck,pose(0,-.105*peck+.06*wind-.046*travel*sin(gait),.04*wind)),17*16);
-  joints.set(pivot(base,0,.46,.82,.22*peck-.15*wind+.085*idle+.16*travel*sin(gait-.4)-.26*dizzy+.22*squat,0,.09*sin(t*4)),18*16);
+  const neck=pivot(high,0,-.30,1.10,nod,-roll*.64,.075*idle+.23*dizzy*sin(6*t));
+  const skull=times(neck,pose(0,-.105*peck+.06*wind-(ride?.046*travel*sin(gait):.085*waddle*sin(2*gait-.5)),.04*wind));
+  joints.set(skull,17*16);
+  joints.set(pivot(high,0,.46,.82,.22*peck-.15*wind+.085*idle+.16*travel*sin(gait-.4)-.26*dizzy+.22*squat,0,.09*sin(t*4)+.16*waddle*sin(gait)),18*16);
   if(ride)seat=times(base,pose(0,.055,.966,0,0,0,1/1.14));
-  joints.set(base,160);
+  joints.set(ride?base:squash(base,0,.05,.30,give),160);
   for(let i=0;i<2;i++){
    const a=gait+PI*i,sign=i?1:-1;
    const foot=pivot(base,.2*sign,0,.36,.54*sin(a)*travel,0,-sign*(.42*dizzy+.15*squat+.58*airborne));
@@ -644,8 +711,10 @@ function animate(e,t,mount,win,beat){
    joints.set(foot,16*(11+i));
    const flare=ride?.14+(.27+.24*sin(2*gait))*travel:
     (.16+(.47+.43*sin(2*gait))*travel+.94*flutter+.69*wind)*(1-dizzy)-.15*dizzy+1.38*airborne;
-   joints.set(pivot(base,sign*.52,.07,.97,-.39*dizzy,-sign*flare,0),16*(13+i));
+   joints.set(pivot(high,sign*.52,.07,.97,-.39*dizzy,-sign*flare,0),16*(13+i));
   }
+  // Nobody is riding this one. Her own face uses the joints of his arms.
+  if(!ride){skin.pull=-1;face(e,t,skull,dizzy,peck,wind,prep,waddle);sendRig(t,speed,0,0);return;}
  }
  const kneel=clamp(e.kneel||0);
  const rootM=seat||pose(0,0,rise+.047*Math.abs(step)-.06*guard-.083*draw-.162*kneel-.079*throwThrough,0,0,yaw);
@@ -1215,8 +1284,8 @@ function coopPose(e,t,motion){
  skin.wide=true;skin.pull=-1;skin.bird=0;skin.ride=0;
  sendRig(0,0,0,0);
 }
-function poseActor(e,t,mount,options){
-   skin.wide=false;
+function poseActor(e,t,mount,options,detail){
+   skin.wide=false;skin.tight=!detail&&mount==='bird'&&!(e.id==='coop'&&e.broodBoss);
    if(e.id==='coop'&&e.broodBoss){
     coopPose(e,t,options.motion!==false);
     return packed(['siegeCoop']);
@@ -1251,6 +1320,7 @@ function poseActor(e,t,mount,options){
    }
    const entry=outfit(actor,mount,options.inspect);
    if(e.droppedHelm)tumble(e,t);else if(e.visitor)visitorPose(e,t);else if(e.chef!=null)cookPose(e,t);else if(e.scenery)stagePose(e);else animate(actor,t,mount,options.winner(e),e.swing>0?options.beat(e):null);
+   skin.coat=skin.bird?breed(e,mount):null;
    // The opening's bun uses the tip of Blender mesh cbeak on head joint 17.
    // Project the joint before drawing another actor reuses the pose buffer.
    if(mount==='bird'&&options.beak){
@@ -1277,6 +1347,31 @@ function partyCells(actors,options,used,side,height=1440){
   if(cells.size===4)break;
  }
  return cells;
+}
+// Hens are drawn at anything from 60 to 500 pixels. A fixed cell was shrunk to a
+// quarter of its pixels by a filter that only reads four, and the edges broke into
+// steps. Give each bird a cell just larger than she will appear, on shared shelves.
+function flocks(actors,detail,options){
+ if(detail)return {rest:actors,flock:[]};
+ const rest=[],flock=[];
+ for(const e of actors)(options.mounted(e)==='bird'&&!(e.id==='coop'&&e.broodBoss)?flock:rest).push(e);
+ return {rest,flock};
+}
+const magnify=1.2;
+function flockCells(flock,top,bottom,density){
+ const wide=surface.width,seen=e=>(e.r||22)*magnify*1.28*2*lens({tight:true})[0]*density;
+ const order=flock.map((e,i)=>({e,i,size:seen(e)})).sort((a,b)=>b.size-a.size||a.i-b.i);
+ for(let k=1.45;k>.04;k*=.92){
+  const cells=new Map(),sharp=new Map();let x=0,y=top,shelf=0,fits=true;
+  for(const {e,size} of order){
+   const side=Math.max(24,Math.min(640,Math.ceil(size*k)));
+   if(x+side>wide){x=0;y+=shelf+2;shelf=0;}
+   if(y+side>bottom){fits=false;break;}
+   cells.set(e,{x,y,side});sharp.set(e,side/size);x+=side+2;shelf=Math.max(shelf,side);
+  }
+  if(fits)return {cells,sharp,bottom:Math.min(bottom,y+shelf+2)};
+ }
+ return null;
 }
 function software(actors,clock,detail,options){
  if(!root.CKCastRaster||!kit?.parts?.body||!actors.length)return false;
@@ -1318,7 +1413,7 @@ function software(actors,clock,detail,options){
    const size=hero?hero.side:e===large?256:side;
    const x=hero?hero.x:e===large?cpu.sheet.width-size:i%columns*side;
    const y=hero?hero.y:e===large?cpu.sheet.height-size:Math.floor(i/columns)*side;
-   const stack=poseActor(e,Number.isFinite(clock)?clock:0,mount,options);
+   const stack=poseActor(e,Number.isFinite(clock)?clock:0,mount,options,detail);
    const phase=actors.length>58?4:actors.length>28?3:2;
    const old=retained[i];
    // Only distant, passive bodies may share their previous pose. Camera
@@ -1333,7 +1428,7 @@ function software(actors,clock,detail,options){
    }
    const shade=e.chef!=null?staff[e.chef].skin:e.house==='angel'?'#ff76a9':e.house==='rice'?'#85d3ff':e.factionSpriteCache?'#c53326':e.color;
    cpu.paint(e,stack,skin,joints,detail,x,y,size,shade,detail||e.broodBoss?0:hero?320:actors.length>28?715:365,lamp,!!hero);
-   const frame={sheet:target,x,y,side:size,ride:!!skin.ride,wide:skin.wide};
+   const frame={sheet:target,x,y,side:size,ride:!!skin.ride,wide:skin.wide,tight:skin.tight};
    frames.set(e,frame);
    if(canReuse)retained[i]=safe?{frame,key,time:clock,face:e.face}:null;
   }
@@ -1356,18 +1451,19 @@ function prepare(actors,clock,detail,options){
   // actor would cause a single-character retry to erase every staged pose.
   // A rider occupies 6.46 units rather than 5.12. Keep the same
   // texel density for small mounted parties without growing the atlas.
-  const mountedParty=!detail&&actors.length<=56&&actors.some(e=>{
+  const {rest,flock}=flocks(actors,detail,options);
+  const mountedParty=!detail&&rest.length<=56&&rest.some(e=>{
    const mount=options.mounted(e);
    return mount==='pony'||mount==='steve';
   });
   const limit=detail?4:mountedParty?56:100,edge=detail?720:mountedParty?182:144;
   let side=edge,columns=detail?2:mountedParty?8:10,rows=detail?2:mountedParty?7:10;
   // Give the charging boss extra pixels without reallocating a GPU surface.
-  if(!detail&&actors.length<=36&&actors.some(e=>e.broodBoss)){
+  if(!detail&&rest.length<=36&&rest.some(e=>e.broodBoss)){
    side=240;columns=6;rows=6;
   }
-  if(actors.length>limit){
-   side=Math.min(edge,Math.floor(1440/Math.ceil(Math.sqrt(actors.length))));
+  if(rest.length>limit){
+   side=Math.min(edge,Math.floor(1440/Math.ceil(Math.sqrt(rest.length))));
    if(side<1)return false;
    columns=Math.floor(1536/side);rows=Math.floor(1440/side);
   }
@@ -1376,10 +1472,12 @@ function prepare(actors,clock,detail,options){
   // a source rectangle. Clear a narrow border too, so a smaller formation
   // cannot pick up a line of the previous menu portrait or boss batch.
   gl.enable(gl.SCISSOR_TEST);
-  const used=side*Math.min(rows,Math.ceil(actors.length/columns)),border=2;
+  const used=side*Math.min(rows,Math.ceil(rest.length/columns)),border=2;
   gl.scissor(0,surface.height-used-border,columns*side+border,used+border);
   gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-  const party=!detail&&partyCells(actors,options,used,gpuSeat);
+  const party=!detail&&partyCells(rest,options,used,gpuSeat);
+  const coop=flock.length?flockCells(flock,used+border,surface.height-(party?gpuSeat+4:0),options.density||1.2):null;
+  if(coop){gl.scissor(0,surface.height-coop.bottom,surface.width,coop.bottom-used);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);}
   if(party){
    gl.scissor(0,0,party.size*(gpuSeat+4),gpuSeat+4);
    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
@@ -1388,14 +1486,16 @@ function prepare(actors,clock,detail,options){
   const field=!!options.world&&!detail;
   gl.uniform1f(locations.field,field?1:0);
   rgb(locations.skylight,sky[options.scene]||'#b8c0ff');
-  for(let i=0;i<Math.min(actors.length,columns*rows);i++){
-   const e=actors[i],hero=party&&party.get(e);
+  const cast=coop?[...rest.slice(0,columns*rows),...flock]:rest;
+  for(let i=0;i<(coop?cast.length:Math.min(cast.length,columns*rows));i++){
+   const e=cast[i],hero=coop?.cells.get(e)||party&&party.get(e);
    const x=hero?hero.x:i%columns*side,y=hero?hero.y:Math.floor(i/columns)*side,size=hero?hero.side:side;
    gl.viewport(x,surface.height-size-y,size,size);
    gl.scissor(x,surface.height-size-y,size,size);
    const t=Number.isFinite(clock)?clock:0;
    const mount=options.mounted(e);
-   const entry=poseActor(e,t,mount,options);
+   const entry=poseActor(e,t,mount,options,detail);
+   if(skin.bird){rgb(locations.coat,skin.coat[0]);rgb(locations.accent,skin.coat[1]);}
    gl.uniform1f(locations.sunset,e.storyPose?1:0);
    gl.uniform1f(locations.waterDepth,e.waterDepth||0);
    gl.uniform1f(locations.keyLight,field?e.meleeLight||0:0);
@@ -1406,7 +1506,11 @@ function prepare(actors,clock,detail,options){
    rgb(locations.team,e.color);rgb(locations.plumage,e.chef!=null?staff[e.chef].skin:e.house==='angel'?'#ff76a9':e.house==='rice'?'#85d3ff':e.factionSpriteCache?'#c53326':e.color);
    rgb(locations.alloy,e.regimentBot&&e.house==='custardia'?'#b78653':e.kit?.metal==='dark'?'#514765':e.kit?.metal==='gold'?'#eca943':'#96a7bc');
    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,entry.buffer);gl.drawElements(gl.TRIANGLES,entry.count,gl.UNSIGNED_INT,0);
-   frames.set(e,{x,y,side:size,ride:mount==='pony'||mount==='steve',wide:skin.wide});draws++;
+   if(skin.tight){
+    // A pale hen on pale stone needs an edge. The line keeps its weight at every size.
+    gl.uniform1f(locations.ink,2*1.35*coop.sharp.get(e)/size);gl.drawElements(gl.TRIANGLES,entry.count,gl.UNSIGNED_INT,0);gl.uniform1f(locations.ink,0);
+   }
+   frames.set(e,{x,y,side:size,ride:mount==='pony'||mount==='steve',wide:skin.wide,tight:skin.tight});draws++;
   }
   gl.disable(gl.SCISSOR_TEST);
   // Validate all newly uploaded outfits together before exposing any
@@ -1505,7 +1609,7 @@ function draw(c,e,r,flash){
  const frame=frames.get(e);if(!frame)return false;
  // Undo the wider projection without shifting the foot anchor or moving
  // the camera up to saddle height for a knight who is still on foot.
- const {x,y,side,ride,wide}=frame,u=r*1.28,w=u*(ride||wide?6.46:5.12),top=r*.72-u*(ride?4.81:wide?4.14:3.47);
+ const {x,y,side}=frame,[half,eye]=lens(frame),u=r*1.28,w=u*half*2,top=r*.72-u*(half+eye);
  if(fight?.c===c)trackBody(c,e,frame,w,top,r);
  c.drawImage(frame.sheet||surface,x,y,side,side,-w/2,top,w,w);
  if(e.flash>0&&flash){c.save();c.globalCompositeOperation='lighter';c.globalAlpha*=.36;c.drawImage(frame.sheet||surface,x,y,side,side,-w/2,top,w,w);c.restore();}

@@ -61,7 +61,9 @@ test('rig export contains weighted mesh geometry, valid indices and attached hel
   assert.ok(bytes.length>0&&bytes.length%12===0,key);assert.ok(indices.length>0&&indices.length%6===0,key);
   for(let j=0;j<bytes.length;j+=12){
    const joint=bytes[j+7];
-   const flock={bird_kindling:[10],bird_base:[10,11,12,13,14,17],bird_mother:[10,13,14,17,18],
+   const flock={bird_kindling:[10],bird_base:[10,11,12,13,14,17],bird_mother:[10,17,18],
+    // A hen on foot has no rider, so her brows, pupils, bill and eyes move on his arm joints.
+    bird_face:[1,2,3,4,5],bird_stare:[17],bird_crest:[17],bird_plate:[10],bird_scarf:[10],
     bird_tail:[18],bird_rtail:[18],bird_helm:[17],bird_comb:[17],bird_custard:[17]};
    assert.ok(bytes[j+6]<kit.m.length&&(flock[key]?flock[key].includes(joint):joint<=14),key);
    if(key==='angel'||key==='grains'){

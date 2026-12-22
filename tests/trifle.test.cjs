@@ -129,7 +129,7 @@ test('the boss crown sits on the pudding, clear of the visor and the plume',()=>
  for(const live of [true,false])for(const plume of ['none','feather','flame']){
   const e={x:500,y:400,r:22,face:0,walk:0,fx:{},kit:{helm:'great',plume}};let base=null,down=0;
   const box={ctx:{save(){},restore(){},rotate(){},translate(x,y){down=y;}},SPR:null,G:{clock:1},CKArmour:{has:()=>live,brow:()=>({x:0,y:-1.572,lean:0})},CKTrifle:{crown:(c,x,y,w)=>{base=down+y+w*.85;return true;}},liveCast:()=>live,useSprites:()=>true,isChicken:()=>false,isBoss:()=>true,onHorse:()=>false,stillNow:()=>true,sizeMul:()=>1.6,brawlScale:()=>1.235,sprTop:r=>-r*2.28};
-  vm.createContext(box);vm.runInContext(block('const headTop=e=>{').replace('const headTop','var headTop')+'\n'+block('function onBrow(e,r,paint){')+'\n'+block('function drawCrown(e,r){'),box);
+  vm.createContext(box);vm.runInContext(line('const headTop=').replace('const headTop','var headTop')+'\n'+block('const headBare=e=>{').replace('const headBare','var headBare')+'\n'+block('function onBrow(e,r,paint){')+'\n'+block('function drawCrown(e,r){'),box);
   const r=22*1.6;box.drawCrown(e,r);a.ok(base/r<-1.2&&base/r>-2.05,(live?'live ':'baked ')+plume+' wears it at '+(base/r).toFixed(2)+' radii');
  }
  a.ok(!/drawCrown\([^)]*sprTop/.test(page));

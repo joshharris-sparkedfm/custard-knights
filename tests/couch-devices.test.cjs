@@ -1,6 +1,6 @@
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
-const source=fs.readFileSync(require('node:path').join(__dirname,'..','index.html'),'utf8');
+const source=fs.readFileSync(require('node:path').join(__dirname,'..','index.html'),'utf8').replaceAll('\r','');
 const fn=name=>source.split(/\r?\n/).find(l=>l.startsWith('function '+name+'('));
 function fixture(role=null,seats=[{dev:'pad',idx:0,padId:'same-model'},{dev:'pad',idx:3,padId:'same-model'}],more={}){
  const els={},el=id=>els[id]||(els[id]={hidden:true,dataset:{},children:[],contains(){return false;},querySelector:()=>({focus(){c.focused=id;}}),replaceChildren(){this.children=[];},appendChild(x){this.children.push(x);},setAttribute(k,v){this[k]=v;}});

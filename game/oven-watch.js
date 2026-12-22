@@ -151,7 +151,7 @@ const LEAP=Object.freeze({wind:.8,air:.85,height:178,radius:112,rest:1.9});
 const GRAVY=Object.freeze({life:9,most:4});
 const greasy=(g,e)=>!!g.horde?.gravy?.some(p=>Math.hypot(p.x-e.x,(p.y-e.y)*1.35)<p.r*Math.min(1,p.life/1.2));
 function install(api){
- function message(s,txt,t=2){if(fury?.hush(s))return;s.message=txt;s.show=t}
+ function message(s,txt,t=2,must){if(!must&&fury?.hush(s))return;s.message=txt;s.show=t}
  function spawn(s){
   const w=rules.now(s);
   if(s.boss){
@@ -251,7 +251,7 @@ function install(api){
     e.work=(e.work||0)+1;
     e.hitLanded=true;api.sound('clang');api.spark(p.x,p.y);
     api.float(p.x,p.y-53,'−1 wood',colour);
-    message(s,{wall:'Hot iron burns the next '+p.fuel+' attackers',trap:p.fuel+' sticky pies slow the flock',cannon:p.fuel+' hot shots burst on impact'}[p.kind]);
+    message(s,{wall:'Hot iron burns the next '+p.fuel+' attackers',trap:p.fuel+' sticky pies slow the flock',cannon:p.fuel+' hot shots burst on impact'}[p.kind],2,true);
     return;
    }
   }
@@ -317,6 +317,18 @@ function install(api){
   const a=d>4?Math.atan2(dy,dx):e.id*2.1;
   return {mx:Math.cos(a),my:Math.sin(a),faceTo:a,atk:false,block:false,dash:false};
  }
+ // In reach of a hen, but is this helper going to do anything about it? See nerve() in horde.js.
+ function brave(s,e){
+  const wait=rules.nerve(s)*(.7+.2*e.id);
+  if(!wait||!fury||fury.led(s))return true; // Somebody is out there swinging. That is all the courage they need.
+  if(!(e.eyed<=s.time)||s.time-e.eyedLast>.5)e.eyed=s.time;
+  e.eyedLast=s.time;
+  if(s.time-e.eyed<wait){
+   if(!(e.polite>s.time&&e.polite<=s.time+4)){e.polite=s.time+4;api.float(e.x,e.y-72,['After you.','No, after you!','I insist.','You first.'][(e.id+Math.floor(s.time/4))%4],cream)}
+   return false;
+  }
+  e.eyed=1e9;return true;
+ }
  function bot(g,e){
   const run=scatter(g.horde,e);if(run)return run;
   const s=g.horde,post=assignments.get(s)?.get(e.id),duck=fury?.helper(g,e);
@@ -341,7 +353,7 @@ function install(api){
   // Keep distant birds in the next lane from pulling every helper
   // off post. Close threats, a charge and stragglers past the wall
   // still need immediate attention.
-  threat??=waveTargets(s).filter(b=>b.hp>0&&b.x<762&&(
+  threat??=waveTargets(s).filter(b=>b.hp>0&&(b.x<762||fury?.stray(b))&&!fury?.leave(b)&&(
    post===undefined||b.lane===lane||b===s.boss||b.x<510||distance(e,b)<94
   )).sort((a,b)=>pressure(a)-pressure(b))[0];
   const goal=threat||home,dx=goal.x-e.x,dy=goal.y-e.y,d=Math.hypot(dx,dy)||1;
@@ -350,7 +362,7 @@ function install(api){
   // or a swing for the gesture, and leave a boss's opening tell clear.
   e.watchRaise=post!==undefined&&!s.boss&&!threat&&d<=stop&&s.time>1.7&&s.time<2.6
    ?Math.sin((s.time-1.7)*Math.PI/.9)**2:0;
-  return {mx:d>stop?dx/d:0,my:d>stop?dy/d:0,faceTo:!threat&&post!==undefined&&d<=stop?0:Math.atan2(dy,dx),atk:!!threat&&d<stop+14&&e.atkCd<=0&&e.swing<=0&&!e.atkWas,block:false,dash:false};
+  return {mx:d>stop?dx/d:0,my:d>stop?dy/d:0,faceTo:!threat&&post!==undefined&&d<=stop?0:Math.atan2(dy,dx),atk:!!threat&&d<stop+14&&e.atkCd<=0&&e.swing<=0&&!e.atkWas&&brave(s,e),block:false,dash:false};
  }
  function hen(s,data,x){
   if(!data)return;
@@ -423,7 +435,7 @@ function install(api){
    if(target===s.oven){s.heat=.28;if(!['tell','air'].includes(s.boss?.state))message(s,'Hens at the oven!',1.1)}
    return;
   }
-  if(!exposed(target))return;
+  if(!exposed(target)||!boss&&fury?.worn(s,target))return;
   if(api.blocks(target,b.x,b.y)){
    const t=boss?.36:1,parry=api.parry(target);
    if(!parry)target.guard=Math.max(0,target.guard-.28);
@@ -491,7 +503,7 @@ function install(api){
   for(const p of s.hens){
    if(p.hp<=0||near(p)>=LEAP.radius)continue;
    const a=Math.atan2(p.y-b.y,p.x-b.x);
-   hit(s,p,b.bounced?4:2,null,b.bounced?owner:null);
+   hit(s,p,b.bounced?4:2,null,b.bounced?owner:null);fury?.tumble(p);
    p.shove={x:Math.cos(a)*620,y:Math.sin(a)*620,age:0,owner:b.batter,bash:false};p.windTarget=null;p.stun=.6;
   }
   s.gravy=[...(s.gravy||[]),{x:b.x,y:b.y,r:LEAP.radius*.9,life:GRAVY.life,seed:Math.round(b.x*7+b.y*3)}].slice(-GRAVY.most);
@@ -571,7 +583,7 @@ function install(api){
    const fixture=ram&&typeof b.windTarget==='string';
    const mark=fixture?(b.windTarget==='oven'?s.oven:s.sites.find(p=>'wall:'+p.id===b.windTarget)):
     g.ents.find(e=>e.id===b.windTarget&&api.alive(e));
-   b.windTarget=null;b.peckWind=0;b.peck=.24;b.peckStrike=1;b.cd=boss?1.24:1.18;
+   b.windTarget=null;b.peckWind=0;b.peck=.24;b.peckStrike=1;b.cd=boss?1.24:1.18*(!fixture&&mark&&fury?.terms(s,mark)?.nip||1);
    if(fixture){
     if(mark?.hp>0&&distance(b,mark)<=b.r+(mark===s.oven?45:31)&&!cover(g,b,mark))strike(g,b,mark,4,true);
    }else if(mark&&distance(b,mark)<=b.r+27){
@@ -581,7 +593,7 @@ function install(api){
    return;
   }
   const wall=s.sites.find(p=>p.kind==='wall'&&p.hp>0&&Math.abs(p.y-b.y)<87&&b.x>p.x-30);
-  const player=b.type==='runner'?null:g.ents.filter(e=>api.alive(e)&&distance(e,b)<(boss?126:70)).sort((a,c)=>distance(a,b)-distance(c,b))[0];
+  const player=b.type==='runner'?null:g.ents.filter(e=>api.alive(e)&&distance(e,b)<(boss?126:fury?.terms(s,e)?.reach||70)).sort((a,c)=>distance(a,b)-distance(c,b))[0];
   const goal=player||wall||(b.x>439?{x:391,y:lanes[b.lane??1]}:s.oven);
   const d=distance(goal,b)||1;
   b.face=Math.atan2(goal.y-b.y,goal.x-b.x);
@@ -704,9 +716,9 @@ function install(api){
    s.gravy=s.phase==='attack'?s.gravy.filter(p=>p.life>0):null;
    // Hens have no grip at all. One skid sends a bird spinning past its mark.
    if(s.gravy)for(const b of s.hens){
-    b.skid=Math.max(0,(b.skid||0)-dt);
-    if(b.skid||b.shove||b.stun>0||!greasy(g,b))continue;
-    b.skid=2.4;b.windTarget=null;b.stun=.75;
+    b.greased=Math.max(0,(b.greased||0)-dt);
+    if(b.greased||b.shove||b.stun>0||b.lift>8||!greasy(g,b))continue;
+    b.greased=2.4;b.windTarget=null;b.stun=.75;fury?.tumble(b);
     const a=b.face+(b.id%2?.7:-.7);b.shove={x:Math.cos(a)*430,y:Math.sin(a)*430,age:0,owner:null,bash:false};
    }
   }
@@ -1260,7 +1272,8 @@ watch.hud=function(c,g){
   const runner=!candidate&&!rescue&&s.hens.find(b=>b.bundle);
   const dry=s.kindling==='dry'&&s.sites.some(p=>p.hp>0&&p.stoked!==s.wave);
   const who=candidate&&g.ents.filter(e=>e.human).length>1?'P'+candidate.human+'   ':'';
-  const trouble=root.CKHenAttacks?.advice(g),pair=g.ents.filter(e=>e.human).length>1;
+  // Wood first, both ways round. Attack tips only fill the gaps, and only the first few times.
+  const trouble=candidate||runner||dry?null:root.CKHenAttacks?.advice(g),pair=g.ents.filter(e=>e.human).length>1;
   const title=trouble?(pair?'P'+trouble[2]+'   ':'')+trouble[0]:candidate||rescue?who+'Block + Swing':runner?'Hit the wood runner':dry?'Dry wood ready':'Watch the beak';
   const tip=trouble?trouble[1]:candidate?(dry?'1 wood · +1 charge':'Stoke for 1 wood'):rescue?'Bash hens into each other':
    runner?['Top gate','Middle gate','Bottom gate'][runner.lane]+' · 1 wood early':dry?'Next stoke +1 charge':'Block as it lifts';

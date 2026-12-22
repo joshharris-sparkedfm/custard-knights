@@ -2599,6 +2599,41 @@ function roofDrops(c,floor,at){
   c.save();c.translate(u*1.7,v*1.7);line();c.strokeStyle=v>0?'#c9a3a08c':'#a386965e';c.lineWidth=1.1;c.stroke();c.restore();
  }
 }
+// Safari's canvas has no blur filter, so soften a mask by halving it down and
+// smoothing it back up. The same steps run everywhere, so every browser matches.
+function softShade(c,mask,x,y,blur){
+ const w=mask.width,h=mask.height,steps=[];let from=mask;
+ for(let k=2;k<=blur;k*=2){
+  const d=document.createElement('canvas');d.width=Math.ceil(w/k);d.height=Math.ceil(h/k);
+  const q=d.getContext('2d');q.imageSmoothingQuality='high';q.drawImage(from,0,0,d.width,d.height);steps.push(from=d);
+ }
+ for(let i=steps.length-2;i>=0;i--){
+  const d=steps[i],q=d.getContext('2d');q.clearRect(0,0,d.width,d.height);q.imageSmoothingQuality='high';q.drawImage(from,0,0,d.width,d.height);from=d;
+ }
+ c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(from,x,y,w,h);
+ for(const d of steps)d.width=d.height=0; // Phones have little room for spare canvases.
+}
+// One long fall and one tight edge. Walls and crates share it.
+function wallFall(c,mask,court,lean){
+ if(court){
+  c.globalAlpha=.34;softShade(c,mask,lean<0?-14:15,17,10);
+  c.globalAlpha=.36;softShade(c,mask,2,5,4);
+ }else{c.globalAlpha=.34;softShade(c,mask,8,10,6);}
+}
+// Crates break, so their shade cannot be baked into the floor. One small
+// picture serves them all, drawn with the floor so it stays under every boot.
+let crateDusk,crateKey='';
+function crateShade(){
+ const court=!G.campaign&&!G.horde&&!!grounds[G.map.theme]?.naturalWidth,lean=court&&G.map.theme==='factory'?-1:1,key=[T,court,lean].join(),left=T*(lean<0?.15:.85),top=T*.6,w=T*2,h=T*2.2;
+ if(crateKey!==key){
+  const mask=document.createElement('canvas'),q=mask.getContext('2d');mask.width=mask.height=T*3;q.fillRect(T+1,T-HH+4,T-2,T+HH-4);
+  crateDusk=document.createElement('canvas');crateDusk.width=w;crateDusk.height=h;const c=crateDusk.getContext('2d');c.translate(-left,-top); // Trim the empty edges. Every crate pays for them.
+  wallFall(c,mask,court,lean);
+  q.clearRect(0,0,T*3,T*3);q.fillRect(T+3,T*2-6,T-6,8);c.globalAlpha=.72;softShade(c,mask,lean,2,4);
+  mask.width=0;crateKey=key;
+ }
+ for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++)if(G.grid[r][c]==='x')ctx.drawImage(crateDusk,(c-1)*T+left,OY+(r-1)*T+top,w,h);
+}
 function drawBg(){
  const c=bg.getContext('2d'), R=seeded(7), g=G.grid, th=G.map.theme, P=PAL[th];
  c.setTransform(2,0,0,2,0,0); c.clearRect(0,0,W,H); c.lineCap='round'; c.lineJoin='round';
@@ -2614,8 +2649,10 @@ function drawBg(){
  CKTournamentArt.floor(c,W,H,OY,T,th);
  }
  // special floors
+ const lowParts=fittings.naturalWidth===1152;
  for(let r=0;r<ROWS;r++)for(let cc=0;cc<COLS;cc++){ const t=g[r][cc], x=cc*T,y=OY+r*T;
   if(courtSurface(c,t,x,y,cc,r,at))continue;
+  if(lowParts&&(t==='W'||t==='^'))continue; // Set down after the banks, on their own shade.
   if(t==='^'&&forgeTile(c,0,x,y))continue;
   if((t==='>'||t==='<')&&forgeTile(c,3,x,y))continue;
   if(t==='~'){ c.fillStyle=lgrad(c,x,y,x+T,y+T,['#D2F3FF','#A2DAF3','#86CBEC']); c.fillRect(x,y,T,T);
@@ -2667,24 +2704,35 @@ function drawBg(){
  }
  if(!set){CKRenderer.light(c,W,H,th,OY);CKGuildLight.light(c,W,H,th);}
  if(set&&!G.horde){if(th==='roof')roofDrops(c,floor,at);bankJoints(c,th,at);}
+ // Light comes from the upper left, except by the factory's right-hand furnaces.
+ const lean=set&&!G.horde&&th==='factory'?-1:1;
+ const sh=wallShade; if(sh.width!==W||sh.height!==H){sh.width=W;sh.height=H;} const s2=sh.getContext('2d');
+ if(lowParts){
+  // Plinths and plates stand a hand's breadth proud, so their shade stays close.
+  const low=[];for(let r=0;r<ROWS;r++)for(let cc=0;cc<COLS;cc++)if(g[r][cc]==='W'||g[r][cc]==='^')low.push([cc*T,OY+r*T,g[r][cc]==='W']);
+  s2.clearRect(0,0,W,H);s2.fillStyle='#000';
+  for(const [x,y,round] of low){s2.beginPath();if(round)s2.ellipse(x+T/2,y+T*.55,T*.5,T*.4,0,0,7);else s2.rect(x+T*.03,y+T*.05,T*.94,T*.95);s2.fill();}
+  c.save();
+  if(low.length){c.globalAlpha=.42;softShade(c,sh,lean*7,8,6);c.globalAlpha=.55;softShade(c,sh,lean*1.5,3,3);}
+  c.restore();
+  for(const [x,y,round] of low)floorFitting(c,round?0:2,x+T/2,y+T/2,round?T*1.3:T*1.2);
+ }
  // soft cast shadows from walls
- const sh=wallShade; if(sh.width!==W||sh.height!==H){sh.width=W;sh.height=H;} const s2=sh.getContext('2d'); s2.clearRect(0,0,W,H); s2.fillStyle='#000';
+ s2.clearRect(0,0,W,H); s2.fillStyle='#000';
  for(let r=0;r<ROWS;r++)for(let cc=0;cc<COLS;cc++){ const t=g[r][cc]; if(!STATIC_SOLID(t))continue; const x=cc*T,y=OY+r*T;
   if(t==='w'){ if(at(cc-1,r)==='w'||at(cc,r-1)==='w')continue; s2.beginPath(); s2.ellipse(x+T,y+T-2,40,38,0,0,7); s2.fill(); continue; }
   s2.fillRect(x,y-HH,T,T+HH); }
- c.save();
- if(set&&!G.horde){
-  c.globalAlpha=.23;c.filter='blur(10px)';c.drawImage(sh,th==='factory'?-14:15,17,W,H);
-  c.globalAlpha=.27;c.filter='blur(4px)';c.drawImage(sh,2,5,W,H);
- }else{c.globalAlpha=.3;c.filter='blur(6px)';c.drawImage(sh,8,10,W,H);}
- c.restore();
- // contact shade under wall faces, icicles
+ c.save();wallFall(c,sh,!!set&&!G.horde,lean);
+ // A tight line where each face meets the floor.
+ s2.clearRect(0,0,W,H);
+ for(let r=0;r<ROWS;r++)for(let cc=0;cc<COLS;cc++)if((g[r][cc]==='#'||g[r][cc]==='h')&&!STATIC_SOLID(at(cc,r+1)))s2.fillRect(cc*T+2,OY+(r+1)*T-6,T-4,8);
+ c.globalAlpha=.6;softShade(c,sh,lean,2,4);c.restore();
+ // icicles
  for(let r=0;r<ROWS;r++)for(let cc=0;cc<COLS;cc++){ const t=g[r][cc]; if(t!=='#'&&t!=='h')continue; if(STATIC_SOLID(at(cc,r+1)))continue; const x=cc*T,y=OY+r*T;
-  c.fillStyle=lgrad(c,0,y+T,0,y+T+9,['rgba(20,10,35,.35)','rgba(20,10,35,0)']); c.fillRect(x,y+T,T,9);
   if(!joinery.naturalWidth&&th==='ice'&&t==='#'&&R()<.7){ c.fillStyle='rgba(255,255,255,.95)'; c.strokeStyle='rgba(100,140,190,.7)'; c.lineWidth=1; for(let k=0;k<3;k++){ if(R()<.4)continue; const ix=x+6+k*12+R()*4, il=4+R()*6; c.beginPath(); c.moveTo(ix-3,y+T); c.lineTo(ix,y+T+il); c.lineTo(ix+3,y+T); c.closePath(); c.fill(); c.stroke(); } } }
  // well
  for(let r=0;r<ROWS;r++)for(let cc=0;cc<COLS;cc++){ if(g[r][cc]!=='w'||at(cc-1,r)==='w'||at(cc,r-1)==='w')continue; const mx=cc*T+T,my=OY+r*T+T;
-  if(CKTournamentArt.district(c,th,5,mx,my-6,T*2.44,T*2.62))continue;
+  if(floorFitting(c,1,mx,my-2,T*2.5)||CKTournamentArt.district(c,th,5,mx,my-6,T*2.44,T*2.62))continue;
   c.fillStyle=lgrad(c,0,my-10,0,my+40,P.face); c.beginPath(); c.ellipse(mx,my+4,40,36,0,0,7); c.fill(); c.strokeStyle=INK; c.lineWidth=4; c.stroke();
   c.strokeStyle=P.mortar; c.lineWidth=1.5; c.beginPath(); for(const k of [-30,-15,0,15,30]){ const q=Math.sqrt(1-(k/40)**2); c.moveTo(mx+k,my-10+33*q); c.lineTo(mx+k,my+4+36*q); } c.stroke();
   c.fillStyle=lgrad(c,mx-40,my-43,mx+30,my+23,P.top); c.beginPath(); c.ellipse(mx,my-10,40,33,0,0,7); c.fill(); c.strokeStyle=INK; c.lineWidth=3.5; c.stroke();
@@ -3069,23 +3117,32 @@ function drawFootfall(e,r,t,speed){
  }
  ctx.restore();
 }
-// One reusable pool of soft light falloff. The key comes from the upper left.
-let contactMap;
+// Two baked pictures ground everybody: a dark core under each boot, or one wide
+// pool for a mount, and a long soft fall away from the key light. Sixty-four
+// pixels to a radius, with the feet at 90, 60.
+let contactMap,dusk=1;
+function contactPicture(mounted){
+ const m=document.createElement('canvas');m.width=300;m.height=192;
+ const c=m.getContext('2d');
+ const lobe=(x,y,w,h,alpha,flat=.3,turn=0)=>{
+  c.save();c.translate(90+x,60+y);c.rotate(turn);c.scale(w,h);
+  const g=c.createRadialGradient(0,0,0,0,0,1);
+  g.addColorStop(0,'rgba(20,8,28,'+alpha+')');g.addColorStop(flat,'rgba(20,8,28,'+alpha*.92+')');
+  g.addColorStop((1+flat)/2,'rgba(22,9,31,'+alpha*.4+')');g.addColorStop(1,'rgba(24,10,34,0)');
+  c.fillStyle=g;c.fillRect(-1,-1,2,2);c.restore();
+ };
+ lobe(68,41,120,41,.56,.4,.52);
+ lobe(4,5,76,31,.55);
+ if(mounted)lobe(2,4,62,24,.62,.5);
+ else for(const side of [-1,1])lobe(side*18+1,5,29,14.5,.9,.6);
+ return m;
+}
 function castContact(r,rider,airborne){
- if(!contactMap){
-  contactMap=document.createElement('canvas');contactMap.width=256;contactMap.height=96;
-  const c=contactMap.getContext('2d');
-  function lobe(x,y,w,h,alpha){
-   c.save();c.translate(x,y);c.scale(w,h);
-   const g=c.createRadialGradient(0,0,0,0,0,1);
-   g.addColorStop(0,'rgba(24,10,32,'+alpha+')');g.addColorStop(.48,'rgba(27,12,38,'+alpha*.53+')');g.addColorStop(1,'rgba(28,10,38,0)');
-   c.fillStyle=g;c.fillRect(-1,-1,2,2);c.restore();
-  }
-  lobe(147,54,105,40,.42);lobe(100,41,73,23,.52);lobe(82,41,30,13,.36);lobe(119,41,30,13,.36);
- }
- const width=r*(rider?4.62:3.68),height=r*(rider?1.34:1.06);
+ contactMap||=[contactPicture(false),contactPicture(true)];
+ const k=r/64*(rider?1.26:1);
  ctx.save();if(airborne)ctx.globalAlpha*=.55;
- ctx.drawImage(contactMap,-width*.39,r*.72-height*.43,width,height);ctx.restore();
+ ctx.translate(0,r*.78);ctx.scale(k*dusk,k);
+ ctx.drawImage(contactMap[rider?1:0],-90,-60);ctx.restore();
 }
 function crossingOpponent(){
  if(!G.campaign||!ADVENTURE)return null;
@@ -3840,7 +3897,7 @@ function drawCrate(c,r){
 function drawDynamicTiles(){
  const spk=spikeState(), ph=G.clock%3.4;
  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){ const t=G.grid[r][c], x=c*T,y=OY+r*T;
-  if(t==='^'&&spk!=='down'&&forgeTile(ctx,spk==='warn'?1:2,x,y))continue;
+  if(t==='^'&&spk!=='down'&&(floorFitting(ctx,spk==='warn'?3:4,x+T/2,y+T/2,T*1.2)||forgeTile(ctx,spk==='warn'?1:2,x,y)))continue;
   if((t==='>'||t==='<')&&press.naturalWidth===960){
    const scroll=G.clock*150%T;
    ctx.save();ctx.translate(x+(t==='<'?T:0),y);if(t==='<')ctx.scale(-1,1);
@@ -3892,6 +3949,7 @@ function drawDynamicTiles(){
    ctx.fillStyle=g;ctx.fillRect(x0-30,y0-30,60,60);ctx.restore();
   }
  }
+ crateShade();
  for(const h of G.holes){ const x=h.c*T,y=OY+h.r*T;
   if(!h.open){ const k=1-Math.min(1,h.t/1.5); ctx.strokeStyle=`rgba(255,90,78,${.45+.45*Math.sin(G.clock*25)})`; ctx.lineWidth=3; rr(ctx,x+3,y+3,T-6,T-6,5); ctx.stroke(); ctx.strokeStyle=INK; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(x+8,y+6); ctx.lineTo(x+18,y+14+k*8); ctx.lineTo(x+12,y+31); ctx.moveTo(x+18,y+14+k*8); ctx.lineTo(x+31,y+22); ctx.stroke(); }
   else { const pg=ctx.createRadialGradient(x+T/2,y+T*.7,2,x+T/2,y+T/2,T); pg.addColorStop(0,'#030107'); pg.addColorStop(1,'#1A1030'); ctx.fillStyle=pg; rr(ctx,x+1,y+1,T-2,T-2,4); ctx.fill(); ctx.strokeStyle=INK; ctx.lineWidth=4; ctx.stroke(); ctx.fillStyle='rgba(255,255,255,.2)'; ctx.fillRect(x+4,y+T-5,T-8,2); } }
@@ -4151,7 +4209,7 @@ function drawParts(){
 let terrainDirty=false;
 window.CKGilded?.onTerrainChange(()=>{terrainDirty=true;});
 const terrainReady=CKRenderer.watch([cv,bg,wl,dk,custCv,wallShade],()=>{
- terrainDirty=true;custBuilt=-9;custKey='';clearFactionSprites();
+ terrainDirty=true;custBuilt=-9;custKey='';crateKey='';contactMap=null;clearFactionSprites();
 });
 // Pilasters stay fixed while the camera shakes. Projectiles, helmets and light
 // must stay inside the world even when the viewport is wider than 16:10.
@@ -4243,6 +4301,7 @@ function draw(){
  const fieldState=G.campaign&&CKChapterArt.stats();
  const bakedInterior=fieldState&&['bridge','stirling'].includes(fieldState.active);
  const rows=Array.from({length:ROWS},()=>[]);
+ dusk=!G.horde&&fitted&&G.map.theme==='factory'?-1:1; // Boots throw their shade the way the walls do.
  const showDepth=liveCast()&&!G.demo&&!G.over&&!G.quietStory&&!G.campaignInterlude;
  if(showDepth)CKArmour.beginFight(ctx,G.ents.filter(e=>isMine(e)&&!e.dead&&!isChicken(e)&&!e.rescue));
  for(const e of G.ents) if(!e.dead) rows[clamp(trow(e.y),0,ROWS-1)].push(e);
@@ -4258,6 +4317,7 @@ function draw(){
   for(let c=0;c<COLS;c++) if(G.grid[r][c]==='x') drawCrate(c,r);
   const list=rows[r]; if(list.length>1) list.sort((a,b)=>a.y-b.y); for(const e of list){if(G.horde&&e.kind)CKWatch.paintProp(ctx,G,e,SET.flash&&SET.shake?G.clock:0);else if(G.horde&&e.chick)CKWatch.paintEnemy(ctx,G,e,drawFlockChicken,SET.flash&&!!SET.shake);else drawKnight(e);}
  }
+ dusk=1;
  if(showDepth)CKArmour.endFight();
  if(G.horde){CKWatch.paintShots(ctx,G,!!SET.flash&&!!SET.shake);CKWatch.paintOffers(ctx,G,11/scale);}
  if(G.campaign&&ADVENTURE)ADVENTURE.drawForeground(ctx);

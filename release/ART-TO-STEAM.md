@@ -1,13 +1,13 @@
 # Custard Knights • Windows production and launch brief
 
-22 December 2026 | Sparked FM Ltd | 0.3.0-beta.143 | PRIVATE PLAYTEST · STEAM HOLD
+22 December 2026 | Sparked FM Ltd | 0.3.0-beta.144 | PRIVATE PLAYTEST · STEAM HOLD
 This is the working record. The October beta.5 handoff describes an earlier export.
 
 ## Continue the current build
 
 [Resume on another PC](CONTINUE.md) · [Playtest tour and before and after pictures](PLAYTEST.md) · [Fitting room preview](../docs/fitting-room.webp)
 
-[Overnight priorities](OVERNIGHT.md) · [Latest local Windows build](../build/night/Beta143/Custard%20Knights.exe) · [Timed return comparison](../docs/timed-return.webp)
+[Overnight priorities](OVERNIGHT.md) · [Latest local Windows build](../build/night/Beta144/Custard%20Knights.exe) · [Timed return comparison](../docs/timed-return.webp)
 
 The following archives are the previous Beta 111 baseline. On the review PC, [play the verified Windows build](../build/Steam-Gatehouse/extracted/Custard%20Knights-win32-x64/Custard%20Knights.exe), [copy the portable ZIP](../build/Steam-Gatehouse/Custard-Knights-0.3.0-beta.111-Windows.zip), [compare outfits](../build/Steam-Gatehouse/FittingRoom/index.html) or watch [Oven Watch](../build/Steam-Gatehouse/Oven-Watch-111.mp4) and [Faction Front](../build/Steam-Gatehouse/Faction-Front-111.mp4). These large local files stay outside GitHub. Extract the entire ZIP before playing.
 
@@ -2832,3 +2832,12 @@ The first three probes include model preparation and drawing. The last isolates 
 - **Change.** Guard consumes the whole press even if the bash is unavailable, a stun intervenes or the weapon changes. The player can still finish a sword charge that began before the guard input. Losing focus clears local attack state without changing the guest. A fresh press on tick 128 still attacked.
 - **Checks.** All 132 trials passed on each renderer. Used default and remapped keys and synthetic pads, delayed duplicate guest commands in Brawl and a field simulation covering all four roles at 4v4, 20v20 and 50v50 across all three rulesets. Retested both local peer suites, 100-slot controls, landing thrusts, catches, bomb returns and both boss calls. Two local scripted seats won all 15 waves. A keyboard route with film skips returned from Story to Angel Delight in Brawl.
 - **Windows.** After adding the reset field to the focus test, 714 tests passed. Verified 238 packaged files, 23 tracks, isolated restart, simulated hang recovery and all 73 preserved files. Archive SHA-256 `8308d57afaf8505e102555f28541f338469bca3ba1f56308703478b0e347de92`. Next inject a failed progress write after the final Oven Watch wave. The intermittent Windows crash, hardware controllers, slower machines, external play, rights, signing and Steam approvals remain open.
+
+## Loop 378 - Keep the last break when a reward cannot save
+
+[Play Beta 144](../build/night/Beta144/Custard%20Knights.exe) · [Same failed save before and after](../docs/watch-retry.webp) · [Recovery options](PLAYTEST.md#keep-the-last-break)
+
+- **Reproduction.** In a staged wave 15 victory, Beta 143 erased the last Oven Watch checkpoint before writing the rewards. An injected storage error left zero saved coins, no matching receipt and no checkpoint. The screen still announced 30 coins.
+- **Recovery.** Record collection progress first. Its own round receipt prevents double credit on retry. The coin receipt then closes the run. Only after both writes succeed can the game clear the matching checkpoint, announce coins and offer a restart. On failure the focused action becomes Retry save. The player can also leave and replay from the last saved break. Without a previous save, leaving loses the result.
+- **Checks.** Six isolated cases on each renderer covered rejected coin and collection writes, repeated failures, retry, page reload, leaving by Menu, a first-wave defeat and failed checkpoint removal. After recovery and reload, each run had one of each receipt. The six runs paid 130 coins total. Verified the warning and action at 640 × 360, 390 × 844 and 1280 × 720. Rechecked breaks 2, 6, 11 and 15. Two scripted seats won all 15 waves with 11 builds and 36 repairs. Both delayed local peer suites passed.
+- **Windows.** 716 tests passed. Verified 238 packaged files, 23 tracks, isolated restart, simulated hang recovery and all 73 preserved files. Archive SHA-256 `4ec5b77ec87bafe82090114e18763214d0ed648d1d252a90885dd1bd9258b23c`. Next try a glancing Custard Cannon shot off masonry. The original intermittent crash remains unconfirmed. Physical pads, a slower PC, independent networks, rights, signing and Steam review remain open.

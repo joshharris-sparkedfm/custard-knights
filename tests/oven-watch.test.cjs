@@ -745,3 +745,29 @@ test('a boss defeated before calling has no pending flock or bars',()=>{
  assert.equal(s.phase,'build');assert.equal(s.wave,11);
  assert(s.doors.every(d=>!d.brace));assert(!s.brood);
 });
+
+test('a paid break stays closed if storage rejects the final cleanup',()=>{
+ const {g,s}=rehearsal('wall'),watch=ctx.CKWatch;
+ g.roundId='12345678-1234-4567-8901-123456789012';s.wave=2;s.completed=1;s.phase='build';
+ let raw=null;
+ ctx.localStorage={getItem:()=>raw,setItem:(_,v)=>raw=v,removeItem(){throw Error('offline')}};
+ try{
+  assert.ok(watch.remember(g));
+  const progress=require('../game/progression.js'),result=[{id:0,won:false,mode:'ffa',coins:2}];
+  const paid=progress.apply(null,g.roundId,result);
+  assert.ok(paid.applied);
+  watch.clear(g.roundId);
+  assert.equal(watch.read([]).id,g.roundId);
+  assert.equal(watch.read(paid.progress.receipts),null);
+  assert.equal(progress.apply(paid.progress,g.roundId,result).applied,false);
+ }finally{delete ctx.localStorage;}
+});
+test('a collection receipt survives a retry without advancing the same pinned goal twice',()=>{
+ const collection=require('../game/collection.js'),state=collection.normalize();
+ const event={roundId:'oven-wave-15',participated:true};
+ const id=collection.items.find(it=>it.goal>1).id;
+ const first=collection.apply(collection.pin(state,id),event);
+ const again=collection.apply(JSON.parse(JSON.stringify(first.state)),event);
+ assert.ok(first.applied&&!again.applied);
+ assert.equal(again.state.completed,1);assert.equal(again.state.progress[id],1);
+});

@@ -1105,6 +1105,10 @@ let ws;chrome.stderr?.on('data',d=>diagnostics+=d);process.on('exit',()=>chrome.
  if(process.argv.includes('--keep-watch')){
   await require('./keep-watch.cjs')({run,send,errors,snap,sleep});ws.close();chrome.kill();return;
  }
+ if(process.argv.includes('--watch-reward')){
+  await require('./watch-reward.cjs')({OUT,run,send,errors,snap,sleep});
+  ws.close();chrome.kill();return;
+ }
  if(process.argv.includes('--return-watch')){
   await require('./return-watch.cjs')({OUT,run,send,errors,snap,sleep});
   ws.close();chrome.kill();return;

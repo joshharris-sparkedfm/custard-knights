@@ -829,6 +829,7 @@ select{font:inherit;font-weight:800;border:3px solid var(--ink);border-radius:12
       <div class="billing" id="endPlace"></div>
       <h2 id="endTitle">You win!</h2>
       <p class="tag" id="endSub"></p>
+      <p id="watchSaveNotice" role="alert" hidden></p>
       <p class="ovenLine" id="ovenLine" hidden></p>
       <ol id="board" aria-label="Standings"></ol>
       <button class="btn" id="showPlaces" aria-controls="board" aria-expanded="false" type="button">Full standings</button>
@@ -1003,9 +1004,14 @@ const EXTRA_COLS=['#C9B9E6','#8FF0C8','#C98A4B'], PLAYER_COLS=FFA_COLS.concat(EX
 const TIER_COST=25, TRACK=[['cape','stripes'],['blade','wooden'],['chick','rooster'],['color','#C9B9E6'],['cape','chevron'],['blade','baguette'],['chick','rubber'],['cape','checker'],['blade','fish'],['color','#8FF0C8'],['chick','knight'],['cape','stars'],['blade','candy'],['chick','golden'],['cape','trim'],['blade','spoon'],['color','#C98A4B'],['chick','custard']];
 const CHALLENGES={firstWin:{text:'Win any match',item:['blade','wooden'],goal:1},parry10:{text:'Parry 10 swings',item:['cape','checker'],goal:10},ringout3:{text:'Knock 3 knights into pits in one match',item:['blade','fish'],goal:3},raceWin:{text:'Win a Chicken Race',item:['chick','golden'],goal:1},lksWin:{text:'Be the last knight standing',item:['cape','stars'],goal:1},lava5:{text:'Send 5 knights into lava',item:['blade','candy'],goal:5}};
 let COLLECTION=CKCollection.normalize();try{COLLECTION=CKCollection.normalize(JSON.parse(localStorage.getItem('ck-collection')||'null'));}catch(e){}
-function saveCollection(s){COLLECTION=CKCollection.normalize(s);try{localStorage.setItem('ck-collection',JSON.stringify(COLLECTION));}catch(e){} }
+function saveCollection(s,required=false){
+ const next=CKCollection.normalize(s);
+ try{localStorage.setItem('ck-collection',JSON.stringify(next));}catch(e){if(required)return false;}
+ COLLECTION=next;return true;
+}
 const PROG=CKProgress.normalize(null);
-try{ Object.assign(PROG,CKProgress.normalize(JSON.parse(localStorage.getItem('ck-progress')||'{}'))); }catch(e){} function saveProg(){ try{ localStorage.setItem('ck-progress',JSON.stringify(PROG)); }catch(e){} }
+try{ Object.assign(PROG,CKProgress.normalize(JSON.parse(localStorage.getItem('ck-progress')||'{}'))); }catch(e){}
+function saveProg(progress=PROG){ try{ localStorage.setItem('ck-progress',JSON.stringify(progress));return true; }catch(e){return false;} }
 const tierOf=()=>Math.min(TRACK.length,Math.floor(PROG.earned/TIER_COST));
 function owned(kind,v){ if(CKCollection.items.some(i=>i.kind===kind&&i.value===v))return CKCollection.owns(COLLECTION,kind,v); if(kind==='cape'&&v==='plain'||kind==='blade'&&v==='steel'||kind==='chick'&&v==='hen'||kind==='color'&&FFA_COLS.includes(v)) return true; if(!['cape','blade','chick','color'].includes(kind)) return true;
  const i=TRACK.findIndex(t=>t[0]===kind&&t[1]===v); if(i>=0&&i<tierOf()) return true; return PROG.unlocked.includes(kind+':'+v); }
@@ -4322,7 +4328,7 @@ function advanceFrame(now){
 /* ---------- UI ---------- */
 const $=id=>document.getElementById(id);
 /* Local observations contain only bounded enums and opaque local tokens. */
-const gameVersion='0.3.0-beta.143';
+const gameVersion='0.3.0-beta.144';
 let productEvents=null,productJoin=null;
 try{productEvents=window.CKProductEvents?.create({build:gameVersion,qa:new URLSearchParams(location.search).has('qa')});}catch(_){}
 const productRounds=new Map(),productIds=new Map();
@@ -4806,7 +4812,7 @@ function drawCollectionPreview(canvas,p,{gameplay=false,time=0,pose=false,face}=
  // Plant the baked feet on the same plinth as the party and wardrobe previews.
  const y=canvas.height*(gameplay?.62:.78)-sc*KV*e.r*.7;
  x.translate(canvas.width/2,y);x.scale(sc,sc);drawKnight(e);}finally{ctx=old;G=oldG;}}
-function awardCollection(roundId,milestones=[]){const r=CKCollection.apply(COLLECTION,{roundId,participated:true,milestones});if(r.applied){saveCollection(r.state);collectionUnlocks=r.unlocked;for(const id of r.unlocked){const item=CKCollection.items.find(i=>i.id===id);productEvent('challenge_completed',{roundId:G.roundId,rewardType:productRewardType(item?.kind)});}}return r;}
+function awardCollection(roundId,milestones=[],required=false){const r=CKCollection.apply(COLLECTION,{roundId,participated:true,milestones});if(r.applied){if(!saveCollection(r.state,required))return null;collectionUnlocks=r.unlocked;for(const id of r.unlocked){const item=CKCollection.items.find(i=>i.id===id);productEvent('challenge_completed',{roundId:G.roundId,rewardType:productRewardType(item?.kind)});}}return r;}
 function campaignCollectionReward(result,save){if(!result.won)return;const milestones=[];if(result.id==='steve')milestones.push('steve-rescue');if(CKCampaign.nodes.filter(n=>!n.optional).every(n=>save.results[n.id]&&save.results[n.id].spoons[0]))milestones.push('rice-chapter');awardCollection((result.roundId||G.roundId)+':encounter',milestones);}
 function showCollectionReward(panel,unlocks=collectionUnlocks){if(!panel)return;let box=panel.querySelector('.collectionReward');if(!box){box=document.createElement('div');box.className='collectionReward';panel.append(box);}const adapters={...collectionAdapters(),getProfile:()=>loadProfile(1),saveProfile:p=>productEquip(1,p)};if(panel.id==='cupPrizes')adapters.onChange=()=>{
   const local=honoursCast.find(e=>e.localWinner);
@@ -5173,6 +5179,43 @@ function finalResults(sorted){
   return {id:e.id,mode:m,won,coins:Math.max(0,Math.floor(coins)),parries:e.parries||0,ringouts:G.log.filter(l=>l.k==='ko'&&l.src==='pit'&&l.a===e.id).length,lava:G.log.filter(l=>l.k==='ko'&&l.src==='lava'&&l.a===e.id).length};
  });
 }
+function grantMatch(award){
+ if(G.rewarded)return;
+ $('endReward').hidden=true;
+ if(!award.applied)return;
+ if(G.horde){
+  // Progress receipts close the checkpoint on the next launch. Store the
+  // collection first so a retry can use its own receipt and finish the coins.
+  if(!awardCollection(G.roundId,[],true)||!saveProg(award.progress)){
+   const wave=CKWatch.read(PROG.receipts);
+   const fallback=wave?.id===G.roundId?'Last save is before wave '+wave.state.wave+'.':'Leaving now loses this result.';
+   const message=$('watchSaveNotice');
+   message.textContent=(G.pendingWatch?'Still unable to save. ':'Result unsaved. ')+'Check storage and retry. '+fallback;
+   message.hidden=false;
+   G.pendingWatch=award;
+   $('againBtn').textContent='Retry save';
+   return;
+  }
+  CKWatch.clear(G.roundId);
+  G.pendingWatch=null;
+  $('watchSaveNotice').hidden=true;
+  $('againBtn').textContent='Restart Horde';
+ }
+ G.rewarded=true;Object.assign(PROG,award.progress);const coins=award.coins,got=award.got;
+ for(let i=award.before;i<award.after;i++)if(!got.some(it=>it.join(':')===TRACK[i].join(':')))got.push(TRACK[i]);
+ if(!G.horde){saveProg();awardCollection(G.roundId,CUP&&CUP.round===2?['cup-complete']:[]);}
+ const nm2=it=>it[0]==='color'?(COLOR_NAMES[it[1]]||it[1])+' colour':(NICE[it[1]]||it[1])+' '+(it[0]==='chick'?'chicken':it[0]);
+ $('endReward').textContent=`+${coins} Custard Coins · Tier ${tierOf()} of ${TRACK.length}`+(got.length?' · Unlocked '+got.map(nm2).join(', '):'');
+ const pinned=CKCollection.items.find(i=>i.id===COLLECTION.pinned&&!COLLECTION.owned.includes(i.id));
+ const next=TRACK.findIndex(([kind,v],j)=>j>=tierOf()&&!owned(kind,v));
+ if(pinned||next>=0&&!got.length){
+  const bar=$('nextUnlock').querySelector('progress'),towards=PROG.earned-tierOf()*TIER_COST;
+  bar.max=pinned?pinned.goal:(next+1-tierOf())*TIER_COST;bar.value=pinned?COLLECTION.progress[pinned.id]||0:towards;
+  $('nextUnlock').querySelector('span').textContent=pinned?pinned.name+' · '+bar.value+' of '+bar.max+' rounds':(bar.max-towards)+' coins to '+nm2(TRACK[next]);
+  $('nextUnlock').hidden=false;
+ }
+ $('endReward').hidden=false; if(got.length){ const keep=G.demo; G.demo=false; try{ sfx('unlock'); }catch(e){} G.demo=keep; }
+}
 function endMatch(remoteResults){
  if(G?.practice)return;
  if(G.campaign)return;
@@ -5188,7 +5231,7 @@ function endMatch(remoteResults){
  else { const w=sorted[0]; title=isMine(w)?'You win!':w.name+' wins!'; if(LIVES_MODES.has(m)) title=isMine(w)?(m==='hotpie'?'You dodged the hot pie!':'You are the last knight standing!'):w.name+(m==='hotpie'?' survived the hot pie!':' is the last knight standing!'); if(m==='race') title=isMine(w)?'You win the race!':w.name+' wins the race!';
   sub=me?(LIVES_MODES.has(m)?`You finished #${sorted.indexOf(me)+1} with ${me.score} KOs.`:m==='kotp'?`You finished #${sorted.indexOf(me)+1} with ${me.score} points on the pie.`:m==='race'?`You finished #${sorted.indexOf(me)+1}, ${me.finished?'over the line':me.laps+' laps done'}.`:`You finished #${sorted.indexOf(me)+1} with ${me.score} KOs on ${G.map.name}.`):''; }
  if(G.horde){
-  CKWatch.clear(G.roundId);
+  collectionUnlocks=[];
   const s=G.horde,won=s.phase==='won';G.winners=won?sorted.slice():[];
   title=won?'The oven stands!':'The oven went cold';
   sub=s.completed+' of 15 waves held · '+s.kills+' foes turned back · '+s.builds+' defences · '+s.repairs+' repairs';
@@ -5201,19 +5244,8 @@ function endMatch(remoteResults){
  const award=G.firstFight?{applied:false}:CKProgress.apply(PROG,G.roundId,(Array.isArray(results)?results:[]).filter(r=>r&&G.ents[r.id]&&isMine(G.ents[r.id])));
  $('endPrizes').querySelector('.collectionReward')?.remove();
  $('nextUnlock').hidden=true;
- $('endReward').hidden=true; if(award.applied&&!G.rewarded){G.rewarded=true;Object.assign(PROG,award.progress);const coins=award.coins,got=award.got;
-  for(let i=award.before;i<award.after;i++)if(!got.some(it=>it.join(':')===TRACK[i].join(':')))got.push(TRACK[i]);
-  saveProg();awardCollection(G.roundId,CUP&&CUP.round===2?['cup-complete']:[]); const nm2=it=>it[0]==='color'?(COLOR_NAMES[it[1]]||it[1])+' colour':(NICE[it[1]]||it[1])+' '+(it[0]==='chick'?'chicken':it[0]);
-  $('endReward').textContent=`+${coins} Custard Coins · Tier ${tierOf()} of ${TRACK.length}`+(got.length?' · Unlocked '+got.map(nm2).join(', '):'');
-   const pinned=CKCollection.items.find(i=>i.id===COLLECTION.pinned&&!COLLECTION.owned.includes(i.id));
-   const next=TRACK.findIndex(([kind,v],j)=>j>=tierOf()&&!owned(kind,v));
-   if(pinned||next>=0&&!got.length){
-    const bar=$('nextUnlock').querySelector('progress'),towards=PROG.earned-tierOf()*TIER_COST;
-    bar.max=pinned?pinned.goal:(next+1-tierOf())*TIER_COST;bar.value=pinned?COLLECTION.progress[pinned.id]||0:towards;
-    $('nextUnlock').querySelector('span').textContent=pinned?pinned.name+' · '+bar.value+' of '+bar.max+' rounds':(bar.max-towards)+' coins to '+nm2(TRACK[next]);
-    $('nextUnlock').hidden=false;
-   }
-    $('endReward').hidden=false; if(got.length){ const keep=G.demo; G.demo=false; try{ sfx('unlock'); }catch(e){} G.demo=keep; } }
+ $('watchSaveNotice').hidden=true;
+ grantMatch(award);
  const ol=$('board'); ol.innerHTML='';
  const roster=G.horde?G.ents:sorted;
  roster.forEach((e,i)=>{ const li=document.createElement('li'); if(isMine(e))li.className='me';
@@ -5230,9 +5262,16 @@ function endMatch(remoteResults){
  menuFocus.delete('end');$('end').hidden=false;prepareHonours(true);
  queueMicrotask(()=>{if(!$('end').hidden){focusScreen($('end'));$('end').querySelector('.ledger').scrollTop=0;}});
  if(G.firstFight){firstFightFinish('completed');for(const el of $('end').querySelectorAll('.collectionReward,.collectionPodium'))el.remove();return;}
- finishCupRound();if(!CUP)showCollectionReward($('endPrizes'));
+ finishCupRound();if(!CUP&&!G.pendingWatch)showCollectionReward($('endPrizes'));
 }
-function rematch(){if(G&&!G.demo&&G.over&&NET.role!=='client')productEvent('rematch_selected',{roundId:G.roundId,source:'results'});partyGo=!!SEATS;start(!!G?.horde);}
+function rematch(){
+ if(G?.pendingWatch){
+  if($('end').hidden)return;
+  grantMatch(G.pendingWatch);
+  if(!G.pendingWatch){showCollectionReward($('endPrizes'));$('againBtn').focus();}
+  return;
+ }
+ if(G&&!G.demo&&G.over&&NET.role!=='client')productEvent('rematch_selected',{roundId:G.roundId,source:'results'});partyGo=!!SEATS;start(!!G?.horde);}
 $('startBtn').onclick=()=>{if(NET.role==='host'){showLobby();sendLobby();}else start();}; $('againBtn').onclick=rematch; $('menuBtn').onclick=toMenu; $('quitBtn').onclick=()=>NET.role?leaveOnline():toMenu();
 $('resumeBtn').onclick=()=>setPause(false); $('pauseBtn').onclick=()=>setPause(!(paused||NET.menuOpen));$('matchOptions').onclick=()=>{syncSettings();showScreen('settings');};
 $('mixMute').onclick=()=>$('muteBtn').click();

@@ -203,3 +203,8 @@
  #firstLaunch .btn{padding:10px 6px}
  #firstLaunch .podiumActions{padding:10px}
 }
+
+#end #watchSaveNotice:not([hidden]){
+ margin:0;padding:9px 12px;border-left:3px solid #ffbf66;background:#ffb25115;
+ color:#ffdda7;font:800 clamp(14px,2vh,19px)/1.36 Nunito,sans-serif;text-align:left
+}

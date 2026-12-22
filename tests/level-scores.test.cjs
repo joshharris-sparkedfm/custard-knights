@@ -50,7 +50,7 @@ test('Last Knight Standing: lives, then KOs, then times bonked',()=>{
  const run=(a,b)=>whistle('lks',[{...amy,...a},{...ben,...b}]);
  assert.equal(run({lives:2,score:1,deaths:1},{lives:2,score:1,deaths:1}).title,'It’s a draw!');
  const more=run({lives:2,score:1,deaths:1},{lives:2,score:3,deaths:1});
- assert.equal(more.title,'Player 2 wins!','nobody is the last one standing while two still stand');assert.equal(more.sub,'Player 2 rules the sofa. Level with Player 1 on 2 lives, but with more KOs.');
+ assert.equal(more.title,'Player 2 wins!','nobody is the last one standing while two still stand');assert.equal(more.sub,'Player 2 rules the sofa. Level with Player 1 on 2 lives, but 3 KOs to 1.');
  const last=run({lives:1,score:0,deaths:2},{lives:0,chick:true,score:2,deaths:3});assert.equal(last.title,'Player 1 is the last knight standing!');assert.equal(last.sub,'Player 1 rules the sofa.');
 });
 test('bots never share a draw with people, except in a duel',()=>{
@@ -86,4 +86,11 @@ test('the evening line is on the Cup screen between rounds too, once each time',
  };
  for(const status of ['between','complete'])assert.deepEqual(run(status,['local:1','local:2']),[['sofaLine','Wins tonight: one for Amy. Nobody has bonked anybody. Suspiciously polite.']],status);
  assert.deepEqual(run('between',['local:1']),[],'nobody to compare with');
+});
+test('online, the reason is told from your side',()=>{
+ const far=k=>({...k,netId:'far'}),me=k=>({...k,name:'You'});
+ const lost=whistle('ffa',[far({...amy,score:4,deaths:1}),me({...ben,score:4,deaths:3})]);assert.equal(lost.title,'Player 1 wins!');assert.equal(lost.sub,'You finished #2 with 4 KOs on Custard Bog. Level with Player 1 on 4 KOs, but bonked more often.');
+ const won=whistle('lks',[far({...amy,lives:2,score:1}),me({...ben,lives:2,score:3})]);assert.equal(won.title,'You win!');assert.match(won.sub,/ Level with Player 1 on 2 lives, but 3 KOs to 1\.$/);
+ assert.match(whistle('lks',[far({...amy,lives:2,score:3}),me({...ben,lives:2,score:1})]).sub,/ Level with Player 1 on 2 lives, but 1 KO to 3\.$/);
+ const tie=whistle('ffa',[far({...amy,score:4}),me({...ben,score:4})]);assert.equal(tie.sub,'You and Player 1 are level on everything. Rematch?');
 });

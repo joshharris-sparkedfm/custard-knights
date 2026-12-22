@@ -6049,7 +6049,7 @@ function levelNote(a,b,you=()=>false){
  const lives=LIVES_MODES.has(G.mode),by=!a||!b||G.mode==='race'?-1:(lives?survival:knockouts)(a).findIndex((v,i)=>v!==(lives?survival:knockouts)(b)[i]);
  if(by<(lives?2:1))return '';
  const kos=lives&&by===2,on=!kos?some(a.score,G.mode==='kotp'?'point':'KO'):a.lives+(a.lives===1?' life':' lives'),low=you(b);
- return (kos&&!a.lives?' Out like ':' Level with ')+(low?a:b).name+(kos&&!a.lives?'':' on '+on)+', but '+(kos?'with '+(low?'fewer':'more')+' KOs.':low?'bonked more often.':'bonked less.');
+ return (kos&&!a.lives?' Out like ':' Level with ')+(low?a:b).name+(kos&&!a.lives?'':' on '+on)+', but '+(kos?some((low?b:a).score,'KO')+' to '+(low?a:b).score+'.':low?'bonked more often.':'bonked less.');
 }
 function sofaPlace(sorted){
  const mine=sorted.filter(isMine),order=finalOrder(G.mode),level=mine.filter(e=>!order(e,mine[0])),i=sorted.indexOf(mine[0]),place=['1st','2nd','3rd'][i]||i+1+'th';
@@ -6153,7 +6153,7 @@ function endMatch(remoteResults){
  if(isTeams(m)){ let rs=0,bs=0; G.ents.forEach(e=>e.team==='red'?rs+=e.score:bs+=e.score); G.winners=rs===bs?[]:G.ents.filter(e=>e.team===(rs>bs?'red':'blue')); } else{G.level=wholeDraw(sorted);G.winners=G.level?[]:[sorted[0]];}
  if(isTeams(m)){ let rs=0,bs=0; G.ents.forEach(e=>e.team==='red'?rs+=e.score:bs+=e.score); const unit=m==='heist'?'pies':m==='flags'?'points':'KOs'; title=rs===bs?'Dead heat!':(rs>bs?'Red team wins!':'Blue team wins!'); const won=(rs>bs?'red':rs<bs?'blue':null); sub=`Red ${rs}, Blue ${bs} ${unit} on ${G.map.name}.`+(won&&myTeam?(sofaSides(won)??(won===myTeam?' Your side takes the pie.':' Not your side this time.')):''); }
  else if(G.level){
-  title='It’s a draw!';const names=G.level.map(e=>you(e)?'You':e.name);
+  title='It’s a draw!';const names=G.level.slice().sort((a,b)=>Number(you(b))-Number(you(a))).map(e=>you(e)?'You':e.name);
   sub=nameList(names)+' are level on everything.'+(me&&!G.level.some(isMine)?` You finished #${sorted.indexOf(me)+1}.`:' Rematch?');
  }
  else { const w=sorted[0]; title=you(w)?'You win!':w.name+' wins!'; if(LIVES_MODES.has(m)&&(m==='hotpie'||sorted.filter(e=>!e.chick).length<2)) title=you(w)?(m==='hotpie'?'You dodged the hot pie!':'You are the last knight standing!'):w.name+(m==='hotpie'?' survived the hot pie!':' is the last knight standing!'); if(m==='race') title=you(w)?'You win the race!':w.name+' wins the race!';

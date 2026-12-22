@@ -396,6 +396,34 @@ app.whenReady().then(async()=>{
  })()`);
  jitter.flight=flight;
  assert.ok(flight.noDrift&&Math.abs(flight.atCap[0]-160)<.001&&flight.atCap[2]>80&&Math.abs(flight.atCap[4]-40)<.001&&flight.atCap[5]>flight.walk);
+ // The guest sees the incoming pastry, then one dash reset and one
+ // shower of crumbs. Replaying the old flight cannot bring it back.
+ const pastry=await host(`(()=>{
+  const g=CK.G(),a=g.ents[1],n=CK.NET;
+  CK.freeze(false);g.frameNumber+=20;g.proj=[];g.bombs=[];g.floaters=[];g.hitstop=0;g.countdown=0;
+  for(const e of g.ents)if(e!==a)Object.assign(e,{dead:true,respawn:50});
+  Object.assign(a,{x:430,y:416,vx:0,vy:0,face:0,dead:false,falling:0,swing:0,dashT:0,dashCd:.61,stun:0,guard:1.5,blocking:false,guardLock:0,slip:0,charge:0,hadBlockInput:false,fx:{},wpn:{kind:'croissant',lvl:1,ammo:1}});
+  CK.fire(a);
+  const p=g.proj[0];
+  Object.assign(p,{x:475,y:416,vx:-700,vy:0,cast:null,returnAge:.72,returnPhaseAge:.72,returning:true});
+  const flight=CK.netFrame();
+  const packet={t:'in',roundId:g.roundId,seq:190,i:[0,0,0,0,1,0,0,0],guardPress:162};
+  delete n.latch.pip;delete n.inputs.pip;
+  CK.hostRecv(n.conns.get('pip'),packet);CK.hostRecv(n.conns.get('pip'),packet);
+  CK.adv(4);CK.freeze(true);
+  return JSON.stringify([flight,CK.netFrame(),a.dashCd]);
+ })()`);
+ await wait(80);
+ jitter.pastry=await guest(`(()=>{
+  const g=CK.G(),[back,spent,cd]=${pastry};
+  CK.clientRecv(back);CK.draw();
+  const live=g.proj[0]?.returning===true&&!g.proj[0].cast;
+  CK.clientRecv(spent);CK.clientRecv(back);CK.clientRecv(spent);CK.draw();
+  return [live,g.proj.length,cd<=0,g.parts.filter(p=>p.contact==='catch').length,
+   g.floaters.filter(f=>f.text==='DASH RESET').length,spent.fx.filter(f=>f[0]==='sfx'&&f[1][0]==='catchCrust').length];
+ })()`);
+ console.log('guest catch',jitter.pastry);
+ assert.deepEqual(jitter.pastry,[true,0,true,1,1,1]);
  assert.deepEqual(errors,[]);
 }).catch(e=>{errors.push(String(e.stack));console.error(e)}).finally(async()=>{
  clearTimeout(deadline);

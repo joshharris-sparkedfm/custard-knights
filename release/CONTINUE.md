@@ -1,8 +1,10 @@
 # Pick up Custard Knights on another PC
 
-**22 December 2026 · Windows 0.3.0-beta.139 · Private playtest · Steam on hold**
+**22 December 2026 · Windows 0.3.0-beta.140 · Private playtest · Steam on hold**
 
-[Play the preserved Windows copy on the review PC](../build/night/Beta139/Custard%20Knights.exe) · [Current work and launch checks](OVERNIGHT.md) · [Gameplay tour](PLAYTEST.md)
+[Play the preserved Windows copy on the review PC](../build/night/Beta140/Custard%20Knights.exe) · [Current work and launch checks](OVERNIGHT.md) · [Gameplay tour](PLAYTEST.md)
+
+**Beta 140 adds a [timed catch](../docs/catch.webp).** Throw the Returning Croissant and dash. Face the crumbs as the pastry comes home and tap Block on arrival. That readies another dash. After a reflection the defender gets the chance. It works even on your last throw. Practice with [the courtyard route](PLAYTEST.md#catch-and-dash).
 
 **Beta 139 gives [bombs and croissants separate throws](../docs/throw-release.webp).** The iron bomb leaves the glove high. The croissant sweeps out low. Watch the empty hand on the last shot and the sword coming back. The Windows build passed both renderer checks, local peer trials and an isolated restart. All 700 source tests passed.
 
@@ -57,7 +59,7 @@ Start on `main`. [PR 75](https://github.com/joshharris-sparkedfm/custard-knights
 
 ### Brief for the next development session
 
-> Read this handoff and the latest entries in ART-TO-STEAM.md, including loops 371–373. Check the current main branch and the working tree before editing. Start with the unresolved crash and capture a repeatable case before claiming a fix. Preserve the story, controls and house rules below. Work in isolated saves. For each change, record before and after evidence, run the relevant packaged checks and the test suite, then update the Steam plan with results, limits and the next step. Merge tested project changes to main and verify the remote revision. Leave Steam uploads pending.
+> Read this handoff and the latest entries in ART-TO-STEAM.md, including loops 372–374. Check the current main branch and the working tree before editing. Start with the unresolved crash and capture a repeatable case before claiming a fix. Preserve the story, controls and house rules below. Work in isolated saves. For each change, record before and after evidence, run the relevant packaged checks and the test suite, then update the Steam plan with results, limits and the next step. Merge tested project changes to main and verify the remote revision. Leave Steam uploads pending.
 
 ## Verified baseline
 

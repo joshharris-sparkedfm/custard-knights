@@ -170,3 +170,52 @@ test('the three crossbow reload poses use the shot recovery times',()=>{
   assert.equal(Weapons.createShot(e).cooldown,Weapons.crossbowCycle(lvl));
  }
 });
+
+test('only physical arrivals notify the arena, once, at every upgrade level', () => {
+  for (const lvl of [1, 2, 3]) {
+    const owner = knight('croissant', { wpn: { kind: 'croissant', ammo: 1, lvl } });
+    const p = Weapons.createShot(owner).projectiles[0];
+    owner.wpn = null;
+    const before = JSON.stringify(owner);
+    let count = 0;
+    function caught(actor, shot) {
+      assert.equal(actor, owner);
+      assert.equal(shot, p);
+      assert.equal(p.returning, true);
+      assert.equal(p.life, 0);
+      assert(Math.hypot(p.x - owner.x, p.y - owner.y) <= 22);
+      count++;
+      assert.equal(Weapons.updateProjectile(p, 1 / 60, caught), false);
+    }
+    for (let i = 0; i < 110 && Weapons.updateProjectile(p, 1 / 60, caught); i++) {
+      p.x += p.vx / 60; p.y += p.vy / 60;
+    }
+    assert.equal(count, 1);
+    assert.equal(JSON.stringify(owner), before);
+  }
+});
+
+test('expiry, walls, missing owners and interrupted returns never award catches', () => {
+  for (const change of [{ life: 0 }, { owner: null }, { returnAge: 1.795 }, { x: Infinity }, { dead: true }, { falling: 0.5 }]) {
+    const owner = knight('croissant');
+    const p = Weapons.createShot(owner).projectiles[0];
+    Object.assign(p, { x: owner.x + 12, returning: true }, change);
+    if (change.dead || change.falling) Object.assign(owner, change);
+    assert.equal(Weapons.updateProjectile(p, 1 / 60, assert.fail), false);
+  }
+});
+
+test('a reflected pastry returns to the defender and retains earlier hits', () => {
+  const owner = knight('croissant');
+  const p = Weapons.createShot(owner).projectiles[0];
+  for (let i = 0; i < 18; i++) advance(p);
+  const defender = { id: 7, x: p.x + 16, y: p.y };
+  p.owner = defender; p.vx *= -1; p.hit.push(3);
+  const seen = [];
+  for (let i = 0; i < 108; i++) {
+    if (!Weapons.updateProjectile(p, 1 / 60, e => seen.push(e.id))) break;
+    p.x += p.vx / 60; p.y += p.vy / 60;
+  }
+  assert.deepEqual(seen, [7]);
+  assert.deepEqual(p.hit, [3]);
+});

@@ -4,6 +4,14 @@ Start in the hall. The red book opens Story. The projector opens Films, where yo
 
 ![The current Windows hall](../docs/hall-111.webp)
 
+## Catch and dash
+
+Find a Returning Croissant in Quick Brawl. Start in a clear lane and throw. Dash towards it once. Listen for a short rising note and look for a trail of flakes as it turns back. Face it and tap Block just before it meets your shield. When **DASH RESET** appears, dash back out of trouble. Try the same sequence while holding Block early. The pastry still comes home, but your dash takes its usual time to recover.
+
+![The same throw and two dash inputs. In Beta 139 above, the second dash is too early. In Beta 140 below, the catch frees the knight to dart back to the left.](../docs/catch.webp)
+
+In a two-player brawl, let your opponent reflect the first throw. They can now dash and catch it with a fresh block. Try it on the last throw too. Nobody gets ammunition back.
+
 ## Throw from the saddle
 
 In Quick Brawl, take a Bomb Bag from a weapon pad. Face down an open lane and fire once. Look for a high release, an empty glove and then the next bomb. Try the Returning Croissant and watch for the lower sweep. On the last shot, the sword comes back after the throw. Repeat from a pony and try raising the shield straight after firing. The shield should respond immediately.

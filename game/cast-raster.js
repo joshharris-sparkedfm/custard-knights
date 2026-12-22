@@ -259,6 +259,8 @@ function create(fetchMesh){
     // Fire on one side, moonlit hatches on the other, shade underneath.
     const glow=rim*sqrt(max(0,1+nz)),fire=glow*ease((.25*ny-nx-.1)/.8),moon=glow*ease((nx+.35*ny-.15)/.8),low=.5*ease((-ny-.15)/.8);
     out[k+3]=(out[k+3]+130*fire+36*moon)*(1-.26*low);out[k+4]=(out[k+4]+63*fire+60*moon)*(1-.34*low);out[k+5]=(out[k+5]+19*fire+112*moon)*(1-.08*low);
+    // The same dark edge on a player's scarf as the shader.
+    if(link===10&&material===0&&!skin.ride){const dark=.85*ease((nz+.5)/.22);out[k+3]+=dark*(34-out[k+3]);out[k+4]+=dark*(14-out[k+4]);out[k+5]+=dark*(32-out[k+5]);}
    }
    // Match the house enamel and dyed cloth on the live arena models.
    // Sample folds at the undeformed vertex, so the weave moves with it.

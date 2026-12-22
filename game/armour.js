@@ -333,6 +333,8 @@ void main(){
   color=mix(color,vec3(.14,.51,.62),fringe*.72*waterDepth);
   color+=vec3(.28,.43,.4)*waterDepth*(1.-smoothstep(.0,.026,abs(altitude-waterline)));
  }
+ // A player's scarf can be the very colour of the bird, so its folds turn dark at the edge.
+ if(bird>0.&&mounted==0.&&link==10&&m==0)color=mix(color,vec3(.135,.055,.125),.85*smoothstep(.5,.72,1.+n.z));
  result=vec4(color,1.);
 }`;
 const bytes=s=>Uint8Array.from(atob(s),x=>x.charCodeAt(0));

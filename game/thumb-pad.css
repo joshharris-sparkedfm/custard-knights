@@ -55,7 +55,14 @@ body[data-input=touch] #showPlaces{min-height:36px}
  #campaignMap .chapter-hero{align-self:start;position:sticky;top:0;height:calc(100vh/var(--big,1) - 96px);min-height:200px;box-sizing:border-box;padding-block:14px}
  #campaignMap .folio-head h2{width:auto;font-size:clamp(22px,3.4vw,29px)}
  #campaignMap .folio .campaign-story-hook{margin:5px 0 9px}
+ body[data-text=large] #campaignMap .chapter-hero{min-height:168px;padding-block:9px}
  #campaignMap .folio-scene:after{background:linear-gradient(0deg,#160e17 24%,#160e17d9 48%,#160e17a6 74%,#160e1726)}
  .ck-battle .ck-battle-setup .ck-battle-card .ck-battle-actions{position:sticky;bottom:-18px;z-index:4;padding:8px 0 10px;background:linear-gradient(#2b152500,#2b1525 26%)}
  .ck-battle .ck-battle-setup .ck-battle-card .ck-battle-actions button{min-height:44px}
+}
+/* Large text on the smallest phones: the title and both buttons stay on one row, or they push Play off the screen. */
+@media(max-height:480px) and (max-width:660px){
+ body[data-text=large] #campaignMap .folio-head{gap:6px;flex-wrap:nowrap}
+ body[data-text=large] #campaignMap .folio-head h2{font-size:18px;letter-spacing:-.3px;white-space:nowrap}
+ body[data-text=large] #campaignMap .folio-head .btn{padding-inline:7px;font-size:14px}
 }

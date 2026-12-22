@@ -79,6 +79,16 @@ test('a lost chapter offers both retries and its tip, on a phone as well',()=>{
  const small=css.slice(css.indexOf('both ways to try again are on show'),css.indexOf('A phone on its side'));
  assert.match(small,/max-height:433px/);assert.match(small,/\[data-lost=true\]>\.note\{display:block/);assert.match(small,/\.result-banner\{height:48px;min-height:48px/);
 });
+// The rule for short screens stopped at 600 pixels wide, so the smallest phone kept the tall picture and lost the words and Next.
+test('a film keeps its words over the picture and Next on show on every phone held sideways',()=>{
+ const css=require('node:fs').readFileSync(require.resolve('../game/seventh-place.css'),'utf8').replace(/\r/g,'');
+ const at=css.indexOf('/* A phone on its side'),rule=css.slice(at,css.indexOf('\n}',at)),head=rule.slice(rule.indexOf('@media'),rule.indexOf('{'));
+ const fits=(w,h)=>[...head.matchAll(/\((min|max)-(width|height):(\d+)px\)/g)].every(([,end,side,n])=>end==='min'?(side==='width'?w:h)>=+n:(side==='width'?w:h)<=+n)&&(!/orientation:landscape/.test(head)||w>=h);
+ for(const [w,h] of [[568,320],[667,331],[667,375],[780,310],[740,360],[844,390],[932,430]])assert.equal(fits(w,h),true,w+'x'+h);
+ assert.equal(fits(320,568),false,'upright keeps the words below');assert.equal(fits(1280,720),false);
+ assert.match(rule,/\.campaign-theatre\{grid-area:2\/1\/3\/-1;height:calc\(100vh - 146px\);min-height:0\}/);
+ assert.match(css.slice(at),/@media\(max-width:600px\) and \(orientation:landscape\)\{#campaignStory \.campaign-timeline output\{display:none\}\}/);
+});
 test('the tip after a loss follows the player from the keys to a pad and back',()=>{
  let keys={atk:'Space',dash:'Shift',block:'E'};
  const h=uiHarness();h.campaign.named=t=>t.replace(/Dash/,'Dash ('+keys.dash+')');

@@ -422,7 +422,7 @@
 }
 /* A phone on its side: the words go over the picture, as they do on a big
    screen, so the title, the picture and Next all fit without scrolling. */
-@media(min-width:601px) and (max-height:433px){
+@media(max-height:433px) and (orientation:landscape){
  #campaignStory.overlay .campaign-panel:has(.campaign-theatre){display:grid;align-items:center;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;padding:7px 12px}
  #campaignStory.overlay .campaign-panel>h2{grid-area:1/1/2/-1;min-height:26px}
  #campaignStory.overlay .campaign-panel>h2::before{display:inline-block;margin:0 12px 0 0}
@@ -438,3 +438,5 @@
  #campaignStory .campaign-story-actions .btn{flex:0 0 auto;padding:7px 10px;white-space:nowrap}
  #campaignStory .campaign-panel>p:not(.campaign-scene-status),#campaignStory .campaign-panel .campaign-story-meta{grid-column:1/-1;font-size:13px}
 }
+/* The smallest phones have no room for the clock beside the slider. */
+@media(max-width:600px) and (orientation:landscape){#campaignStory .campaign-timeline output{display:none}}

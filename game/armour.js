@@ -1361,11 +1361,12 @@ function flocks(actors,detail,options){
  for(const e of actors)(options.mounted(e)==='bird'?flock:rest).push(e);
  return {rest,flock};
 }
-const magnify=1.3;
+const magnify=1.3,seen=(e,density)=>(e.r||22)*1.28*2*density*(e.id==='coop'&&e.broodBoss?.62*lens({wide:true})[0]:magnify*lens({tight:true})[0]);
 function flockCells(flock,top,bottom,density){
- const wide=surface.width,seen=e=>(e.r||22)*1.28*2*density*(e.id==='coop'&&e.broodBoss?.62*lens({wide:true})[0]:magnify*lens({tight:true})[0]);
- const order=flock.map((e,i)=>({e,i,size:seen(e)})).sort((a,b)=>b.size-a.size||a.i-b.i);
- for(let k=1.25;k>.04;k*=.92){
+ const wide=surface.width;
+ const order=flock.map((e,i)=>({e,i,size:seen(e,density)})).sort((a,b)=>b.size-a.size||a.i-b.i);
+ // A sharp screen has pixels enough. An ordinary one gets a few to spare.
+ for(let k=density>1.3?1.02:1.25;k>.04;k*=.92){
   const cells=new Map(),sharp=new Map();let x=0,y=top,shelf=0,fits=true;
   for(const {e,size} of order){
    const side=Math.max(24,Math.min(640,Math.ceil(size*k)));
@@ -1414,11 +1415,12 @@ function software(actors,clock,detail,options){
   cpuBatch++;
   for(let i=0;i<actors.length;i++){
    const e=actors[i],mount=options.mounted(e),hero=party&&party.get(e);
-   const size=hero?hero.side:e===large?256:side;
+   const hen=!detail&&mount==='bird'&&!e.broodBoss;
+   const size=hero?hero.side:e===large?256:hen?Math.min(side,Math.max(56,8*Math.ceil(seen(e,options.density||1.2)/8))):side;
    const x=hero?hero.x:e===large?cpu.sheet.width-size:i%columns*side;
    const y=hero?hero.y:e===large?cpu.sheet.height-size:Math.floor(i/columns)*side;
    const stack=poseActor(e,Number.isFinite(clock)?clock:0,mount,options,detail);
-   const phase=actors.length>58?4:actors.length>28?3:2;
+   const phase=actors.length>58?4:actors.length>28||hen?3:2;
    const old=retained[i];
    // Only distant, passive bodies may share their previous pose. Camera
    // position is always current, and action or inventory changes draw now.
@@ -1516,8 +1518,12 @@ function prepare(actors,clock,detail,options){
    gl.uniform2f(locations.pool,incident(e,options.world),['ice','bog','ctf'].includes(options.scene)?1:0);
    rgb(locations.team,e.color);rgb(locations.plumage,e.chef!=null?staff[e.chef].skin:e.house==='angel'?'#ff76a9':e.house==='rice'?'#85d3ff':e.factionSpriteCache?'#c53326':e.color);
    rgb(locations.alloy,e.regimentBot&&e.house==='custardia'?'#b78653':e.kit?.metal==='dark'?'#514765':e.kit?.metal==='gold'?'#eca943':'#96a7bc');
-   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,entry.buffer);gl.drawElements(gl.TRIANGLES,entry.count,gl.UNSIGNED_INT,0);
+   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,entry.buffer);
+   // Hens are made of closed shells. Their far sides never need shading.
+   if(skin.tight)gl.enable(gl.CULL_FACE);
+   gl.drawElements(gl.TRIANGLES,entry.count,gl.UNSIGNED_INT,0);
    if(skin.tight){
+    gl.disable(gl.CULL_FACE);
     // A pale hen on pale stone needs an edge. The line keeps its weight at every size.
     gl.uniform1f(locations.ink,2*1.35*coop.sharp.get(e)/size);gl.drawElements(gl.TRIANGLES,entry.rim,gl.UNSIGNED_INT,0);gl.uniform1f(locations.ink,0);
    }

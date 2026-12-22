@@ -273,7 +273,7 @@ function create(fetchMesh){
   }
  }
  // Interpolate colour and depth in the orthographic camera's screen space.
- function raster(idx){
+ function raster(idx,shell){
   const p=points,limit=w-1,zBuffer=depth,pixels=buffer,stride=w,wet=water;
   triangles+=idx.length/3;
   for(let i=0;i<idx.length;i+=3){
@@ -284,7 +284,8 @@ function create(fetchMesh){
    const y0=max(0,ceil(min(ay,by,cy)-.5)),y1=min(limit,floor(max(ay,by,cy)-.5));
    if(y0>y1)continue;
    const det=(bx-ax)*(cy-ay)-(by-ay)*(cx-ax);
-   if(abs(det)<.00001)continue;
+   // Every hen part is a closed shell, so her far side is never worth filling.
+   if(abs(det)<.00001||shell&&det>0)continue;
    const du=(cy-ay)/det,dv=(ay-by)/det,su=(ax-cx)/det,sv=(bx-ax)/det;
    const az=p[a+2],bz=p[b+2],cz=p[c+2];
    const ar=p[a+3],br=p[b+3],cr=p[c+3];
@@ -334,11 +335,11 @@ function create(fetchMesh){
  // Hens are pale and so is the floor. Rule a soft dark line round the outside,
  // one pixel wide, so she reads without any antialiasing from the device.
  function contour(){
-  const on=p=>depth[p]!==Infinity;
+  const d=depth,far=Infinity;
   for(let y=1;y<w-1;y++)for(let p=y*w+1,last=p+w-2;p<last;p++){
-   if(on(p))continue;
-   const side=on(p-1)+on(p+1)+on(p-w)+on(p+w);
-   const n=side?side:.45*(on(p-w-1)||on(p-w+1)||on(p+w-1)||on(p+w+1));
+   if(d[p]!==far)continue;
+   const side=(d[p-1]!==far)+(d[p+1]!==far)+(d[p-w]!==far)+(d[p+w]!==far);
+   const n=side||(d[p-w-1]!==far||d[p-w+1]!==far||d[p+w-1]!==far||d[p+w+1]!==far?.45:0);
    if(!n)continue;
    const off=p*4;
    buffer[off]=34;buffer[off+1]=14;buffer[off+2]=32;buffer[off+3]=min(235,n<1?105:165+35*n);
@@ -382,7 +383,7 @@ function create(fetchMesh){
    const exact=player&&/^(forged|blade_|cape)/.test(key);
    const m=mesh(key,exact?0:lod);if(!m)continue;
    palette[1]=palette[2]=key.startsWith('blade_')||key==='forged'||key.startsWith('held_')?0xadb9d4:metal;
-   project(m);raster(m.idx);
+   project(m);raster(m.idx,/^(bird|lite)_/.test(key));
   }
   if(skin.tight)contour();else if(player||detail&&size>336)feather();
   ctx.putImageData(tile.image,x,y);casts++;actor=null;

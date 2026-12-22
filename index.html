@@ -1312,15 +1312,19 @@ function henOff(x,y,vx,vy,facts,sky){
 }
 function bonkStar(x,y,size,word=-1){netfx('bonkStar',arguments);if([x,y,size].every(Number.isFinite))G.parts.push(CKFlockFx.star(x,y,clamp(size,10,130),CKFlockFx.WORDS[word]?word:-1,Math.random()*3));}
 const henAt=(x,y)=>G.horde?.boss?.x===x&&G.horde.boss.y===y?G.horde.boss:G.horde?.hens.find(b=>b.x===x&&b.y===y);
+const swinger=(x,y,reach)=>G.ents.find(e=>alive(e)&&e.swing>0&&Math.hypot(e.x-x,e.y-y)<reach);
 // The watch reports each hit by position. Work out who was standing there.
 function watchSpark(x,y){
  const b=henAt(x,y+12);sparks(x,y,b?6:8,[CREAM,CUST],b?300:220);
- if(b&&b.hp>0&&b.flash>=.13)bonkStar(x,y-b.r*.6,b.r*1.25);
+ if(!b||b.hp<=0||b.flash<.13)return;
+ // Burst where the sword met her, so the look on her face stays in view.
+ const by=swinger(x,y,170),away=by?Math.atan2(by.y-y,by.x-x):0,near=by?b.r*.62:0,boss=b===G.horde.boss;
+ bonkStar(x+Math.cos(away)*near,y-b.r*(boss?.35:.6)+Math.sin(away)*near*.6,b.r*(boss?.72:1.2));
 }
 function watchPluck(x,y,n,dir=null){
  const b=henAt(x,y),coat=b?.broodQueen?'queen':b?.chickSkin||'hen';feathers(x,y,n,dir,coat);
  if(!b||b.hp>0)return;
- const by=G.ents.find(e=>alive(e)&&e.swing>0&&Math.hypot(e.x-x,e.y-y)<150),big=!by||by.swingKind==='heavy'||by.cutStep===3;
+ const by=swinger(x,y,150),big=!by||by.swingKind==='heavy'||by.cutStep===3;
  const {sky,speed,word}=CKFlockFx.throwOf(b,{power:big?1.6:1,roll:Math.random()}),a=dir??rand(-.7,.7);
  bonkStar(x,y-b.r*(word?1.5:.95),b===G.horde.boss?72:word?42+b.r*.2:b.r*2.05,word?Math.floor(Math.random()*CKFlockFx.WORDS.length):-1);
  dust(x-Math.cos(a)*8,y+6,5);henOff(x,y,Math.cos(a)*speed,Math.sin(a)*speed,CKFlockFx.parcel(b),sky);

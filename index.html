@@ -3600,14 +3600,14 @@ const headTop=e=>{const r=e.r*sizeMul(e),helm=e.kit&&e.kit.helm;let top;
   return e.y-(crown+lift)*r*brawlScale(e);
  }
  return e.y+(top-(onHorse(e)?1.24*r:0))*brawlScale(e);};
-const tagWas=new WeakMap(); // where each tag was last frame, so it moves only for a good reason
+const tagWas=new WeakMap(); // where each tag was last frame and since when, so it moves only for a good reason
 function brawlLabels(live){
  if(G.demo||G.campaign||G.horde||G.practice||G.mode==='race'||G.over)return null;
  const left=Math.max(0,-offX/scale),right=Math.min(W,(stW-offX)/scale);
  const entries=[];
  for(const e of live){
   if(e.falling>0||e.chick||e.rescue)continue;
-  const mine=isMine(e),head=headTop(e),lives=LIVES_MODES.has(G.mode);
+  const mine=isMine(e),head=headTop(e),lives=LIVES_MODES.has(G.mode),was=tagWas.get(e);
   // The follow camera crops the map. Never pull a distant rival's tag
   // to the edge as though they were standing beside the local player.
   if(!mine&&(e.x<left||e.x>right||e.y<-offY/scale||head>(stH-offY)/scale))continue;
@@ -3626,10 +3626,10 @@ function brawlLabels(live){
   const hearts=below+6;if(lives)below+=12;
   const ammo=below+3;if(e.wpn)below+=11;
   const guard=below+2;if(mine&&(e.blocking||e.guard<1.5))below+=10;
-  entries.push({e,mine,head,...size(name),slim:name?size(false):null,first:!!(e.human||e.hot||e.carry||bounty),was:tagWas.get(e),below,hearts,ammo,guard});
+  entries.push({e,mine,head,...size(name),slim:name?size(false):null,first:!!(e.human||e.hot||e.carry||bounty),was:was?.at,keep:mine&&!!was?.at&&was.at!=='slid'&&G.clock-was.since<.6,below,hearts,ammo,guard});
  }
  const slots=CKTournamentArt.brawlPlates(entries,left,right,(hudY+hudS*88-offY)/scale,(stH-offY)/scale-12);
- for(const [e,slot] of slots)tagWas.set(e,slot.worn?'worn':slot.under?'under':'');
+ for(const [e,slot] of slots){const at=slot.at||'';if(tagWas.get(e)?.at!==at)tagWas.set(e,{at,since:G.clock});}
  return slots;
 }
 function drawOverhead(e,slot){
@@ -4772,7 +4772,9 @@ function draw(){
  for(const e of live)if(e.falling<=0&&isMine(e)&&!e.rescue&&!crossingOpponent()){
   const tag=labels?.get(e);
   if(tag){
-   if(!tag.under&&Math.abs(tag.x-e.x)>18)CKTournamentArt.leash(ctx,tag.x,tag.y+tag.below,e.x,tag.head+4,seatInk(e));
+   // Behind the scoreboard a tag stands beside its knight, so the string goes straight across.
+   const aside=Math.sign(tag.x-e.x),level=tag.y+tag.below>tag.head+4;
+   if(!tag.under&&Math.abs(tag.x-e.x)>18)CKTournamentArt.leash(ctx,level?tag.x-aside*24:tag.x,level?tag.y-4:tag.y+tag.below,level?e.x+aside*16:e.x,level?tag.y-4:tag.head+4,seatInk(e));
    CKTournamentArt.marker(ctx,tag.x,tag.y-(tag.under?13:19),youLabel(e),seatInk(e),tag.under);
    continue;
   }

@@ -134,22 +134,43 @@
   // Would this tag sit on that knight? The painted bar is narrower than the room kept for it.
   // A tag that has already moved needs a clear gap to move back, so it never flickers.
   const covers=(o,t,top=t.y-9,slack=0)=>t.x-23-slack<o.e.x+20&&t.x+23+slack>o.e.x-20&&top<o.e.y-22+slack&&t.max>o.head+8-slack;
-  // The people holding the controls come first and are never hidden. Two of
-  // them in one spot stand side by side, in the order their knights stand. When
-  // one stands in front of the other, the front tag hangs under its own boots.
-  const friends=entries.filter(p=>p.mine);
-  const front=(p,t,low)=>low.y===p.e.y+20+p.above&&friends.some(o=>o!==p&&p.e.y-o.e.y>(p.was==='under'?8:22)&&covers(o,t,t.min,p.was==='under'?8:0))
-   &&!friends.some(o=>o!==p&&o.e.y>p.e.y&&covers(o,low,low.min));
-  const own=entries.filter(p=>p.mine).sort((a,b)=>a.e.x-b.e.x||a.e.id-b.e.id).map(p=>{
-   const x=across(p,p.e.x),t=box(p,x,over(p)),low=box(p,x,feet(p),true);return [t.min<ceiling||front(p,t,low)?low:t];
-  });
+  // The people holding the controls come first and are never hidden. The tag
+  // belongs over the helmet. If it would land on another knight it slides clear,
+  // hangs under its own boots, steps aside on a string or, deep in a pile, is worn.
+  const friends=entries.filter(p=>p.mine).sort((a,b)=>a.e.x-b.e.x||a.e.id-b.e.id);
+  // How much of the other knights the painted bar and label would hide. A tag needs
+  // a wider gap to move than to stay, and after a hop it stays a moment, so it never blinks.
+  const hides=t=>{
+   const was=t.p.was||'',slack=t.at===was||t.at==='slid'&&!was?0:8,mark=t.y-(t.under?45:41);let n=0;
+   for(const o of entries)if(o!==t.p&&!(t.worn&&o.e.y<t.p.e.y)){
+    const cut=(half,top,low)=>Math.max(0,Math.min(t.x+half,o.e.x+20+slack)-Math.max(t.x-half,o.e.x-20-slack))*Math.max(0,Math.min(low,o.e.y-22+slack)-Math.max(top,o.head-slack));
+    n+=cut(23,t.y-9,t.y+1)+cut(14,mark,mark+25);
+   }
+   return n;
+  };
+  const put=(p,at,dx,y)=>{const t=box(p,across(p,p.e.x+dx),y,at==='under');t.at=at;t.worn=at==='worn';return t;};
+  const home=p=>{const t=put(p,'',0,over(p));return t.min<ceiling?put(p,'under',0,feet(p)):t;};
+  const spots=p=>{
+   const y=Math.max(over(p),ceiling+p.above),slide=entries.flatMap(o=>o===p?[]:[o.e.x-43.5-p.e.x,o.e.x+43.5-p.e.x]).filter(d=>Math.abs(d)<=27).sort((a,b)=>Math.abs(a)-Math.abs(b));
+   return [home(p),...slide.map(d=>put(p,'slid',d,over(p))),...[0,...slide].map(d=>put(p,'under',d,p.e.y+20+p.above)),
+    ...[y,y+38].flatMap(y=>(p.was==='left'?[-1,1]:[1,-1]).map(d=>put(p,d<0?'left':'right',d*52,y))),put(p,'worn',0,p.e.y-16)].filter((t,i)=>!i||t.min>=ceiling&&t.max<=floor);
+  };
+  // Two of them in one spot stand side by side, in the order their knights stand.
+  const own=friends.map(p=>[home(p)]);
   for(let i=0;i<own.length;i++)for(let j=i+1;j<own.length;j++){
    if(own[i].every(a=>own[j].every(b=>clear(a,b))))continue;
    const row=own[i].concat(own[j]).sort((a,b)=>a.p.e.x-b.p.e.x||a.p.e.id-b.p.e.id),width=row.reduce((n,o)=>n+o.p.span,0);
    let x=fit(row.reduce((n,o)=>n+o.p.e.x,0)/row.length-width/2,left,Math.max(left,right-width));
-   own[i]=row.map(o=>{const at=box(o.p,x+o.p.span/2,o.y,o.under);x+=o.p.span;return at;});own.splice(j,1);i=-1;break;
+   own[i]=row.map(o=>{const at=box(o.p,x+o.p.span/2,o.y,o.under);at.at=o.at;x+=o.p.span;return at;});own.splice(j,1);i=-1;break;
   }
-  placed.push(...own.flat());
+  const row=own.flat(),total=list=>list.reduce((n,t)=>n+hides(t),0),picked=[];
+  if(total(row)||friends.some(p=>p.keep))for(const p of friends){
+   let best=null,least=Infinity;const list=spots(p);
+   if(p.keep)list.sort((a,b)=>Number(b.at===p.was)-Number(a.at===p.was));
+   for(const t of list)if(picked.every(o=>clear(o,t))){const n=hides(t);if(n<least){best=t;least=n;}if(!n)break;}
+   if(!best)break;picked.push(best);
+  }
+  placed.push(...(picked.length===friends.length&&(total(picked)<total(row)||!total(picked))?picked:row));
   const body=p=>({a:p.e.x-27,b:p.e.x+27,min:p.head-6,max:p.e.y});
   const bodies=friends.map(body);
   // The bar must be nearer to its own helmet than to anybody else's.
@@ -177,7 +198,7 @@
    placed[i]={a:0,b:0,min:0,max:-9e9};const wide=box(t.full,across(t.full,t.x),t.y);
    placed[i]=Math.abs(wide.x-t.p.e.x)<=27&&free(wide)?wide:t;
   }
-  for(const t of placed)slots.set(t.p.e,{...t.p,x:t.x,y:t.y,hidden:false,under:t.under,worn:!!t.worn,min:t.min,max:t.max});
+  for(const t of placed)slots.set(t.p.e,{...t.p,x:t.x,y:t.y,hidden:false,under:t.under,worn:!!t.worn,at:t.at??(t.worn?'worn':t.under?'under':''),min:t.min,max:t.max});
   return slots;
  }
  // A short string from a tag that had to step aside back to its own helmet.

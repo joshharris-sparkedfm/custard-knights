@@ -180,6 +180,8 @@ test('Films fits the smallest phone held sideways, with nothing to scroll',()=>{
   const film=Math.max(px(get('#cinemaFrame','width'),h,big),px(get('#cinemaFrame','min-width'),h))/1.778,button=px(get('.ck-reel .btn','min-height'),h),gap=parseFloat(get('.ck-reel','gap')),pad=parseFloat(get('.ck-reel','padding')),line=side?px(get('#cinemaLine','height'),h):16*1.6-8;
   // 24 is the margin every overlay keeps, and 2 the edge of the panel.
   const tall=24+(big||1)*(2+pad*2+film+gap+line+gap+button+(side?0:button+gap));a.ok(tall<=h,say+' needs '+tall.toFixed(1));
+  // Pause turns into the wider Replay when a film ends, and Back must not drop to a row of its own below the screen.
+  if(side){a.equal(get('.ck-reel footer','flex-wrap'),'nowrap',say);a.ok(parseFloat(get('#cinemaSeek','min-width'))<=30,say+' the slider gives way first');}
   if(side){a.ok(film*1.778>=270,say+' and the film is not made small to do it');a.ok(button*5+6*4<=film+gap+line+gap+button,say+' five scenes fit beside it');a.ok(line>=2*15*1.2,'the longest lines take two rows')}
  }
 });

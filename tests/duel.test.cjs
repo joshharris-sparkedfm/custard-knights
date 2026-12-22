@@ -6,7 +6,7 @@ const part=(from,to)=>{const a=source.indexOf(from);assert.ok(a>=0,'missing '+fr
 const nodes=()=>{const all=new Map();return id=>{if(!all.has(id))all.set(id,{id,hidden:true,textContent:'',style:{},focus(){},querySelector:()=>({})});return all.get(id);};};
 
 test('a duel borrows its rules and gives the saved ones back',()=>{
- const c={cfg:{mode:'heist',bots:'full',map:'bog'},duel:true,G:null,matchMusic(){},newGame(){c.G={mode:c.cfg.mode,bots:c.cfg.bots};}};vm.createContext(c);
+ const c={cfg:{mode:'heist',bots:'full',map:'bog'},duel:true,lent:null,quickRules:()=>({first:false}),G:null,matchMusic(){},newGame(){c.G={mode:c.cfg.mode,bots:c.cfg.bots};}};vm.createContext(c);
  vm.runInContext('var '+part('DUEL={','\n')+'\nif(!duel){}'+part('else if(duel){','else{newGame(false)'),c);
  assert.equal(c.G.mode,'lks');assert.equal(c.G.bots,'none');assert.equal(c.G.duel,true);assert.equal(c.cfg.mode,'heist');assert.equal(c.cfg.bots,'full');
  c.G=null;c.newGame=()=>{throw Error('no floor');};

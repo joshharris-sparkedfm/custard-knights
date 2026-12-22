@@ -1086,7 +1086,10 @@ let firstFight=null,firstFightLaunching=false,firstFightResult=null,practice=nul
 const offerOnboarding=(()=>{try{return CKOnboarding.shouldOffer(localStorage);}catch(_){return false;}})();
 let cfg={mode:'ffa',players:1,diff:'medium',map:'random',chaosPlus:false,chaosSpeed:'normal',length:180,teamSplit:false,spice:1,bots:'full'}, showHit=false;
 cfg.arenaSize='classic';
-try{ const saved=JSON.parse(localStorage.getItem('ck-cfg')||'{}');Object.assign(cfg,CKPreferences.config(saved,Object.keys(MODES),Object.keys(MAPS)));cfg.arenaSize=arenaSize(saved?.arenaSize); }catch(e){} function saveCfg(){ try{ localStorage.setItem('ck-cfg',JSON.stringify(cfg)); }catch(e){} }
+try{ const saved=JSON.parse(localStorage.getItem('ck-cfg')||'{}');Object.assign(cfg,CKPreferences.config(saved,Object.keys(MODES),Object.keys(MAPS)));cfg.arenaSize=arenaSize(saved?.arenaSize); }catch(e){} // A Duel lends its rules to the setup screen. The player's own stay saved until they choose others.
+let lent=null;
+function saveCfg(){ try{ localStorage.setItem('ck-cfg',JSON.stringify({...cfg,...lent})); }catch(e){} }
+function returnRules(){if(lent){Object.assign(cfg,lent);lent=null;saveCfg();}}
 let CONTROLS=CKControls.fresh();try{CONTROLS=CKControls.normalize(JSON.parse(localStorage.getItem(CKControls.KEY)||'null'));}catch(_){}
 let rideBindings=CKControls.rideBindings(CONTROLS);
 let ridingHorse=false;
@@ -5151,7 +5154,7 @@ addEventListener('resize',()=>checkRotate()); addEventListener('orientationchang
 // on a phone, a match goes full screen and asks the browser to hold landscape (browsers that refuse just carry on)
 function phoneFullscreen(){ if(INPUT!=='touch') return; try{ const d=document.documentElement, p=d.requestFullscreen?d.requestFullscreen({navigationUI:'hide'}):null; if(p&&p.then) p.then(()=>{ try{ if(screen.orientation&&screen.orientation.lock) screen.orientation.lock('landscape').catch(()=>{}); }catch(e){} }).catch(()=>{}); }catch(e){} }
 const parseV=v=>v==='true'?true:v==='false'?false:(/^-?\d+$/.test(v)?+v:v);
-document.querySelectorAll('.seg[data-k]').forEach(seg=>{ seg.addEventListener('click',ev=>{ const b=ev.target.closest('button'); if(!b)return; seg.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b))); cfg[seg.dataset.k]=parseV(b.dataset.v); saveCfg(); refreshSetup(); if(seg.dataset.k==='spice'){refreshQuick();if(partyOpen())renderParty();} }); });
+document.querySelectorAll('.seg[data-k]').forEach(seg=>{ seg.addEventListener('click',ev=>{ const b=ev.target.closest('button'); if(!b)return; seg.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b))); cfg[seg.dataset.k]=parseV(b.dataset.v); if(lent)delete lent[seg.dataset.k]; saveCfg(); refreshSetup(); if(seg.dataset.k==='spice'){refreshQuick();if(partyOpen())renderParty();} }); });
 function syncSegs(){ document.querySelectorAll('.seg[data-k]').forEach(seg=>{ const k=seg.dataset.k; seg.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(parseV(x.dataset.v)===cfg[k]))); }); }
 /* ---------- screens ---------- */
 const SCREENS=['menu','ovenReturn','quickRoute','friendsRoute','setup','online','lobby','wardrobe','howto','ledger','settings','controls','pause','end','party','cupResults','firstLaunch','practiceResult'];
@@ -5160,7 +5163,7 @@ const esc=t=>String(t).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[
 function menuControls(sc){const recovery=$('deviceRecovery'),roots=[sc];if(recovery&&!recovery.hidden&&!sc.contains(recovery))roots.push(recovery);return roots.flatMap(root=>[...root.querySelectorAll('button,input,select,summary,[tabindex="0"]')]).filter(el=>!el.hidden&&el.getClientRects().length&&!el.disabled);}
 function rememberMenuFocus(){const sc=visibleScreen();if(sc&&sc.contains(document.activeElement))menuFocus.set(sc.id,document.activeElement);return sc;}
 function focusScreen(el){if(!el||el.hidden||el.id==='cupResults'&&el.contains(document.activeElement))return;const controls=menuControls(el),saved=menuFocus.get(el.id),action=el.id==='firstLaunch'?$('onboardingJump'):el.id==='practiceResult'?$('practiceLeave'):el.id==='cupResults'?controls.find(b=>b.dataset.cupFocus?.includes('-vote-')||b.dataset.cupFocus==='next'):el.id==='end'&&controls.find(b=>b.closest('.podiumActions')),target=controls.includes(saved)?saved:action||controls.find(b=>!b.hasAttribute('data-back'))||controls[0];if(target){target.focus();target.scrollIntoView({block:'nearest'});}}
-function showScreen(id){ warningAudioBlocked=!!id;syncWarningAudio();const from=rememberMenuFocus();if(from?.id==='controls'&&id!=='controls')controlsDraft=null;if(id==='settings')syncSettings();if(id==='howto')refreshControlHelp();if(id&&from&&from.id!==id&&['menu','quickRoute','friendsRoute','lobby'].includes(from.id)&&id!=='menu')screenReturn.set(id,from.id); if(id&&id!=='pause')cueMusic(id==='wardrobe'?'wardrobe':'menu'); SCREENS.forEach(k=>{ const el=$(k); if(el) el.hidden=(k!==id); }); if(id==='pause')prepareHonours(false);if(id==='menu')refreshHome();if(id==='quickRoute')refreshQuick();if(id==='setup')refreshHouses(); if(id)queueMicrotask(()=>focusScreen($(id))); }
+function showScreen(id){ if(id!=='setup')returnRules(); warningAudioBlocked=!!id;syncWarningAudio();const from=rememberMenuFocus();if(from?.id==='controls'&&id!=='controls')controlsDraft=null;if(id==='settings')syncSettings();if(id==='howto')refreshControlHelp();if(id&&from&&from.id!==id&&['menu','quickRoute','friendsRoute','lobby'].includes(from.id)&&id!=='menu')screenReturn.set(id,from.id); if(id&&id!=='pause')cueMusic(id==='wardrobe'?'wardrobe':'menu'); SCREENS.forEach(k=>{ const el=$(k); if(el) el.hidden=(k!==id); }); if(id==='pause')prepareHonours(false);if(id==='menu')refreshHome();if(id==='quickRoute')refreshQuick();if(id==='setup')refreshHouses(); if(id)queueMicrotask(()=>focusScreen($(id))); }
 function backScreen(){const sc=visibleScreen();if(sc?.id==='controls'){showScreen('settings');return;}if((NET.menuOpen||paused&&G&&!G.demo&&!G.over)&&sc?.id==='settings'){showScreen('pause');return;}if(NET.role==='client'){leaveOnline();return;}if(NET.role==='host'&&sc?.id==='setup'){showLobby();return;}showScreen(screenReturn.get(sc?.id)||'menu');}
 document.querySelectorAll('[data-back]').forEach(b=>{if(b.closest('#quitDialog,#firstLaunch,#practiceResult'))return;b.addEventListener('click',backScreen);});
 function quickRules(){let played=0;try{played=+localStorage.getItem('ck-played')||0;}catch(_){}return {mode:cfg.mode==='teams'?'teams':'ffa',diff:played<2?'easy':cfg.diff,first:played<2};}
@@ -5274,7 +5277,7 @@ function buildSetup(){
   const explain=mode=>{$('modeDetail').textContent=modeLine(mode);};
   b.onfocus=b.onpointerenter=()=>explain(k);
   b.onblur=b.onpointerleave=()=>explain(cfg.mode);
-  b.onclick=()=>{ cfg.mode=k; saveCfg(); refreshSetup(); }; mc.appendChild(b); }
+  b.onclick=()=>{ cfg.mode=k; if(lent)delete lent.mode; saveCfg(); refreshSetup(); }; mc.appendChild(b); }
  const ac=$('arenaCards'); ac.innerHTML=''; for(const k of Object.keys(MAPS).concat(['random'])){ const b=document.createElement('button'); b.type='button'; b.className='card'; b.dataset.map=k; if(k!=='random'){ b.appendChild(mapThumb(k)); } else { const c=document.createElement('canvas'); c.width=320; c.height=200; const x=c.getContext('2d'); x.fillStyle='#3D2B57'; x.fillRect(0,0,320,200); x.font='90px "Lilita One", Impact, sans-serif'; x.textAlign='center'; x.textBaseline='middle'; x.fillStyle='#FFD23F'; x.fillText('?',160,104); b.appendChild(c); } const sp=document.createElement('span'); sp.textContent=k==='random'?'Surprise me':MAPS[k].name; b.appendChild(sp); b.onclick=()=>{ cfg.map=k; saveCfg(); refreshSetup(); }; ac.appendChild(b); }
  refreshSetup();
 }
@@ -5304,7 +5307,7 @@ function refreshSetup(){
 $('tQuick').onclick=()=>{refreshQuick();showScreen('quickRoute');};
 $('quickStart').onclick=()=>{ cfg.players=1; SEATS=null; let played=0; try{ played=+localStorage.getItem('ck-played')||0; }catch(e){} if(played<2){ cfg.diff='easy'; } if(!MODES[cfg.mode]||cfg.mode!=='ffa'&&cfg.mode!=='teams'){ cfg.mode='ffa'; } cfg.bots='full'; saveCfg(); start(); };
 const DUEL={mode:'lks',bots:'none'};
-$('quickDuel').onclick=()=>{SEATS=null;cfg.players=1;if(quickRules().first)cfg.diff='easy';saveCfg();start('duel');};
+$('quickDuel').onclick=()=>{SEATS=null;cfg.players=1;saveCfg();start('duel');};
 const HEAT_LINES=['A gentle flock','More hens, sooner · 25% more coins','Hens everywhere · 50% more coins'];
 const watchMark=(players,spice)=>CKWatchRecords.rows(CKWatchRecords.read(localStorage),spice)[Math.min(4,Math.max(1,players))-1].wave;
 function watchBest(players){
@@ -5474,9 +5477,9 @@ $('tHowto').onclick=()=>showScreen('howto');$('tLedger').onclick=openLedger;
 $('tSettings').onclick=()=>{ syncSettings(); showScreen('settings'); };
 $('setupBtn').onclick=()=>{ if(NET.role==='client') return;
  if(G?.horde){toMenu();openParty(true);return;}
- if(G?.duel){Object.assign(cfg,DUEL);saveCfg();}
+ const duel=G?.duel?{...DUEL,diff:Object.keys(DIFFS).find(k=>DIFFS[k]===G.diff)||cfg.diff}:null;
  // A couch party picks its next match where it picked the last one.
- if(SEATS?.filter(Boolean).length>1&&!NET.role){toMenu();openParty();return;} if(ADVENTURE)ADVENTURE.stop();cancelCup();newGame(true); paused=false; $('pauseBtn').hidden=true; showTouch(false); menuMusic(true); buildSetup(); showScreen('setup'); };
+ if(SEATS?.filter(Boolean).length>1&&!NET.role){toMenu();openParty();return;} if(ADVENTURE)ADVENTURE.stop();cancelCup();newGame(true); paused=false; $('pauseBtn').hidden=true; showTouch(false); menuMusic(true); if(duel&&!lent){lent={mode:cfg.mode,bots:cfg.bots,diff:cfg.diff};Object.assign(cfg,duel);} buildSetup(); showScreen('setup'); };
 /* ---------- settings ---------- */
 let controlsDraft=null;
 function controlProfile(){const name=$('controlsProfile').value;return {name,pad:name.startsWith('pad'),value:name.startsWith('pad')?controlsDraft.pads[+name.slice(3)-1]:controlsDraft.keyboard[name]};}
@@ -6012,8 +6015,8 @@ function start(watch=false,checkpoint=null,replaceId=null,spice=cfg.spice){ cons
   drawBg();cueMusic('bakery');
  }else if(duel){
   // One against one, without changing the rules saved for the next custom brawl.
-  const saved={mode:cfg.mode,bots:cfg.bots};
-  try{Object.assign(cfg,DUEL);newGame(false);}finally{Object.assign(cfg,saved);}
+  const saved={mode:cfg.mode,bots:cfg.bots,diff:cfg.diff};
+  try{Object.assign(cfg,DUEL,!lent&&quickRules().first?{diff:'easy'}:null);newGame(false);}finally{Object.assign(cfg,saved);}
   G.duel=true;matchMusic();
  }else{newGame(false);matchMusic();}
  showScreen(null); paused=false; $('pauseBtn').hidden=false; showTouch(true); try{ if(!G.firstFight)localStorage.setItem('ck-played',String((+localStorage.getItem('ck-played')||0)+1)); }catch(e){}
@@ -6221,7 +6224,8 @@ function rematch(){
 function localMatch(){return !!G&&!G.demo&&!G.over&&!NET.role&&!CUP&&!practice&&!G.campaign&&!G.horde&&!G.firstFight;}
 $('pauseRestart').onclick=()=>{if(localMatch())rematch();};
 $('pauseSetup').onclick=()=>{if(localMatch())$('setupBtn').onclick();};
-$('startBtn').onclick=()=>{if(NET.role==='host'){showLobby();sendLobby();}else start();}; $('againBtn').onclick=rematch; $('menuBtn').onclick=toMenu; $('quitBtn').onclick=()=>NET.role?leaveOnline():toMenu();
+// Start straight from a Duel's setup is another Duel. Any other choice there is the player's own, so it is kept.
+$('startBtn').onclick=()=>{if(NET.role==='host'){showLobby();sendLobby();return;}const duel=!!lent&&'mode'in lent&&'bots'in lent&&cfg.players===1;if(lent&&!duel){lent=null;saveCfg();}start(duel&&'duel');}; $('againBtn').onclick=rematch; $('menuBtn').onclick=toMenu; $('quitBtn').onclick=()=>NET.role?leaveOnline():toMenu();
 $('resumeBtn').onclick=()=>setPause(false); $('pauseBtn').onclick=()=>setPause(!(paused||NET.menuOpen));$('matchOptions').onclick=()=>{syncSettings();showScreen('settings');};
 $('mixMute').onclick=()=>$('muteBtn').click();
 $('muteBtn').onclick=()=>{ muted=!muted;

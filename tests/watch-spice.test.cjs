@@ -88,7 +88,7 @@ test('arrow keys and a pad treat the heat row as one step, on a wide screen and 
  const wide={row:box(71,420,520),items:[['start',box(71,290,520,58)],['horde',box(71,358,520,58)],['mild',box(170,420,130),{heat:1}],['hot',box(306,420,130),{heat:1}],['extra',box(442,420,149),{heat:1}],['custom',box(71,470,520,58)],['cup',box(71,538,520,58)],['modes',box(71,610,520,30),{summary:1}],['chip',box(71,650,120),{hidden:1}]]};
  a.equal(walk(wide,'start',[...'DDRRLLDDDUUUUU']),'horde hot extra extra hot mild custom cup modes cup custom hot horde start');
  const phone={row:box(160,245,534),items:[['start',box(160,202,264)],['horde',box(431,202,264)],['mild',box(250,245,133),{heat:1}],['hot',box(389,245,130),{heat:1}],['extra',box(525,245,170),{heat:1}],['custom',box(160,292,264)],['cup',box(431,292,264)],['modes',box(160,346,534,30),{summary:1}],['chip',box(160,390,120),{hidden:1}]]};
- a.equal(walk(phone,'start',[...'RDDLRDUU']),'horde hot custom custom cup modes hot start');
+ a.equal(walk(phone,'start',[...'RDDLRDUU']),'horde hot custom custom cup modes custom hot');
 });
 test('on a phone every mode and arena card can be reached with the arrows or a pad',()=>{
  const page=fs.readFileSync(path.join(root,'index.html'),'utf8').replaceAll('\r',''),at=page.indexOf('function menuNav('),code=page.slice(at,page.indexOf('\nfunction menuActivate',at));

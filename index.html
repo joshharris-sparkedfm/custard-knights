@@ -5857,8 +5857,9 @@ addEventListener('gamepaddisconnected',ev=>loseDevice(ev.gamepad.index));
 function visibleScreen(){ const overlays=[...document.querySelectorAll('.overlay')].filter(o=>!o.hidden);return overlays.find(o=>o.getAttribute('aria-modal')==='true')||overlays.at(-1); }
 function menuNav(dx,dy){ const sc=visibleScreen(); if(!sc) return; const els=menuControls(sc); if(!els.length) return;
  let cur=document.activeElement; if(!els.includes(cur)){ els[0].focus(); return; }
- // Sliders and selectors own left/right. Vertical navigation must reach both columns.
- if(dy&&sc.id==='settings'){
+ // Sliders and selectors own left/right, so up and down step past them in order.
+ // Settings has them in both columns and steps through everything that way.
+ if(dy&&(sc.id==='settings'||cur.matches('select,input[type=range]'))){
   const next=els[clamp(els.indexOf(cur)+Math.sign(dy),0,els.length-1)];
   next.focus();next.scrollIntoView({block:'nearest'});return;
  }
@@ -5868,9 +5869,14 @@ function menuNav(dx,dy){ const sc=visibleScreen(); if(!sc) return; const els=men
  // The heat row is one step up or down. Left and right stay inside it.
  const heat=cur.closest('#quickRoute .heat');
  if(heat&&dx){const all=[...heat.querySelectorAll('button')];all[clamp(all.indexOf(cur)+Math.sign(dx),0,all.length-1)].focus();return;}
+ // Edge to edge, so a wide button is as near as it looks. Middles only settle a
+ // tie, or stand in when two overlap, as with a button pinned over the rest.
+ const gap=(a,b,c,d)=>Math.max(0,c-b,a-d);
  const cr=(heat||cur).getBoundingClientRect(), cx0=cr.left+cr.width/2, cy0=cr.top+cr.height/2; let best=null,bs=1e9;
  for(const el of els){ if(el===cur) continue; const row=el.closest('#quickRoute .heat');if(row&&(dx||row===heat)||!el.matches('summary')&&el.closest('details:not([open])'))continue;
-  const r=(row||el).getBoundingClientRect(), ex=row&&dy&&cx0>=r.left&&cx0<=r.right?0:r.left+r.width/2-cx0, ey=r.top+r.height/2-cy0; const along=ex*dx+ey*dy, across=Math.abs(ex*dy)+Math.abs(ey*dx); if(along<8) continue; const sc2=heat?along*4+across:along+across*(dx?5:2.5); if(sc2<bs){bs=sc2;best=el} }
+  const r=(row||el).getBoundingClientRect(), ex=row&&dy&&cx0>=r.left&&cx0<=r.right?0:r.left+r.width/2-cx0, ey=r.top+r.height/2-cy0; const along=ex*dx+ey*dy, across=Math.abs(ex*dy)+Math.abs(ey*dx); if(along<8) continue;
+  const wide=gap(cr.left,cr.left+cr.width,r.left,r.left+r.width),high=gap(cr.top,cr.top+cr.height,r.top,r.top+r.height),over=dx?Math.min(cr.left+cr.width-r.left,r.left+r.width-cr.left):Math.min(cr.top+cr.height-r.top,r.top+r.height-cr.top);
+  const sc2=(over>4?along:dx?wide:high)+(dx?high*5:wide*2.5)+(along+across*2)*.05; if(sc2<bs){bs=sc2;best=el} }
  best=best?.closest('#quickRoute .heat')?.querySelector('[aria-pressed=true]')||best;if(best){ best.focus(); best.scrollIntoView({block:'nearest'}); }
  // Nothing further that way, but there may be more to read. The ledger has one button.
  else if(dy)sc.querySelector?.('.panel')?.scrollBy({top:Math.sign(dy)*110}); }

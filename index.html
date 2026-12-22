@@ -3361,16 +3361,15 @@ function drawKnight(e){
  if(liveCast()){
   if(!CKArmour.has(e))stageCast([e],t,!!e.hero||!!e.collectionPreview);
   if(CKArmour.has(e)){
-   const ride=!!e.fx.steve,lift=ride?r*1.55+saddleLift(e,r,moving)*1.5:0;
-
+   const lift=e.fx.steve?r*1.55+saddleLift(e,r,moving)*1.5:onHorse(e)?r*1.6:0;
    ctx.save();
    CKCollectionArt.pose(ctx,e,r,t,G.over||e.collectionPreview);
    if(e.fx.thorns&&!isChicken(e))CKTrifle.belt(ctx,r,-r*.36-lift,stillNow()?0:t*.5,false);
    CKArmour.draw(ctx,e,r,SET.flash);
-   if(e.goo>0&&!isChicken(e))CKTrifle.dollop(ctx,0,-r*1.98-lift,r*1.5,e.goo);
-   ctx.restore();
+   if(e.goo>0&&!isChicken(e))onBrow(e,r,()=>CKTrifle.dollop(ctx,0,-r*.41,r*1.5,e.goo));
    if(isBoss(e)&&!e.marshal)drawCrown(e,r);
-   if(!isChicken(e))knightFx(e,r,t,fx,fy,moving);ctx.restore();return;
+   ctx.restore();
+   if(!isChicken(e))knightFx(e,r,t,fx,fy,moving,lift);ctx.restore();return;
   }
  }
  if(e.wpn&&e.swing>0&&e.swingKind==='stab')e={...e,wpn:null,fired:null};
@@ -3430,20 +3429,25 @@ function slowTrail(e){
  const r=e.r*sizeMul(e),k=brawlScale(e);
  CKTrifle.trail(ctx,e,r*k,c=>{if(!liveCast()||!CKArmour.has(e))return false;c.scale(k,k);return CKArmour.draw(c,e,r,false);});
 }
-// The crown sits on the pudding, clear of the visor. headTop() allows for the
-// crest as well, so hand that back: plumes stand up behind the points.
+// Paint something at the top of the helm, wherever the pose has taken it.
+function onBrow(e,r,paint){
+ const b=CKArmour.brow(e);if(!b)return;
+ ctx.save();ctx.translate(b.x*r,b.y*r);ctx.rotate(b.lean);paint();ctx.restore();
+}
+// The crown sits on the pudding, clear of the visor, with plumes behind its points.
+// The old baked knights have no head to ask, so they wear it at the label's height.
 function drawCrown(e,r){
- const live=liveCast()&&CKArmour.has(e),crest=e.kit?.plume;
- const y=(headTop(e)-e.y)/brawlScale(e)+(live?r*(crest==='flame'?.49:crest==='feather'?.28:.14)+(e.fx.steve||onHorse(e)?r*.34:r*.05):8-r*.26);
- if(!CKTrifle.crown(ctx,0,y,r*1.42,stillNow()?.05:.05+.045*Math.sin(G.clock*3+e.walk)))drawPlainCrown(r,y+r*1.2);
+ const tilt=stillNow()?.05:.05+.045*Math.sin(G.clock*3+e.walk),wear=top=>{if(!CKTrifle.crown(ctx,0,top,r*1.42,tilt))drawPlainCrown(r,top+r*1.2);};
+ if(liveCast()&&CKArmour.has(e))onBrow(e,r,()=>wear(-r*1.278));
+ else wear((headTop(e)-e.y)/brawlScale(e)+8-r*.26);
 }
 function drawPlainCrown(r,y){ ctx.fillStyle=lgrad(ctx,0,y-r*.55,0,y,['#FFF1B0','#FFC933','#B7791A']); ctx.strokeStyle=INK; ctx.lineWidth=3; ctx.lineJoin='round'; ctx.beginPath(); ctx.moveTo(-r*.5,y); ctx.lineTo(-r*.5,y-r*.45); ctx.lineTo(-r*.25,y-r*.2); ctx.lineTo(0,y-r*.55); ctx.lineTo(r*.25,y-r*.2); ctx.lineTo(r*.5,y-r*.45); ctx.lineTo(r*.5,y); ctx.closePath(); ctx.fill(); ctx.stroke(); circle(0,y-r*.15,r*.08,TOM,INK,1.5); }
-function knightFx(e,r,t,fx,fy,moving){
+function knightFx(e,r,t,fx,fy,moving,lift=0){
  if(e.guardLock>0){ctx.save();ctx.strokeStyle=TOM;ctx.lineWidth=3;ctx.lineCap='round';for(const k of [-1,1]){ctx.beginPath();ctx.moveTo(k*r*.78,-r*.4);ctx.lineTo(k*r*1.05,-r*.12);ctx.lineTo(k*r*.88,r*.15);ctx.stroke();}ctx.restore();}
  if(e.whiffT>0&&e.swing<=0){ctx.save();ctx.globalAlpha=clamp(e.whiffT/.25,0,1);ctx.strokeStyle=CREAM;ctx.lineWidth=2;ctx.beginPath();ctx.arc(fx*r*1.25,fy*r*.6,r*.2,.15,2.2);ctx.stroke();ctx.restore();}
 
  if(e.stun>0){ ctx.fillStyle=CUST; ctx.strokeStyle=INK; ctx.lineWidth=1.5; for(let i=0;i<3;i++){ const a=G.clock*9+i*2.09; star4(ctx,Math.cos(a)*r*.7,-r*(e.kit.helm==='roosterCrown'?3:useSprites()?2.5:2.8)+Math.sin(a)*r*.2,5); ctx.fill(); ctx.stroke(); } }
- if(e.fx.thorns&&!CKTrifle.belt(ctx,r,-r*.36,stillNow()?0:t*.5,true)){ ctx.strokeStyle=INK; ctx.fillStyle='#C9D0EE'; ctx.lineWidth=1.5; for(let i=0;i<8;i++){ const a=i*Math.PI/4+t*.6, x1=Math.cos(a)*r*.95, y1=-r*.4+Math.sin(a)*r*.76; ctx.beginPath(); ctx.moveTo(x1+Math.cos(a+1.57)*4,y1+Math.sin(a+1.57)*3); ctx.lineTo(x1+Math.cos(a)*11,y1+Math.sin(a)*9); ctx.lineTo(x1-Math.cos(a+1.57)*4,y1-Math.sin(a+1.57)*3); ctx.closePath(); ctx.fill(); ctx.stroke(); } }
+ if(e.fx.thorns&&!CKTrifle.belt(ctx,r,-r*.36-lift,stillNow()?0:t*.5,true)){ ctx.strokeStyle=INK; ctx.fillStyle='#C9D0EE'; ctx.lineWidth=1.5; for(let i=0;i<8;i++){ const a=i*Math.PI/4+t*.6, x1=Math.cos(a)*r*.95, y1=-r*.4+Math.sin(a)*r*.76; ctx.beginPath(); ctx.moveTo(x1+Math.cos(a+1.57)*4,y1+Math.sin(a+1.57)*3); ctx.lineTo(x1+Math.cos(a)*11,y1+Math.sin(a)*9); ctx.lineTo(x1-Math.cos(a+1.57)*4,y1-Math.sin(a+1.57)*3); ctx.closePath(); ctx.fill(); ctx.stroke(); } }
  if(e.fx.regen){ ctx.save(); ctx.globalCompositeOperation='lighter'; for(let i=0;i<3;i++){ const ph=((t*.8+i/3)%1); ctx.fillStyle=`rgba(255,220,90,${(1-ph)*.9})`; star4(ctx,Math.sin(t*3+i*2.1)*r*.6,-r*.2-ph*r*1.4,3+(1-ph)*3); ctx.fill(); } ctx.restore(); }
  // Tiny inward sparks show attraction. Fire glints share the existing amber glow.
  if(e.fx.magnet||e.fx.norr){

@@ -138,7 +138,8 @@ kbd{font-family:Nunito,sans-serif;font-weight:900;font-size:11px;background:var(
 /* A small phone held sideways keeps the scenes on one line, so the film keeps its height. */
 @media(max-height:580px) and (min-width:600px) and (max-width:960px){.ck-reel header{flex-wrap:nowrap}.ck-reel header :is(.btn,select){padding:6px clamp(4px,.9vw,7px);white-space:nowrap}.ck-reel header select{flex:1 1 80px;min-width:0;text-overflow:ellipsis}}
 /* The smallest ones have no room for a line of them. They go down the side, and the film grows. */
-@media(max-height:420px) and (max-width:599px) and (orientation:landscape){.ck-reel{grid-template-columns:minmax(0,1fr) 140px;column-gap:14px}.ck-reel header{grid-area:1/2/4/3;flex-direction:column;flex-wrap:nowrap;align-items:stretch}.ck-reel header .btn{line-height:1.05}.ck-reel header select{flex:none;width:100%;text-overflow:ellipsis}#cinemaFrame{width:min(100%,calc((100vh/var(--big,1) - 130px)*1.778));min-width:0}#cinemaLine{display:grid;place-content:center;height:36px;min-height:0;margin:0;font-size:15px;line-height:1.2}}
+@media(max-height:420px) and (max-width:599px) and (orientation:landscape){.ck-reel{grid-template-columns:minmax(0,1fr) 140px;column-gap:14px}.ck-reel header{grid-area:1/2/4/3;flex-direction:column;flex-wrap:nowrap;align-items:stretch}.ck-reel header .btn{line-height:1.05}.ck-reel header select{flex:none;width:100%;text-overflow:ellipsis}.ck-reel footer{flex-wrap:nowrap}.ck-reel footer .btn{flex:none}#cinemaSeek{min-width:24px}#cinemaFrame{width:min(100%,calc((100vh/var(--big,1) - 130px)*1.778));min-width:0}#cinemaLine{display:grid;place-content:center;height:36px;min-height:0;margin:0;font-size:15px;line-height:1.2}}
+@media(max-height:420px) and (max-width:500px) and (orientation:landscape){#cinemaTime{display:none}}
 .route-panel h2{margin:0;font:36px 'Lilita One',Impact,sans-serif;color:var(--custard)}
 .route-panel .mbtn small{line-height:1.4}
 .route-summary{margin:0;padding:12px 14px;background:var(--ink);border-radius:14px;font-size:15px;line-height:1.5;color:var(--cream)}
@@ -3865,10 +3866,18 @@ function brawlLabels(live){
  for(const [e,slot] of slots){const at=slot.at||'';if(tagWas.get(e)?.at!==at)tagWas.set(e,{at,since:G.clock});}
  return slots;
 }
+// In Horde the words hang under the ribbon. Whoever stands behind them gets the label and the life bar
+// below the boots, clear of the words. Says where the label goes, or 0 when nothing is hidden.
+function underWords(e){
+ const s=G.horde;if(!s||!(s.show>0)||!CKWatch.words)return 0;
+ const x=(offX+scale*e.x-hudX)/hudS,y=(offY+scale*(isMine(e)?headTop(e)-23-24*youSize():Math.max(OY+22,headTop(e))-9)-hudY)/hudS;
+ return Math.abs(x-640)<CKWatch.words/2+23*scale/hudS&&y<117?Math.max(e.y+49,(hudY+hudS*118-offY)/scale+32*youSize()):0;
+}
+const youSize=()=>Math.max(1,11/(15*scale)); // Never smaller than 11 px, even with the whole arena in view.
 function drawOverhead(e,slot){
  // The range instructor cannot be defeated. The reflection goal is in the HUD.
  if(G.campaign&&(e.campaignRole==='archer'||e.rescue))return;
- const top=slot?.y??Math.max(OY+22,headTop(e)), mh=maxHp(e);
+ const low=slot?0:underWords(e),top=slot?.y??(low?low-7*youSize()+15:Math.max(OY+22,headTop(e))), mh=maxHp(e);
  const opponent=crossingOpponent(),duel=opponent&&(e.human||e===opponent);
  if(duel){
   if(e.charge>0)CKChapterArt.status(ctx,e.x,top-7,42,0,false,e.charge);
@@ -3928,9 +3937,9 @@ function youLabel(e){ if(NET.role==='client') return 'YOU'; const locals=G.ents.
 function drawYou(e){
  // The score ribbon has a different scale from the world in roomier arenas.
  // Point up from the boots if the ribbon or a carried item covers the crest.
- const y=headTop(e)-23,below=e.hot||e.carry||offY+scale*(y-25)<hudY+hudS*79;
- const k=Math.max(1,11/(15*scale)); // Never smaller than 11 px, even with the whole arena in view.
- ctx.save();ctx.translate(e.x,below?e.y+49:y);ctx.scale(k,k);CKTournamentArt.marker(ctx,0,0,youLabel(e),seatInk(e),below);ctx.restore();
+ const y=headTop(e)-23,low=underWords(e),below=!!low||e.hot||e.carry||offY+scale*(y-25)<hudY+hudS*79;
+ const k=youSize();
+ ctx.save();ctx.translate(e.x,below?low||e.y+49:y);ctx.scale(k,k);CKTournamentArt.marker(ctx,0,0,youLabel(e),seatInk(e),below);ctx.restore();
 }
 function arrivalLight(e){
  // Let the normal YOU / seat label do the pointing. Illuminate the
@@ -3985,22 +3994,40 @@ function drawBanter(){
  ctx.fillText(e.name,x+13,y-20,192);ctx.fillStyle=CREAM;ctx.font='800 '+hudPx(16)+'px '+NUN;
  ctx.fillText(text,x+13,y+2,338);ctx.restore();
 }
-let noticeHalf=345,noticeAt=81;
+// A shout in Horde lands where you are not, so your knight and his life bar stay in sight. Everywhere else the view follows you.
+function shoutAt(x,half){
+ const at=(p,off,fit)=>(off+scale*p-fit)/hudS;
+ return G.horde&&[158,300,370,440].find(y=>!G.ents.some(e=>isMine(e)&&!e.dead&&Math.abs(at(e.x,offX,hudX)-x)<half+35&&at(headTop(e)-23-24*youSize(),offY,hudY)<y+45&&at(e.y+(underWords(e)?70:30),offY,hudY)>y-53))||158;
+}
+let noticeHalf=345,noticeAt=81,noticeShow=1,noticeAge=0,noticeWas='';
 // Would the notice at the top, RACE! for one, hide something here? (Story has its own panel.)
-function underNotice(x,y,room=0){const k=SET.text==='large'?BIG_TEXT:1;return !!G.banner&&!G.campaign&&Math.abs(x-640)<noticeHalf*k+room&&y>noticeAt-room&&y<noticeAt+60*k+room;}
+function underNotice(x,y,room=0){const k=SET.text==='large'?BIG_TEXT:1;return !!G.banner&&noticeShow>0&&!G.campaign&&Math.abs(x-640)<noticeHalf*k+room&&y>noticeAt-room&&y<noticeAt+60*k+room;}
 // In a race the notice hangs under your next gate, not over its number. It never drops on top of you.
+// Null when RACE! should go: you have run right up to the gate, so both places would hide something,
+// or it has been read and would only cover you. A warning always stays.
 function noticeTop(){
  const top=G.campaign?115:81;if(G.mode!=='race'||!G.cps)return top;
  const k=SET.text==='large'?BIG_TEXT:1,s=scale/hudS,on=(p,up,down,half,at)=>{const x=(offX+p.x*scale-hudX)/hudS,y=(offY+p.y*scale-hudY)/hudS;return Math.abs(x-640)<noticeHalf*k+half*s&&y+down*s>at&&y-up*s<at+60*k?y+down*s+4:0;};
  const mine=G.ents.filter(e=>isMine(e)&&!e.finished),low=Math.max(...mine.map(e=>on(G.cps[e.cp],82,40,66,top)),0);
- return low&&!mine.some(e=>on(e,72,16,28,low))?low:top;
+ if(low&&!mine.some(e=>on(e,72,16,28,low)))return low;
+ if(G.banner?.key!=='match:start')return top;
+ const moved=noticeAt>top+8,read=G.banner.max-G.banner.t>.6;
+ return (low?moved||read:read&&mine.some(e=>on(e,72,16,28,top)))?null:top;
+}
+function placeNotice(){
+ const b=G.banner;if(!b){noticeWas='';return;}
+ const name=[G.roundId,b.title,b.key].join(),age=b.max-b.t,fresh=name!==noticeWas||age<.05||age<noticeAge-.3,dt=fresh?0:clamp(age-noticeAge,0,.1);
+ noticeWas=name;noticeAge=age;if(fresh)noticeShow=1;
+ const at=noticeTop();
+ if(at===null||noticeShow<1)noticeShow=Math.max(0,noticeShow-dt*6);else noticeAt=fresh?at:noticeAt+(at-noticeAt)*(1-.75**(dt*60));
 }
 function drawNotice(b){
+ if(!noticeShow)return;
  const alert=b.kind==='hazard'||b.kind==='lastlife';
  const accent=alert?'#ffab84':b.kind==='objective'?'#ffdd9b':CREAM;
  const age=b.max-b.t,enter=clamp(age/.16,0,1);
  const y=noticeAt-7*(1-enter)**2;
- ctx.save();ctx.globalAlpha=Math.min(1,b.t/.24,.24+enter);enlarge(640,y);
+ ctx.save();ctx.globalAlpha=Math.min(1,b.t/.24,.24+enter)*noticeShow;enlarge(640,y);
  ctx.textBaseline='middle';ctx.textAlign='center';
  const title='900 23px '+NUN,detail='700 '+hudPx(16)+'px '+NUN;
  ctx.font=title;let width=ctx.measureText(b.title).width;
@@ -4579,7 +4606,7 @@ function fadeStoryPanel(goal){
  hud.toggleAttribute('data-behind',covers);
 }
 function drawHUD(){
- if(G.banner){const top=noticeTop();noticeAt=G.banner.max-G.banner.t<.05?top:noticeAt+(top-noticeAt)*.25;}
+ placeNotice();
  if(G.campaign){const goal=nextGoal(G.ents.find(isMine));if(cam.on)edgeGuide(goal);if(!G.quietStory)fadeStoryPanel(goal);}
  if(G.quietStory){plaque(430,2,420,40,12,true);otext(ADVENTURE?.campaign.run?.quietKind==='aftermath'?'HOME · THE COOKS ARE BACK':'MABEL’S BAKERY',640,23,24,CREAM);return;}
  if(G.practice){plaque(500,2,280,40,12,true);otext(practice?.returns==='bombs'?'BOMB VOLLEY':practice?.returns?'SHIELD RETURNS':'CONTROLS PRACTICE',640,23,24,CREAM);return;}
@@ -4628,7 +4655,7 @@ function drawHUD(){
  drawBanter();
  if(G.banner&&!(G.campaign&&document.querySelector('#campaignHUD[data-heading]:not([hidden])')))drawNotice(G.banner);
  const shout=heraldStage.live;
- if(shout&&!G.replay&&!G.demo){shout.y??=G.banner?noticeAt+131:158;const thumbs=INPUT==='touch';CKHerald.paint(ctx,shout,{x:thumbs?560:640,width:thumbs?600:900,y:shout.y,big:LIL,small:NUN,still:!SET.shake,phone:thumbs});}
+ if(shout&&!G.replay&&!G.demo){const thumbs=INPUT==='touch';shout.y??=G.banner?noticeAt+131:shoutAt(thumbs?560:640,thumbs?300:450);CKHerald.paint(ctx,shout,{x:thumbs?560:640,width:thumbs?600:900,y:shout.y,big:LIL,small:NUN,still:!SET.shake,phone:thumbs});}
 }
 // bottom-centre cards: the control card at the start, the death card while you wait, and one-off tips
 const hudPx=n=>INPUT==='touch'?Math.max(18,n):n;
@@ -5172,6 +5199,8 @@ function fitBonk(e){
  const tall=e.offsetHeight;let w=e.offsetWidth;while(w>room*.4){s.width=w-4+'px';if(e.offsetHeight>tall||e.scrollWidth>e.clientWidth+1)break;w-=4;}
  s.width=w+'px';
 }
+// A phone turned over in the middle of a replay gives the words a new width.
+addEventListener('resize',()=>{if(bonkShow){fitBonk($('bonkTitle'));fitBonk($('bonkLine'));}});
 function stopBonk(){
  if(!bonkShow)return;
  bonkShow=null;$('bonk').hidden=true;$('stage').classList.remove('bonking');

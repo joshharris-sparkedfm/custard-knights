@@ -64,6 +64,14 @@ test('by touch the shield wall guards take turns and warn for longer, and keys a
  // Only this round changes. The first one is as it was on every device.
  const first=harness('rind');first.api.byTouch=()=>true;first.tick(2.5);near(first.c.run.boss.timer,1.15);
 });
+// The rule above is only as good as what the page tells it.
+test('the page tells the campaign it is touch on a phone, and never for keys or a pad',()=>{
+ const page=require('node:fs').readFileSync(require.resolve('../index.html'),'utf8').replace(/\r/g,''),from=page.indexOf('ADVENTURE=CKCampaignIntegration.connect({'),body=page.slice(from,page.indexOf('\n});',from));assert.ok(from>0);
+ const told=/(?:^|[,\s])byTouch:(\(\)=>[^,\n]+)/.exec(body);assert.ok(told,'the page says nothing');
+ assert.deepEqual(['touch','kbm','pad'].map(INPUT=>new Function('INPUT','return ('+told[1]+')()')(INPUT)),[true,false,false]);
+ // And the campaign is handed what the page says, and nothing in between.
+ assert.match(require('node:fs').readFileSync(require.resolve('../game/campaign-integration.js'),'utf8'),/function connect\(engine,[^]*campaign\.begin\(id,g,engine,/);
+});
 test('story STEVE keeps readable fixed boss tells and punish windows; Easy gives longer windows',()=>{
  const windows=[];
  for(const difficulty of ['easy','medium','hard','steve']){

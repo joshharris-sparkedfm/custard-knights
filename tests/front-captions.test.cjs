@@ -11,9 +11,12 @@ function pen(words=[]){
  const own={measureText:s=>({width:String(s).length*20}),createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}}),fillText:s=>words.push(String(s)),getTransform:()=>({a:1,b:0,c:0,d:1,e:0,f:0}),getImageData:()=>({data:[]})};
  return new Proxy(own,{get:(o,k)=>k in o?o[k]:()=>undefined,set:(o,k,v)=>{o[k]=v;return true;}});
 }
-function stageUp({mode='ctf',width=1280,height=720,top=74,foot=640}={}){
+// Where the page really puts the score and the task on each screen, and the top of the health panel or the key hints.
+const SCREENS=[[1280,720,[378,16,864,74],[17,16,378,74],640],[932,430,[16,7,456,51],[16,56,202,104],358],[844,390,[16,7,456,51],[16,56,202,104],318],[740,360,[16,7,456,51],[16,56,202,104],288],
+ [667,375,[16,7,456,51],[16,56,202,104],303],[568,320,[16,7,387,51],[16,56,202,104],248],[390,844,[16,12,265,78],[16,84,202,132],685]];
+function stageUp({mode='ctf',width=1280,height=720,score=SCREENS[0][2],task=SCREENS[0][3],foot=640}={}){
  let now=1000,queue=[];const words=[],painted=[],labels=[],nodes=[],listeners={},back=new Map(),stage=H.stage(),SET={herald:true,shake:1,flash:true},screens=[];
- const box=(t,b)=>({top:t,bottom:b,left:0,right:width,width,height:b-t});
+ const box=(t,b)=>({top:t,bottom:b,left:0,right:width,width,height:b-t}),at=([l,t,r,b])=>({...box(t,b),left:l,right:r,width:r-l});
  class Element{
   constructor(tag){this.tagName=tag.toUpperCase();this.children=[];this.attributes={};this.dataset={};this.on={};this.hidden=false;this.value='';this.scrollTop=0;this.style={setProperty(){}};this.classList={toggle(){},add(){},remove(){},contains:()=>false};nodes.push(this);}
   set textContent(v){this.text=String(v);this.children=[];}
@@ -36,7 +39,7 @@ function stageUp({mode='ctf',width=1280,height=720,top=74,foot=640}={}){
   getClientRects(){return [1];}
   getBoundingClientRect(){
    if(this.tagName==='TR'){const w=this.closest('.ck-battle-table-wrap'),i=this.parentElement.children.indexOf(this);return box(100+i*40-w.scrollTop,140+i*40-w.scrollTop);}
-   return this.className==='ck-battle-table-wrap'?box(100,300):this.className==='ck-battle-score'?box(10,top):this.className==='ck-battle-bottom'?box(foot,height):box(0,this.className==='ck-battle-objective'?top:height);
+   return this.className==='ck-battle-table-wrap'?box(100,300):this.className==='ck-battle-score'?at(score):this.className==='ck-battle-objective'?at(task):this.className==='ck-battle-bottom'?box(foot,height):box(0,height);
   }
   querySelector(s){return this.children.find(c=>c.tagName===s.toUpperCase())||this.children.map(c=>c.querySelector(s)).find(Boolean);}
   querySelectorAll(){return [];}
@@ -76,12 +79,10 @@ test('a caption hops over your knight when he runs into the top lane, and never 
  }
  assert.equal(sides.size,2,'he really did push it to his other side');assert.ok(worst<=2,'it covered him by '+worst.toFixed(0));assert.ok(faded,'it fades in on the far side');
 });
-// The biggest and the smallest of each kind of caption. Each screen gives the foot of the score and the top of
-// the health panel or the key hints.
-const SCREENS=[[1280,720,74,640],[932,430,115,358],[844,390,115,318],[667,375,115,303],[568,320,115,248],[390,844,132,685]];
+// The biggest and the smallest of each kind of caption.
 test('on every screen, in every lane, no caption covers your knight, his YOU label or the score',()=>{
- for(const [width,height,top,foot] of SCREENS){
-  const h=stageUp({width,height,top,foot}),v=()=>h.api.qa.aimState();
+ for(const [width,height,score,task,foot] of SCREENS){
+  const h=stageUp({width,height,score,task,foot}),v=()=>h.api.qa.aimState(),top=Math.max(score[3],task[3]);
   for(const y of [236,300,420,560,900,1250,1500,1564])for(const call of ['mygoal','hens','pinched','bonk','double','pielimanjaro']){
    h.stage.clear();Object.assign(h.me,{x:900,y});h.run(.4);h.clear();h.labels.length=0;
    h.stage.offer({call,by:'news',n:3,tint:'#ffd75a',...(H.NEWS[call]?{note:'We lead 1 to 0'}:{})});h.run(.3);
@@ -94,8 +95,43 @@ test('on every screen, in every lane, no caption covers your knight, his YOU lab
   }
  }
 });
+// A window can be so low that the knight fills it. He matters more than the words.
+test('where there is no room for a caption and your knight, only the knight is shown',()=>{
+ const h=stageUp({width:480,height:250,score:[16,7,300,51],task:[16,56,202,104],foot:176});let none=0,some=0;
+ for(const y of [236,300,420,560,900,1200,1564])for(const call of ['mygoal','hens','pinched','double','pielimanjaro']){
+  h.stage.clear();Object.assign(h.me,{x:900,y});h.run(.4);h.clear();h.stage.offer({call,by:'news',n:3,tint:'#ffd75a',...(H.NEWS[call]?{note:'We lead 1 to 0'}:{})});h.run(.3);
+  assert.equal(h.stage.live?.call,call);const k=h.knight();if(h.painted.length)some++;else none++;
+  for(const p of h.painted)assert.ok(over(p,k)<=2,`${call} covers him by ${over(p,k).toFixed(0)} with the knight at ${y}`);
+ }
+ assert.ok(none>10,'some had no room: '+none+', '+some);
+});
+// How much of the drawn YOU label is behind the score or the task, from 0 to 1.
+const hidden=(h,l,boxes)=>{const v=h.api.qa.aimState(),X=(l.x-v.camera.x)*v.zoom+v.width/2,Y=n=>(n-v.camera.y)*v.zoom+v.height/2,[t,b]=l.below?[Y(l.y-29),Y(l.y-6)]:[Y(l.y-24),Y(l.y+3)];
+ return Math.max(...boxes.map(([x,top,right,foot])=>X+15*v.zoom>x&&X-15*v.zoom<right?Math.max(0,Math.min(b,foot)-Math.max(t,top))/(b-t):0));};
+test('on a phone held sideways the boxes at the top are slim, and the task stays out of the middle',()=>{
+ const css=fs.readFileSync(require.resolve('../game/great-hall.css'),'utf8').replace(/\r/g,''),block=/@media\(max-width:940px\) and \(max-height:430px\)\{([\s\S]*?)\n\}/.exec(css)?.[1]||'';
+ const rule=name=>new RegExp('\\.ck-battle-'+name+'\\{([^}]*)').exec(block)?.[1]||'',px=(name,key)=>Number(new RegExp('(?:^|;)'+key+':(\\d+)px').exec(rule(name))?.[1]);
+ const foot=px('hud','top')+(px('hud','height')+px('score','height'))/2,left=Number(/max-width:calc\(50% - (\d+)px\)/.exec(rule('objective'))?.[1]);
+ assert.match(rule('tools'),/flex-direction:row/,'Scoreboard and Menu side by side, off the map');
+ // The places used for the tests in this file are the places this gives.
+ const sideways=SCREENS.filter(([w,h])=>w<=940&&h<=430);assert.equal(sideways.length,5);
+ for(const [w,h,score,task] of sideways){assert.equal(score[3],foot,`the score on ${w}x${h}`);assert.equal(task[1],px('objective','top'));assert.ok(16+w/2-left<w/2-16,'clear of his label');assert.ok(task[2]<=16+w/2-left);}
+});
+test('the YOU label is never behind the score or the task: standing in any lane, walking either way, or at home',()=>{
+ for(const [width,height,score,task,foot] of SCREENS){
+  const h=stageUp({width,height,score,task,foot}),where=what=>`${what} on ${width}x${height}`;let l,flips=0;
+  const step=()=>{h.run(1/60);const n=h.labels.at(-1);assert.equal(n.label,'YOU');if(l&&l.below!==n.below)flips++;l=n;return hidden(h,n,[score,task]);};
+  for(const [x,y] of [[1300,236],[1300,420],[1300,900],[1300,1564],[60,900],[150,420],[330,900],[3100,1300]]){
+   Object.assign(h.me,{x,y});h.run(1);l=null;flips=0;for(let i=0;i<20;i++)assert.ok(step()<=.05,where(`the label is hidden at ${x}, ${y}`));assert.equal(flips,0,where('it jumps while he stands still'));
+  }
+  // Four units a frame is his walk. He turns about in the middle of the field, where the camera follows him.
+  Object.assign(h.me,{x:1300,y:1200});h.run(1);l=null;flips=0;
+  for(const way of [-1,1,-1,1])for(let i=0;i<45;i++){h.me.y+=4*way;const n=step();assert.ok(n<=.2,where(`the label is ${Math.round(n*100)}% hidden on a walk`));}
+  assert.equal(flips,0,where('the label changes sides on a walk'));
+ }
+});
 test('the YOU label stays above him on a walk up the field, and drops below him only at the top rail',()=>{
- const h=stageUp({width:844,height:390,top:115,foot:318});Object.assign(h.me,{x:900,y:1200});h.run(1);h.labels.length=0;
+ const [width,height,score,task,foot]=SCREENS[2],h=stageUp({width,height,score,task,foot});Object.assign(h.me,{x:900,y:1200});h.run(1);h.labels.length=0;
  for(let i=0;i<60;i++){h.me.y-=6;h.run(1/60);}
  assert.ok(h.labels.length>50&&h.labels.every(l=>!l.below));
  h.me.y=200;h.run(1.5);assert.equal(h.labels.at(-1).below,true);

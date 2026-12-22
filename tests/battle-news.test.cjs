@@ -119,6 +119,50 @@ test('the caption never sits on your knight, wherever he stands',()=>{
   }
  }
 });
+// A sheet that keeps where every mark landed, so what was measured can be held against what was drawn.
+function inked(x,o){
+ let m={k:1,y:0},font=10,line=0,alpha=1;const kept=[],words=[],alphas=[];let top=1e9,foot=-1e9;
+ const mark=(y,half=0)=>{const at=m.y+m.k*y;top=Math.min(top,at-half*m.k);foot=Math.max(foot,at+half*m.k);},write=(s,_,y)=>{words.push(String(s));alphas.push(alpha);mark(y,font*.36+line/2);};
+ const own={save:()=>kept.push({m:{...m},font,line,alpha}),restore:()=>({m,font,line,alpha}=kept.pop()),translate:(_,y)=>{m.y+=m.k*y;},scale:(_,y)=>{m.k*=y;},rotate(){},beginPath(){},closePath(){},fill(){},stroke(){},moveTo:(_,y)=>mark(y),lineTo:(_,y)=>mark(y),
+  measureText:s=>({width:String(s).length*font*.5}),createLinearGradient:()=>({addColorStop(){}}),strokeText:write,fillText:write};
+ H.paint(new Proxy(own,{get:(t,k)=>t[k],set:(t,k,v)=>{if(k==='font')font=parseFloat(/([\d.]+)px/.exec(v)[1]);else if(k==='lineWidth')line=v;else if(k==='globalAlpha')alpha=v;return true;}}),x,o);
+ return {top,foot,words,alpha:Math.max(...alphas)};
+}
+const callOf=(call,more)=>({call,t:.9,max:2.5,n:3,by:'me',tint:'#ffd75a',...(H.NEWS[call]?{note:'We lead 1 to 0'}:{}),...more});
+test('a caption is drawn inside the box that was kept free for it, however little room there is',()=>{
+ let bare=0,shrunk=0,whole=0;
+ for(const call of [...Object.keys(H.NEWS),...Object.keys(H.CALLS)])for(const scale of [.52,.58,.72,1])for(const room of [30,44,60,80,120,300]){
+  const x=callOf(call),top=100,clear=H.settle(x,{scale,calm:false,dt:1/60,you:{top:top+room,bottom:900},others:[],like:0,top,bottom:900}),d=inked(x,{x:400,y:x.y,scale,width:4000,big:'A',small:'B'}),say=`${call} at ${scale} with ${room} px`;
+  if(!clear)continue;
+  assert.ok(d.top>=x.y-x.half-1.5&&d.foot<=x.y+x.half+1.5,`${say}: drawn from ${(d.top-x.y).toFixed(1)} to ${(d.foot-x.y).toFixed(1)}, kept free ${x.half.toFixed(1)}`);
+  assert.ok(d.foot<=top+room+2.5,say+' is on your knight');
+  // The second line goes first when room is short. The words themselves always stay.
+  if(H.NEWS[call]){assert.ok(d.words.includes(H.NEWS[call].text),say);assert.equal(d.words.includes(x.note),!x.bare,say+(x.bare?' still has its second line':' lost its second line'));}
+  bare+=!!x.bare;shrunk+=x.fit<.95;whole+=!x.bare&&x.fit===1;
+ }
+ assert.ok(bare>30&&shrunk>30&&whole>30,[bare,shrunk,whole]+' of each kind were tried');
+});
+test('a caption is pushed along in front of a running knight, and never let go of',()=>{
+ for(const way of [-1,1])for(const speed of [5,9,14]){
+  const x=callOf('scored',{note:''}),you=way<0?{top:330,bottom:430}:{top:370,bottom:470};let like=way<0?170:630;const step=()=>H.settle(x,{scale:1,calm:false,dt:1/60,you,others:[],like,top:80,bottom:720});
+  // It has a little way to give before the edge, which is where a slide alone is too slow for him.
+  assert.equal(step(),true);const side=x.y<you.top;assert.equal(side,way<0,'it starts in his way');like=way<0?0:720-x.half;let frames=0;
+  while(way<0?you.top-80>x.half*2+speed:720-you.bottom>x.half*2+speed){
+   you.top+=way*speed;you.bottom+=way*speed;assert.equal(step(),true,`it is hidden while he runs at ${speed} a frame`);assert.equal(x.y<you.top,side);assert.equal(x.hop,undefined,'and it has not hopped');frames++;
+  }
+  assert.ok(frames>8,'a proper run: '+frames);
+  for(let i=0;i<6;i++){you.top+=way*speed;you.bottom+=way*speed;step();}
+  assert.notEqual(x.y<you.top,side,'out of room, it goes to his other side');
+ }
+});
+test('after a hop to his other side a caption fades in again, news and chains alike',()=>{
+ for(const call of ['scored','bonk','double','pielimanjaro']){
+  const show=x=>inked(x,{x:400,y:300,scale:1,width:4000,big:'A',small:'B'}).alpha,x=callOf(call),you={top:300,bottom:400},step=()=>H.settle(x,{scale:.7,calm:false,dt:1/60,you,others:[],like:0,top:100,bottom:700});
+  step();assert.equal(show(x),1,call+' is plain to see before');assert.ok(x.y<300);Object.assign(you,{top:130,bottom:230});step();assert.ok(x.y>230,call+' hopped');
+  const seen=[show(x)];for(let i=0;i<14;i++){step();seen.push(show(x));}
+  assert.ok(seen[0]<.2,call+' must not flash up: '+seen[0]);assert.equal(seen.at(-1),1,call);assert.ok(seen.every((v,i)=>!i||v>=seen[i-1]));assert.ok(seen.filter(v=>v<.95).length>4,call+' takes a moment');
+ }
+});
 test('news calls are our own words, have a tune, and leave the medal strip alone',()=>{
  const theirs=/kill|spree|rampage|godlike|dominat|flag (taken|captured|returned|dropped)|your team has|enemy (has|flag)|match point|overtime|sudden death|double|triple|headshot|first blood|unstoppable|ace\b|victory|defeat/i;
  for(const [id,n] of Object.entries(H.NEWS)){assert.doesNotMatch(n.text,theirs,id);assert.ok(n.tune.length&&n.hold<=2.6&&n.rank,id);assert.ok(!H.CALLS[id]);}

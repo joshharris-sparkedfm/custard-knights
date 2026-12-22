@@ -133,6 +133,22 @@ test('a phone shows the modes and arenas in rows, with each picture beside its n
   a.equal(get('#setup #modeCards .card','min-height'),'50px',say+' eight modes have to fit above the arenas');
  }
 });
+test('Large text on a small phone puts each mode under its picture, where the name has the whole width',()=>{
+ for(const [w,h] of [[533,320],[568,320],[667,331],[667,375]]){
+  const get=styled(w,h),card='body[data-text=large] #setup #modeCards .card',say=w+' x '+h;
+  a.equal(get(card,'grid-template-columns'),'minmax(0,1fr)',say+' one above the other');a.equal(get(card,'justify-items'),'center',say);a.equal(get(card,'text-align'),'center',say);
+  a.ok(parseFloat(get(card+' canvas.icon','width'))<=66,say+' and the picture leaves room for the name');
+ }
+ for(const [w,h] of [[844,390],[1280,720]])a.equal(styled(w,h)('body[data-text=large] #setup #modeCards .card','grid-template-columns'),undefined,'a wider screen keeps them side by side');
+});
+test('the tip after a lost chapter can be seen on every phone',()=>{
+ const tip='#campaignResult .campaign-panel[data-lost=true]>.note';
+ for(const [w,h] of [[533,320],[568,320],[667,331],[667,375],[740,360],[844,390],[932,430],[390,844],[1280,720]]){
+  const get=styled(w,h),say=w+' x '+h;a.equal(get(tip,'display'),'block',say);
+  for(const [what,off] of [['visibility','hidden'],['opacity','0'],['height','0'],['max-height','0'],['font-size','0']])a.notEqual(get(tip,what),off,say+' '+what);
+  a.ok(parseFloat(get(tip,'font-size'))>=14,say);
+ }
+});
 
 // The mode pictures, painted onto canvases that only write down what was asked.
 function painter({silk=true,joinery=true,live=true,pending=false}={}){
@@ -180,6 +196,8 @@ test('Films fits the smallest phone held sideways, with nothing to scroll',()=>{
   const film=Math.max(px(get('#cinemaFrame','width'),h,big),px(get('#cinemaFrame','min-width'),h))/1.778,button=px(get('.ck-reel .btn','min-height'),h),gap=parseFloat(get('.ck-reel','gap')),pad=parseFloat(get('.ck-reel','padding')),line=side?px(get('#cinemaLine','height'),h):16*1.6-8;
   // 24 is the margin every overlay keeps, and 2 the edge of the panel.
   const tall=24+(big||1)*(2+pad*2+film+gap+line+gap+button+(side?0:button+gap));a.ok(tall<=h,say+' needs '+tall.toFixed(1));
+  // Pause turns into the wider Replay when a film ends, and Back must not drop to a row of its own below the screen.
+  if(side){a.equal(get('.ck-reel footer','flex-wrap'),'nowrap',say);a.ok(parseFloat(get('#cinemaSeek','min-width'))<=30,say+' the slider gives way first');}
   if(side){a.ok(film*1.778>=270,say+' and the film is not made small to do it');a.ok(button*5+6*4<=film+gap+line+gap+button,say+' five scenes fit beside it');a.ok(line>=2*15*1.2,'the longest lines take two rows')}
  }
 });

@@ -1,12 +1,12 @@
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
-const source=fs.readFileSync(require('node:path').join(__dirname,'..','index.html'),'utf8');
-const fn=name=>source.split(/\r?\n/).find(l=>l.startsWith('function '+name+'('));
+const source=fs.readFileSync(require('node:path').join(__dirname,'..','index.html'),'utf8').replaceAll('\r','');
+const fn=name=>{const all=source.split(/\r?\n/),at=all.findIndex(l=>l.startsWith('function '+name+'('));return /\}\s*$/.test(all[at])?all[at]:all.slice(at,all.indexOf('}',at)+1).join('\n');};
 function fixture(role=null,seats=[{dev:'pad',idx:0,padId:'same-model'},{dev:'pad',idx:3,padId:'same-model'}],more={}){
  const els={},el=id=>els[id]||(els[id]={hidden:true,dataset:{},children:[],contains(){return false;},querySelector:()=>({focus(){c.focused=id;}}),replaceChildren(){this.children=[];},appendChild(x){this.children.push(x);},setAttribute(k,v){this[k]=v;}});
  const c={touchFirst:false,keyboardSeen:true,INPUT:'pad',cancelReplacement(){},CKControls:require('../game/controls.js'),CONTROLS:require('../game/controls.js').fresh(),PADS:[{index:0,id:'same-model'},{index:3,id:'same-model'}],padPrev:{},knownPads:new Map(),recoveryArmed:new Set(),blockedArenaPads:new Map(),classicDevices:new Map(),classicPads:new WeakMap(),heldArenaKeys:new Set(),blockedArenaKeys:new Set(),keys:{},arenaTaps:new Set(),SEATS:seats,PARTY:{seats:[]},cfg:{players:seats.filter(Boolean).length},G:{demo:false,over:false,ents:seats.flatMap((d,i)=>d?[{human:i+1}]:[])},CUP:null,NET:{role,menuOpen:false},massBattleUI:null,classicSeatCount:2,recoverySeat:0,recoverySignature:'',paused:false,party:false,at:'pause',time:5000,said:[],$:el,document:{getElementById:el,createElement:()=>el('b'+Math.random())},performance:{now:()=>c.time},padStateIdx:idx=>({index:idx,mx:0,my:0,aimX:0,aimY:0,...c.inputs[idx]}),inputs:{},partyOpen:()=>c.party,visibleScreen:()=>c.at?{id:c.at}:undefined,feed:t=>c.said.push(t),touchWanted:true,showTouch(on){c.thumbs=on;},sfx(){},syncCup(){c.synced=true;},renderParty(){},setPause(p){c.paused=p;c.at=p?'pause':'';},resetMouse(){},clearArenaInput(){for(const k in c.keys)c.keys[k]=false;},isMine:e=>e.human,...more};
  vm.createContext(c);el('online');
- for(const name of ['bindDevice','deviceSeats','lostSeats','missingDevices','seatAway','localSeatNumbers','padAtRest','loseDevice','reconcileDevices','reclaimDevice','recoveryPad','gameplayPad','prepareArenaSeats','classicPad'])vm.runInContext(fn(name),c);
+ for(const name of ['bindDevice','deviceSeats','lostSeats','missingDevices','seatAway','localSeatNumbers','padAtRest','loseDevice','reconcileDevices','reclaimDevice',...(source.includes('function padSeat(')?['padSeat']:[]),'recoveryPad','gameplayPad','prepareArenaSeats','classicPad'])vm.runInContext(fn(name),c);
  vm.runInContext(source.split(/\r?\n/).find(l=>l.startsWith('const seatDevice='))+'\n'+source.slice(source.indexOf("let seatAsk=''"),source.indexOf('function reclaimDevice(device){'))+'\n'+source.slice(source.indexOf('function seatInput('),source.indexOf('function humanInput(')),c);
  vm.runInContext(source.split(/\r?\n/).find(l=>l.startsWith("document.getElementById('deviceRecoveryGo').onclick=")),c);
  c.reconcileDevices();
@@ -118,4 +118,37 @@ test('two controllers that come back together each get their own knight',()=>{
  c.PADS=pads(0,3);c.reconcileDevices();for(const i of [0,3]){c.inputs[i]={};c.recoveryPad(i,{});}
  c.recoveryPad(3,{a:true});assert.equal(c.SEATS[2].missing,false);assert.equal(c.SEATS[1].missing,true);
  c.recoveryPad(0,{a:true});assert.deepEqual(c.SEATS.slice(1).map(s=>[s.idx,s.missing]),[[0,false],[3,false]]);
+});
+// Three controllers of different makes, and one player on touch. seats() reads "P2 xbox" and so on.
+function party(kind={0:'xbox',1:'sony',2:'nintendo'}){
+ const f=fixture(null,[{dev:'touch'},...[0,1,2].map(idx=>({dev:'pad',idx,padId:kind[idx]}))],{...phone,PADS:[0,1,2].map(index=>({index,id:kind[index]}))}),{c}=f;
+ const plug=(...list)=>{c.PADS=list.map(([index,id])=>({index,id}));for(const [i]of list)c.inputs[i]??={};c.reconcileDevices();c.time+=700;for(const [i]of list)c.recoveryPad(i,{});};
+ const mine=()=>c.SEATS.slice(1).map((s,i)=>'P'+(i+2)+' '+(s.missing?s.away?'away':'lost':c.PADS.find(p=>p.index===s.idx).id)).join(', ');
+ plug([0,kind[0]],[1,kind[1]],[2,kind[2]]);return {...f,plug,mine,say:()=>f.els.deviceRecoveryStatus.textContent,press:(i,e={a:true})=>{c.recoveryPad(i,e);c.recoveryPad(i,{});}};
+}
+test('with one player away, a second loss names only the new one, and a stray nudge never takes the wrong knight',()=>{
+ const {c,els,plug,mine,say,press}=party();plug([1,'sony'],[2,'nintendo']);assert.equal(say(),'Player 2 has lost their controller.');els.deviceRecoveryGo.onclick();
+ plug([2,'nintendo']);assert.equal(say(),'Player 3 has lost their controller.');assert.equal(els.deviceRecoveryGo.textContent,'Carry on without Player 3');
+ plug([0,'xbox'],[2,'nintendo']);press(0,{right:true});press(0);assert.equal(mine(),'P2 xbox, P3 lost, P4 nintendo','it used to take Player 3');
+ plug([0,'xbox'],[1,'sony'],[2,'nintendo']);press(1);assert.equal(mine(),'P2 xbox, P3 sony, P4 nintendo');assert.equal(els.deviceRecovery.hidden,true);
+ // Everybody away, the match running and no box to pick from: waggling the stick picks nobody.
+ plug();els.deviceRecoveryGo.onclick();assert.equal(mine(),'P2 away, P3 away, P4 away');
+ plug([1,'sony']);press(1,{right:true});press(1,{right:true});press(1);assert.equal(mine(),'P2 away, P3 sony, P4 away');
+});
+test('a controller that comes back in another slot still gets its own knight',()=>{
+ const {plug,mine,press}=party();plug([2,'nintendo']);
+ // Browsers hand out the lowest free slot, so the first one back is not always the first one lost.
+ plug([0,'sony'],[2,'nintendo']);press(0);assert.equal(mine(),'P2 lost, P3 sony, P4 nintendo');
+ plug([0,'sony'],[1,'xbox'],[2,'nintendo']);press(1);assert.equal(mine(),'P2 xbox, P3 sony, P4 nintendo');
+ plug([0,'sony'],[1,'xbox']);plug([0,'sony'],[1,'xbox'],[5,'spare']);press(5);assert.equal(mine(),'P2 xbox, P3 sony, P4 spare','a new controller takes the knight that is waiting');
+});
+test('a player picked on purpose stays picked while somebody else comes back',()=>{
+ const {c,els,plug,mine,say,press}=party();plug();plug([0,'xbox'],[1,'sony']);assert.equal(say(),'Players 2, 3 and 4 have lost their controllers.');
+ press(0,{right:true});press(0,{right:true});assert.equal(c.recoverySeat,4);
+ press(1);assert.equal(mine(),'P2 lost, P3 sony, P4 lost');assert.equal(say(),'Players 2 and 4 have lost their controllers.');assert.equal(c.recoverySeat,4);
+ press(0);assert.equal(mine(),'P2 lost, P3 sony, P4 xbox');
+ // The pick is used up: the next controller goes by its own make again.
+ const tap=party();tap.plug();tap.plug([0,'xbox'],[1,'sony']);tap.els.deviceRecoverySeats.children.at(-1).onclick();tap.press(0);assert.equal(tap.mine(),'P2 lost, P3 lost, P4 xbox','a tap on Player 4 counts too');
+ tap.press(1);assert.equal(tap.mine(),'P2 lost, P3 sony, P4 xbox');
+ const again=party();again.plug();again.plug([0,'xbox']);again.press(0,{right:true});again.plug();again.plug([0,'xbox']);again.press(0);assert.equal(again.mine(),'P2 xbox, P3 lost, P4 lost','a pick is forgotten when that controller drops again');
 });

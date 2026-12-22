@@ -183,7 +183,7 @@ test('a tuft colours the plume alone, in both renderers, and the ledger gives ev
   if(house==='angel'){const pink=px=>every(px).filter(i=>px[i]>150&&px[i]>px[i+1]*1.35&&px[i+2]>px[i+1]).length;assert.ok(pink(black)>pink(usual)*.3,'and the pudding under it stays pink: '+pink(black)+' of '+pink(usual));}
  }
  const read=f=>fs.readFileSync(path.resolve(__dirname,'..',f),'utf8').replaceAll('\r',''),gl=read('game/armour.js'),page=read('index.html');
- assert.match(gl,/uniform vec3 tuft;/);assert.match(gl,/m==8\?\(link==9\?tuft:plumage\)/);assert.match(gl,/'plumage','tuft',/);assert.match(gl,/rgb\(locations\.tuft,e\.tuft\|\|plumage\)/);
+ assert.match(gl,/uniform vec3 tuft;/);assert.match(gl,/m==8\?\(link==9\?tuft:plumage\)/);assert.match(gl,/'plumage','tuft',/);assert.match(gl,/rgb\('tuft',e\.tuft\|\|plumage\)/);
  const from=page.indexOf('const COURT={'),cast=[],scope={window:{devicePixelRatio:1},NAMES:['Baron Von Bap','Lady Bug'],mkKnight:o=>o,stageCast:list=>cast.push(...list),liveCast:()=>true,ctx:null,drawKnight(){},document:{createElement:()=>({setAttribute(){},getContext:()=>({fillRect(){},setTransform(){},createRadialGradient:()=>({addColorStop(){}})})})}};
  vm.createContext(scope);vm.runInContext(page.slice(from,page.indexOf('\nfunction openLedger('))+';this.COURT=COURT',scope);scope.rivalFace(Object.keys(scope.COURT));
  assert.equal(cast.length,12);Object.values(scope.COURT).forEach((c,i)=>assert.equal(cast[i].tuft,c[5]));assert.ok(new Set(cast.map(k=>k.tuft)).size>=9,'and they are not all alike');

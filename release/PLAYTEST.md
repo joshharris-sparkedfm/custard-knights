@@ -4,6 +4,32 @@ Start in the hall. The red book opens Story. The projector opens Films, where yo
 
 ![The current Windows hall](../docs/hall-111.webp)
 
+## Hear the shouts
+
+Start any Quick Brawl and knock out two knights in quick succession. A deep voice calls **Double Dollop** and the caption carries a pie medal. Keep going for Triple Trifle, Quadruple Crumble, Custardgeddon and Pielimanjaro. Going a long time without falling has its own set, and so does ending somebody else’s run. Hens count in Oven Watch. Turn it off in Options with **Herald shouts your knockout streaks and big battle news**.
+
+The words and the voice were made for this game. The [voice record](voice/herald.json) says how.
+
+![A shout in the middle of a brawl.](../docs/shouts.webp)
+
+## Hens that fight back
+
+Pick Hot or Extra hot under **Horde · Oven Watch**. A hen that you leave half finished turns cross, puffs up and flies at you. Some boot an egg, and a gang will pile on one helmet. Step off the mark, swing to bat an egg back, or dash to shake them off. On Mild they only want the oven.
+
+![Cross hens, thrown eggs and flying feathers.](../docs/hens-fight.webp)
+
+Finish one watch, then start another. **The Sunday Roast** takes the place of one boss. Stay out of its shadow, and carve it while its legs are in the air. A well timed block bounces it.
+
+![The Sunday Roast squatting before it jumps.](../docs/sunday-roast.webp)
+
+## Just the two of you
+
+In Custom setup or on the couch party screen, choose **Just us** for no bots, or **A few** for a smaller crowd. A small crowd stays on the smaller floor and starts face to face. On your own, **Duel** is on the Quick Brawl screen. Every person’s name is on the results, and people who finish level share a place.
+
+Now try Red vs Blue. Look for the mark at each knight’s feet: a chevron for red, two bars for blue. Capes and feathers match.
+
+![Red and blue marks, feathers and capes.](../docs/team-marks.webp)
+
 ## How hot?
 
 Open Quick Brawl. Under **Horde · Oven Watch**, pick Mild, Hot or Extra hot. Couch crews get the same choice on the party screen. Hotter watches send more hens, sooner. None of them are tougher. Watch the hatches: one hen in four trips on the way out. A hotter first win pays more, and each heat keeps its own best wave. Older records count as Mild. When there’s nothing left to buy, the bell comes in eight seconds.

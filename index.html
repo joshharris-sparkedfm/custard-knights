@@ -4608,9 +4608,12 @@ function drawHUD(){
    if(own&&!selected.includes(own))selected[1]=own;
    // Thumb buttons cover the lower corner, so on a phone the news goes under the ribbon.
    const thumbs=INPUT==='touch',under=thumbs&&G.banner?163:112;
-   ctx.save();ctx.font=`900 ${thumbs?18:16}px `+NUN;ctx.textAlign='right';ctx.textBaseline='middle';
+   ctx.save();ctx.font=`900 ${hudPx(17)}px `+NUN;
+   // A long tip reaches this corner, so the news sits on top of it.
+   const wide=!thumbs&&G.tip&&G.tipT>0&&G.tipY>H/2&&640+ctx.measureText(G.tip).width/2+22>W-51-limit,foot=wide?H-60-[0,30,68][bottomBars()]-26:H-30;
+   ctx.font=`900 ${thumbs?18:16}px `+NUN;ctx.textAlign='right';ctx.textBaseline='middle';
    selected.forEach((f,i)=>{
-    const y=thumbs?under+i*31:H-30-i*26,tw=Math.min(limit,ctx.measureText(f.text).width);
+    const y=thumbs?under+i*31:foot-i*26,tw=Math.min(limit,ctx.measureText(f.text).width);
     ctx.globalAlpha=Math.min(1,f.t)*(f.mine?1:.88);
     ctx.fillStyle='#190f21de';rr(ctx,W-41-tw,y-(thumbs?15:12),tw+20,thumbs?29:24,6);ctx.fill();
     ctx.fillStyle=f.mine?CUST:CREAM;ctx.fillText(f.text,W-31,y,limit);
@@ -5463,7 +5466,7 @@ function advanceFrame(now){
 /* ---------- UI ---------- */
 const $=id=>document.getElementById(id);
 /* Local observations contain only bounded enums and opaque local tokens. */
-const gameVersion='0.3.0-beta.147';
+const gameVersion='0.3.0-beta.148';
 let productEvents=null,productJoin=null;
 try{productEvents=window.CKProductEvents?.create({build:gameVersion,qa:new URLSearchParams(location.search).has('qa')});}catch(_){}
 const productRounds=new Map(),productIds=new Map();

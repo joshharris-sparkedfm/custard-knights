@@ -1,6 +1,6 @@
 # Custard Knights • Windows production and launch brief
 
-22 December 2026 | Sparked FM Ltd | 0.3.0-beta.145 | PRIVATE PLAYTEST · STEAM HOLD
+22nd December 2026 | Sparked FM Ltd | 0.3.0-beta.148 | PRIVATE PLAYTEST · STEAM HOLD
 This is the working record. The October beta.5 handoff describes an earlier export.
 
 ## Continue the current build

@@ -1,8 +1,10 @@
 # Pick up Custard Knights on another PC
 
-**22 December 2026 · Windows 0.3.0-beta.147 · Private playtest · Steam on hold**
+**22nd December 2026 · Windows 0.3.0-beta.148 · Private playtest · Steam on hold**
 
 [Play the preserved Windows copy on the review PC](../build/night/Beta145/Custard%20Knights.exe) · [Current work and launch checks](OVERNIGHT.md) · [Gameplay tour](PLAYTEST.md)
+
+**Beta 148 is louder, rowdier and fairer.** Chain knockouts and [the Herald shouts about it](../docs/shouts.webp), from Double Dollop to Pielimanjaro. On Hot and Extra hot [the hens fight back](../docs/hens-fight.webp): cross ones peck, some throw eggs and gangs pile on. From your second watch the [Sunday Roast](../docs/sunday-roast.webp) turns up instead of one of the bosses. Play just the two of you with no bots, or try a Duel. Everyone who played has their name on the results. Team mates wear their side’s colours and stand on its mark. The top rivals now punish button mashing. [Try it all](PLAYTEST.md#hear-the-shouts).
 
 **Beta 147 answers what the AI testers complained about.** Oven Watch now asks how hot you want it: [Mild, Hot or Extra hot](../docs/heat.webp). Hotter means more hens, sooner, and one in four falls over on its way out. Mild is the watch as it was. Holes on the rooftops look like holes and are named before your first fall. [On a phone](../docs/phone-147.webp) the text is larger and your knight is never hidden under your thumbs. The Cup says which round it is, and a couch party returns to its own setup. [Try it](PLAYTEST.md#how-hot).
 

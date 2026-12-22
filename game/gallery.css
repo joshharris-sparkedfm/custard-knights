@@ -66,6 +66,45 @@
 #howto .how::before{display:none}
 #howto .how strong{color:#ffe7b8}
 @media(max-width:800px){#settings .tuning{grid-template-columns:1fr}}
+#hudbtns:has(#pauseBtn:not([hidden])) #muteBtn{white-space:nowrap}
+#hudbtns:has(#pauseBtn:not([hidden])){min-width:max-content}
+#hudbtns:has(#pauseBtn:not([hidden])) button{padding-inline:4px}
+#settings .slider output{width:46px}
+#settings .textSize{display:flex;align-items:center;gap:8px;padding:4px 0}
+#settings .textSize span{flex:1;font-weight:800}
+#settings .textSize .btn{flex:0 1 auto;min-width:86px}
+#settings .textSize [data-v=large]{font-size:1.3em}
+#settings .textSize [aria-pressed=true]{background:linear-gradient(100deg,#a52c26,#7c192e);border-color:#ffd18d}
+/* Large text. Boxes and buttons grow with their words, so nothing is squeezed. */
+body[data-text=large]{--big:1.2}
+body[data-text=large] :is(.overlay>:not([aria-hidden=true]),#practiceHud,#campaignHUD,.rot-card){zoom:var(--big)}
+body[data-text=large] #menu .hero{zoom:calc(1/var(--big))}
+body[data-text=large] .deviceRecovery{zoom:var(--big);box-sizing:border-box;width:min(510px,calc(83vw - 24px));max-height:38vh}
+body[data-text=large] .ck-battle .ck-battle-setup>*{zoom:1.1}
+@media(min-width:1000px){body[data-text=large] .ck-battle .ck-battle-setup>*{zoom:var(--big)}}
+body[data-text=large] #joinPad{flex-wrap:wrap;justify-content:center}
+body[data-text=large] :is(#pause,#end)>.panel.honours{width:min(1016px,100%)}
+body[data-text=large] #pause>.panel.honours{width:min(910px,100%)}
+body[data-text=large] #cupResults th{overflow-wrap:normal;padding-inline:4px}
+@media(max-width:1000px){
+ body[data-text=large] .ledgerCols{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
+ body[data-text=large] #ledgerBest li{grid-template-columns:minmax(0,1fr) auto auto}
+}
+@media(max-width:600px){
+ body[data-text=large] .ledgerCols{grid-template-columns:1fr}
+ body[data-text=large] #menu.home-ov .home-utilities:has(#tLedger){grid-template-columns:repeat(2,minmax(0,1fr))}
+ body[data-text=large] #quickRoute .heat .seg button{padding-inline:8px}
+ body[data-text=large] #settings .slider{gap:7px}
+ body[data-text=large] #settings .slider input{min-width:0;flex:1 1 60px}
+}
+/* How to Play: what you want to do on the left, what to press on the right. */
+#howto .ctl{gap:12px}
+#howto .ctlrow{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,265px),1fr));gap:6px 34px;padding:10px 14px 12px;border:1px solid #d49c5f55;border-radius:4px;line-height:1.3}
+#howto .ctlrow h3{margin:4px 0 6px;font:400 20px/1.15 "Lilita One",sans-serif;color:#ffcf8e}
+#howto .ctlrow p{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:0;padding:5px 0;border-top:1px solid #d49c5f3d;color:#ffe7ce;font:800 15px/1.3 Nunito,sans-serif}
+#howto .ctlrow b{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:5px;font-weight:800;text-align:right}
+#howto .ctlrow i{font-style:normal;color:#f0cfae}
+#howto .ctlrow kbd{font-size:13px;color:#2a131c}
 
 #setup>.panel{padding-bottom:0}
 #setup .gobar{margin:0 -8px;padding:10px 8px;background:linear-gradient(#1e0f1afe,#190c15);border-top:1px solid #9d663a}

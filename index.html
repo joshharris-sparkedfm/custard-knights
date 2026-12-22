@@ -84,7 +84,8 @@ kbd{font-family:Nunito,sans-serif;font-weight:900;font-size:11px;background:var(
 #practiceStep{font:400 1.2em "Lilita One",sans-serif;color:#ffce77}
 #practiceCombatHint{color:#ffd9a0}
 #practiceHud>small:last-child{font-size:.75em;color:#d2b8af}
-#practiceHud.touchLesson{width:55%}
+/* Between the stick and Dash, whatever the size of the phone or the text. */
+#practiceHud.touchLesson{box-sizing:border-box;width:calc(100% - 350px/var(--big,1));left:calc(50% - 20px/var(--big,1))}
 @media(max-height:620px){
  #practiceHud{font-size:14px;padding:5px 9px;bottom:6px}
  #practiceHud>small:last-child{display:none}
@@ -748,9 +749,10 @@ select{font:inherit;font-weight:800;border:3px solid var(--ink);border-radius:12
           <details><summary>Power-ups and events</summary>The Chaos Meter fills with time and knockouts and unlocks sillier power-ups: <strong>Sensible</strong> (Zoomy Boots, Bubble Shield, Long Sword, Pork Pie, Magnet Mitts, Prickly Armour), <strong>Silly</strong> (Giant Head, Bouncy Arms, Swap-o-matic, Banana Trail, Ghost, Bee Swarm, Pie Traps) and <strong>Unhinged</strong> (Chicken Party, Custard Flood, Boss Mode, Disco Fever, Tiny Town, Meteor Shower, Lights Out, Jelly Arena). Every half a minute the arena itself kicks off: trapdoors, a pie catapult, a chicken stampede, gales, slow-mo, bounties, supply drops. Once a match Steve's golden egg drops. Now and then a shepherd's pie appears: eat it and feel the power of Norr.</details></div>
       </div>
       <div class="ctl">
-        <div class="ctlrow" data-in="kbm"><strong>Keyboard, just me:</strong> move <kbd>WASD</kbd>/<kbd>Arrows</kbd>, aim with the mouse, swing <kbd>Left click</kbd>/<kbd>Space</kbd>, dash <kbd>Shift</kbd>, block <kbd>Right click</kbd>/<kbd>E</kbd>, shout <kbd>1</kbd>&ndash;<kbd>4</kbd>, pause <kbd>P</kbd> or <kbd>Esc</kbd>.<br><strong>Two on one keyboard:</strong> P1 <kbd>WASD</kbd>, swing <kbd>F</kbd>, dash <kbd>G</kbd>, block <kbd>H</kbd>. P2 <kbd>Arrows</kbd>, swing <kbd>J</kbd>, dash <kbd>K</kbd>, block <kbd>L</kbd>, shout <kbd>7</kbd>&ndash;<kbd>0</kbd>.</div>
-        <div class="ctlrow" data-in="pad"><strong>Controller:</strong> left stick / d-pad moves, right stick aims. <kbd>A</kbd> / <kbd>RT</kbd> swings or fires. Sword: press for a light swing; keep holding through its recovery to charge, then release for a heavy. Pickup weapons: press to fire. <kbd>B</kbd> / <kbd>LB</kbd> dashes, <kbd>X</kbd> / <kbd>RB</kbd> / <kbd>LT</kbd> blocks, <kbd>Y</kbd> shouts. Remap gameplay in Settings; menu buttons stay fixed. <kbd>Start</kbd> pauses offline or opens the online match menu. On this PC assigns your controller to the knight whose seat you joined; recover that seat if the controller disconnects. In menus the stick / d-pad moves, <kbd>A</kbd> picks and <kbd>B</kbd> goes back. Faction Front shows its own bindings.</div>
-        <div class="ctlrow" data-in="touch"><strong>Touch:</strong> the stick on the left moves; Swing, Dash, Block and OI! are on the right. Sword: press Swing for a light swing; keep holding through its recovery to charge, then release for a heavy. Pickup weapons: Swing fires. Play with the phone sideways; small screens follow your knight (Settings can show the whole arena instead).</div>
+        <div class="ctlrow" data-in="kbm"></div>
+        <div class="ctlrow" data-in="pad"></div>
+        <div class="ctlrow" data-in="touch"></div>
+        <p class="note">Keys and buttons can be changed in Options.</p>
       </div>
     </div>
   </div>
@@ -765,6 +767,7 @@ select{font:inherit;font-weight:800;border:3px solid var(--ink);border-radius:12
       <label class="slider">Sounds <input type="range" id="sSfx" min="0" max="100"><output id="oSfx"></output></label>
       <label class="check"><input type="checkbox" id="cHerald"> Herald shouts your knockout streaks</label>
       <h3>Comfort</h3>
+      <div class="textSize" id="textSize" role="group" aria-labelledby="textSizeName"><span id="textSizeName">Text size</span><button class="btn" type="button" data-v="normal" aria-pressed="true">Normal</button><button class="btn" type="button" data-v="large" aria-pressed="false">Large</button></div>
       <label class="slider">Screen shake <input type="range" id="sShake" min="0" max="100"><output id="oShake"></output></label>
       <label class="check"><input type="checkbox" id="cFlash"> Reduce flashing (Disco Fever, explosions)</label>
       <p class="note">Adjust the shake and flashes during explosions and Disco Fever.</p>
@@ -1081,7 +1084,7 @@ function onHorse(e){
  const enabled=e.hero&&e.previewHorse|| (e.faction?(e.human?ridingHorse:e.remoteRide):ridingHorse&&!G.demo&&G.ents?.includes(e)&&isMine(e));
  return !!enabled&&(!!(liveCast()&&CKArmourKit.parts.pony&&CKArmour.liveRig())||CKTournamentArt.palfrey.naturalWidth===1280);
 }
-const SET={music:.55,sfx:1,shake:1,flash:true,names:'near',classic:false,whole:false,replay:true,herald:true};
+const SET={music:.55,sfx:1,shake:1,flash:true,names:'near',classic:false,whole:false,replay:true,herald:true,text:'normal'};
 try{ Object.assign(SET,CKPreferences.settings(JSON.parse(localStorage.getItem('ck-settings')||'{}'))); }catch(e){} function saveSet(){ try{ localStorage.setItem('ck-settings',JSON.stringify(SET)); }catch(e){} }
 // what a first-timer has already been taught, so tips show once
 const TAUGHT=new Set(); try{ (JSON.parse(localStorage.getItem('ck-taught')||'[]')).forEach(k=>TAUGHT.add(k)); }catch(e){}
@@ -3583,6 +3586,7 @@ function drawBanter(){
  const {e,text,t,max}=chosen;
  ctx.save();ctx.globalAlpha=clamp(Math.min(t/.22,(max-t+.035)/.13),0,1);
  const x=26,y=INPUT==='touch'?132:HUD_H-31; // Clear of the stick on a phone.
+ enlarge(x,INPUT==='touch'?y-35:y+19);
  ctx.font='800 '+hudPx(16)+'px '+NUN;
  const w=Math.min(338,Math.ceil(ctx.measureText(text).width))+32;
  const tint=e.team==='red'?'#ffae91':e.team==='blue'?'#b2e4ff':'#ffd899';
@@ -3599,7 +3603,7 @@ function drawNotice(b){
  const accent=alert?'#ffab84':b.kind==='objective'?'#ffdd9b':CREAM;
  const age=b.max-b.t,enter=clamp(age/.16,0,1);
  const y=(G.campaign?115:81)-7*(1-enter)**2;
- ctx.save();ctx.globalAlpha=Math.min(1,b.t/.24,.24+enter);
+ ctx.save();ctx.globalAlpha=Math.min(1,b.t/.24,.24+enter);enlarge(640,y);
  ctx.textBaseline='middle';ctx.textAlign='center';
  const title='900 23px '+NUN,detail='700 '+hudPx(16)+'px '+NUN;
  ctx.font=title;let width=ctx.measureText(b.title).width;
@@ -4003,7 +4007,8 @@ function drawHUD(){
  if(G.practice){plaque(500,2,280,40,12,true);otext(practice?.returns==='bombs'?'BOMB VOLLEY':practice?.returns?'SHIELD RETURNS':'CONTROLS PRACTICE',640,23,24,CREAM);return;}
  const W=HUD_W,H=HUD_H;
  if(G.campaign){
-  const x=99;
+  // In a short window the panel shares this row, so the clock keeps to the far left.
+  const x=hudX>0&&stH<456?(63-hudX)/hudS:99;
   ctx.save();ctx.fillStyle=lgrad(ctx,0,4,0,57,['#502823','#170f19']);
   rr(ctx,x-74,5,148,50,8);ctx.fill();ctx.strokeStyle='#dfa064';ctx.lineWidth=2;ctx.stroke();ctx.restore();
   otext(CKMatchRibbon.clock(G.time),x,30,30,G.time<15?'#ff9782':CREAM);
@@ -4046,7 +4051,14 @@ function drawHUD(){
 }
 // bottom-centre cards: the control card at the start, the death card while you wait, and one-off tips
 const hudPx=n=>INPUT==='touch'?Math.max(18,n):n;
-function card(lines,col=CUST,y=HUD_H-108){ ctx.save(); ctx.font=`900 ${hudPx(17)}px ${NUN}`; const w=Math.min(HUD_W-40,Math.max(...lines.map(l=>ctx.measureText(l).width))+44), h=lines.length*22+18; plaque(640-w/2,y-h/2,w,h,14,true);
+const BIG_TEXT=1.2; // The same step as --big in game/gallery.css.
+function enlarge(x,y,k=SET.text==='large'?BIG_TEXT:1){if(k!==1){ctx.translate(x,y);ctx.scale(k,k);ctx.translate(-x,-y);}return k;}
+// Tips at the foot of the screen sit between the stick and Dash, however small the phone. In a big window they sit in the middle.
+function footTip(wide){
+ const touch=INPUT==='touch',room=touch?(stW-350)/hudS:HUD_W-40;
+ return {x:HUD_W/2-(touch?20/hudS:0),k:Math.min(SET.text==='large'?BIG_TEXT:1,room/wide)};
+}
+function card(lines,col=CUST,y=HUD_H-108){ ctx.save(); const k=enlarge(640,y); ctx.font=`900 ${hudPx(17)}px ${NUN}`; const w=Math.min((HUD_W-40)/k,Math.max(...lines.map(l=>ctx.measureText(l).width))+44), h=lines.length*22+18; plaque(640-w/2,y-h/2,w,h,14,true);
  lines.forEach((l,i)=>{ ctx.font=(i?'700 '+hudPx(15):'900 '+hudPx(17))+'px '+NUN; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.lineWidth=3; ctx.strokeStyle=INK; ctx.strokeText(l,640,y-h/2+20+i*22,HUD_W-84); ctx.fillStyle=i?CREAM:col; ctx.fillText(l,640,y-h/2+20+i*22,HUD_W-84); }); ctx.restore(); }
 function keyboardProfile(st,n,two){return st?.dev==='touch'?'solo':st?.dev==='kb2'?'kb2':st?.dev==='kb1'?'kb1':n===2?'kb2':two?'kb1':'solo';}
 function controlLine(n){if(SEATS&&NET.role!=='client'&&!SEATS[n-1])return `P${n} · Seat vacant`;const two=NET.role!=='client'&&G.ents.filter(e=>e.human&&!e.netId).length>1;if(INPUT==='touch'&&(!two||n===touchSeat()))return (two?`P${n} · `:'')+'Stick moves · Swing / fire · Dash · Block';const st=(NET.role==='client'?null:SEATS?.[n-1])||classicDevices.get(n);if(st?.dev==='pad')return `P${n} · ${CKControls.describe(CONTROLS.pads[n-1],true)}`;return `P${n} · ${CKControls.describe(CKControls.keyboard(CONTROLS,keyboardProfile(st,n,two),st?.dev==='kb1'?(SEATS||[...classicDevices.values()]).some(x=>x?.dev==='kb2'):two))}`;}
@@ -4055,8 +4067,11 @@ const bottomBars=()=>Math.min(2,!!G.ev+!!(G.mayhem&&G.mayhem.kind!=='supply')+!!
 function knockoutRibbon(dead,first,second,multi){
  const progress=NET.role!=='client'&&dead.respawn>0?1-dead.respawn/1.8:null;
  // Thumbs rest in both lower corners, so on a phone the card sits between them.
- CKTournamentArt.knockout(ctx,INPUT==='touch'?416:24,HUD_H-65-(INPUT==='touch'?[0,42,80][bottomBars()]:0),448,(multi?'P'+dead.human+'  \u00b7  ':'')+first,
+ const touch=INPUT==='touch',at=footTip(464);
+ ctx.save();enlarge(touch?at.x:24,HUD_H-9,at.k);
+ CKTournamentArt.knockout(ctx,touch?at.x-224:24,HUD_H-65-(INPUT==='touch'?[0,42,80][bottomBars()]:0),448,(multi?'P'+dead.human+'  \u00b7  ':'')+first,
   dead.chick?'Back as a chicken. Swing to peck.':second,progress,hudPx(16));
+ ctx.restore();
 }
 function blockHint(n){
  const two=NET.role!=='client'&&G.ents.filter(e=>e.human&&!e.netId).length>1;
@@ -4081,7 +4096,7 @@ function quickKeys(n,e,multi){
 function drawKeyBar(mine,tip,y){
  const rows=mine.slice(0,2).map(e=>quickKeys(NET.role==='client'?1:e.human,e,mine.length>1));
  ctx.save();
- const width=rows.some(r=>r.length>4)?680:558,height=rows.length*36+(tip?30:10);
+ const wide=rows.some(r=>r.length>4)?680:INPUT==='touch'&&rows.length===1?500:558,{x:mid,k}=footTip(wide),tall=rows.length*36+(tip?30:10),width=wide*k,height=tall*k;
  // Select a clear strip once, so moving actors don't chase the help bar.
  if(G.helpY===undefined){
   const low=HUD_H-height/2-17;
@@ -4089,19 +4104,20 @@ function drawKeyBar(mine,tip,y){
   const cost=cy=>mine.reduce((total,e)=>{
    const x=(offX+scale*e.x-hudX)/hudS,foot=(offY+scale*e.y-hudY)/hudS;
    const head=(offY+scale*(headTop(e)-25)-hudY)/hudS;
-   if(e.dead||Math.abs(x-HUD_W/2)>width/2+48||foot+23<cy-height/2||head>cy+height/2)return total;
+   if(e.dead||Math.abs(x-mid)>width/2+48||foot+23<cy-height/2||head>cy+height/2)return total;
    return total+(isMine(e)?20:e.human?5:1);
   },0);
   G.helpY=lanes.reduce((best,cy)=>cost(cy)<cost(best)?cy:best);
  }
- const left=(HUD_W-width)/2,top=G.helpY-height/2;
+ enlarge(mid,G.helpY,k);
+ const left=mid-wide/2,top=G.helpY-tall/2;
  ctx.globalAlpha=clamp(Math.min((4-G.clock)*3,G.controlsUsed===undefined||G.pitLine?1:(Math.max(1.4,G.controlsUsed+.7)-G.clock)*3),0,1);
  if(ctx.globalAlpha<=0){ctx.restore();return;}
- ctx.fillStyle=lgrad(ctx,0,top,0,top+height,['#321b20fa','#180f1afa']);
- rr(ctx,left,top,width,height,8);ctx.fill();ctx.strokeStyle='#c79456';ctx.lineWidth=1.5;ctx.stroke();
+ ctx.fillStyle=lgrad(ctx,0,top,0,top+tall,['#321b20fa','#180f1afa']);
+ rr(ctx,left,top,wide,tall,8);ctx.fill();ctx.strokeStyle='#c79456';ctx.lineWidth=1.5;ctx.stroke();
  ctx.textAlign='center';ctx.textBaseline='middle';
  rows.forEach((row,i)=>{
-  const cy=top+21+36*i,indent=mine.length>1?44:10,cell=(width-indent-12)/row.length;
+  const cy=top+21+36*i,indent=mine.length>1?44:10,cell=(wide-indent-12)/row.length;
   if(mine.length>1){ctx.font='900 15px '+NUN;ctx.fillStyle=CUST;ctx.fillText('P'+mine[i].human,left+23,cy);}
   row.forEach(([key,verb],j)=>{
    ctx.font='900 '+hudPx(15)+'px '+NUN;
@@ -4113,7 +4129,7 @@ function drawKeyBar(mine,tip,y){
    ctx.fillStyle=CREAM;ctx.fillText(verb,x+w+9+v/2,cy+1);
   });
  });
- if(tip){ctx.font='800 '+hudPx(16)+'px '+NUN;ctx.fillStyle='#ffe5c3';ctx.fillText(tip,640,top+height-14,width-20);}
+ if(tip){ctx.font='800 '+hudPx(16)+'px '+NUN;ctx.fillStyle='#ffe5c3';ctx.fillText(tip,mid,top+tall-14,wide-20);}
  ctx.restore();
 }
 function drawCards(){
@@ -5159,7 +5175,20 @@ function refreshControlValidation(){const error=controlError();$('controlsApply'
 function renderControlEditor(){if(!controlsDraft)return;const {pad,value}=controlProfile(),box=$('controlsFields');box.replaceChildren();for(const action of Object.keys(value)){const label=document.createElement('label');label.className='slider';label.textContent=({up:'Move up',down:'Move down',left:'Move left',right:'Move right',atk:'Swing / fire',dash:'Dash',block:'Block / parry',shout:'Shout'}[action]);const aliases=[...value[action]],select=document.createElement('select');select.id='controls-'+action;select.dataset.action=action;select.setAttribute('aria-label',label.textContent);const option=(v,text)=>{const o=document.createElement('option');o.value=String(v);o.textContent=text;select.appendChild(o);};if(value[action].length>1)option('aliases',CKControls.names(value,action)+' (current aliases)');for(const code of pad?CKControls.buttons:CKControls.keys)option(code,CKControls.label(code));select.value=value[action].length>1?'aliases':String(value[action][0]);select.onchange=()=>{value[action]=select.value==='aliases'?[...aliases]:[pad?+select.value:select.value];refreshControlValidation();};label.appendChild(select);box.appendChild(label);}refreshControlValidation();}
 function openControls(){controlsDraft=CKControls.normalize(CONTROLS);$('controlsProfile').value='solo';const seats=SEATS||[...classicDevices.values()],half1=seats.some(x=>x?.dev==='kb1'),half2=seats.some(x=>x?.dev==='kb2');$('controlsTopology').textContent=NET.role==='client'?'Online guest: Solo keyboard and Player 1 controller settings apply here.':half1?'Current keyboard device: half 1 '+(half2?'with half 2 (default F / G / H).':'alone (default F / Space, G / Shift, H / E).'):cfg.players>1?'Custom brawl: keyboard half 1 and half 2 settings; controllers use each logical player.':'Solo keyboard settings apply in solo quick / custom / Story / practice. Joined keyboard halves use their own settings.';renderControlEditor();showScreen('controls');}
 function swordChargeHelp(action='Swing'){return `Sword: press ${action} for a light swing; keep holding through its recovery to charge, then release for a heavy. Pickup weapons: ${action} fires.`;}
-function refreshControlHelp(){const sword=swordChargeHelp(),mouseSword=swordChargeHelp('Swing / left click');if($('onboardingInput'))$('onboardingInput').textContent='Keyboard: '+CKControls.describe(CONTROLS.keyboard.solo)+'. Mouse aims / left click swings or fires. Controller: '+CKControls.describe(CONTROLS.pads[0],true)+'. '+mouseSword;const kb=document.querySelector('#howto [data-in="kbm"]'),pad=document.querySelector('#howto [data-in="pad"]');if(kb)kb.textContent='Solo keyboard: '+CKControls.describe(CONTROLS.keyboard.solo)+'. Mouse aims, left click swings or fires, right click blocks. Keyboard half 1: '+CKControls.describe(CKControls.keyboard(CONTROLS,'kb1',true))+'. Keyboard half 2: '+CKControls.describe(CONTROLS.keyboard.kb2)+'. '+mouseSword+' Shout 1-4 / 7-0. Escape / P opens the match menu.';if(pad)pad.textContent=CONTROLS.pads.map((p,i)=>`Player ${i+1}: ${CKControls.describe(p,true)}.`).join(' ')+' '+sword+' Menus: stick / d-pad moves, A picks, B goes back. Gameplay can be remapped in Settings. Recover a missing controller to its chosen seat. Factions uses your solo keys and first controller.';}
+// How to Play: one short row for each thing you can do, with the keys you have set.
+function keyRows(title,rows){return '<section><h3>'+esc(title)+'</h3>'+rows.map(([what,...keys])=>'<p><span>'+esc(what)+'</span><b>'+keys.map(k=>k[0]==='~'?'<i>'+esc(k.slice(1))+'</i>':'<kbd>'+esc(k)+'</kbd>').join('')+'</b></p>').join('')+'</section>';}
+function keyNames(p,action){const names=p[action].map(CKControls.label);return names.includes('Left Shift')&&names.includes('Right Shift')?['Shift',...names.filter(n=>!n.endsWith(' Shift'))]:names;}
+function moveNames(p){return [0,1].flatMap(i=>{const set=['up','left','down','right'].map(k=>p[k][i]).filter(Boolean);return set.length===4&&set.every(k=>k.startsWith('Arrow'))?['Arrow keys']:set.map(CKControls.label);});}
+function controlSheets(){
+ const big=['Big swing','~Hold Swing, then let go'],keys=(p,mouse,shout)=>[['Move',...moveNames(p)],...(mouse?[['Aim','Mouse']]:[]),['Swing',...(mouse?['Left click']:[]),...keyNames(p,'atk')],big,['Dash',...keyNames(p,'dash')],['Block',...(mouse?['Right click']:[]),...keyNames(p,'block')],['Shout',...shout],...(mouse?[['Pause','Esc','P']]:[])];
+ const pads=new Map();CONTROLS.pads.forEach((p,i)=>{const k=JSON.stringify(p);pads.set(k,[...(pads.get(k)||[]),i+1]);});
+ return {
+  kbm:keyRows('Keyboard: just you',keys(CONTROLS.keyboard.solo,true,['1','2','3','4']))+keyRows('Keyboard: Player 1 of 2',keys(CKControls.keyboard(CONTROLS,'kb1',true),false,['1','2','3','4']))+keyRows('Keyboard: Player 2 of 2',keys(CONTROLS.keyboard.kb2,false,['7','8','9','0'])),
+  pad:[...pads].map(([k,who])=>{const p=JSON.parse(k);return keyRows(pads.size===1?'Controller':(who.length>1?'Controllers ':'Controller ')+who.join(', '),[['Move','Left stick','D-pad'],['Aim','Right stick'],['Swing',...keyNames(p,'atk')],big,['Dash',...keyNames(p,'dash')],['Block',...keyNames(p,'block')],['Shout',...keyNames(p,'shout')],['Pause','Start']]);}).join('')+keyRows('In menus',[['Move','Left stick','D-pad'],['Pick','A'],['Back','B']]),
+  touch:keyRows('Touch',[['Move','Stick'],['Swing','Swing'],big,['Dash','Dash'],['Block','Block'],['Shout','OI!'],['Pause','Pause']])
+ };
+}
+function refreshControlHelp(){const sword=swordChargeHelp(),mouseSword=swordChargeHelp('Swing / left click');if($('onboardingInput'))$('onboardingInput').textContent='Keyboard: '+CKControls.describe(CONTROLS.keyboard.solo)+'. Mouse aims / left click swings or fires. Controller: '+CKControls.describe(CONTROLS.pads[0],true)+'. '+mouseSword;for(const [kind,rows] of Object.entries(controlSheets())){const box=document.querySelector('#howto [data-in="'+kind+'"]');if(box)box.innerHTML=rows;}}
 function applyControls(){if(!controlsDraft||controlError())return false;CONTROLS=CKControls.normalize(controlsDraft);rideBindings=CKControls.rideBindings(CONTROLS);$('rideHelp').textContent=rideBindings.help;clearArenaInput();for(const gp of PADS){blockedArenaPads.set(gp.index,new Set(['release']));const pv=padPrev[gp.index]||(padPrev[gp.index]={});pv.gameplayShout=true;}let saved=true;try{localStorage.setItem(CKControls.KEY,JSON.stringify(CONTROLS));}catch(_){saved=false;}$('controlsSavedStatus').textContent=saved?'Gameplay controls saved on this device.':'Gameplay controls apply for this session. This device could not save them.';refreshControlHelp();if(typeof refreshSetup==='function')refreshSetup();if(partyOpen())renderParty();if(practice)practiceRender();showScreen('settings');return true;}
 $('controlsOpen').onclick=openControls;$('controlsProfile').onchange=renderControlEditor;$('controlsApply').onclick=applyControls;$('controlsCancel').onclick=()=>showScreen('settings');$('controlsReset').onclick=()=>{controlsDraft=CKControls.fresh();renderControlEditor();$('controlsStatus').textContent='Default controls are ready. Apply to save them, or Cancel to keep your controls.';};
 
@@ -5252,6 +5281,10 @@ $('sMusic').oninput=e=>{ SET.music=+e.target.value/100; $('oMusic').value=e.targ
 $('sSfx').oninput=e=>{ SET.sfx=+e.target.value/100; $('oSfx').value=e.target.value+'%';syncWarningAudio();saveSet(); };
 $('sShake').oninput=e=>{ SET.shake=+e.target.value/100; $('oShake').value=e.target.value+'%'; saveSet(); };
 $('cFlash').onchange=e=>{ SET.flash=!e.target.checked; saveSet(); };
+// Large text grows every menu, the story strip and the tips drawn during a match.
+function applyTextSize(){if(SET.text==='large')document.body.dataset.text='large';else delete document.body.dataset.text;for(const b of $('textSize').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.v===SET.text));}
+for(const b of $('textSize').querySelectorAll('button'))b.onclick=()=>{SET.text=b.dataset.v;applyTextSize();saveSet();b.scrollIntoView({block:'nearest'});};
+applyTextSize();
 $('cNames').onchange=e=>{ SET.names=e.target.checked?'all':'near'; saveSet(); };
 $('cRide').onchange=e=>setRide(e.target.checked);
 $('cSprites').onchange=e=>{ SET.classic=e.target.checked; saveSet(); };

@@ -6347,6 +6347,7 @@ if(window.CKMassBattle&&window.CKMassBattleUI){
    if(!sound)return;const demo=G.demo;
    try{G.demo=false;sfx(sound,undefined,meta.volume);}finally{G.demo=demo;}
   },
+  onFriends:()=>showScreen('friendsRoute'),
   onExit:()=>{massBattleWalk.clear();clearFactionSprites();for(const k of Object.keys(keys))delete keys[k];pollPads();primeHallPads();toMenu();},
   makeActor:p=>{
    const kind=p.attack&&SWINGS[p.attack.kind]?p.attack.kind:'light',duration=SWINGS[kind].dur;

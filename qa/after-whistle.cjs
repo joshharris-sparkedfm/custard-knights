@@ -17,7 +17,7 @@ module.exports=async({send,run,snap,sleep,errors})=>{
   window.clickText=(box,t)=>[...box.querySelectorAll('button')].find(n=>n.textContent===t).click();
   window.joinTest=()=>{
    hall.querySelector('[data-pick=size] [data-piece="4"]').click();
-   hall.querySelector('.ck-battle-online').open=true;
+   hall.querySelector('.ck-battle-friends').open=hall.querySelector('.ck-battle-online').open=true;
    const select=hall.querySelector('[aria-label="Online playlist"]');
    select.value='ranked';select.dispatchEvent(new Event('change'));
    hall.querySelector('[aria-label="Player access key"]').value='fixture';

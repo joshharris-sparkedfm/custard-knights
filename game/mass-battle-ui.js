@@ -355,11 +355,15 @@
     else root.CKTournamentArt.court.addEventListener('load',refreshPreview,{once:true});
    }
    const extra=el('div',null,'ck-front-drawers');sheet.appendChild(extra);
-   const details=el('details',null,'ck-battle-online');details.appendChild(el('summary','Play online · experimental'));details.appendChild(el('p','Hosts choose both factions. Existing rooms and ranked play assign teams. Private ladder matches require full human teams and a host account.','ck-battle-help'));details.append(el('p','Practice results stay in this battle. Private ladder ratings belong to your host’s server and account, with separate records for each mode and army size.','ck-battle-help'));urlInput=el('input');urlInput.type='url';urlInput.value=options.serverUrl||'ws://localhost:8787';urlInput.spellcheck=false;urlInput.setAttribute('aria-label','Battle server WebSocket address');roomInput=el('input');roomInput.placeholder='Leave blank to find a battle';roomInput.maxLength=40;roomInput.autocomplete='off';
+   // What works today comes first. The battle server is for whoever runs one.
+   const friends=el('details',null,'ck-battle-friends');friends.appendChild(el('summary','Play with friends'));
+   if(options.onFriends)friends.append(button('Share a Quick Brawl',()=>{close();options.onFriends();}),el('p','Up to 4 of you on one screen, or 8 online with a room code.','ck-battle-help'));
+   friends.append(el('p','Battles this big have no room codes yet. One of you has to run a battle server and give the others its address.','ck-battle-help'));
+   const details=el('details',null,'ck-battle-online');friends.appendChild(details);details.appendChild(el('summary','I have a battle server address'));details.appendChild(el('p','Hosts choose both factions. Existing rooms and ranked play assign teams. Private ladder matches require full human teams and a host account.','ck-battle-help'));details.append(el('p','Practice results stay in this battle. Private ladder ratings belong to your host’s server and account, with separate records for each mode and army size.','ck-battle-help'));urlInput=el('input');urlInput.type='url';urlInput.value=options.serverUrl||'';urlInput.placeholder='wss://';urlInput.spellcheck=false;urlInput.setAttribute('aria-label','Battle server WebSocket address');roomInput=el('input');roomInput.placeholder='Leave blank to find a battle';roomInput.maxLength=40;roomInput.autocomplete='off';
    playlistSelect=select([['casual','Casual with bots'],['ranked','Private test ladder (human only)']],'casual');playlistSelect.setAttribute('aria-label','Online playlist');accessInput=el('input');accessInput.type='password';accessInput.setAttribute('aria-label','Player access key');accessInput.autocomplete='off';accessInput.spellcheck=false;accessInput.maxLength=512;accessInput.placeholder='Supplied privately by your host';accessInput.setAttribute('aria-describedby','ck-battle-access-help');const accessHelp=el('p','Your host supplies this optional key privately. A key is required for the private test ladder. It stays in memory until you leave Faction Front; never put it in an address, room code or invite.','ck-battle-help');accessHelp.id='ck-battle-access-help';playlistHelp=el('p',null,'ck-battle-help');playlistHelp.setAttribute('aria-live','polite');
-   details.append(el('p','Use the same battle server as your friends. Large online battles still require network and player load testing.','ck-battle-help'),field('Server address',urlInput),field('Online playlist',playlistSelect),playlistHelp,field('Player access key (optional)',accessInput),accessHelp,field('Room code (optional)',roomInput));onlineBtn=button('Join online battle',startOnline);cancelBtn=button('Cancel search',cancelOnline);cancelBtn.hidden=true;const onlineActions=el('div',null,'ck-battle-actions');onlineActions.append(onlineBtn,cancelBtn);details.appendChild(onlineActions);extra.append(details,notes);
-   resetDrawers=()=>{details.open=false;notes.open=false;};
-   for(const [panel,other] of [[details,notes],[notes,details]]){
+   details.append(el('p','Use the same battle server as your friends. Large online battles still require network and player load testing.','ck-battle-help'),field('Server address',urlInput),field('Online playlist',playlistSelect),playlistHelp,field('Player access key (optional)',accessInput),accessHelp,field('Room code (optional)',roomInput));onlineBtn=button('Join online battle',startOnline);cancelBtn=button('Cancel search',cancelOnline);cancelBtn.hidden=true;const onlineActions=el('div',null,'ck-battle-actions');onlineActions.append(onlineBtn,cancelBtn);details.appendChild(onlineActions);extra.append(friends,notes);
+   resetDrawers=()=>{friends.open=false;details.open=false;notes.open=false;};
+   for(const [panel,other] of [[friends,notes],[notes,friends]]){
     panel.addEventListener('toggle',()=>{
      if(!panel.open)return;
      other.open=false;
@@ -456,6 +460,7 @@
   function startOnline(recover){
    const recovery=recover===true&&canReconnect?reconnectConfig:null;if(recover===true&&!recovery)return;
    const wantsRanked=!!recovery||playlistSelect.value==='ranked',accessToken=recovery?recovery.accessToken:accessInput.value.trim();if(wantsRanked&&!accessToken){setStatus('The private test ladder requires a player access key from your host.',true);accessInput.focus();return;}
+   if(!recovery&&!urlInput.value.trim()){setStatus('Ask whoever runs the battle server for its address, and put it in the first box.',true);urlInput.focus();return;}
    let address;try{address=new URL(recovery?recovery.address:urlInput.value.trim());if(!['ws:','wss:'].includes(address.protocol)||address.username||address.password||address.search||address.hash)throw Error();if(root.location&&root.location.protocol==='https:'&&address.protocol!=='wss:')throw Error('secure');if(accessToken&&address.protocol!=='wss:'&&!['localhost','127.0.0.1','[::1]'].includes(address.hostname))throw Error('key');}catch(e){setStatus(e.message==='secure'?'This secure page needs a wss:// battle server.':e.message==='key'?'Protect your player key: use wss:// for a remote battle server. ws:// is allowed only on this computer.':'Enter a ws:// or wss:// battle server address without passwords, query parameters or fragments.',true);return;}
    if(recovery)disconnect(false);else{disconnect();clearRanking();productRound=null;state=snap=null;localId='';activeMode=modeSelect.value;activeTeamSize=+sizeSelect.value;}online=true;decoder=root.CKMassBattleWire?root.CKMassBattleWire.createDecoder():null;resyncRequested=false;lastResync=-Infinity;wireActive=false;networkStats.full=networkStats.delta=networkStats.resync=0;const attempt=epoch;connectionPhase='connecting';onlineBtn.disabled=true;cancelBtn.hidden=!!recovery;setStatus(recovery?'Reconnecting to your reserved battle…':'Connecting to battle server…');
    productAttempt={attemptId:productToken(),format:'faction',mode:activeMode,online:true,reconnect:!!recovery};report('join_attempt',{...productAttempt});
@@ -707,7 +712,7 @@
   }
   function hideModal(){modal.hidden=true;modalKind='';resetInput();canvas.focus();}
   function focusedUI(){return !setup.hidden||!modal.hidden;}
-  function uiControls(box){return Array.from(box.querySelectorAll('button:not(:disabled),input:not(:disabled),select:not(:disabled),summary')).filter(n=>{const closed=n.closest('details:not([open])');return (!pieceSteps.has(n)||n.tabIndex===0)&&n.getClientRects().length&&(!closed||n.tagName==='SUMMARY'&&n.parentElement===closed);});}
+  function uiControls(box){return Array.from(box.querySelectorAll('button:not(:disabled),input:not(:disabled),select:not(:disabled),summary')).filter(n=>{const closed=n.closest('details:not([open])');return (!pieceSteps.has(n)||n.tabIndex===0)&&n.getClientRects().length&&(!closed||n.tagName==='SUMMARY'&&n.parentElement===closed&&!closed.parentElement.closest('details:not([open])'));});}
   let padRemoved=false,awaitRest=false,padNote=null,padId='';
   function padDeparted(event){
    // A replacement can reuse the same index before we poll again.
@@ -811,7 +816,7 @@
    return {moveX:mx,moveY:my,aimX:aim.x/len,aimY:aim.y/len,attack:mouseAttack||pendingTaps.has('Mouse0')||key('atk')||action('atk')||tapped('atk'),heavy:false,guard:mouseGuard||pendingTaps.has('Mouse2')||key('block')||action('block')||tapped('block'),dash:key('dash')||action('dash')||tapped('dash'),ability:held(binds.skill)||action('shout')||tapped('skill')};
   }
   function dismissSetup(){
-   const drawer=setup.querySelector('details[open]');
+   const drawer=Array.from(setup.querySelectorAll('details[open]')).pop();
    if(!drawer){close();return;}
    drawer.open=false;drawer.querySelector('summary')?.focus({preventScroll:true});setup.scrollTop=0;
   }

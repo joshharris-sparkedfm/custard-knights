@@ -4,6 +4,14 @@ Start in the hall. The red book opens Story. The projector opens Films, where yo
 
 ![The current Windows hall](../docs/hall-111.webp)
 
+## Keep the last break
+
+At the end of Oven Watch, wait for the coin total. If the game cannot save the result, **Retry save** takes the place of Restart Horde. Check that the game can write to storage and try again. You can keep the win without replaying the fight if the retry succeeds.
+
+You can also leave. The warning tells you which wave you can play again. Before the first saved break, leaving loses the result. A collection reward that already saved counts once even if you play the final wave again.
+
+![Same rejected save at wave 15. The old results above showed 30 coins. Below, Retry save and the last saved wave stay visible.](../docs/watch-retry.webp)
+
 ## Bash and step away
 
 Hold Block, then hold Swing. Lower your shield after a quarter of a second. Keep Swing down another second as you step back, then let go. Your sword should stay low. Tap Swing again for one quick cut. Try the same move in Quick Brawl, Oven Watch and Faction Front. If you already drew the sword for a heavy, a quick touch of Block still lets you finish the attack.

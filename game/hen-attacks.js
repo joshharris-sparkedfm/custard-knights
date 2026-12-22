@@ -9,12 +9,17 @@ const cap=(x,a,b)=>Math.min(b,Math.max(a,x)),distance=(a,b)=>Math.hypot(a.x-b.x,
 const cream='#ffefdb',gold='#ffdc88',rose='#ff9583';
 // The only numbers that differ between the two heats. Every tell is longer than a person needs to
 // react, and rest is the breather one knight gets before any of these may pick on them again.
+// Nothing about the timing of an attack ever depends on who it is for. How many hens fancy it does: a knight who is
+// putting them away gets the star treatment. That is the last line of each heat.
+const heated=({star,...p})=>Object.freeze({...p,star:Object.freeze({...p,...star})});
 const HEAT=Object.freeze([
  null,
- Object.freeze({puff:.6,run:200,chase:3.2,wind:.55,leap:560,fly:.37,each:2,all:3,goes:1,ally:3,mate:2,born:5,spite:0,gap:.5,rest:.9,
-  wiggle:.9,lay:.42,arc:1.05,again:2.7,air:1,bored:10,ready:.72,jump:.44,crew:2,hold:1.8,lull:7}),
- Object.freeze({puff:.5,run:228,chase:4.2,wind:.44,leap:600,fly:.36,each:3,all:5,goes:2,ally:2,mate:1,born:3,spite:1,gap:.25,rest:.4,
-  wiggle:.65,lay:.34,arc:.92,again:1.7,air:2,bored:12,ready:.56,jump:.4,crew:3,hold:1.6,lull:5})
+ heated({puff:.6,run:200,chase:3.2,wind:.55,leap:560,fly:.37,each:1,all:3,goes:1,ally:3,mate:4,born:5,spite:0,gap:1.5,rest:2.7,reach:48,nip:2,
+  wiggle:.9,lay:.42,arc:1.05,again:2.7,air:1,bored:10,ready:.72,jump:.44,crew:2,hold:1.8,lull:7,
+  star:{each:3,mate:1,gap:.2,rest:.4,reach:220,nip:.6}}),
+ heated({puff:.5,run:228,chase:4.2,wind:.44,leap:600,fly:.36,each:2,all:5,goes:2,ally:2,mate:2,born:3,spite:1,gap:.4,rest:.6,reach:70,nip:1,
+  wiggle:.65,lay:.34,arc:.92,again:1.7,air:2,bored:12,ready:.56,jump:.4,crew:3,hold:1.6,lull:5,
+  star:{each:3,mate:1,gap:.2,rest:.3,reach:150}})
 ]);
 const LINES=Object.freeze({
  cross:'That hen is cross! Dodge its flying peck, then bonk it.',
@@ -22,11 +27,13 @@ const LINES=Object.freeze({
  pile:'Pile-on! Dash or Swing to shake them off.'
 });
 const heat=s=>s.phase==='attack'?HEAT[s.spice]:null;
-const own=s=>s.fury??={serial:0,lull:3,rest:[],dry:[],feet:[],hearts:[],egged:[],barged:[],hats:[],eggs:[],yolk:[],taught:{},teach:0};
+const own=s=>s.fury??={serial:0,lull:3,rest:[],falls:[],dry:[],feet:[],hearts:[],egged:[],barged:[],hats:[],eggs:[],yolk:[],taught:{},teach:0};
 const doing=(b,kind,...steps)=>b.act?.kind===kind&&(!steps.length||steps.includes(b.act.step));
 const YOLK=46,HELMET=[[-18,51],[18,53],[0,72]];
 // How wide a pile-on lands, and how long they are up there before anything can shift them.
 const LAND=62,GRIP=.6;
+// Hens seen off per fall before the flock takes a proper interest in you.
+const STAR=9.5;
 // A flying peck starts from between NEAR and FAR. Any closer and its arrow comes out of your own feet.
 const NEAR=112,FAR=205,HOPS=3,HOP=.36;
 const clear=(b,e)=>distance(b,e)>=NEAR&&!(b.y<e.y&&Math.abs(b.x-e.x)<44&&e.y-b.y<150); // Straight behind a crest she needs a bit more.
@@ -42,6 +49,11 @@ function install(kit){
  const open=(s,e)=>!(own(s).rest[e.id]>0)&&!busy(s)&&alive(e)&&exposed(e)&&!(e.stun>0)&&!(e.slip>0);
  // Nobody loses a heart to these in the moment after a spin, a slide or another hit.
  const steady=(s,e)=>(own(s).feet[e.id]??9)>=.35;
+ // The flock talks. This is how many hens a knight sees off for each time they end up on the floor.
+ const terms=(s,e)=>{
+  const p=heat(s);
+  return p&&e.human&&(e.score||0)/(1+(own(s).falls[e.id]||0))>=STAR?p.star:p;
+ };
  const book=(s,e,n)=>{const f=own(s);f.rest[e.id]=Math.max(f.rest[e.id]||0,n)};
  const begin=(s,b,kind,step,t,e,more)=>{b.act={kind,step,t,who:e.id,n:++own(s).serial,age:0,...more};b.windTarget=null};
  function teach(s,kind){
@@ -59,8 +71,9 @@ function install(kit){
   return mad.length<p.all&&mad.filter(h=>h.act.who===e.id).length<p.each;
  };
  function anger(s,b,e,woke){
-  const p=heat(s);
-  if(!p||!rules.trick(s,'cross')||!e||!alive(e)||b===s.boss||b.hp<=0||b.act||b.calm>0)return false;
+  if(!heat(s)||!e)return false;
+  const p=terms(s,e);
+  if(!rules.trick(s,'cross')||!alive(e)||b===s.boss||b.hp<=0||b.act||b.calm>0)return false;
   if(distance(b,s.oven)<b.r+62)return false; // Beak in the oven. Too busy to take offence.
   if(!e.human&&b.id%p.ally)return false; // Allies get chased now and then. It is mostly about you.
   if(!room(s,p,e))return false;
@@ -104,7 +117,7 @@ function install(kit){
    const d=distance(b,e)||1,turn=open(s,e);
    b.face=Math.atan2(e.y-b.y,e.x-b.x);b.flutter=.35;
    if(turn&&d<FAR&&clear(b,e)){
-    a.step='wind';a.t=p.wind;a.age=0;b.vx=b.vy=0;book(s,e,p.wind+p.fly+p.gap);api.sound('charge');return;
+    a.step='wind';a.t=p.wind;a.age=0;b.vx=b.vy=0;book(s,e,p.wind+p.fly+terms(s,e).gap);api.sound('charge');return;
    }
    if((a.t-=dt)<=0){b.act=null;b.calm=5;return}
    if(turn&&d<FAR){ // Her go, and no room to take it. Hop back, or lose her nerve if you keep coming.
@@ -338,6 +351,7 @@ function install(kit){
  function struck(s,b,e,damage){
   const g=stage;if(g?.horde!==s||!heat(s)||b===s.boss)return;
   const a=b.act,away=Math.atan2(b.y-e.y,b.x-e.x);
+  if(e.human)s.fury.led=0;
   if(doing(b,'pile','on')){
    // A friend with a sword is a sort of help.
    const under=knight(g,a.who);
@@ -346,7 +360,7 @@ function install(kit){
    return;
   }
   if(b.hp<=0){ // Somebody saw that, and she was their best friend.
-   if(b.id%heat(s).mate)return;
+   if(b.id%terms(s,e).mate)return;
    const pal=s.hens.filter(h=>h.hp>0&&!h.act&&!h.eggs&&!(h.stun>0)&&!(h.calm>0)&&distance(h,b)<170).sort((x,y)=>distance(x,b)-distance(y,b))[0];
    if(pal)anger(s,pal,e);
    return;
@@ -405,11 +419,11 @@ function install(kit){
    return;
   }
   const f=own(s);
-  f.lull-=dt;f.teach=Math.max(0,f.teach-dt);
+  f.led=(f.led||0)+dt;f.lull-=dt;f.teach=Math.max(0,f.teach-dt);
   for(const e of g.ents)for(const k of ['rest','dry','egged','barged'])f[k][e.id]=Math.max(0,(f[k][e.id]||0)-dt);
   for(const e of g.ents)f.feet[e.id]=!alive(e)||e.stun>0||e.slip>0?0:Math.min(9,(f.feet[e.id]??9)+dt);
   // However a knight was hurt, they get a moment before the next clever idea.
-  for(const e of g.ents){if(f.hearts[e.id]>e.hp)book(s,e,p.rest);f.hearts[e.id]=e.hp}
+  for(const e of g.ents){if(f.hearts[e.id]>e.hp)book(s,e,terms(s,e).rest);if(f.hearts[e.id]>0&&!alive(e))f.falls[e.id]=(f.falls[e.id]||0)+1;f.hearts[e.id]=alive(e)?e.hp:0}
   for(const b of s.hens){
    b.calm=Math.max(0,(b.calm||0)-dt);
    if(b.skid){
@@ -471,7 +485,8 @@ function install(kit){
  const fresh=(b,more=0)=>(stage?.horde.fury?.hats[b.act.who]?.on??0)<GRIP+more;
  // Gravy, or a dinner landing on her: whatever she was up to is off.
  const tumble=b=>{if(b.act){b.act=null;b.calm=Math.max(b.calm||0,3)}};
- return {step,walk,struck,bat,helper,tumble,
+ return {step,walk,struck,bat,helper,tumble,terms,
+  led:s=>(s.fury?.led||0)<10, // Has anybody real hit a hen lately?
   // Your own sword cannot reach your own hat, and it goes under a crew in the air or a hen that is busy flouncing off.
   spares:(b,e)=>doing(b,'pile','jump')||doing(b,'pile','on')&&(b.act.who===e.id||fresh(b))||b.skid?.hop>0,
   // Helpers let a crouching crew have its go, and wait a moment before they knock hats off for you.

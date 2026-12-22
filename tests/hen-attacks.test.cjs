@@ -98,8 +98,8 @@ test('a shield stops the flying peck, a sword swats it, and a shield can cover a
  }
 });
 test('a crowd has to take turns: a few cross at once, one leap at a time and a breather after every hit',()=>{
- for(const heat of [1,2]){
-  const t=court({heat,wave:2,at:[[640,440]]}),p=F.HEAT[heat];t.you.hp=1e6;for(let i=0;i<14;i++)t.hen(640+Math.cos(i)*62,440+Math.sin(i)*62,'heavy',{cd:1e9});
+ for(const heat of [1,2])for(const star of [false,true]){
+  const t=court({heat,wave:2,at:[[640,440]]}),p=star?F.HEAT[heat].star:F.HEAT[heat];t.you.score=star?500:0;t.you.hp=1e6;for(let i=0;i<14;i++)t.hen(640+Math.cos(i)*62,440+Math.sin(i)*62,'heavy',{cd:1e9});
   t.run(DT);let most=0,both=0,n=0;const starts=[];let was=new Set();
   t.run(16,()=>{for(const b of t.s.hens)b.hp=3;if(n++%45===0){t.you.face=n;t.swing(t.you)}const mad=t.s.hens.filter(b=>b.act?.kind==='cross'&&b.act.who===0);most=Math.max(most,mad.length);
    const up=mad.filter(b=>doing(b,'wind')||doing(b,'leap'));both=Math.max(both,up.length);for(const b of up)if(!was.has(b.act.n))starts.push(t.g.clock);was=new Set(up.map(b=>b.act.n));for(const b of t.s.hens)b.cd=1e9});
@@ -107,6 +107,15 @@ test('a crowd has to take turns: a few cross at once, one leap at a time and a b
   for(let i=1;i<starts.length;i++)a.ok(starts[i]-starts[i-1]>=p.wind+p.fly);
   const pecks=t.hurt.map(h=>h.at);for(let i=1;i<pecks.length;i++)a.ok(pecks[i]-pecks[i-1]>=p.rest-.02,'hits '+(pecks[i]-pecks[i-1]));
  }
+});
+test('whoever is doing well gets the attention, whoever keeps falling over gets a break, and Mild never looks',()=>{
+ const pecks=(heat,score,falls=0,human=1)=>{const t=court({heat,wave:1,humans:human}),b=t.hen(600,440,'heavy',{cd:0});t.run(DT);if(t.s.fury)t.s.fury.falls[0]=falls;t.you.score=score;t.run(12,()=>{b.hp=3;t.you.hp=3;t.you.x=b.x+34;t.you.y=b.y;t.you.inv=0;if(b.act)b.act=null;b.calm=9});return t.hurt.length};
+ a.ok(pecks(1,30)>pecks(1,30,9)*1.5&&pecks(1,30,9)===pecks(1,0),[pecks(1,30),pecks(1,30,9)]+'');for(const heat of [1,2])a.ok(F.HEAT[heat].star.each>F.HEAT[heat].each&&F.HEAT[heat].star.rest<F.HEAT[heat].rest);
+ a.equal(pecks(1,900,0,0),pecks(1,0,0,0),'helpers are never the star');a.equal(pecks(0,30),pecks(0,0));
+ const drawn=(heat,score)=>{const t=court({heat,wave:1,at:[[640,520]]}),b=t.hen(760,440,'hen',{cd:9});t.you.score=score;t.run(1.2);return t.you.y-b.y};
+ a.ok(drawn(1,30)<drawn(1,0)-10,'they come over for a word');a.equal(drawn(0,30),drawn(0,0));
+ const t=court();t.run(DT);t.you.score=30;t.you.hp=0;t.you.dead=true;t.run(1);a.equal(t.s.fury.falls[0],1,'one fall counts once');t.you.dead=false;t.you.hp=3;t.run(1);a.equal(t.s.fury.falls[0],1);
+ for(const heat of [1,2])for(const k of ['puff','wind','fly','leap','arc','ready','jump','hold','wiggle'])a.equal(F.HEAT[heat].star[k],F.HEAT[heat][k],'the warning never gets shorter: '+k);
 });
 test('nobody loses a heart to these while they are spinning, sliding or just getting up',()=>{
  const t=court({wave:2});t.hen(740,440,'runner',{act:{kind:'cross',step:'wind',t:.05,age:0,who:0,n:1,goes:1}});
@@ -197,7 +206,7 @@ test('hens on a helmet lift the name and the hearts, and nothing else does',()=>
  a.equal(F.crown({horde:{}},{id:0}),0);a.match(read('index.html'),/headTop=e=>headBare\(e\)-\(G\?\.horde&&globalThis\.CKHenAttacks\?\.crown\(G,e\)\|\|0\)/);
 });
 test('helpers leave a crouching crew to it, then lend a sword',()=>{
- const t=pile(1,{at:[[640,440],[700,470]]}),e=t.g.ents[1];t.run(DT*3);const crew=t.s.hens.filter(b=>b.act?.kind==='pile');a.equal(crew.length,2);t.s.hens=crew;for(const b of crew)b.lane=1;e.atkCd=0;
+ const t=pile(1,{at:[[640,440],[700,470]]}),e=t.g.ents[1];t.run(DT*3);const crew=t.s.hens.filter(b=>b.act?.kind==='pile');a.equal(crew.length,2);t.s.hens=crew;for(const b of crew)b.lane=1;e.atkCd=0;t.s.fury.led=0;
  for(const b of crew){e.x=b.x-30;e.y=b.y;a.equal(t.watch.bot(t.g,e).atk,false,'not while they crouch');const act=b.act;b.act=null;a.equal(t.watch.bot(t.g,e).atk,true,'an ordinary hen gets no such manners');b.act=act}
  t.run(3,()=>!on(t).length);e.x=t.you.x-40;e.y=t.you.y;t.run(.3);const near=()=>t.watch.bot(t.g,e).faceTo;const early=near();t.run(.8);a.ok(on(t).length);a.notEqual(near(),early,'looks round for you once you have had your moment');
 });
@@ -261,6 +270,13 @@ test('the Sunday Roast and attacking hens share a kitchen: gravy, flops and all 
    return s.phase==='attack'});
  }
  a.ok(flops>12,flops+' flops');a.ok(slid>5,slid+' slid');a.deepEqual([...seen].sort(),['cross','egg','pile']);
+});
+test('hotter hens put the wind up the helpers until somebody leads. Mild and the Long Night do not',()=>{
+ const swings=(heat,led,wave=6,built=[])=>{const t=court({heat,wave,at:[[200,180],[640,440]]}),e=t.g.ents[1],b=t.hen(672,440,'heavy',{cd:1e9});if(wave>15)t.s.night={seed:1};t.run(DT);for(const i of built){const p=t.s.sites[i];p.hp=p.max;p.x=p.y=-900}let n=0;
+  t.run(12,()=>{b.hp=3;b.act=null;b.calm=9;b.x=672;b.y=440;b.stun=0;if(t.s.fury)t.s.fury.led=led?0:99;e.atkCd=Math.max(0,(e.atkCd||0)-DT);const m=t.watch.bot(t.g,e);if(m.atk){n++;e.atkCd=.4}});return n};
+ const [mild,hot,extra]=[0,1,2].map(h=>swings(h,true)),[hot0,extra0]=[1,2].map(h=>swings(h,false));
+ a.ok(mild===hot&&hot===extra,[mild,hot,extra]+'');a.ok(hot>hot0&&hot0>extra0,[hot0,extra0]+'');a.ok(extra0>0,'never quite nothing');const kit=court().s.sites.filter(p=>p.kind!=='wall').map(p=>p.id);
+ a.ok(swings(2,false,6,kit.slice(0,1))>extra0);a.equal(swings(2,false,6,kit.slice(0,2)),extra,'a couple of cannons settle anybody');a.equal(swings(2,false,6,[0,1]),extra0,'a wall does not');a.equal(swings(2,false,16),swings(0,true,16));a.equal(H.SPICES[0].nerve,undefined);
 });
 test('wood comes first on the ribbon, and each attack tip bows out after three goes',()=>{
  const t=court({wave:6});t.run(DT);const cross=n=>{t.s.hens=[];t.hen(760,440,'heavy',{act:{kind:'cross',step:'puff',t:1,age:0,who:0,n,goes:1}});t.run(DT*2)};

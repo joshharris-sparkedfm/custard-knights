@@ -36,14 +36,19 @@ const RECIPES=Object.freeze([
 const has=(s,id)=>Object.values(s.picks).includes(id);
 // How hot the crew asked for it. Mild is the watch everybody played before there was a choice, so older
 // saves and records keep their meaning. Hotter sends more hens sooner. Nobody hits harder or lives longer.
+// Extra hot never has more than twelve out at once: every one of them is trouble, and small phones have to keep up.
 const SPICES=Object.freeze([
  {name:'Mild',birds:0,pace:1,crowd:0,pay:1},
- {name:'Hot',birds:5,pace:.8,crowd:2,pay:1.25},
- {name:'Extra hot',birds:16,pace:.5,crowd:7,pay:1.5,lean:Object.freeze({every:30,break:2})}
+ {name:'Hot',birds:5,pace:.8,crowd:2,pay:1.25,nerve:.25},
+ {name:'Extra hot',birds:8,pace:.6,crowd:4,most:12,pay:1.5,lean:Object.freeze({every:50,break:1}),nerve:.55}
 ]);
 const spice=s=>SPICES[s.spice]||SPICES[0];
 // Extra hot runs a leaner kitchen, or a bigger flock simply pays for a bigger wall. Only until the Long Night.
 const lean=s=>s.wave<=LAST?spice(s).lean:null;
+// Seconds a helper dithers before each swing when nobody is leading. Hens that fight back put the wind up the
+// kitchen staff, so the hotter it gets the more a watch needs you in it. A cannon or two behind them settles
+// anybody. Not in the Long Night.
+const nerve=s=>s.wave<=LAST?(spice(s).nerve||0)*Math.max(0,1-s.sites.filter(p=>p.kind!=='wall'&&p.hp>0).length/2):0;
 // Hotter flocks fight back. Hot gives each trick a wave to itself before the next one turns up.
 // Extra hot hurries them. Mild has none, ever, so it stays the watch everybody already knows.
 // The seeded hatch decides who carries eggs, so the gate boards can count them.
@@ -158,7 +163,7 @@ function wave(number,kind=null,hot=SPICES[0],visit=false){
  if(Number.isInteger(number)&&number>LAST&&number<=NIGHT_LAST)return nightWave(number,kind,visit);
  if(!Number.isInteger(number)||number<1||number>LAST)throw RangeError('Unknown wave');
  const usual=BOSSES[number]||null,boss=usual&&visit?{...ROAST,hp:Math.round(usual.hp*HEARTY)}:usual;
- return {number,boss,total:Math.round((4+number*2+hot.birds)*(kind==='feathers'?1.35:kind==='iron'?.85:1)),interval:Math.max(.34,1.36-number*.073)*(boss?1.34:1)*hot.pace,cap:5+number+hot.crowd,
+ return {number,boss,total:Math.round((4+number*2+hot.birds)*(kind==='feathers'?1.35:kind==='iron'?.85:1)),interval:Math.max(.34,1.36-number*.073)*(boss?1.34:1)*hot.pace,cap:Math.min(5+number+hot.crowd,hot.most||99),
   warning:boss?boss.warning:MOODS[kind]?MOODS[kind].warning:number<3?'Stop the hens reaching the oven.':number===3?'Runners take two hits. Bash one into another hen!':number===4?'Block + Swing knocks hens into each other.':'Armoured hens take three hits.'};
 }
 function create(oven,sockets,seed=136){
@@ -351,6 +356,6 @@ function tick(s,dt){
  s.phase='build';s.time=recipes(s).length?30:20;
  return 'build';
 }
-const api={SPICES,spice,lean,TRICKS,trick,LAST,NIGHT_LAST,MOODS,ROAST,guest,mood,menu,stay,now,has,LAST_ORDERS,WOOD_LIMIT,intercept,BOSSES,TYPES,RECIPES,recipes,choose,earnings,wave,create,quote,build,stokeTarget,stoke,start,peek,forecast,hatch,rally,firstPair,holdCall,callHold,sideHatch,tick};
+const api={SPICES,spice,lean,nerve,TRICKS,trick,LAST,NIGHT_LAST,MOODS,ROAST,guest,mood,menu,stay,now,has,LAST_ORDERS,WOOD_LIMIT,intercept,BOSSES,TYPES,RECIPES,recipes,choose,earnings,wave,create,quote,build,stokeTarget,stoke,start,peek,forecast,hatch,rally,firstPair,holdCall,callHold,sideHatch,tick};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.CKHorde=api;
 })(globalThis);

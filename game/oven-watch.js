@@ -317,6 +317,18 @@ function install(api){
   const a=d>4?Math.atan2(dy,dx):e.id*2.1;
   return {mx:Math.cos(a),my:Math.sin(a),faceTo:a,atk:false,block:false,dash:false};
  }
+ // In reach of a hen, but is this helper going to do anything about it? See nerve() in horde.js.
+ function brave(s,e){
+  const wait=rules.nerve(s)*(.7+.2*e.id);
+  if(!wait||!fury||fury.led(s))return true; // Somebody is out there swinging. That is all the courage they need.
+  if(!(e.eyed<=s.time)||s.time-e.eyedLast>.5)e.eyed=s.time;
+  e.eyedLast=s.time;
+  if(s.time-e.eyed<wait){
+   if(!(e.polite>s.time&&e.polite<=s.time+4)){e.polite=s.time+4;api.float(e.x,e.y-72,['After you.','No, after you!','I insist.','You first.'][(e.id+Math.floor(s.time/4))%4],cream)}
+   return false;
+  }
+  e.eyed=1e9;return true;
+ }
  function bot(g,e){
   const run=scatter(g.horde,e);if(run)return run;
   const s=g.horde,post=assignments.get(s)?.get(e.id),duck=fury?.helper(g,e);
@@ -350,7 +362,7 @@ function install(api){
   // or a swing for the gesture, and leave a boss's opening tell clear.
   e.watchRaise=post!==undefined&&!s.boss&&!threat&&d<=stop&&s.time>1.7&&s.time<2.6
    ?Math.sin((s.time-1.7)*Math.PI/.9)**2:0;
-  return {mx:d>stop?dx/d:0,my:d>stop?dy/d:0,faceTo:!threat&&post!==undefined&&d<=stop?0:Math.atan2(dy,dx),atk:!!threat&&d<stop+14&&e.atkCd<=0&&e.swing<=0&&!e.atkWas,block:false,dash:false};
+  return {mx:d>stop?dx/d:0,my:d>stop?dy/d:0,faceTo:!threat&&post!==undefined&&d<=stop?0:Math.atan2(dy,dx),atk:!!threat&&d<stop+14&&e.atkCd<=0&&e.swing<=0&&!e.atkWas&&brave(s,e),block:false,dash:false};
  }
  function hen(s,data,x){
   if(!data)return;
@@ -571,7 +583,7 @@ function install(api){
    const fixture=ram&&typeof b.windTarget==='string';
    const mark=fixture?(b.windTarget==='oven'?s.oven:s.sites.find(p=>'wall:'+p.id===b.windTarget)):
     g.ents.find(e=>e.id===b.windTarget&&api.alive(e));
-   b.windTarget=null;b.peckWind=0;b.peck=.24;b.peckStrike=1;b.cd=boss?1.24:1.18;
+   b.windTarget=null;b.peckWind=0;b.peck=.24;b.peckStrike=1;b.cd=boss?1.24:1.18*(!fixture&&mark&&fury?.terms(s,mark)?.nip||1);
    if(fixture){
     if(mark?.hp>0&&distance(b,mark)<=b.r+(mark===s.oven?45:31)&&!cover(g,b,mark))strike(g,b,mark,4,true);
    }else if(mark&&distance(b,mark)<=b.r+27){
@@ -581,7 +593,7 @@ function install(api){
    return;
   }
   const wall=s.sites.find(p=>p.kind==='wall'&&p.hp>0&&Math.abs(p.y-b.y)<87&&b.x>p.x-30);
-  const player=b.type==='runner'?null:g.ents.filter(e=>api.alive(e)&&distance(e,b)<(boss?126:70)).sort((a,c)=>distance(a,b)-distance(c,b))[0];
+  const player=b.type==='runner'?null:g.ents.filter(e=>api.alive(e)&&distance(e,b)<(boss?126:fury?.terms(s,e)?.reach||70)).sort((a,c)=>distance(a,b)-distance(c,b))[0];
   const goal=player||wall||(b.x>439?{x:391,y:lanes[b.lane??1]}:s.oven);
   const d=distance(goal,b)||1;
   b.face=Math.atan2(goal.y-b.y,goal.x-b.x);

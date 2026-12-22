@@ -16,6 +16,18 @@ test('client uses local Player 1 controls while remote inputs retain host author
 test('dynamic prompt names include all current aliases and changes',()=>{const s=Controls.fresh();s.pads[1].atk=[11];s.keyboard.solo.atk=['KeyQ'];assert.match(Controls.describe(s.pads[1],true),/Swing: R3/);assert.match(Controls.describe(s.keyboard.solo),/Swing: Q/);assert.doesNotMatch(Controls.describe(s.keyboard.solo),/Swing: Space/);});
 test('returning a selector to its original alias option restores the complete mapping and validation',()=>{const box={children:[],replaceChildren(){this.children=[];},appendChild(el){this.children.push(el);}},profile=Controls.fresh().keyboard.solo,c={CKControls:Controls,controlsDraft:{},controlProfile:()=>({pad:false,value:profile}),$:()=>box,document:{createElement(){return {children:[],setAttribute(){},dataset:{},appendChild(el){this.children.push(el);}};}},refreshControlValidation(){c.validations=(c.validations||0)+1;}};vm.createContext(c);vm.runInContext(fn('renderControlEditor'),c);c.renderControlEditor();const select=box.children.find(el=>el.children[0].dataset.action==='atk').children[0];select.value='KeyQ';select.onchange();assert.deepEqual(Array.from(profile.atk),['KeyQ']);select.value='aliases';select.onchange();assert.deepEqual(Array.from(profile.atk),['Space','KeyJ','KeyF']);assert.equal(c.validations,3);});
 
+test('a quick tap on a touch button is kept until the next tick, even if it ends between two frames',()=>{
+ for(const key of ['atk','dash','block']){
+  const c=inputFixture(),heard={},el={addEventListener:(t,f)=>heard[t]=f};let playable=true;
+  c.SEATS=null;c.NET={role:null};c.G={ents:[{human:1}]};c.mousePlayable=()=>playable;c.rememberAim=(ent,out)=>out;c.classicPad=()=>null;c.joy={id:null};c.audio=()=>{};c.el=el;
+  vm.runInContext(source.slice(source.indexOf('function humanInput('),source.indexOf('/* ---------- bots'))+fn('hold')+`;hold(el,'${key}');`,c);
+  heard.pointerdown({preventDefault(){}});heard.pointerup();
+  assert.equal(c.humanInput(1)[key],true,key+' was tapped');
+  c.arenaTaps.clear();assert.equal(!!c.humanInput(1)[key],false,'one tap is one press');
+  heard.pointerdown({preventDefault(){}});c.arenaTaps.clear();assert.equal(c.humanInput(1)[key],true,'held stays held');heard.pointerup();
+  playable=false;heard.pointerdown({preventDefault(){}});heard.pointerup();playable=true;assert.equal(!!c.humanInput(1)[key],false,'a paused tap is not saved up');
+ }
+});
 test('an attack, dash or block edge survives a display poll until its own seat advances',()=>{
  const c=inputFixture(),previous={};
  const first=c.states[6],second=c.states[2];

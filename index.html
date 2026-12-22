@@ -1628,6 +1628,8 @@ function storyTarget(e,range){
  const q=G.campaign&&e.human&&ADVENTURE?.campaign.target();if(!q)return null;
  return Math.hypot(e.x-clamp(e.x,q.x-T/2,q.x+T/2),e.y-clamp(e.y,q.y-T/2,q.y+T/2))<range?q:null;
 }
+// The words sit at his feet: on a phone the goal panel covers his head.
+function tooFar(e){G.floaters=G.floaters.filter(f=>f.miss!==e.id);G.floaters.push({miss:e.id,x:e.x,y:e.y+88,text:'STEP CLOSER',col:CREAM,big:true,t:.9});}
 const rivalNear=e=>G.ents.some(o=>o!==e&&alive(o)&&!isAlly(e,o)&&Math.hypot(o.x-e.x,o.y-e.y)<reach(e)+40+o.r*sizeMul(o));
 function startSwing(e,kind){ if(G.practice&&e.human)practiceAction('swing');const S=SWINGS[kind]; e.swingKind=kind; (e.swings||(e.swings=[])).push(G.clock); if(e.swings.length>8) e.swings.shift(); e.swingDur=S.dur; e.swing=S.dur; e.atkCd=S.cd; e.hitSet=[]; e.crateHit=false; e.hitLanded=false;
  COMBAT.beginCut(e,kind,G.clock);
@@ -1918,7 +1920,7 @@ function humanInput(n,ent){
  if(SEATS&&NET.role!=='client'){const st=SEATS[n-1],out=seatInput(st,n);if(!st)return out;const pd=st.dev==='pad'&&!st.missing?gameplayPad(padStateIdx(st.idx),n):null;return rememberAim(ent,out,pd,st.dev!=='pad'&&Math.hypot(out.mx,out.my)>.2,st.dev==='kb1'&&!st.missing);}
  const classic=classicDevices.get(n);if(classic?.missing)return {mx:0,my:0,atk:false,dash:false,block:false,faceTo:null};if(classic&&classic.dev!=='pad')return rememberAim(ent,seatInput(classic,n),null,false,classic.dev==='kb1');
  const two=NET.role!=='client'&&G.ents.filter(e=>e.human&&!e.netId).length>1,out=n<=2?CKControls.keyInput(CKControls.keyboard(CONTROLS,n===2?'kb2':two?'kb1':'solo',two),keys,arenaTaps):{mx:0,my:0,atk:false,dash:false,block:false};let {mx,my,atk,dash,block}=out,faceTo=null;
- if(n===1){if(joy.id!==null){mx+=joy.mx;my+=joy.my;}atk=atk||touch.atk;dash=dash||touch.dash;block=block||touch.block;}
+ if(n===1){if(joy.id!==null){mx+=joy.mx;my+=joy.my;}const on=k=>touch[k]||arenaTaps.has('Touch:'+k);atk=atk||on('atk');dash=dash||on('dash');block=block||on('block');}
  const keyboardMove=Math.hypot(mx,my)>.2,pd=gameplayPad(classicPad(n,ent),n);if(pd){mx+=pd.mx;my+=pd.my;atk=atk||pd.atk;dash=dash||pd.dash;block=block||pd.block;}
  return rememberAim(ent,{mx,my,atk,dash,block,faceTo},pd,keyboardMove,n===1);
 }
@@ -2171,7 +2173,7 @@ function update(dt){
    else if(e.atkBuf>0&&!e.blocking&&e.atkCd<=0&&e.charge<=0){ e.atkBuf=0; startSwing(e,'light'); }
   }
   if(e.charge>0&&(e.blocking||e.stun>0)) e.charge=0;
-  if(e.swing>0){ e.swing-=dt; const el=e.swingDur-e.swing; if(el>COMBAT.edge&&el<e.swingDur-COMBAT.edge) doHit(e,el); if(e.swing<=0){ if(e.hitLanded) G.stats.swingHits[hb(e)]++; else { e.whiffT=.25; if(e.human) sfx('whiff'); if(e.prize)pickupLabel(e,'STEP CLOSER',CREAM,.9); } } }
+  if(e.swing>0){ e.swing-=dt; const el=e.swingDur-e.swing; if(el>COMBAT.edge&&el<e.swingDur-COMBAT.edge) doHit(e,el); if(e.swing<=0){ if(e.hitLanded) G.stats.swingHits[hb(e)]++; else { e.whiffT=.25; if(e.human) sfx('whiff'); if(e.prize)tooFar(e); } } }
   if(Math.hypot(e.vx,e.vy)>430&&e.dashT<=0&&Math.random()<.4) dust(e.x,e.y+12,1);
   let bx=0,by=0; if(e.dashT<=0&&e.protect<=0){ if(tile==='>')bx=150; else if(tile==='<')bx=-150; }
   if(G.mayhem&&G.mayhem.kind==='gust'&&!e.fx.steve&&e.protect<=0){ bx+=G.mayhem.dx*150; by+=G.mayhem.dy*150; }
@@ -5365,7 +5367,7 @@ function previewMount(ride){
 function wardNote(){
  const ride=wardPreview==='chick'?'':wardRide,help=$('wardHelp');help.dataset.ride=ride;
  help.textContent=fitting?'Unlock with '+lockText(fitting.key,fitting.value)+'.':ride==='steve'?'Steve turns up mid-match. Grab the golden egg!':
-  ride?INPUT==='touch'?'To ride Bramble, tick his box in Options.':'Ride Bramble in a match: '+rideBindings.help+'.':'Try any locked item. Owned pieces save automatically.';
+  ride?INPUT==='touch'?'To ride Bramble, tick the box in Options.':'Ride Bramble in a match: '+rideBindings.help+'.':'Try any locked item. Owned pieces save automatically.';
 }
 function wardAngle(view){
  // With motion reduced, each Turn press advances one eighth of a turn.
@@ -5885,7 +5887,9 @@ joyZone.addEventListener('pointermove',ev=>{ if(ev.pointerId===joy.id) moveJoy(e
 const endJoy=ev=>{ if(ev.pointerId!==joy.id)return; joy.id=null; joy.mx=joy.my=0; knob.style.transform=joyEl.style.transform=''; };
 for(const t of ['pointerup','pointercancel','lostpointercapture'])joyZone.addEventListener(t,endJoy);
 function moveJoy(ev){ const r=joyEl.getBoundingClientRect(); let dx=ev.clientX-(r.left+r.width/2), dy=ev.clientY-(r.top+r.height/2); const d=Math.hypot(dx,dy),m=48; if(d>m){dx=dx/d*m;dy=dy/d*m} joy.mx=dx/m; joy.my=dy/m; knob.style.transform=`translate(${dx}px,${dy}px)`; }
-function hold(el,key){ el.addEventListener('pointerdown',ev=>{ev.preventDefault();touch[key]=true;audio()}); ['pointerup','pointercancel','pointerleave'].forEach(t=>el.addEventListener(t,()=>touch[key]=false)); }
+// A quick tap can start and end between two frames on a slow phone. It is
+// remembered until the next tick, as keys, the mouse and pads already are.
+function hold(el,key){ el.addEventListener('pointerdown',ev=>{ev.preventDefault();touch[key]=true;if(mousePlayable())arenaTaps.add('Touch:'+key);audio()}); ['pointerup','pointercancel','pointerleave'].forEach(t=>el.addEventListener(t,()=>touch[key]=false)); }
 hold($('bSwing'),'atk'); hold($('bDash'),'dash'); hold($('bBlock'),'block');
 // Phones: fast taps on the touch controls must never zoom the page (iOS ignores touch-action on quick double taps).
 // The controls are driven by pointer events, so cancelling the browser's own touch gestures on them is safe.

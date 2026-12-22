@@ -14,7 +14,7 @@ function pen(words=[]){
 // Where the page really puts the score and the task on each screen, and the top of the health panel or the key hints.
 const SCREENS=[[1280,720,[378,16,864,74],[17,16,378,74],640],[932,430,[16,7,456,51],[16,56,202,104],358],[844,390,[16,7,456,51],[16,56,202,104],318],[740,360,[16,7,456,51],[16,56,202,104],288],
  [667,375,[16,7,456,51],[16,56,202,104],303],[568,320,[16,7,387,51],[16,56,202,104],248],[390,844,[16,12,265,78],[16,84,202,132],685]];
-function stageUp({mode='ctf',width=1280,height=720,score=SCREENS[0][2],task=SCREENS[0][3],foot=640}={}){
+function stageUp({begin,mode='ctf',width=1280,height=720,score=SCREENS[0][2],task=SCREENS[0][3],foot=640}={}){
  let now=1000,queue=[];const words=[],painted=[],labels=[],nodes=[],listeners={},back=new Map(),stage=H.stage(),SET={herald:true,shake:1,flash:true},screens=[];
  const box=(t,b)=>({top:t,bottom:b,left:0,right:width,width,height:b-t}),at=([l,t,r,b])=>({...box(t,b),left:l,right:r,width:r-l});
  class Element{
@@ -54,7 +54,8 @@ function stageUp({mode='ctf',width=1280,height=720,score=SCREENS[0][2],task=SCRE
  vm.runInNewContext(source,c);
  const options=vm.runInNewContext('({'+wired('herald')+','+wired('onFriends')+',renderKnight:()=>-78})',c);
  const api=c.CKMassBattleUI.connect(options);api.open();api.qa.startPractice({mode,teamSize:20,role:'vanguard'});
- const state=api.qa.practiceState(),me=state.players.find(p=>!p.bot);
+ const state=api.qa.practiceState();if(!begin)state.elapsed=3; // past the opening call
+ const me=state.players.find(p=>!p.bot);
  // Nobody else plays, so the only news is the news each test makes.
  const run=seconds=>{for(let i=0;i<seconds*60;i++){me.hp=me.maxHp;for(const p of state.players)if(p!==me&&!p.busy){p.x=p.team==='custardia'?200:3000;p.y=1700;}now+=1000/60;for(const f of queue.splice(0))f(now);}};
  const press=code=>{let stopped=false;listeners.keydown({code,key:code,preventDefault(){stopped=true;},stopImmediatePropagation(){}});return stopped;};
@@ -65,6 +66,11 @@ function stageUp({mode='ctf',width=1280,height=720,score=SCREENS[0][2],task=SCRE
 }
 const over=(p,k)=>Math.min(p.y+p.half,k.bottom)-Math.max(p.y-p.half,k.top);
 
+test('a battle opens with one call, and joining one half way through does not',()=>{
+ const h=stageUp({begin:true});h.run(.5);assert.equal(h.stage.live?.call,'gravy');assert.ok(h.words.includes('INTO THE GRAVY!'));
+ h.run(3);h.clear();h.run(2);assert.equal(h.painted.length,0,'said once');
+ const late=stageUp();late.run(1);assert.equal(late.painted.length,0);
+});
 test('a goal in Faction Front reaches the player as a caption on the battlefield',()=>{
  const h=stageUp();h.run(.5);assert.equal(h.painted.length,0,'a quiet field says nothing');
  h.state.scores[h.me.team]=1;h.run(.5);

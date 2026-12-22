@@ -1,5 +1,5 @@
 // The Herald: a deep voice and a big caption when someone chains knockouts.
-// The words, the voice and the pie medals are all made for this game.
+// The words and the pie medals are made for this game. The voice is described in release/voice/herald.json.
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.CKHerald=api;})(globalThis,()=>{
  'use strict';
  // ladder: chain = quick knockouts in a row, streak = knockouts without
@@ -7,19 +7,43 @@
  // The medal strip follows this order, so add new calls to both.
  const CALLS={
   __proto__:null, // names come over the network, so only our own keys may match
-  double:{text:'DOUBLE DOLLOP!',ladder:'chain',tier:1,size:46,hold:1.3},
-  triple:{text:'TRIPLE TRIFLE!',ladder:'chain',tier:2,size:52,hold:1.4},
-  quadruple:{text:'QUADRUPLE CRUMBLE!',ladder:'chain',tier:3,size:58,hold:1.7},
-  custardgeddon:{text:'CUSTARDGEDDON!',ladder:'chain',tier:4,size:68,hold:1.9,loud:true,hot:true},
+  double:{text:'DOUBLE DOLLOP!',ladder:'chain',tier:1,size:46,hold:1.9},
+  triple:{text:'TRIPLE TRIFLE!',ladder:'chain',tier:2,size:52,hold:2.1},
+  quadruple:{text:'QUADRUPLE CRUMBLE!',ladder:'chain',tier:3,size:58,hold:2.2},
+  custardgeddon:{text:'CUSTARDGEDDON!',ladder:'chain',tier:4,size:68,hold:2.2,loud:true,hot:true},
   pielimanjaro:{text:'PIELIMANJARO!',ladder:'chain',tier:5,size:82,hold:2.6,loud:true,hot:true},
-  boil:{text:'ON THE BOIL!',ladder:'streak',tier:1,size:44,hold:1.3},
-  boiling:{text:'BOILING OVER!',ladder:'streak',tier:2,size:52,hold:1.5},
-  smoke:{text:'SMOKE ALARM!',ladder:'streak',tier:3,size:60,hold:1.7,loud:true,hot:true},
+  boil:{text:'ON THE BOIL!',ladder:'streak',tier:1,size:44,hold:1.9},
+  boiling:{text:'BOILING OVER!',ladder:'streak',tier:2,size:52,hold:1.9},
+  smoke:{text:'SMOKE ALARM!',ladder:'streak',tier:3,size:60,hold:1.9,loud:true,hot:true},
   brigade:{text:'FETCH THE FIRE BRIGADE!',ladder:'streak',tier:4,size:62,hold:2.4,loud:true,hot:true},
-  curdled:{text:"THAT'S CURDLED IT!",ladder:'stop',tier:1,size:48,hold:1.6},
-  stuffing:{text:'STUFFING KNOCKED OUT!',ladder:'flock',tier:1,size:46,hold:1.6},
-  hendemonium:{text:'TOTAL HENDEMONIUM!',ladder:'flock',tier:2,size:62,hold:2,loud:true,hot:true}
+  curdled:{text:"THAT'S CURDLED IT!",ladder:'stop',tier:1,size:48,hold:1.7},
+  stuffing:{text:'STUFFING KNOCKED OUT!',ladder:'flock',tier:1,size:46,hold:2.2},
+  hendemonium:{text:'TOTAL HENDEMONIUM!',ladder:'flock',tier:2,size:62,hold:2.4,loud:true,hot:true}
  };
+ // How a match begins, runs down and ends. A notice or a title already shows
+ // these, so they have a voice and no caption or medal of their own.
+ const MATCH={
+  __proto__:null,
+  spoons:{text:'KNIGHTS, TO YOUR SPOONS!',loud:true},
+  raise:{text:'RAISE YOUR PUDDINGS!',loud:true},
+  polite:{text:'BONK RESPONSIBLY!'},
+  duel:{text:'ONE OF YOU IS TOAST!',loud:true},
+  race:{text:'RELEASE THE CHICKENS!',loud:true},
+  oven:{text:'DEFEND THE OVEN!'},
+  roast:{text:'DINNER IS SERVED!',loud:true},
+  orders:{text:'LAST ORDERS!',loud:true},
+  two:{text:'TWO PUDDINGS LEFT!'},
+  win:{text:'VICTORY IS SERVED!',loud:true},
+  lose:{text:'BETTER LUCK NEXT PUDDING!'},
+  level:{text:'HALF BAKED!'},
+  ovenwon:{text:'THE OVEN STANDS!',loud:true},
+  goose:{text:'YOUR GOOSE IS COOKED!',loud:true}
+ };
+ const OPENINGS=['spoons','raise','polite'];
+ // turn: how many matches this sofa has started, so the words change each time.
+ const opening=(turn,race,two)=>race?'race':two?'duel':OPENINGS[turn%OPENINGS.length];
+ // The match call a notice is showing, if it is showing one.
+ const called=title=>Object.keys(MATCH).find(id=>MATCH[id].text===title)||null;
  // News from the big battles. It shares the one caption and the one voice with
  // the chains above. rank says what matters most: a goal cuts a small call
  // short, and nothing cuts a big one. tune is [pitch, seconds, wave, volume, slide to, wait].
@@ -35,6 +59,7 @@
   cluck=[[760,.08,'square',.07,480],[820,.08,'square',.07,500,.12],[700,.08,'square',.07,460,.24],[980,.3,'square',.08,560,.38]];
  const NEWS={
   __proto__:null,
+  gravy:{text:'INTO THE GRAVY!',rank:50,size:58,hold:2,loud:true,tune:bell.slice(0,1)},
   mygoal:{text:'GET IN, YOU BEAUTY!',rank:61,size:62,hold:2.4,loud:true,cheer:true,tune:up},
   scored:{text:'GET IN!',rank:60,size:68,hold:2.3,loud:true,cheer:true,tune:up},
   conceded:{text:'OH, CRUMBS!',rank:59,size:60,hold:2.2,loud:true,tune:sad},
@@ -64,6 +89,8 @@
   // One knockout of your own. A second within four seconds grows into a chain.
   bonk:{text:'BONKED!',ladder:'chain',tier:0,rank:5,size:34,hold:1,tune:[[880,.07,'triangle',.09,1320],[1320,.1,'triangle',.07,1760,.07]]}
  };
+ // Every line with a recording. The rest of the news is only a few notes.
+ const VOICED=['gravy','scored','conceded','won','lost','drawn','minute'],LINES=[...Object.keys(CALLS),...Object.keys(MATCH),...VOICED];
  const SPLATS=['BONKED!','SPLAT!','WALLOPED!','CUSTARDED!','SAT DOWN!','FLATTENED!'];
  const spec=id=>CALLS[id]||NEWS[id];
  // window: seconds allowed between one knockout and the next.
@@ -248,5 +275,5 @@
   c.fillStyle='#fff1d2';c.fillText(note,tx+2,size*.6);
   c.restore();
  }
- return {CALLS,NEWS,SPLATS,RULES,ids,tally,stage,spoken,weight,detail,paint,place,settle,tall,medal,CELL};
+ return {CALLS,MATCH,NEWS,LINES,opening,called,SPLATS,RULES,ids,tally,stage,spoken,weight,detail,paint,place,settle,tall,medal,CELL};
 });

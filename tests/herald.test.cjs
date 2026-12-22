@@ -11,7 +11,7 @@ test('every call is ours: no phrase from another game is ever shouted, written o
   'killtacular','killtrocity','killtastrophe','killpocalypse','killionaire','killfrenzy','killingspree','killingfrenzy','runningriot','rampage','untouchable','invincible','inconceivable','unfrigginbelievable',
   'berserker','godlike','unstoppable','dominating','wickedsick','holyshit','headshot','firstblood','ultracombo','hypercombo','combobreaker','killjoy','finishhim','flawlessvictory','boomshakalaka','heisonfire','hesonfire','onfire','playofthegame'];
  const flat=s=>s.toLowerCase().replace(/[^a-z]/g,'');
- for(const [id,c] of Object.entries(H.CALLS))for(const word of [id,c.text]){
+ for(const [id,c] of [H.CALLS,H.MATCH,H.NEWS].flatMap(Object.entries))for(const word of [id,c.text]){
   for(const t of theirs)a.ok(!flat(word).includes(t),word+' is too close to '+t);
   a.doesNotMatch(flat(word),/kill|spree|frenzy|legendary/,word);
  }
@@ -63,7 +63,7 @@ test('one voice at a time: a bigger call takes over, and old news is dropped',()
  a.deepEqual(said,['triple'],'two in the same moment are said as one');a.equal(hushed,0);
  s.offer({call:'quadruple',by:1,n:4});a.equal(hushed,1);s.tick(.2);a.deepEqual(said,['triple','quadruple']);
  s.offer({call:'custardgeddon',by:2,n:5});a.equal(s.live.call,'quadruple','someone else waits');
- for(let i=0;i<20;i++)s.tick(.1);s.tick(.2);a.deepEqual(said.at(-1),'custardgeddon');
+ for(let i=0;i<23;i++)s.tick(.1);s.tick(.2);a.deepEqual(said.at(-1),'custardgeddon');
  s.clear();s.offer({call:'pielimanjaro',by:2,n:6});s.tick(.2);s.offer({call:'boil',by:3,n:3});for(let i=0;i<40;i++)s.tick(.1);a.ok(!said.includes('boil'),'too late to matter');
  for(let i=0;i<6;i++)s.offer({call:'double',by:10+i,n:2});a.ok(s.waiting<=2);
  s.clear();a.equal(s.live,null);a.equal(s.waiting,0);a.equal(s.offer({call:'constructor',by:1,n:1}),false);
@@ -125,12 +125,69 @@ test('the biggest shout is still heard when a pile-up has filled the mixer',()=>
 });
 test('the record of where the voice came from matches the shipped recordings',()=>{
  const r=JSON.parse(fs.readFileSync(path.join(root,'release','voice','herald.json'),'utf8')),by=new Map(r.recordings.map(x=>[x.id,x]));
- a.deepEqual([...by.keys()].sort(),Object.keys(H.CALLS).sort());a.match(r.generation.licence,/Apache 2\.0/);
+ a.deepEqual([...by.keys()].sort(),[...H.LINES].sort());a.match(r.generation.licence,/paid ElevenLabs plan/);a.match(r.generation.rules,/under 18s/);
+ a.deepEqual(fs.readdirSync(path.join(root,'audio','herald')).sort(),H.LINES.map(id=>id+'.mp3').sort(),'nothing left over');
  for(const [id,x] of by){const b=fs.readFileSync(path.join(root,'audio','herald',id+'.mp3'));a.equal(require('node:crypto').createHash('sha256').update(b).digest('hex'),x.sha256,id);
-  const letters=t=>t.toLowerCase().replace(/[^a-z]/g,'');a.equal(letters(x.line),letters(H.CALLS[id].text),'the voice says what the caption shows');}
+  const letters=t=>t.toLowerCase().replace(/[^a-z]/g,'');const shown=H.CALLS[id]||H.MATCH[id]||H.NEWS[id];a.equal(letters(x.line),letters(shown.text),'the voice says what the screen shows');
+  if(shown.hold)a.ok(shown.hold>=x.seconds-.1,id+' is still being said when its caption goes');}
 });
 test('every call has its own medal and its own recorded line',()=>{
- for(const id of Object.keys(H.CALLS)){const f=path.join(root,'audio','herald',id+'.mp3');a.ok(fs.existsSync(f)&&fs.statSync(f).size>4000,id);a.ok(fs.statSync(f).size<120000,id+' is too heavy for a phone');}
+ for(const id of H.LINES){const f=path.join(root,'audio','herald',id+'.mp3');a.ok(fs.existsSync(f)&&fs.statSync(f).size>4000,id);a.ok(fs.statSync(f).size<120000,id+' is too heavy for a phone');}
  const b=fs.readFileSync(path.join(root,'game','herald-medals.webp'));a.equal(b.toString('latin1',0,4)+b.toString('latin1',8,12),'RIFFWEBP');
  const at=b.indexOf('VP8X');a.ok(at>0);a.equal(1+b.readUIntLE(at+12,3),H.CELL*Object.keys(H.CALLS).length);a.equal(1+b.readUIntLE(at+15,3),H.CELL);
+});
+// The start, the last half minute and the end, run from the page's own code.
+function matchCalls(over={}){
+ const from=page.indexOf('function heraldMatch('),code=page.slice(from,page.indexOf('\n}\n',page.indexOf('function heraldResult('))+3),said=[],shown=[];
+ const c={CKHerald:H,SET:{herald:true},NET:{role:null},CUST:'',LIVES_MODES:new Set(['lks','hotpie']),performance:{now:()=>0},heraldLoad(){},isMine:e=>e.human===1&&!e.netId,sofa:()=>false,heraldSay:id=>said.push(id),
+  heraldVoice:Object.fromEntries(H.LINES.map(id=>[id,'a recording'])),G:{roundId:'r1',mode:'ffa',time:90,clock:0,winners:[],ents:[1,0,0].map((human,id)=>({id,human,name:human?'You':'Bot '+id}))},...over};
+ c.showBanner=b=>{if(c.busy)return false;shown.push(b);c.G.banner=b;return true;};vm.createContext(c);
+ vm.runInContext("var heraldPlaying=null,heraldNext=null,heraldLate=null,heraldTurn=0,heraldRead='';"+code,c);return {c,said,shown};
+}
+test('a match opens with a different line each time, and a duel and a race have their own',()=>{
+ const {c}=matchCalls(),open=()=>c.heraldOpening();
+ a.deepEqual([open(),open(),open(),open()],['KNIGHTS, TO YOUR SPOONS!','RAISE YOUR PUDDINGS!','BONK RESPONSIBLY!','KNIGHTS, TO YOUR SPOONS!']);
+ c.G.ents.length=2;a.equal(open(),'ONE OF YOU IS TOAST!');c.G.mode='race';a.equal(open(),'RELEASE THE CHICKENS!');
+ a.match(page,/showBanner\(\{title:heraldOpening\(\),sub:\(CUP\?/);a.equal(H.called('FIGHT!'),null,'an older host is simply not read out');
+});
+test('whoever sees the notice hears it once, a guest online included, and never over a shout',()=>{
+ for(const role of [null,'host','client']){
+  const {c,said}=matchCalls({NET:{role}});c.G.banner={title:H.MATCH.raise.text};
+  for(let i=0;i<5;i++)c.heraldNotices();a.deepEqual(said,['raise'],String(role));
+  c.G.banner=null;c.heraldNotices();c.G.banner={title:'PIE CATAPULT'};c.heraldNotices();a.equal(said.length,1);
+  c.G.roundId='r2';c.G.banner={title:H.MATCH.raise.text};c.heraldNotices();a.equal(said.length,2,'the next match says its own');
+  c.heraldPlaying={};c.G.banner={title:H.MATCH.orders.text};c.heraldNotices();a.equal(said.length,2);a.equal(c.heraldNext,null);
+ }
+ for(const quiet of ['demo','practice','campaign']){const {c,said}=matchCalls();c.G[quiet]=true;c.G.banner={title:H.MATCH.raise.text};c.heraldNotices();a.deepEqual(said,[],quiet);}
+ a.match(page,/heraldStage\.tick\(dt\);if\(G&&!G\.demo\)heraldNotices\(\);/);
+});
+test('last orders is called once with half a minute left, and the last two are named once',()=>{
+ const {c,shown}=matchCalls(),step=(time,clock)=>{Object.assign(c.G,{time,clock});c.heraldClock();};
+ step(31,60);a.equal(shown.length,0);step(29.9,61);step(20,71);a.deepEqual(shown.map(b=>b.title),['LAST ORDERS!']);
+ const late=matchCalls({busy:true}),tick=(time,busy)=>{Object.assign(late.c.G,{time,clock:60});late.c.busy=busy;late.c.heraldClock();};
+ tick(29.9,true);tick(28,false);tick(27,false);a.equal(late.shown.length,1,'it waits for a bigger notice, then comes once');
+ const gone=matchCalls();Object.assign(gone.c.G,{time:24,clock:60});gone.c.heraldClock();a.equal(gone.shown.length,0,'and is dropped when it is no longer half a minute');
+ const short=matchCalls();Object.assign(short.c.G,{time:25,clock:5});short.c.heraldClock();a.equal(short.shown.length,0,'not when the whole match is that short');
+ const k=matchCalls();k.c.G.mode='lks';k.c.G.ents.push({id:3,name:'Dame Jam'});k.c.heraldClock();k.c.G.ents[1].chick=true;k.c.heraldClock();a.equal(k.shown.length,0);
+ k.c.G.ents[2].chick=true;k.c.heraldClock();k.c.heraldClock();a.deepEqual(k.shown.map(b=>b.title+' '+b.sub),['TWO PUDDINGS LEFT! You against Dame Jam.']);
+ const all=matchCalls();all.c.G.mode='lks';for(const e of all.c.G.ents)e.chick=e.id>0;all.c.heraldClock();all.c.G.ents[1].chick=false;all.c.heraldClock();a.equal(all.shown.length,0,'two out at once leaves nobody to announce');
+ const guest=matchCalls({NET:{role:'client'}});Object.assign(guest.c.G,{time:20,clock:99});guest.c.heraldClock();a.equal(guest.shown.length,0,'the host puts it up for everyone');
+});
+test('Horde is opened once, and the Roast is announced whenever it is served',()=>{
+ const {c,said}=matchCalls();const at=(phase,wave,boss)=>{c.G.horde={phase,wave,boss};c.heraldClock();c.heraldClock();};
+ at('build',1);a.deepEqual(said,[]);at('attack',1);at('build',2);at('attack',2);a.deepEqual(said,['oven']);
+ at('build',5);at('attack',5,{id:'roast'});a.deepEqual(said,['oven','roast']);at('build',6);at('attack',10,{id:'peck'});a.equal(said.length,2);
+});
+test('the result is said after the last shout has finished, and matches what happened to you',()=>{
+ const end=(G,more={})=>{const {c,said}=matchCalls(more);Object.assign(c.G,G);c.heraldResult();return said[0];},me={human:1},bot={human:0},pal={human:2};
+ a.equal(end({winners:[me]}),'win');a.equal(end({winners:[bot]}),'lose');a.equal(end({winners:[],level:[me,bot]}),'level');
+ a.equal(end({winners:[pal]},{sofa:()=>true}),'win');a.equal(end({winners:[me]},{SET:{herald:false}}),undefined);
+ a.equal(end({winners:[me],horde:{phase:'won'}}),'ovenwon');a.equal(end({winners:[],horde:{phase:'lost'}}),'goose');
+ a.equal(end({winners:[me],horde:{phase:'lost',night:{},record:{beaten:true}}}),'win');a.equal(end({winners:[me],horde:{phase:'lost',night:{},record:{}}}),'goose');
+ const {c,said}=matchCalls();c.heraldPlaying={};c.G.winners=[me];c.heraldResult();a.deepEqual(said,[]);a.equal(c.heraldNext,'win');
+ a.match(page,/const next=heraldNext;heraldPlaying=heraldNext=null;heraldQuiet\(1\);if\(next\)heraldSay\(next\);/);
+});
+test('the first match still gets its opening line when the recording lands a moment late',()=>{
+ const {c,said}=matchCalls();delete c.heraldVoice.raise;c.G.banner={title:H.MATCH.raise.text};c.heraldNotices();a.deepEqual(said,[]);a.equal(c.heraldLate.id,'raise');
+ a.match(page,/if\(heraldLate\?\.id===id&&heraldLate\.g===G&&performance\.now\(\)-heraldLate\.at<1500\)heraldMatch\(id\);/);
 });

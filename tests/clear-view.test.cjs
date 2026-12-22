@@ -34,10 +34,10 @@ test('every race gate is in the clear or has a pointer to it, wherever you stand
   assert.ok(shown>pointed*.6,w+': '+shown+' shown, '+pointed+' pointed');
  }
 });
-test('the pointer to the first gate keeps clear of the RACE! notice, at both text sizes',()=>{
+test('the pointer to the first gate keeps clear of the start notice, at both text sizes',()=>{
  let below=0;
  for(const text of ['normal','large'])for(const [w,h] of [[844,390],[667,375],[1280,720]])for(let cp=0;cp<4;cp++)for(let x=60;x<=1220;x+=145)for(let y=150;y<=740;y+=118){
-  const me={x,y,cp},v=view({w,h,me,input:w>1000?'kbm':'touch',extra:{banner:{title:'RACE!'}}});v.c.SET.text=text;if(w>1000){v.c.HUD_H=800;v.c.hudS=Math.min(w/1280,h/800);v.c.hudX=(w-1280*v.c.hudS)/2;}v.settle();
+  const me={x,y,cp},v=view({w,h,me,input:w>1000?'kbm':'touch',extra:{banner:{title:'RELEASE THE CHICKENS!'}}});v.c.SET.text=text;if(w>1000){v.c.HUD_H=800;v.c.hudS=Math.min(w/1280,h/800);v.c.hudX=(w-1280*v.c.hudS)/2;}v.settle();
   vm.runInContext('edgeGuide(nextGoal(G.ents[0]))',v.c);
   const k=text==='large'?1.2:1,hud=([a,b])=>[(a-v.c.hudX)/v.c.hudS,(b-v.c.hudY)/v.c.hudS],behind=([a,b],room)=>Math.abs(a-640)<345*k+room&&b>81-room&&b<81+60*k+room;
   const gate=hud(v.at(v.c.G.cps[cp])),name=[text,w,h,'gate',cp+1,'from',x,y].join(' ');
@@ -46,10 +46,10 @@ test('the pointer to the first gate keeps clear of the RACE! notice, at both tex
  }
  assert.ok(below>20,'some sit just under it: '+below);
 });
-test('the RACE! notice hangs under the gate you are running to, and never drops on top of you',()=>{
+test('the start notice hangs under the gate you are running to, and never drops on top of you',()=>{
  let moved=0,start=0;const cps=[{x:640,y:140},{x:1220,y:420},{x:640,y:740},{x:60,y:420}];
  for(const text of ['normal','large'])for(const [w,h] of [[844,390],[667,375],[1280,720]])for(let cp=0;cp<4;cp++)for(let x=60;x<=1220;x+=58)for(let y=150;y<=740;y+=59){
-  const me={x,y,cp},v=view({w,h,me,input:w>1000?'kbm':'touch',extra:{cps,banner:{title:'RACE!'}}});v.c.SET.text=text;if(w>1000){v.c.HUD_H=800;v.c.hudS=Math.min(w/1280,h/800);v.c.hudX=(w-1280*v.c.hudS)/2;}v.settle();
+  const me={x,y,cp},v=view({w,h,me,input:w>1000?'kbm':'touch',extra:{cps,banner:{title:'RELEASE THE CHICKENS!'}}});v.c.SET.text=text;if(w>1000){v.c.HUD_H=800;v.c.hudS=Math.min(w/1280,h/800);v.c.hudX=(w-1280*v.c.hudS)/2;}v.settle();
   const at=vm.runInContext('noticeHalf=190;noticeTop()',v.c),k=text==='large'?1.2:1,s=v.c.scale/v.c.hudS,name=[text,w,h,'gate',cp+1,'from',x,y].join(' ');
   const over=(p,up,down,half,top)=>{const [a,b]=v.at(p),X=(a-v.c.hudX)/v.c.hudS,Y=(b-v.c.hudY)/v.c.hudS;return Math.abs(X-640)<190*k+half*s&&Y+down*s>top&&Y-up*s<top+60*k;};
   const gate=t=>over(cps[cp],80,38,64,t),you=t=>over(me,72,16,28,t);
@@ -60,11 +60,11 @@ test('the RACE! notice hangs under the gate you are running to, and never drops 
  assert.ok(moved>300&&start>300,moved+' moved, '+start+' starts');
  const v=view({mode:'ffa'});assert.equal(vm.runInContext('noticeTop()',v.c),81,'other games keep it at the top');
 });
-// The real drawHUD, frame by frame, stopped after its first lines by the practice card. Runs straight at gate 1 while RACE! is up.
-test('RACE! is placed again on every frame, and goes when you run up to the gate instead of sliding back over it',()=>{
+// The real drawHUD, frame by frame, stopped after its first lines by the practice card. Runs straight at gate 1 while the start notice is up.
+test('the start notice is placed again on every frame, and goes when you run up to the gate instead of sliding back over it',()=>{
  const cps=[{x:640,y:140},{x:1220,y:420},{x:640,y:740},{x:60,y:420}];let hung=0,left=0;
  for(const text of ['normal','large'])for(const [w,h] of [[844,390],[667,375],[568,320]])for(const [x,y] of [[134,315],[163,476],[195,175],[337,448],[376,455],[244,486],[306,531],[300,146]]){
-  const banner={title:'RACE!',key:'match:start',max:2,t:2},me={x,y,cp:0},v=view({w,h,me,extra:{cps,banner,practice:true}}),name=[text,w,'from',x,y].join(' ');
+  const banner={title:'RELEASE THE CHICKENS!',key:'match:start',max:2,t:2},me={x,y,cp:0},v=view({w,h,me,extra:{cps,banner,practice:true}}),name=[text,w,'from',x,y].join(' ');
   Object.assign(v.c,{plaque(){},otext(){},CREAM:'',G:Object.assign(v.c.G,{roundId:name})});v.c.SET.text=text;v.settle();vm.runInContext(cut('function placeNotice(')+cut('function drawHUD(){')+'noticeHalf=190',v.c);
   const k=text==='large'?1.2:1,over=(p,up,down,half,at)=>{const [a,b]=v.at(p),s=v.c.scale/v.c.hudS,X=(a-v.c.hudX)/v.c.hudS,Y=(b-v.c.hudY)/v.c.hudS;return Math.abs(X-640)<190*k+half*s?Math.min(Y+down*s-at,at+60*k-(Y-up*s)):0;};
   let gate=0,you=0,gone=false,at=81,low=false;
@@ -83,14 +83,14 @@ test('RACE! is placed again on every frame, and goes when you run up to the gate
 test('the next notice is seen whole, in the same match and in the next one, and other games are not touched',()=>{
  const v=view({me:{x:640,y:170},extra:{roundId:'a',cps:[{x:640,y:140}]}}),show=b=>{v.c.G.banner=b;return vm.runInContext('placeNotice();[noticeAt,noticeShow]',v.c);};vm.runInContext(cut('function placeNotice('),v.c);v.settle();
  const key='match:start',run=(title,first,key='match:start')=>{let r;for(let t=first;t<1.4;t+=.05)r=show({title,key,max:2,t:2-t});return r;};
- assert.equal(run('RACE!',.09)[1],0,'read, and you stand at the gate');assert.equal(show({title:'LAP 2',key:'race:lap:1',max:2,t:1.91})[1],1);
- run('RACE!',.09);assert.equal(show({title:'RACE!',key,max:2,t:1.92})[1],1,'the same words again');
+ assert.equal(run('RELEASE THE CHICKENS!',.09)[1],0,'read, and you stand at the gate');assert.equal(show({title:'LAP 2',key:'race:lap:1',max:2,t:1.91})[1],1);
+ run('RELEASE THE CHICKENS!',.09);assert.equal(show({title:'RELEASE THE CHICKENS!',key,max:2,t:1.92})[1],1,'the same words again');
  assert.deepEqual([...run('METEOR SHOWER',.09,'meteors')],[81,1],'a warning is never taken away early');
- run('RACE!',.09);v.c.G.roundId='b';assert.equal(show({title:'RACE!',key,max:2,t:.7})[1],1,'a new match');
- v.c.G.mode='ffa';assert.deepEqual([...run('FIGHT!',.09)],[81,1]);
+ run('RELEASE THE CHICKENS!',.09);v.c.G.roundId='b';assert.equal(show({title:'RELEASE THE CHICKENS!',key,max:2,t:.7})[1],1,'a new match');
+ v.c.G.mode='ffa';assert.deepEqual([...run('RAISE YOUR PUDDINGS!',.09)],[81,1]);
  // And how much of it is left is how much of it is drawn.
  const drawn=n=>{let alpha=0;const ctx=new Proxy({},{get:(o,k)=>k==='measureText'?()=>({width:90}):()=>{},set:(o,k,x)=>{if(k==='globalAlpha')alpha=x;return true;}});
-  return new Function('ctx','noticeShow','b','const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lgrad=()=>0,enlarge=()=>1,hudPx=n=>n,NUN="",CREAM="";let noticeAt=81,noticeHalf=0;'+cut('function drawNotice(')+'drawNotice(b)')(ctx,n,{title:'RACE!',sub:'',t:1,max:2}),alpha;};
+  return new Function('ctx','noticeShow','b','const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lgrad=()=>0,enlarge=()=>1,hudPx=n=>n,NUN="",CREAM="";let noticeAt=81,noticeHalf=0;'+cut('function drawNotice(')+'drawNotice(b)')(ctx,n,{title:'RELEASE THE CHICKENS!',sub:'',t:1,max:2}),alpha;};
  assert.deepEqual([1,.4,0].map(drawn),[1,.4,0]);
 });
 test('the view never drifts for a mouse, a keyboard, or a goal already in the clear',()=>{

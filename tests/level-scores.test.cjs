@@ -17,7 +17,7 @@ function whistle(mode,knights,extra={}){
  G.small=G.ents.length<8;for(const id of ['endCast','pauseCast'])Object.assign($(id),{width:800,height:640,getContext:()=>px});
  const c={$,G,CKSofaTally:T,CKPodium:require('../game/podium.js'),sulkCloud:{},CKTournamentArt:{marker(){}},youLabel:e=>'P'+e.human,NET:{role:null},SCREENS:[],SET:{},CUP:null,PROG:{},practice:null,sfxMixer:null,KV:1,ctx:null,onlineRecovery:{stopWatch:none},heraldStage:{rest:none},menuFocus:new Set(),location:{search:'?qa'},performance:{now:()=>5000},
   document:{createElement:()=>node()},queueMicrotask:none,isMine:e=>!!e.human&&!e.netId,isTeams:m=>['teams','heist','flags'].includes(m),mkKnight:k=>({r:14,...k}),stageNames:(_,cast,at,y)=>plates.push([Array.from(cast,p=>p.plate).join(),at.length,y]),
-  MODES:{[mode]:{name:mode}},CKProgress:{apply:()=>({applied:false})},productEvent:(n,d)=>events.push(d.result),cueMusic:m=>music.push(m),quietHall:()=>true,liveCast:()=>false,...extra.c};
+  MODES:{[mode]:{name:mode}},CKProgress:{apply:()=>({applied:false})},productEvent:(n,d)=>events.push(d.result),cueMusic:m=>music.push(m),heraldResult(){},quietHall:()=>true,liveCast:()=>false,...extra.c};
  for(const name of ['clearArenaInput','endRareEvent','clearBanner','showTouch','broadcast','grantMatch','writeLedger','showBonk','finishCupRound','showCollectionReward','standings','focusScreen','carpetShadow','drawKnight'])c[name]=none;
  vm.createContext(c);
  vm.runInContext(lines.filter(l=>/^const (some|raceRank|LIVES_MODES)=/.test(l)).join('\n')+'\nvar honoursCast=[],honoursStart=0,honoursFrame=-1;'+fn('sofa')+part('let sofaTally=null;','// Titles are handed out').replace('let ','var ')+

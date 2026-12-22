@@ -6,9 +6,11 @@ Start in the hall. The red book opens Story. The projector opens Films, where yo
 
 ## Hear the shouts
 
-Start any Quick Brawl and knock out two knights in quick succession. A deep voice calls **Double Dollop** and the caption carries a pie medal. Keep going for Triple Trifle, Quadruple Crumble, Custardgeddon and Pielimanjaro. Going a long time without falling has its own set, and so does ending somebody else’s run. Hens count in Oven Watch. Turn it off in Options with **Herald shouts your knockout streaks and big battle news**.
+Start any Quick Brawl and knock out two knights in quick succession. A deep voice calls **Double Dollop** and the caption carries a pie medal. Keep going for Triple Trifle, Quadruple Crumble, Custardgeddon and Pielimanjaro. Going a long time without falling has its own set, and so does ending somebody else’s run. Hens count in Oven Watch. The Herald also calls the match. **Knights, to your spoons**, **Raise your puddings** and **Bonk responsibly** take turns to start a brawl. A Duel, a race, Horde and Faction Front each have their own opening. Listen for **Last orders** with half a minute left, **Two puddings left** in Last Knight Standing, and a last word on the result.
 
-The words and the voice were made for this game. The [voice record](voice/herald.json) says how.
+Turn it all off in Options with **The Herald calls the match, your knockout streaks and big battle news**.
+
+The words were written for this game. The voice is an AI voice from ElevenLabs called Atlas. The [voice record](voice/herald.json) says how it was made.
 
 ![A shout in the middle of a brawl.](../docs/shouts.webp)
 

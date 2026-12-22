@@ -875,7 +875,7 @@
    const me=localPlayer(),herald=options.herald;if(!herald||!me)return;
    const News=root.CKFrontNews;let called=0;
    const seen=heraldSeen,now={id:me.id,kills:me.kills||0,deaths:me.deaths||0,at:snap.elapsed||0};heraldSeen=now;
-   if(!seen||seen.id!==now.id||now.kills<seen.kills||now.deaths<seen.deaths||now.at<seen.at){heraldTally=root.CKHerald.tally('front');news=News?.reader(Core.standoff,team=>TEAM[team].id);news?.read(snap,me);herald.clear();return;}
+   if(!seen||seen.id!==now.id||now.kills<seen.kills||now.deaths<seen.deaths||now.at<seen.at){heraldTally=root.CKHerald.tally('front');news=News?.reader(Core.standoff,team=>TEAM[team].id);news?.read(snap,me);herald.clear();if(now.at<2&&snap.status!=='finished')herald.offer({call:'gravy',by:'news',tint:'#ffd75a'});return;}
    for(let n=seen.kills;n<Math.min(now.kills,seen.kills+12);n++)for(const x of heraldTally.fell(me.id,null,now.at)){called++;herald.offer({...x,hush:!root.CKHerald.spoken(x.call,snap.players.length>=80)});}
    if(now.deaths>seen.deaths)heraldTally.fell(null,me.id,now.at);
    for(const x of news?.read(snap,me,fellTo)||[]){

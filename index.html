@@ -782,7 +782,7 @@ select{font:inherit;font-weight:800;border:3px solid var(--ink);border-radius:12
       <label class="slider">Music <input type="range" id="sMusic" min="0" max="100"><output id="oMusic"></output></label>
       <label class="row" style="flex-wrap:wrap">Soundtrack <select id="scorePreview" aria-label="Preview soundtrack" style="min-width:0;max-width:100%"></select></label>
       <label class="slider">Sounds <input type="range" id="sSfx" min="0" max="100"><output id="oSfx"></output></label>
-      <label class="check"><input type="checkbox" id="cHerald"> Herald shouts your knockout streaks and big battle news</label>
+      <label class="check"><input type="checkbox" id="cHerald"> The Herald calls the match, your knockout streaks and big battle news</label>
       <h3>Comfort</h3>
       <div class="textSize" id="textSize" role="group" aria-labelledby="textSizeName"><span id="textSizeName">Text size</span><button class="btn" type="button" data-v="normal" aria-pressed="true">Normal</button><button class="btn" type="button" data-v="large" aria-pressed="false">Large</button></div>
       <label class="slider">Screen shake <input type="range" id="sShake" min="0" max="100"><output id="oShake"></output></label>
@@ -1155,7 +1155,7 @@ function showBanner(b,kind,key,cue=null){
  syncWarningAudio();return result.accepted;
 }
 function clearBanner(key){if(G&&(!key||G.banner?.key===key))G.banner=null;if(!key)warningCueKeys.clear();syncWarningAudio();}
-function stepBanner(dt){if(G){G.banner=CKWarnings.tick(G.banner,dt);warningCueKeys.prune(G.clock);}heraldStage.tick(dt);syncWarningAudio();}
+function stepBanner(dt){if(G){G.banner=CKWarnings.tick(G.banner,dt);warningCueKeys.prune(G.clock);}heraldStage.tick(dt);if(G&&!G.demo)heraldNotices();syncWarningAudio();}
 function syncWarningAudio(){
  const enabled=!!(G&&!G.demo&&!G.over&&!paused&&!NET.menuOpen&&!warningAudioBlocked&&!document.hidden&&!(massBattleUI&&massBattleUI.active()));
  const next=CKWarnings.duck(G?.banner,enabled);
@@ -1169,34 +1169,73 @@ function audio(){ if(!AC){ try{AC=new (window.AudioContext||window.webkitAudioCo
 /* ---------- the Herald ---------- */
 // game/herald.js decides what is shouted. This part owns the voice, the caption
 // and who hears it: your own chains always, a friend's only when it is a big one.
-const heraldVoice={};let heraldDuck=1,heraldPlaying=null,heraldAsked=false;
+const heraldVoice={};let heraldDuck=1,heraldPlaying=null,heraldAsked=false,heraldNext=null,heraldLate=null,heraldTurn=0,heraldRead='';
 function heraldQuiet(level){if(heraldDuck!==level){heraldDuck=level;applyMusicVolume();}}
 function heraldLoad(){
  if(heraldAsked||!AC||SET.herald===false)return;heraldAsked=true;
  // The caption still shows if a file cannot be fetched or decoded.
- for(const id of Object.keys(CKHerald.CALLS))fetch('audio/herald/'+id+'.mp3').then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(d=>AC.decodeAudioData(d)).then(b=>{heraldVoice[id]=b}).catch(()=>{});
+ for(const id of CKHerald.LINES)fetch('audio/herald/'+id+'.mp3').then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(d=>AC.decodeAudioData(d)).then(b=>{
+  heraldVoice[id]=b;
+  // The very first match can begin before its opening line has arrived.
+  if(heraldLate?.id===id&&heraldLate.g===G&&performance.now()-heraldLate.at<1500)heraldMatch(id);
+ }).catch(()=>{});
 }
 function heraldHush(){
- const p=heraldPlaying;heraldPlaying=null;heraldQuiet(1);if(!p)return;
+ const p=heraldPlaying;heraldPlaying=heraldNext=heraldLate=null;heraldQuiet(1);if(!p)return;
  try{const t=AC.currentTime;p.gain.gain.setValueAtTime(p.gain.gain.value,t);p.gain.gain.linearRampToValueAtTime(0,t+.04);p.source.stop(t+.05);}catch{}
 }
 function heraldSay(id,x){
  if(x?.hush)return;
- // News from a big battle is a few notes of our own, on the same bus.
+ // News from a big battle is a few notes of our own, on the same bus. The best of it is spoken too.
  const news=CKHerald.NEWS[id];
- if(news){if(AC&&!muted&&SET.sfx>0&&SET.herald!==false&&!document.hidden){sfxMixer.settings(SET.sfx,muted);for(const n of news.tune)tone(...n);}return;}
+ if(news){if(AC&&!muted&&SET.sfx>0&&SET.herald!==false&&!document.hidden){sfxMixer.settings(SET.sfx,muted);for(const n of news.tune)tone(...n);}if(!heraldVoice[id])return;}
  heraldLoad();const b=heraldVoice[id];
  if(!b||!AC||muted||SET.sfx<=0||SET.herald===false||document.hidden)return;
  // Only ever one voice, and it comes when the fight is loudest, so it never waits for a free slot.
  heraldHush();sfxMixer.settings(SET.sfx,muted);
  const source=AC.createBufferSource(),gain=AC.createGain();source.buffer=b;source.connect(gain).connect(sfxMixer.bus);
  // The biggest calls are the loudest, and land with a pan lid and a low gong.
- if(CKHerald.CALLS[id]?.loud){tone(92,1.3,'sine',.2,86);tone(233,.8,'triangle',.05,228);noise(.22,.05,2600);}else gain.gain.value=.84;
+ if((CKHerald.CALLS[id]||CKHerald.MATCH[id])?.loud){tone(92,1.3,'sine',.2,86);tone(233,.8,'triangle',.05,228);noise(.22,.05,2600);}else gain.gain.value=.84;
  sfxMixer.track(source,[gain]);const mine=heraldPlaying={source,gain};
- source.addEventListener('ended',()=>{if(heraldPlaying===mine){heraldPlaying=null;heraldQuiet(1);}});
+ source.addEventListener('ended',()=>{if(heraldPlaying!==mine)return;const next=heraldNext;heraldPlaying=heraldNext=null;heraldQuiet(1);if(next)heraldSay(next);});
  heraldQuiet(.45);source.start();
 }
 const heraldStage=CKHerald.stage(heraldSay,heraldHush);
+// The start, the last half minute and the end. These never talk over a shout: a
+// result waits for it to finish, and anything else is left to the words on screen.
+function heraldMatch(id,wait){
+ if(!CKHerald.MATCH[id]||!G||G.demo||G.practice||G.campaign)return;
+ if(heraldPlaying){if(wait)heraldNext=id;return;}
+ if(!heraldVoice[id]){heraldLate={id,g:G,at:performance.now()};heraldLoad();return;}
+ heraldSay(id);
+}
+// Whoever shows the notice says it, so a guest hears what the host's match put up.
+function heraldNotices(){
+ const b=G?.banner,key=b?G.roundId+b.title:'';if(key===heraldRead)return;
+ heraldRead=key;if(b)heraldMatch(CKHerald.called(b.title));
+}
+// The words change from match to match.
+function heraldOpening(){return CKHerald.MATCH[CKHerald.opening(heraldTurn++,G.mode==='race',G.ents.length===2)].text;}
+function heraldClock(){
+ if(G.horde){
+  const s=G.horde,at=s.phase==='attack'?s.wave:0;if(at===G.heraldWave)return;
+  const first=G.heraldWave===undefined||G.heraldFirst;G.heraldWave=at;G.heraldFirst=first&&!at;
+  if(at)heraldMatch(s.boss?.id==='roast'?'roast':first?'oven':'');return;
+ }
+ if(G.over||G.campaign||G.practice||NET.role==='client')return;
+ const say=(id,sub,t)=>showBanner({title:CKHerald.MATCH[id].text,sub,col:CUST,t,max:t},'objective','match:'+id);
+ // A bigger notice may be up. Then this one waits its turn, while it is still true.
+ if(!G.lastOrders&&G.time<=30&&G.time>25&&G.clock>30)G.lastOrders=say('orders','Half a minute left.',1.8);
+ if(!G.lastTwo&&LIVES_MODES.has(G.mode)&&G.ents.length>2){
+  const left=G.ents.filter(e=>!e.chick).sort((a,b)=>Number(isMine(b))-Number(isMine(a)));
+  if(left.length<2)G.lastTwo=true;else if(left.length===2)G.lastTwo=say('two',left[0].name+' against '+left[1].name+'.',2);
+ }
+}
+function heraldResult(){
+ if(SET.herald===false)return;
+ const mine=G.winners.some(isMine)||sofa()&&G.winners.some(e=>e.human);
+ const s=G.horde;heraldMatch(s?s.night?s.record?.beaten?'win':'goose':mine?'ovenwon':'goose':G.level?'level':mine?'win':'lose',true);
+}
 function heraldShow(x){
  const e=G?.ents.find(o=>o.id===x.by),call=CKHerald.CALLS[x.call];if(!e||!call||SET.herald===false)return;
  const mine=isMine(e),lost=call.ladder==='stop'&&G.ents.some(o=>o.id===x.victim&&isMine(o));
@@ -2566,6 +2605,7 @@ function update(dt){
  if(practice?.returns){practice.lesson.tick(dt);practiceRender();}
  if(G.horde)watchGame.step(G,dt);else if(G.campaign&&ADVENTURE)ADVENTURE.tick(dt);else updateMode(dt);
  bonkFrame();
+ if(!G.demo&&!G.over)heraldClock();
  if(!G.campaign&&!G.demo&&G.time<=0&&!G.over) endMatch();
 }
 
@@ -3532,7 +3572,7 @@ function footRing(e,r){
 }
 // With more than one person at this screen, every ring has its own pattern as well as its own colour.
 function sofa(){return G.ents.filter(isMine).length>1;}
-function seatInk(e){return CKSeats.ink(sofa()?e.human:1,e.color||CUST,isTeams(G.mode));}
+function seatInk(e){return CKSeats.ink(sofa()?e.human:1,e.color||CUST,sided());}
 // Two sides that knights fight for. In Horde everybody is on the same one, and hens wear no colours.
 const sided=()=>isTeams(G.mode)&&!G.horde;
 // A knight pressed against the back of a block would lose the team mark behind
@@ -4000,10 +4040,10 @@ function shoutAt(x,half){
  return G.horde&&[158,300,370,440].find(y=>!G.ents.some(e=>isMine(e)&&!e.dead&&Math.abs(at(e.x,offX,hudX)-x)<half+35&&at(headTop(e)-23-24*youSize(),offY,hudY)<y+45&&at(e.y+(underWords(e)?70:30),offY,hudY)>y-53))||158;
 }
 let noticeHalf=345,noticeAt=81,noticeShow=1,noticeAge=0,noticeWas='';
-// Would the notice at the top, RACE! for one, hide something here? (Story has its own panel.)
+// Would the notice at the top hide something here? (Story has its own panel.)
 function underNotice(x,y,room=0){const k=SET.text==='large'?BIG_TEXT:1;return !!G.banner&&noticeShow>0&&!G.campaign&&Math.abs(x-640)<noticeHalf*k+room&&y>noticeAt-room&&y<noticeAt+60*k+room;}
 // In a race the notice hangs under your next gate, not over its number. It never drops on top of you.
-// Null when RACE! should go: you have run right up to the gate, so both places would hide something,
+// Null when the start notice should go: you have run right up to the gate, so both places would hide something,
 // or it has been read and would only cover you. A warning always stays.
 function noticeTop(){
  const top=G.campaign?115:81;if(G.mode!=='race'||!G.cps)return top;
@@ -6503,7 +6543,7 @@ function start(watch=false,checkpoint=null,replaceId=null,spice=cfg.spice){ cons
  }else{newGame(false);G.loan=loan();matchMusic();}
  showScreen(null); paused=false; $('pauseBtn').hidden=false; showTouch(true); try{ if(!G.firstFight)localStorage.setItem('ck-played',String((+localStorage.getItem('ck-played')||0)+1)); }catch(e){}
  if(!G.horde)initArenaChaos();firstFightAccepted();productArenaStart();
- if(!G.horde)showBanner({title:CUP?'CUP ROUND '+(CUP.round+1)+' OF 3':G.mode==='race'?'RACE!':G.ents.length===2?'DUEL!':'FIGHT!',sub:G.map.name+'. '+(MODES[G.mode]?MODES[G.mode].name:'')+(G.mode==='ffa'&&G.ents.length>2?'. Every knight for themselves.':'.'),col:CUST,t:2,max:2},'objective','match:start','event');
+ if(!G.horde)showBanner({title:heraldOpening(),sub:(CUP?'Cup round '+(CUP.round+1)+' of 3. ':'')+G.map.name+'. '+(MODES[G.mode]?MODES[G.mode].name:'')+(G.mode==='ffa'&&!CUP&&G.ents.length>2?'. Every knight for themselves.':'.'),col:CUST,t:2,max:2},'objective','match:start','event');
  for(const e of G.ents) if(isMine(e)) e.spot=2.6;
  $('pauseBtn').textContent=NET.role?'Menu':'Pause';if(NET.role==='host')broadcast({t:'start',setup:netSetup()}); }
 function toMenu(){ if(practice){leavePractice();return;}clearArenaInput();NET.menuOpen=false;firstFightFinish('abandoned');firstFightResult=null;$('firstFightRecognition').hidden=true; if(ADVENTURE)ADVENTURE.stop(); cancelCup(); if(NET.role==='host'){ newGame(true); showLobby(); menuMusic(true); broadcast({t:'tolobby'}); return; } if(NET.role==='client'){ leaveOnline(); return; } menuMusic(true); newGame(true); paused=false; showScreen('menu'); $('pauseBtn').hidden=true; showTouch(false); }
@@ -6687,7 +6727,7 @@ function endMatch(remoteResults){
   const s=G.horde,won=s.phase==='won'||!!s.night;G.winners=won?sorted.slice():[];
   s.record=CKWatchRecords.apply(CKWatchRecords.read(localStorage),{id:G.roundId,players:G.ents.filter(e=>e.human).length,wave:s.completed,foes:s.kills,night:!!s.night,spice:s.spice});
   if(s.record.applied)CKWatchRecords.write(localStorage,s.record.table);
-  title=s.night?(s.record.beaten?'Your longest night!':'The oven burned to wave '+s.wave):won?'The oven stands!':'The oven went cold';
+  title=s.night?(s.record.beaten?'Your longest night!':'The oven burned to wave '+s.wave):won?'The oven stands!':'Your goose is cooked!';
   sub=(s.night?some(s.completed,'wave')+' held · ':s.completed+' of 15 waves held · ')+some(s.kills,'foe')+' turned back · '+some(s.builds,'defence')+' · '+some(s.repairs,'repair');
   $('againBtn').textContent='Restart Horde';
  }
@@ -6718,7 +6758,7 @@ function endMatch(remoteResults){
   li.children[2].textContent=e.name; ol.appendChild(li); });
  tallySofa();writeLedger(roster);
  productEvent('round_completed',{roundId:G.roundId,result:G.winners.length?(G.winners.some(isMine)?'win':'loss'):'draw'});
- cueMusic(G.winners.concat(G.level||[]).some(isMine)?'victory':'defeat');
+ cueMusic(G.winners.concat(G.level||[]).some(isMine)?'victory':'defeat');heraldResult();
  menuFocus.delete('end');$('end').hidden=false;prepareHonours(true);
  queueMicrotask(()=>{if(!$('end').hidden){focusScreen($('end'));$('end').querySelector('.ledger').scrollTop=0;}});
  if(G.firstFight){if(SET.replay&&!location.search.includes('qa'))showBonk();firstFightFinish('completed');for(const el of $('end').querySelectorAll('.collectionReward,.collectionPodium'))el.remove();return;}

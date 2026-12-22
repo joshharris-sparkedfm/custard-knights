@@ -171,7 +171,7 @@ test('the page loads the news before the battle and plays it through the Herald 
  const page=fs.readFileSync(require.resolve('../index.html'),'utf8');
  assert.ok(page.indexOf('game/mass-battle-news.js')>page.indexOf('game/herald.js')&&page.indexOf('game/mass-battle-news.js')<page.indexOf('game/mass-battle-ui.js'));
  const from=page.indexOf('function heraldSay('),code=page.slice(from,page.indexOf('\n}',from)+2),played=[];
- const c={CKHerald:H,AC:{},muted:false,SET:{sfx:1,herald:true},document:{hidden:false},sfxMixer:{settings(){}},tone:(...a)=>played.push(a),heraldLoad(){},HERALD:{}};
+ const c={CKHerald:H,AC:{},muted:false,SET:{sfx:1,herald:true},document:{hidden:false},sfxMixer:{settings(){}},tone:(...a)=>played.push(a),heraldLoad(){},heraldVoice:{},HERALD:{}};
  vm.runInNewContext(code+';this.say=heraldSay',c);
  c.say('scored',{});assert.equal(played.length,H.NEWS.scored.tune.length);
  c.SET.herald=false;c.say('scored',{});c.SET.herald=true;c.muted=true;c.say('scored',{});assert.equal(played.length,H.NEWS.scored.tune.length,'off means off');

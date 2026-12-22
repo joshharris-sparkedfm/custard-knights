@@ -833,7 +833,7 @@ select{font:inherit;font-weight:800;border:3px solid var(--ink);border-radius:12
       <h1 id="pauseTitle">Paused</h1>
       <p id="pauseContext"></p>
       <p class="note" id="pauseNote" hidden>The online match continues. Controls on this PC are paused.</p>
-      <div class="row"><button id="resumeBtn" class="btn big" type="button">Resume</button><button id="matchOptions" class="btn" type="button" hidden>Options</button><button id="practicePauseRetry" class="btn" type="button" hidden>Retry practice</button><button id="quitBtn" class="btn" type="button">Quit to menu</button></div>
+      <div class="row"><button id="resumeBtn" class="btn big" type="button">Resume</button><button id="pauseRestart" class="btn" type="button" hidden>Restart</button><button id="pauseSetup" class="btn" type="button" hidden>Change setup</button><button id="matchOptions" class="btn" type="button" hidden>Options</button><button id="practicePauseRetry" class="btn" type="button" hidden>Retry practice</button><button id="quitBtn" class="btn" type="button">Quit to menu</button></div>
       </div>
     </div>
   </div>
@@ -5565,7 +5565,7 @@ function start(watch=false,checkpoint=null,replaceId=null,spice=cfg.spice){ cons
  for(const e of G.ents) if(isMine(e)) e.spot=2.6;
  $('pauseBtn').textContent=NET.role?'Menu':'Pause';if(NET.role==='host')broadcast({t:'start',setup:netSetup()}); }
 function toMenu(){ if(practice){leavePractice();return;}clearArenaInput();NET.menuOpen=false;firstFightFinish('abandoned');firstFightResult=null;$('firstFightRecognition').hidden=true; if(ADVENTURE)ADVENTURE.stop(); cancelCup(); if(NET.role==='host'){ newGame(true); showLobby(); menuMusic(true); broadcast({t:'tolobby'}); return; } if(NET.role==='client'){ leaveOnline(); return; } menuMusic(true); newGame(true); paused=false; showScreen('menu'); $('pauseBtn').hidden=true; showTouch(false); }
-function setPause(p){ if(!G||G.demo||G.over)return;if(p)menuFocus.delete('pause');if(!p&&!NET.role&&missingDevices().length){renderDeviceRecovery();return;} clearArenaInput();if(NET.role){NET.menuOpen=p;paused=false;$('pauseTitle').textContent='Match menu';$('pauseNote').hidden=false;$('matchOptions').hidden=false;$('quitBtn').textContent=NET.role==='host'?'Close room and leave':'Leave room';if(p){showTouch(false);showScreen('pause');$('resumeBtn').focus();}else{showScreen(null);matchMusic();showTouch(true);}return;}paused=p; $('pauseTitle').textContent='Paused';$('pauseNote').hidden=true;$('matchOptions').hidden=false;$('quitBtn').textContent=practice?'Leave practice':'Quit to menu';showScreen(p?'pause':null);if(practice)$('practiceHud').hidden=p; if(p){ const b=$('resumeBtn'); if(b) b.focus(); }else{if(!G.rareMusic)matchMusic();else cueMusic('oh-nae-nae');syncRareMusic();}if(G.quietStory)ADVENTURE?.ui.refresh(); }
+function setPause(p){ if(!G||G.demo||G.over)return;if(p)menuFocus.delete('pause');if(!p&&!NET.role&&missingDevices().length){renderDeviceRecovery();return;} clearArenaInput();if(NET.role){NET.menuOpen=p;paused=false;$('pauseTitle').textContent='Match menu';$('pauseNote').hidden=false;$('pauseRestart').hidden=$('pauseSetup').hidden=true;$('matchOptions').hidden=false;$('quitBtn').textContent=NET.role==='host'?'Close room and leave':'Leave room';if(p){showTouch(false);showScreen('pause');$('resumeBtn').focus();}else{showScreen(null);matchMusic();showTouch(true);}return;}paused=p; $('pauseTitle').textContent='Paused';$('pauseNote').hidden=true;$('pauseRestart').hidden=$('pauseSetup').hidden=!localMatch();$('matchOptions').hidden=false;$('quitBtn').textContent=practice?'Leave practice':'Quit to menu';showScreen(p?'pause':null);if(practice)$('practiceHud').hidden=p; if(p){ const b=$('resumeBtn'); if(b) b.focus(); }else{if(!G.rareMusic)matchMusic();else cueMusic('oh-nae-nae');syncRareMusic();}if(G.quietStory)ADVENTURE?.ui.refresh(); }
 addEventListener('keydown',ev=>{ if(ev.code==='Escape'&&!(G&&!G.demo&&!G.over)){ const sc=visibleScreen(); if(sc&&sc.id!=='menu') menuBack(); } });
 // Titles are handed out on every screen from what that screen saw.
 function writeLedger(roster){
@@ -5781,6 +5781,10 @@ function padEdges(){
   const pause=rose('pause'), sh=rose('shout'), up=rose('up'), down=rose('down'), left=rose('left'), right=rose('right'), a=rose('a'), back=rose('back');
   // Sample every edge, including those from the second pad. Dispatch
   // only one menu command so a newly opened screen cannot receive it.
+// A match on this PC can be dealt again, or rebuilt, without a trip through the hall.
+function localMatch(){return !!G&&!G.demo&&!G.over&&!NET.role&&!CUP&&!practice&&!G.campaign&&!G.horde&&!G.firstFight;}
+$('pauseRestart').onclick=()=>{if(localMatch())rematch();};
+$('pauseSetup').onclick=()=>{if(localMatch())$('setupBtn').onclick();};
   if(menuUsed)return;
   if(recoveryPad(gp.index,{a,left,right}))return;
   if(!partyOpen()&&atMenu&&(up||down||left||right||a||back)){

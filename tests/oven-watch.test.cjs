@@ -137,6 +137,17 @@ test('return restores the exact forecast and valid upgrades from a clean slate',
   assert.equal(ctx.CKWatch.unpack(JSON.stringify({...JSON.parse(raw),...bad})),null);
  }
 });
+test('a saved break keeps the menu that run was dealt',()=>{
+ for(const seed of [4,77,9001]){
+  const {g,s}=rehearsal('wall');g.roundId='12345678-1234-4567-8901-123456789012';s.wave=1;s.phase='build';rules.menu(s,seed);
+  s.wave=6;rules.choose(s,rules.recipes(s)[1].index);s.wave=11;rules.choose(s,rules.recipes(s)[1].index);s.completed=11;s.wave=12;
+  const raw=ctx.CKWatch.pack(g),save=ctx.CKWatch.unpack(raw);
+  assert.ok(save,'seed '+seed);assert.equal(save.state.menu.seed,s.menu.seed);assert.equal(save.state.picks[11],s.picks[11]);
+  for(let n=12;n<15;n++)assert.equal(rules.mood(save.state,n),rules.mood(s,n));
+  assert.equal(ctx.CKWatch.unpack(JSON.stringify({...JSON.parse(raw),menu:-1})),null);
+  assert.equal(ctx.CKWatch.unpack(JSON.stringify({...JSON.parse(raw),menu:undefined})),null,'a book the taught watch never offers');
+ }
+});
 test('failed storage cannot block the next wave',()=>{
  const {g,s}=rehearsal('wall');
  g.roundId='12345678-1234-4567-8901-123456789012';s.wave=2;s.completed=1;s.phase='build';

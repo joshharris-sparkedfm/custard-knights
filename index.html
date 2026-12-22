@@ -4581,7 +4581,7 @@ function advanceFrame(now){
 /* ---------- UI ---------- */
 const $=id=>document.getElementById(id);
 /* Local observations contain only bounded enums and opaque local tokens. */
-const gameVersion='0.3.0-beta.145';
+const gameVersion='0.3.0-beta.146';
 let productEvents=null,productJoin=null;
 try{productEvents=window.CKProductEvents?.create({build:gameVersion,qa:new URLSearchParams(location.search).has('qa')});}catch(_){}
 const productRounds=new Map(),productIds=new Map();
@@ -5422,6 +5422,8 @@ function start(watch=false,checkpoint=null,replaceId=null){ const defend=watch==
   finally{Object.assign(cfg,saved);}
   CKWatch.reset(G,new URLSearchParams(location.search).has('qa')?136:undefined);
   if(checkpoint){CKWatch.resume(G,checkpoint);G.horde.saved=true;}
+  // The first watch is the same for everybody. After that each one is different.
+  else if(CKWatchRecords.read(localStorage).watches)CKHorde.menu(G.horde);
   G.horde.best=CKWatchRecords.read(localStorage).best[Math.min(4,Math.max(1,cfg.players))-1].wave;
   if(!checkpoint&&replaceId)CKWatch.clear(replaceId);
   drawBg();cueMusic('bakery');

@@ -17,7 +17,7 @@ const RECIPES=Object.freeze([
  {id:'cream',name:'Double cream',bonus:'+5 cannon shots',kind:'cannon',extra:5},
  {id:'jam',name:'Bramble pie',bonus:'+3 uses per trap',kind:'trap',extra:3},
  {id:'brew',name:'Quick brew',bonus:'Return 2s sooner'},
- // Only served in the Long Night. Two are dealt at a time from a shuffled
+ // Served in the Long Night, with one early taste on a varied watch. Two are dealt at a time from a shuffled
  // deck, so two nights rarely build the same kitchen.
  {id:'bricks',name:'Baked bricks',bonus:'+12 oven strength',night:true},
  {id:'toffee',name:'Sticky toffee',bonus:'Every pie slows hens',night:true},
@@ -43,16 +43,39 @@ const MOODS=Object.freeze({
 const deal=(seed,n)=>{let x=(seed^Math.imul(n+1,0x9e3779b1))>>>0;x=Math.imul(x^x>>>16,0x45d9f3b)>>>0;return (x^x>>>15)>>>0};
 // Fixed for the whole run by its own seed, never by the moving hatch stream.
 function mood(s,n=s.wave){
- if(!s.night||n<=LAST||n%5===0)return null;
+ if(n%5===0)return null;
+ if(n<=LAST)return special(s,n);
+ if(!s.night)return null;
  const keys=Object.keys(MOODS),turn=n-LAST-1,round=Math.floor(turn/5);
  // Four nights between bosses, four moods: shuffle each set, so none repeats.
  const order=keys.map((k,i)=>[deal(s.night.seed+round*31,i),k]).sort((a,b)=>a[0]-b[0]);
  return order[turn%5][1];
 }
+// After the first watch, each run plans its own menu: two themed waves and
+// shuffled recipes. The first five waves always teach the same lesson.
+function special(s,n){
+ if(!s.menu||n<6)return null;
+ const seed=s.menu.seed,early=6+deal(seed,1)%4,late=11+deal(seed,2)%4;
+ if(n!==early&&n!==late)return null;
+ const keys=Object.keys(MOODS),first=deal(seed,3)%keys.length;
+ return keys[n===early?first:(first+1+deal(seed,4)%(keys.length-1))%keys.length];
+}
+function menu(s,seed=s.seed){
+ if(s.wave===1&&s.phase==='build'&&!s.menu)s.menu={seed:(seed^0x3c6ef372)>>>0};
+ return s.menu;
+}
+// Two of the four house recipes first, then one that is left and one guest.
+function specials(s,n){
+ const order=list=>list.map(i=>[deal(s.menu.seed^0x51ed270b,i),i]).sort((a,b)=>a[0]-b[0]).map(r=>r[1]);
+ const house=order([0,1,2,3]);
+ if(n===6)return house.slice(0,2);
+ return [house.slice(2).find(i=>!has(s,RECIPES[i].id)),order(RECIPES.map((r,i)=>r.night&&r.id!=='apron'?i:-1).filter(i=>i>=0))[0]];
+}
 const nightPick=n=>n>LAST&&[0,2].includes((n-LAST-1)%5);
 function recipes(s){
  if(s.phase!=='build'||s.picks[s.wave])return [];
  let offer=s.wave===6?[0,1]:s.wave===11?[2,3]:[];
+ if(s.menu&&offer.length)offer=specials(s,s.wave);
  if(s.night&&nightPick(s.wave)){
   offer=RECIPES.map((r,i)=>[deal(s.night.seed^0x5ca1ab1e,i),i,r]).filter(([,,r])=>r.night&&!has(s,r.id))
    .sort((a,b)=>a[0]-b[0]).slice(0,2).map(r=>r[1]);
@@ -99,8 +122,8 @@ function wave(number,kind=null){
  if(Number.isInteger(number)&&number>LAST&&number<=NIGHT_LAST)return nightWave(number,kind);
  if(!Number.isInteger(number)||number<1||number>LAST)throw RangeError('Unknown wave');
  const boss=BOSSES[number]||null;
- return {number,boss,total:4+number*2,interval:Math.max(.34,1.36-number*.073)*(boss?1.34:1),cap:5+number,
-  warning:boss?boss.warning:number<3?'Stop the hens reaching the oven.':number===3?'Runners take two hits. Bash one into another hen!':number===4?'Block + Swing knocks hens into each other.':'Armoured hens take three hits.'};
+ return {number,boss,total:Math.round((4+number*2)*(kind==='feathers'?1.35:kind==='iron'?.85:1)),interval:Math.max(.34,1.36-number*.073)*(boss?1.34:1),cap:5+number,
+  warning:boss?boss.warning:MOODS[kind]?MOODS[kind].warning:number<3?'Stop the hens reaching the oven.':number===3?'Runners take two hits. Bash one into another hen!':number===4?'Block + Swing knocks hens into each other.':'Armoured hens take three hits.'};
 }
 function create(oven,sockets,seed=136){
  return {seed:seed>>>0,phase:'build',wave:1,completed:0,time:25,wood:10,earned:0,respawn:4.5,picks:{},
@@ -183,7 +206,7 @@ function peek(s,order=s.hatched||0,seed=s.seed,lanes=3){
  const kind=mood(s);
  let lane=(order+(seed>>>19))%lanes;
  // Three in every four take the chosen gate. The boards still show it.
- if(kind==='march'&&order%4)lane=deal(s.night.seed,s.wave)%lanes;
+ if(kind==='march'&&order%4)lane=deal((s.night||s.menu).seed,s.wave)%lanes;
  const type=kind==='stampede'?(order%5===4?'heavy':order%2?'runner':'hen'):
   kind==='iron'?(order%5===4||order%5===1?'heavy':order%3===2?'runner':'hen'):
   kind==='feathers'?(order%12===11?'heavy':order%4===2?'runner':'hen'):
@@ -282,6 +305,6 @@ function tick(s,dt){
  s.phase='build';s.time=recipes(s).length?30:20;
  return 'build';
 }
-const api={LAST,NIGHT_LAST,MOODS,mood,stay,now,has,WOOD_LIMIT,intercept,BOSSES,TYPES,RECIPES,recipes,choose,earnings,wave,create,quote,build,stokeTarget,stoke,start,peek,forecast,hatch,rally,firstPair,holdCall,callHold,sideHatch,tick};
+const api={LAST,NIGHT_LAST,MOODS,mood,menu,stay,now,has,WOOD_LIMIT,intercept,BOSSES,TYPES,RECIPES,recipes,choose,earnings,wave,create,quote,build,stokeTarget,stoke,start,peek,forecast,hatch,rally,firstPair,holdCall,callHold,sideHatch,tick};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.CKHorde=api;
 })(globalThis);

@@ -44,7 +44,7 @@ function pack(g){
  const s=g.horde;
  if(!s||s.phase!=='build'||s.wave<2||s.completed!==s.wave-1)return null;
  const night=s.night?{night:[s.night.seed,...Object.entries(s.picks).filter(([w])=>w>rules.LAST).map(([w,id])=>[Number(w),id])]}:null;
- return JSON.stringify({v:1,...night,id:g.roundId,wave:s.wave,seed:s.seed,next:s.nextId,
+ return JSON.stringify({v:1,...night,...(s.menu?{menu:s.menu.seed}:null),id:g.roundId,wave:s.wave,seed:s.seed,next:s.nextId,
   oven:s.oven.hp,wood:s.wood,earned:s.earned,kills:s.kills,builds:s.builds,repairs:s.repairs,stokes:s.stokes||0,
   sites:s.sites.map(b=>b.hp),books:[s.picks[6]||null,s.picks[11]||null],
   crew:g.ents.map(e=>[e.human||0,e.score||0,e.work||0,e.deaths||0])});
@@ -83,14 +83,14 @@ function unpack(raw,paid=[]){
   if(night&&(!Array.isArray(night)||night.length>40||!valid(night[0],4294967295)||
    !night.slice(1).every(row=>Array.isArray(row)&&row.length===2&&valid(row[0],rules.NIGHT_LAST,rules.LAST+1)&&row[0]<data.wave)))return null;
   if(!data||data.v!==1||typeof data.id!=='string'||!(/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(data.id))||
-   paid.includes(data.id)||!valid(data.wave,night?rules.NIGHT_LAST:rules.LAST,night?rules.LAST+1:2)||!valid(data.oven,night?48:36,1)||!valid(data.seed,4294967295)||
+   paid.includes(data.id)||!valid(data.wave,night?rules.NIGHT_LAST:rules.LAST,night?rules.LAST+1:2)||!valid(data.oven,night||data.menu!==undefined?48:36,1)||data.menu!==undefined&&!valid(data.menu,4294967295)||!valid(data.seed,4294967295)||
    !valid(data.next,count,1)||!['wood','earned','kills','builds','repairs','stokes'].every(k=>valid(data[k],count)))return null;
   if(!Array.isArray(data.books)||data.books.length!==2||!Array.isArray(data.sites)||data.sites.length!==6||
    !Array.isArray(data.crew)||data.crew.length!==4||
    !data.crew.every(row=>Array.isArray(row)&&row.length===4&&valid(row[0],4)&&row.every(x=>valid(x,count))))return null;
   // Recompute max durability and recipe bonuses from the shipped rules.
   const game={grid:[],ents:[{},{},{},{}]};reset(game,data.seed);
-  const s=game.horde;
+  const s=game.horde;if(data.menu!==undefined)s.menu={seed:data.menu};
   for(const [i,w] of [6,11].entries()){
    const id=data.books[i];
    if(w>=data.wave){if(id!==null)return null;continue;}
@@ -107,8 +107,8 @@ function unpack(raw,paid=[]){
     if(id==='wood'&&rules.recipes(s).length)s.picks[w]=id;
     else if(!rules.choose(s,rules.RECIPES.findIndex(r=>r.id===id)))return null;
    }
-   if(data.oven>s.oven.max)return null;
   }
+  if(data.oven>s.oven.max)return null;
   for(const [i,hp] of data.sites.entries()){
    if(!valid(hp,s.sites[i].max))return null;
    s.sites[i].hp=hp;

@@ -4,6 +4,26 @@ Start in the hall. The red book opens Story. The projector opens Films, where yo
 
 ![The current Windows hall](../docs/hall-111.webp)
 
+## Bonk of the Match
+
+Play any Quick Brawl to the whistle. The arena comes back in slow motion for the daftest knockout, then someone hits the glass. Press Skip, Enter, Escape or B to move on. Turn it off in Options with **Show the Bonk of the Match replay**. Reduced shake or flashing leaves out the glass.
+
+On the results, look beside each name for a silly title and what earned it. Open **King’s Ledger** in the hall to see your best in each mode, which rivals you owe and the titles still hidden. Marks only go up. A long break costs nothing.
+
+![Hit, flight, glass and the titles on the results screen.](../docs/bonk-replay.webp)
+
+## Stay up for the Long Night
+
+Win all 15 waves of Oven Watch. Your prize is paid first. Then choose **Stay for the Long Night** and see how far the same kitchen gets. From your second watch, two waves have a theme and the recipes are shuffled. Read the gate boards before you build.
+
+![A guest recipe on wave 11 and a Stampede on wave 12.](../docs/watch-menu.webp)
+
+## Bring a phone
+
+Host a room under Play with Friends. Point the phone’s camera at the square in the lobby and open the link. Hold the phone sideways, tap Join and steer with a thumb anywhere on the left. Start with both on the same Wi-Fi. Some mobile networks may refuse the connection.
+
+![The host’s lobby and the same match on a phone sized screen.](../docs/phone-join.webp)
+
 ## Bank a shot
 
 In Rooftop Rumble, find the two short towers on the left with a gap between them. Stand left of the lower tower. Have a friend stand on its right. A direct shot should splat against the bricks. Aim up and right at the bottom edge of the upper tower and fire the Custard Cannon. Listen for the wet pop. The custard should skip down towards your friend.

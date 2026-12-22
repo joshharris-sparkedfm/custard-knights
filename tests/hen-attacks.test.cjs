@@ -117,6 +117,24 @@ test('whoever is doing well gets the attention, whoever keeps falling over gets 
  const t=court();t.run(DT);t.you.score=30;t.you.hp=0;t.you.dead=true;t.run(1);a.equal(t.s.fury.falls[0],1,'one fall counts once');t.you.dead=false;t.you.hp=3;t.run(1);a.equal(t.s.fury.falls[0],1);
  for(const heat of [1,2])for(const k of ['puff','wind','fly','leap','arc','ready','jump','hold','wiggle'])a.equal(F.HEAT[heat].star[k],F.HEAT[heat][k],'the warning never gets shorter: '+k);
 });
+test('a watch picked up again remembers how often you fell, whoever comes back to it and whichever version saved it',()=>{
+ const W=page.CKWatch,at=[[640,440],[1,1],[2,2],[3,3]],save=(crew,wave=4)=>{const t=court({heat:1,wave,at,quiet:false});t.s.completed=wave-1;
+  // Written out by hand, just as Beta 147 leaves it on the shelf.
+  return JSON.stringify({...JSON.parse(W.pack(t.g)),crew})};
+ const back=(raw,humans)=>{const t=court({heat:1,wave:4,at,humans,quiet:false}),c=W.unpack(raw);a.ok(c);W.resume(t.g,c);const s=t.g.horde;H.start(s);s.boss=null;s.pending=1;s.spawnIn=1e9;
+  t.watch.step(t.g,DT);return {t,s,falls:t.g.ents.slice(0,humans).map(e=>s.fury.falls[e.id])}};
+ const solo=[[1,30,0,7],[0,40,0,1],[0,40,0,2],[0,40,0,0]];
+ const own=back(save(solo),1);a.deepEqual(plain(own.falls),[7]);a.equal(own.t.you.score,30);
+ // The same knight, the same hen: how often does an ordinary peck come?
+ const pecks=(raw,humans,score)=>{const {t,s}=back(raw,humans);const e=t.you;Object.assign(e,{x:600,y:440});if(score!=null)e.score=score;const b=t.hen(600,440,'heavy',{cd:0});s.hens=[b];
+  t.run(12,()=>{b.hp=3;b.act=null;b.calm=9;e.hp=3;e.x=b.x+34;e.y=b.y;e.inv=0});return t.hurt.length};
+ const clean=save([[1,30,0,0],...solo.slice(1)]);a.ok(pecks(clean,1)>pecks(save(solo),1)*1.4,'somebody who fell seven times is no star');
+ // A friend joins, or one of two goes home. Scores start again, so nobody is a star after one good wave.
+ const pair=[[1,60,0,2],[2,20,0,8],[0,20,0,0],[0,20,0,0]];
+ a.deepEqual(plain(back(save(solo),2).falls),[7,7]);a.deepEqual(plain(back(save(pair),1).falls),[8]);a.deepEqual(plain(back(save([[1,60,0,0],...solo.slice(1)]),2).falls),[1,1]);
+ a.equal(pecks(save(pair),1,12),pecks(save(solo),1),'twelve hens in, still let off lightly');
+ const fresh=court();fresh.run(DT);a.equal(fresh.s.fury.falls[0],0,'a new watch owes nothing');
+});
 test('nobody loses a heart to these while they are spinning, sliding or just getting up',()=>{
  const t=court({wave:2});t.hen(740,440,'runner',{act:{kind:'cross',step:'wind',t:.05,age:0,who:0,n:1,goes:1}});
  t.you.slip=.6;t.run(.9);a.equal(t.hurt.length,0);a.ok(t.g.clock<1);
@@ -218,8 +236,67 @@ test('helpers leave a crouching crew to it, then lend a sword',()=>{
  for(const b of crew){e.x=b.x-30;e.y=b.y;a.equal(t.watch.bot(t.g,e).atk,false,'not while they crouch');const act=b.act;b.act=null;a.equal(t.watch.bot(t.g,e).atk,true,'an ordinary hen gets no such manners');b.act=act}
  t.run(3,()=>!on(t).length);e.x=t.you.x-40;e.y=t.you.y;t.run(.3);const near=()=>t.watch.bot(t.g,e).faceTo;const early=near();t.run(.8);a.ok(on(t).length);a.notEqual(near(),early,'looks round for you once you have had your moment');
 });
-test('a crew in the air is over your sword, and lands on the hat it was aiming at',()=>{
- for(const heat of [1,2]){const t=pile(heat);t.run(3,()=>!t.s.hens.some(b=>doing(b,'jump')));t.run(.2);for(const f of [0,1.5,3,4.5]){t.you.face=f;t.swing(t.you,3)}t.you.swing=0;t.run(1,()=>!on(t).length);a.ok(on(t).length>=2,'nobody was cut down')}
+const jumping=t=>t.s.hens.filter(b=>doing(b,'jump'));
+test('a swing as a crew comes down on you knocks the lot of them out of the air',()=>{
+ for(const heat of [1,2])for(const [left,face] of [[.25,0],[.16,0],[.16,Math.PI],[.1,1.5]]){
+  const t=pile(heat),e=t.you;t.run(3,()=>!jumping(t).length);t.run(1,()=>jumping(t)[0].act.t>left);e.face=face;t.swing(e);const crew=jumping(t).map(b=>b.id);
+  // The page asks again on every live frame of the same swing.
+  t.run(.6,()=>{if(e.swing>0)t.watch.swing(t.s,e,46,e.face-1.2,e.face+1.2,1,250);return !on(t).length});
+  a.equal(on(t).length,0,heat+' '+left);a.equal(t.of('hen-hat').length,0);a.equal(t.hurt.length,0);a.ok(t.said.includes('Swatted!'));
+  for(const id of crew){const b=t.s.hens.find(b=>b.id===id);a.ok(!b||b.stun>0&&!b.act,'out of the air')}
+ }
+});
+test('too soon, and they sail over your sword, but it is remembered and clears them once everybody has had a look',()=>{
+ for(const heat of [1,2]){
+  const t=pile(heat);t.run(DT*2);for(const b of t.s.hens)if(b.act){b.x=t.you.x+52;b.y=t.you.y+(b.act.slot-1)*8}t.run(3,()=>!jumping(t).length);t.run(DT*2);for(const f of [0,1.5,3,4.5]){t.you.face=f;t.swing(t.you,3)}
+  t.run(1,()=>!on(t).length);a.ok(on(t).length>=2,'nobody was cut down');const wore=t.run(2,()=>on(t).length>0);
+  a.ok(wore>=.5&&wore<.75,'off by themselves in '+wore);a.equal(t.hurt.length,0);a.ok(t.said.includes('Gerroff!'));
+ }
+ for(const who of ['already going','a helper']){ // Neither of these is anybody answering the jump.
+  const t=pile(1,{at:[[640,440],[600,440]]}),e=who==='a helper'?t.g.ents[1]:t.you;t.run(3,()=>!jumping(t).length);
+  if(e===t.you)t.you.swing=1;else{t.run(1,()=>jumping(t)[0].act.t>.15);const b=jumping(t)[0];e.x=b.x-30;e.y=b.y;t.swing(e,3)}
+  t.run(1,()=>{if(e===t.you)t.watch.swing(t.s,e,46,-3,3,3,250);return !on(t).length});a.ok(on(t).length>=2,who);a.ok(t.run(2,()=>on(t).length>0)>1.2,who+' does not shift them');
+ }
+});
+test('there is a limit to the hens out at once, side doors included: twelve on Extra hot, and never more than Hot',()=>{
+ for(const heat of [1,2])for(const wave of [3,8,10,14,15]){
+  const t=court({heat,wave,quiet:false}),s=t.s,limit=heat===2?Math.min(12,wave+9):wave+7;t.you.dead=true;H.start(s);s.oven.hp=s.oven.max=1e6;if(s.boss)s.boss.hp=s.boss.max=1e6;
+  let most=0,called=0;t.run(45,()=>{most=Math.max(most,s.hens.length);called=Math.max(called,s.boss?.batch||0);for(const b of s.hens)b.hp=Math.max(b.hp,1)});
+  a.equal(most,Math.min(limit,H.now(s).total),heat+'/'+wave);if(wave>=10&&wave%5===0)a.ok(called>0,'the bell rang and still nobody squeezed in');
+ }
+});
+const aiming=(d,t,more)=>({kind:'cross',step:'wind',t,age:0,who:0,n:1,goes:1,...more});
+test('rush a hen while she lines up and she loses her nerve. Walk at her and she keeps her distance',()=>{
+ for(const heat of [1,2]){
+  const t=court({heat,wave:2}),b=t.hen(780,440,'heavy',{cd:1e9,act:aiming(140,F.HEAT[heat].wind)});t.run(DT*2);a.ok(doing(b,'wind'));t.you.x=b.x-70;t.run(DT);
+  a.ok(doing(b,'run'),'put right off');a.ok(b.act.t>=1);t.run(DT);a.equal(t.of('hen-hit').length,0);
+  const late=court({heat,wave:2}),c=late.hen(780,440,'heavy',{cd:1e9,act:aiming(140,.18)});late.you.x=c.x-70;late.run(DT);a.ok(doing(c,'wind'),'too late, she has made up her mind');
+  const u=court({heat,wave:2}),q=u.hen(753,440,'heavy',{cd:1e9,act:aiming(113,F.HEAT[heat].wind)}),from=q.x;u.run(.2);a.ok(doing(q,'wind'));a.ok(q.x>from+5&&q.x<from+12,'shuffles back '+(q.x-from));a.ok(q.x-u.you.x>=119);
+  const far=court({heat,wave:2}),w=far.hen(800,440,'heavy',{cd:1e9,act:aiming(160,F.HEAT[heat].wind)});far.run(.2);a.equal(w.x,800,'far enough already');
+ }
+});
+test('a hen you never give any room gives up after three hops and goes away for a bit',()=>{
+ for(const heat of [1,2]){
+  const t=court({heat,wave:2}),b=t.hen(690,440,'heavy',{cd:1e9,act:{kind:'cross',step:'run',t:9,age:0,who:0,n:1,goes:1}});let hops=0,was='';
+  t.run(6,()=>{const k=b.act?.step||'';if(k==='hop'&&was!=='hop')hops++;was=k;t.you.x=b.x<640?b.x+60:b.x-60;t.you.y=b.y;t.you.hp=3;return !!b.act});
+  a.equal(hops,3);a.equal(b.act,null);a.ok(b.calm>2);a.equal(t.of('hen-hit').length,0);
+ }
+});
+test('the Roast lands and whatever the hens beside it were up to is off, and gravy waits for a leaping hen to come down',()=>{
+ for(const heat of [1,2]){
+  const t=roast(heat,5,3),s=t.s,q=s.boss;for(const e of t.g.ents)e.x=200;s.pending=1;s.spawnIn=1e9;
+  const near=[aiming(0,9),{kind:'cross',step:'puff',t:9,age:0,who:0,n:2,goes:1},{kind:'egg',step:'wiggle',t:9,age:0,who:0,n:3}].map((act,i)=>t.hen(800+i*40,470,'heavy',{hp:9,max:9,cd:1e9,act}));near[2].eggs=2;
+  const away=t.hen(1000,640,'heavy',{hp:9,max:9,cd:1e9,act:{kind:'cross',step:'puff',t:9,age:0,who:0,n:4,goes:1}});
+  Object.assign(q,{x:840,y:440,state:'air',timer:DT*2,from:{x:840,y:440},mark:{x:840,y:440}});t.run(DT*4);a.equal(q.state,'walk');a.ok(s.gravy.length);
+  for(const b of near){a.equal(b.act,null,'landed on: '+b.id);a.ok(b.stun>0);a.ok(b.calm>2)}a.ok(away.act,'out of reach of it');
+ }
+ const t=court({heat:1,wave:5}),s=t.s;s.boss=null;t.you.x=300;const over=t.hen(700,440,'heavy',{cd:1e9,face:Math.PI,act:{kind:'cross',step:'leap',t:.3,age:0,who:0,n:1,goes:1,met:[]}}),on=t.hen(700,480,'heavy',{cd:1e9});t.run(DT*3);a.ok(over.lift>8);
+ s.gravy=[{x:640,y:460,r:140,life:9,seed:1}];t.run(DT*4);a.ok(on.greased>0,'the one on foot goes over');a.ok(!over.greased&&doing(over,'leap'),'the one in the air does not');
+});
+test('only a real person hitting hens settles the helpers. A helper hitting one does not',()=>{
+ const t=court({heat:2,wave:6,at:[[640,440],[300,440]]}),[you,mate]=t.g.ents,b=t.hen(330,440,'heavy',{hp:99,max:99,cd:1e9}),c=t.hen(670,440,'heavy',{hp:99,max:99,cd:1e9});t.run(DT);t.s.fury.led=99;b.stun=c.stun=9;
+ t.swing(mate);a.equal(b.hp,98);a.equal(t.s.fury.led,99);b.x=330;b.y=440;b.act=null;mate.atkCd=mate.swing=0;a.equal(t.watch.bot(t.g,mate).atk,false,'still after you');
+ t.swing(you);a.equal(c.hp,98);a.equal(t.s.fury.led,0);a.equal(t.watch.bot(t.g,mate).atk,true,'now they fancy it');
 });
 test('step out from under a pile-on and they land in a heap',()=>{
  const t=pile(2);t.run(3,()=>!t.s.hens.some(b=>doing(b,'jump')));t.run(.35,()=>{t.you.x-=235*DT});t.run(.3);

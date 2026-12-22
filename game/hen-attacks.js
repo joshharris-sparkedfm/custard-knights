@@ -32,6 +32,8 @@ const doing=(b,kind,...steps)=>b.act?.kind===kind&&(!steps.length||steps.include
 const YOLK=46,HELMET=[[-18,51],[18,53],[0,72]];
 // How wide a pile-on lands, and how long they are up there before anything can shift them.
 const LAND=62,GRIP=.6;
+// The last moments of a jump. A swing that starts in here meets them on the way down.
+const SWAT=.26;
 // Hens seen off per fall before the flock takes a proper interest in you.
 const STAR=9.5;
 // A flying peck starts from between NEAR and FAR. Any closer and its arrow comes out of your own feet.
@@ -286,13 +288,14 @@ function install(kit){
    if(a.t<=0){
     // They jump at where you are heading, a bit. The ring on the floor says where, and it stays put.
     const x=e.x+cap((e.vx||0)*.2,-46,46),y=e.y+cap((e.vy||0)*.2,-46,46),d=Math.hypot(x-b.x,y-b.y)||1,far=Math.min(d,240);
-    Object.assign(a,{step:'jump',t:p.jump,sx:b.x,sy:b.y,tx:b.x+(x-b.x)/d*far,ty:b.y+(y-b.y)/d*far});
+    Object.assign(a,{step:'jump',t:p.jump,cut:e.strikeId||0,sx:b.x,sy:b.y,tx:b.x+(x-b.x)/d*far,ty:b.y+(y-b.y)/d*far});
     api.sound('spring');
    }
    return;
   }
   const u=cap(1-a.t/p.jump,0,1);
   b.x=a.sx+(a.tx-a.sx)*u;b.y=a.sy+(a.ty-a.sy)*u;b.lift=62*Math.sin(Math.PI*.72*u);b.flutter=1;
+  if(a.t<=SWAT)a.cuts??=Object.fromEntries(g.ents.map(q=>[q.id,q.strikeId||0])); // Whatever is already swinging is swinging too early.
   if(a.t>0)return;
   if(distance(e,{x:a.tx,y:a.ty})>LAND||!exposed(e)){
    spill(b,b.face,230,1.05);pluck(b.x,b.y,7,b.face);api.sound('slip');
@@ -306,6 +309,7 @@ function install(kit){
   }
   a.step='on';
   const hat=f.hats[e.id]??={t:p.hold,cut:e.strikeId||0,age:a.age,on:0,id:a.pack};
+  if((e.strikeId||0)!==a.cut)hat.off=true; // Swung at them in the air, a bit too soon. It still counts.
   hat.n=(hat.n||0)+1;if(hat.n===1){api.sound('bawk');api.note?.('hen-hat',{human:e.human||0})}
  }
  function shake(g,e,why){
@@ -352,6 +356,10 @@ function install(kit){
   const g=stage;if(g?.horde!==s||!heat(s)||b===s.boss)return;
   const a=b.act,away=Math.atan2(b.y-e.y,b.x-e.x);
   if(e.human)s.fury.led=0;
+  if(doing(b,'pile','jump')){ // Met in mid air. The whole crew comes down in a heap.
+   for(const h of s.hens)if(doing(h,'pile','jump')&&h.act.pack===a.pack&&(h!==b||b.hp>0))spill(h,Math.atan2(h.y-e.y,h.x-e.x),300,1.1);
+   float(e.x,e.y-74,'Swatted!',gold);pluck(b.x,b.y,9,away);api.note?.('hen-swatted',{human:e.human||0,kind:'pile'});return;
+  }
   if(doing(b,'pile','on')){
    // A friend with a sword is a sort of help.
    const under=knight(g,a.who);
@@ -422,6 +430,8 @@ function install(kit){
   f.led=(f.led||0)+dt;f.lull-=dt;f.teach=Math.max(0,f.teach-dt);
   for(const e of g.ents)for(const k of ['rest','dry','egged','barged'])f[k][e.id]=Math.max(0,(f[k][e.id]||0)-dt);
   for(const e of g.ents)f.feet[e.id]=!alive(e)||e.stun>0||e.slip>0?0:Math.min(9,(f.feet[e.id]??9)+dt);
+  // A watch picked up again remembers how often you fell. See resume() in oven-watch.js.
+  for(const e of g.ents)f.falls[e.id]??=(e.deaths||0)+(s.falls||0);
   // However a knight was hurt, they get a moment before the next clever idea.
   for(const e of g.ents){if(f.hearts[e.id]>e.hp)book(s,e,terms(s,e).rest);if(f.hearts[e.id]>0&&!alive(e))f.falls[e.id]=(f.falls[e.id]||0)+1;f.hearts[e.id]=alive(e)?e.hp:0}
   for(const b of s.hens){
@@ -487,8 +497,9 @@ function install(kit){
  const tumble=b=>{if(b.act){b.act=null;b.calm=Math.max(b.calm||0,3)}};
  return {step,walk,struck,bat,helper,tumble,terms,
   led:s=>(s.fury?.led||0)<10, // Has anybody real hit a hen lately?
-  // Your own sword cannot reach your own hat, and it goes under a crew in the air or a hen that is busy flouncing off.
-  spares:(b,e)=>doing(b,'pile','jump')||doing(b,'pile','on')&&(b.act.who===e.id||fresh(b))||b.skid?.hop>0,
+  // Your own sword cannot reach your own hat, and it goes under a hen that is busy flouncing off. A crew in the air
+  // is over it too, until the last moment: then a person's fresh swing meets them.
+  spares:(b,e)=>doing(b,'pile','jump')&&!(e.human&&b.act.cuts&&(e.strikeId||0)!==b.act.cuts[e.id])||doing(b,'pile','on')&&(b.act.who===e.id||fresh(b))||b.skid?.hop>0,
   // Helpers let a crouching crew have its go, and wait a moment before they knock hats off for you.
   leave:b=>doing(b,'pile','ready','jump')||doing(b,'pile','on')&&fresh(b,.4),
   // One of the last throwers, parked out by the gates. Whoever has her lane goes and has a word.

@@ -133,7 +133,10 @@ function resume(g,checkpoint){
  const s=g.horde=checkpoint.state;g.roundId=checkpoint.id;
  if(g.ents.every((e,i)=>(e.human||0)===checkpoint.crew[i][0])){
   g.ents.forEach((e,i)=>{const [,score,work,deaths]=checkpoint.crew[i];Object.assign(e,{score,work,deaths})});
- }else s.changedCrew=true;
+ }else{
+  // Everybody starts a fresh score, so the hens go easy: as many falls as the worst of the last lot had.
+  s.changedCrew=true;s.falls=Math.max(1,...checkpoint.crew.filter(row=>row[0]).map(row=>row[3]));
+ }
 }
 function read(paid){
  try{return unpack(root.localStorage.getItem(saveKey),paid)}catch{return null}

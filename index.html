@@ -5798,7 +5798,7 @@ function previewMount(ride){
 // The mounts are only a look here, so say where each one really turns up.
 function wardNote(){
  const ride=wardPreview==='chick'?'':wardRide,help=$('wardHelp');help.dataset.ride=ride;
- help.textContent=fitting?'Unlock with '+lockText(fitting.key,fitting.value)+'.':ride==='steve'?'Steve turns up mid-match. Grab the golden egg!':
+ help.textContent=fitting?'Unlock with '+lockText(fitting.key,fitting.value)+'.':ride==='steve'?'Grab his golden egg in a brawl. Not Horde, not Simple chaos.':
   ride?INPUT==='touch'?'To ride Bramble, tick the box in Options.':'Ride Bramble in a match: '+rideBindings.help+'.':'Try any locked item. Owned pieces save automatically.';
 }
 function wardAngle(view){

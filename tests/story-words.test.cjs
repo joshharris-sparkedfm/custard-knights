@@ -129,7 +129,7 @@ test('the Wardrobe says where Steve and Bramble turn up',()=>{
  vm.runInNewContext(cut('function wardNote()','function wardAngle')+';this.note=wardNote;',c);
  const say=o=>{Object.assign(c,o);c.note();return help.textContent;};
  assert.match(say({}),/^Try any locked item/);
- assert.equal(say({wardRide:'steve'}),'Steve turns up mid-match. Grab the golden egg!');
+ assert.equal(say({wardRide:'steve'}),'Grab his golden egg in a brawl. Not Horde, not Simple chaos.');
  assert.equal(say({wardRide:'pony'}),'Ride Bramble in a match: R or left stick click.');
  assert.equal(say({INPUT:'touch'}),'To ride Bramble, tick the box in Options.');
  assert.match(say({wardRide:'steve',wardPreview:'chick'}),/^Try any locked item/,'the chicken has no mount');
@@ -137,4 +137,14 @@ test('the Wardrobe says where Steve and Bramble turn up',()=>{
  // A phone on its side hides every note, so this one has to ask to be seen.
  const css=fs.readFileSync(path.join(__dirname,'../game/gallery.css'),'utf8').replace(/\r/g,'');
  assert.match(css,/#wardHelp\[data-ride\]:not\(\[data-ride=""\]\)\{display:block\}/);assert.doesNotMatch(css,/#wardHelp\{display:none\}/);
+ // It hung below the panel on every short phone, so it takes the helm name's place under the picture, and the picture gives way.
+ const short=css.slice(css.indexOf('@media(max-height:400px) and (orientation:landscape)'));
+ assert.match(short,/#wardCv\{width:min\(100%,100vh - 212px\);width:min\(100%,100dvh - 212px\)\}/);
+ assert.match(short,/#wardHelp\[data-ride\]:not\(\[data-ride=""\]\)\{order:-1\}/);
+ assert.match(short,/\.inspect:has\(>#wardHelp\[data-ride\]:not\(\[data-ride=""\]\)\)>#wardFinish\{display:none\}/);
+ // The egg is dropped in one place. It skips the Horde and Simple chaos and asks nothing else of the mode.
+ const body=page.slice(page.indexOf('\nfunction update(dt){')),drop=body.indexOf('!G.steveDone&&G.time<=G.steveAt'),horde=body.indexOf(' if(!G.horde){');
+ assert.ok(horde>0&&drop>horde);assert.match(body.slice(drop-120,drop),/if\(!G\.demo&&!G\.rareEvent&&\(!G\.chaosPolicy\|\|G\.chaosPolicy\.specialPickups\)&&$/);
+ const chaos=require('../game/chaos.js');for(const mode of ['ffa','teams','lks','kotp','heist','race','flags','hotpie'])
+  assert.deepEqual(['simple','normal','insane'].map(k=>chaos.settings(k,mode).specialPickups),[false,true,true],mode);
 });

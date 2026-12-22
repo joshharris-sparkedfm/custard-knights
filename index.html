@@ -115,18 +115,24 @@ kbd{font-family:Nunito,sans-serif;font-weight:900;font-size:11px;background:var(
 
 
 .home-utilities:has(#tQuit[hidden]){grid-template-columns:repeat(3,minmax(0,1fr))}
-#cinema{z-index:55;background:radial-gradient(ellipse at top,#51314a,#160f22 70%);overflow:auto;align-items:safe center}
-.ck-reel{display:grid;gap:12px;width:min(96%,1120px);margin:auto;padding:16px 0;text-align:center}
+/* Films hang in the same crimson and gold hall as the ledger. */
+#cinema{position:fixed;inset:0;z-index:55;background:linear-gradient(110deg,#100811ce,#24091788 62%,#160b16ac),url(game/great-hall.webp) 69% center/cover;overflow:auto;align-items:safe center;scrollbar-width:thin;scrollbar-color:#bb8051 #24121e}
+.ck-reel{display:grid;gap:12px;width:min(96%,1120px);box-sizing:border-box;margin:auto;padding:16px clamp(12px,2vw,28px);text-align:center;background:linear-gradient(130deg,#421a22ed,#23111af7 45%,#140c16f7);border:1px solid #bd8750;border-radius:5px;box-shadow:0 20px 55px #0a050b91,inset 0 0 0 4px #13091380}
 .ck-reel header .btn,.ck-reel header select{font-size:clamp(13px,1.32vw,18px);padding:7px 10px}
 .ck-reel header,.ck-reel footer{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}
 .ck-reel .btn,.ck-reel select{font:18px 'Lilita One',Impact,sans-serif;padding:10px 16px;min-height:40px}
-.ck-reel .btn[aria-pressed=true]{background:#ffcf62;color:#342039}
-.ck-reel select{color:var(--cream);background:#392650;border:2px solid #af8395;border-radius:12px;max-width:100%}
-#cinemaFrame{margin:auto;width:min(100%,calc((100vh - 216px)*1.778));min-width:min(420px,100%);height:auto;aspect-ratio:16/9;background:#20142b;border:2px solid #c69a66;border-radius:18px;box-shadow:0 8px 32px #13081888}
+.ck-reel :is(.btn,select){color:#fff0d0;background:linear-gradient(110deg,#48202a,#30151f);border:1px solid #c88854;border-radius:4px;box-shadow:none;max-width:100%}
+.ck-reel .btn:hover{background:#762735;border-color:#ffd490;color:#ffebc0;transform:none}
+.ck-reel .btn[aria-pressed=true]{background:linear-gradient(110deg,#932a27,#5d1c2a);border-color:#ffd891;box-shadow:inset 0 -4px #ffd891;color:#fff0ce}
+.ck-reel #cinemaPlay{background:linear-gradient(100deg,#b63329,#771731);border-color:#ffd48a;box-shadow:inset 0 0 0 3px #621427}
+.ck-reel select{background:#160c14;border-color:#e1a8708f}
+.ck-reel select option{background:#23111a;color:#fff0d0}
+.ck-reel :is(.btn,select,input):focus-visible{outline:3px solid #ffe6a0;outline-offset:2px}
+#cinemaFrame{margin:auto;width:min(100%,calc((100vh - 262px)*1.778));min-width:min(420px,100%);height:auto;box-sizing:border-box;aspect-ratio:16/9;background:#1b0c14;border:2px solid #ffdb91;border-radius:3px;box-shadow:0 0 0 5px #6e1c2a,0 0 0 6px #bd8750,0 12px 34px #0a050bb0}
 #cinemaLine{font:800 clamp(16px,2.2vh,24px) Nunito,sans-serif;min-height:1.6em;margin:0;color:#fff3d4}
-#cinemaSeek{flex:1;min-width:90px;accent-color:#ffcf62}
+#cinemaSeek{flex:1;min-width:90px;accent-color:#ffd184;color-scheme:dark}
 #cinemaTime{font:800 15px Nunito,sans-serif;color:#ffdeb2;font-variant-numeric:tabular-nums}
-@media(max-height:580px),(max-width:780px){.ck-reel{gap:6px;padding:6px 0}.ck-reel header,.ck-reel footer{gap:5px}.ck-reel .btn,.ck-reel select{font-size:15px;min-height:32px;padding:6px 9px}#cinemaFrame{width:min(100%,calc((100vh - 156px)*1.778));min-width:min(305px,100%)}}
+@media(max-height:580px),(max-width:780px){.ck-reel{gap:11px;padding:9px 13px}.ck-reel header,.ck-reel footer{gap:6px}.ck-reel .btn,.ck-reel select{font-size:15px;min-height:36px;padding:6px 9px}.ck-reel select{flex:1 1 180px}#cinemaLine{margin-block:-4px}#cinemaFrame{width:min(100%,calc((100vh - 196px)*1.778));min-width:min(305px,100%)}}
 .route-panel h2{margin:0;font:36px 'Lilita One',Impact,sans-serif;color:var(--custard)}
 .route-panel .mbtn small{line-height:1.4}
 .route-summary{margin:0;padding:12px 14px;background:var(--ink);border-radius:14px;font-size:15px;line-height:1.5;color:var(--cream)}

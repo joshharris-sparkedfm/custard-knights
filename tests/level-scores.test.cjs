@@ -25,7 +25,7 @@ function whistle(mode,knights,extra={}){
  if(extra.tally)c.sofaTally=extra.tally;
  c.endMatch();
  return {c,title:$('endTitle').textContent,sub:$('endSub').textContent,line:$('sofaLine').hidden?null:$('sofaLine').textContent,board:$('board').children.map(li=>li.children[0].textContent+' '+li.children[2].textContent),
-  winners:Array.from(G.winners,e=>e.name),lit:$('end').lit.has('lit'),cheering:Array.from(c.honoursCast).filter(k=>k.honour).map(k=>k.plate),plates,result:events[0],music:music[0],pay:Array.from(c.finalResults(G.ents.slice().sort(vm.runInContext('finalOrder',c)(mode))),r=>r.coins),tally:c.sofaTally};
+  winners:Array.from(G.winners,e=>e.name),why:$('endSub').lit.has('why'),lit:$('end').lit.has('lit'),cheering:Array.from(c.honoursCast).filter(k=>k.honour).map(k=>k.plate),plates,result:events[0],music:music[0],pay:Array.from(c.finalResults(G.ents.slice().sort(vm.runInContext('finalOrder',c)(mode))),r=>r.coins),tally:c.sofaTally};
 }
 const amy={human:1,name:'Player 1'},ben={human:2,name:'Player 2'};
 test('level on everything is a draw everywhere, and nobody gets a win',()=>{
@@ -43,6 +43,8 @@ test('a level score split by knockouts says so, and every part names the same wi
  assert.equal(whistle('ffa',[{...amy,score:1,deaths:0},{...ben,score:1,deaths:2}]).sub,'Player 1 rules the sofa. Level with Player 2 on 1 KO, but bonked less.');
  assert.equal(whistle('kotp',[{...amy,score:23,deaths:1},{...ben,score:23,deaths:2}]).sub,'Player 1 rules the sofa. Level with Player 2 on 23 points, but bonked less.');
  assert.equal(whistle('ffa',[{...amy,score:5,deaths:9},{...ben,score:4,deaths:2}]).sub,'Player 1 rules the sofa.','a plain win needs no reason');
+ assert.equal(r.why,true);assert.equal(whistle('ffa',[{...amy,score:4,deaths:4},{...ben,score:4,deaths:4}]).why,true);assert.equal(whistle('ffa',[{...amy,score:5,deaths:9},{...ben,score:4,deaths:2}]).why,false);
+ assert.equal(source.match(/\.tag:not\(\.why\)/g)?.length,2,'a phone hides this line only when it explains nothing');
 });
 test('Last Knight Standing: lives, then KOs, then times bonked',()=>{
  const run=(a,b)=>whistle('lks',[{...amy,...a},{...ben,...b}]);

@@ -1289,6 +1289,9 @@ function roastPose(e,t,motion,pitch){
  const turn=times(pose(0,0,0,-drive*dy,drive*dx+bank,0),pose(0,0,0,lean,0,yaw));
  const body=times(times(base,times(pose(0,0,height+sink),turn)),pose(0,0,-height));
  joints.set(body,160);
+ // On its back the string slips down out of the way of the chin.
+ const slip=1-.24*over;
+ joints.set(times(times(body,pose(0,0,.90-.20*over)),times([slip,0,0,0,0,slip,0,0,0,0,1,0,0,0,0,1],pose(0,0,-.90))),0);
  // Teeth gritted until it leaps, then a roar all the way down.
  const dizzy=down&&(beaten||lain<span-.42||e.stun>.42)?1:0;
  const jaw=clamp(.10*bob+wind+.9*spring+(flying?1:0)+.55*flat+dizzy*(.55+.2*still*sin(t*7))-strike);
@@ -1316,9 +1319,10 @@ function roastPose(e,t,motion,pitch){
  }
  // The gravy boat is only resting there. It comes along a moment later.
  const land=clamp(lain/.42),hop=(flying?.12*star+.30*sin(PI*air)+.26*dive:0)+(down&&e.flopped?.38*(1-land)+.85*sin(PI*land):0)+.03*bob;
- const x=body[8]*2.13+body[12],y=body[9]*2.13+body[13],z=body[10]*2.13+body[14];
+ // In a cartwheel it goes its own way, and is there to land on its head.
+ const loose=spin?1-dive:0,x=body[8]*2.13*(1-loose)+body[12],y=body[9]*2.13*(1-loose)+body[13],z=(body[10]*2.13+body[14])*(1-loose)+ROAST*(2.5+.35*sin(PI*air))*loose;
  const level=flying||flat?.34:over?.55:.9;
- const seat=times(times(pose(x,y,z+hop*ROAST),pose(0,0,0,level*(lean+drive*-dy),level*(drive*dx+(spin?spin*side*PI*2.6:bank))+.10*still*sin(phase-.8)*walk+.07+.08*over*still*sin(t*13)+(beaten?.34:0),yaw*.8,ROAST)),pose(0,0,-2.15));
+ const seat=times(times(pose(x,y,z+hop*ROAST),pose(0,0,0,level*(lean+drive*-dy),level*(drive*dx+(spin?spin*side*PI*4:bank))+.10*still*sin(phase-.8)*walk+.07+.08*over*still*sin(t*13)+(beaten?.34:0),yaw*.8,ROAST)),pose(0,0,-2.15));
  joints.set(seat,272);
  joints.set(pivot(seat,-.08,.08,2.58,.30*(flying?star:0)-.2*tell+.12*quake,.10*still*sin(t*3.4)-.22*step*still+.3*wobble,0),288);
  skin.wide=true;skin.pull=-1;skin.bird=0;skin.ride=0;

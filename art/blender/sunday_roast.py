@@ -6,8 +6,8 @@ import math,struct,base64
 from mathutils import Vector,Matrix
 for name,colour in {'roast':(.90,.50,.13),'crisp':(.50,.20,.07),'spud':(.93,.72,.30),'herb':(.24,.42,.15),'sage':(.66,.60,.25),'twine':(.85,.66,.45)}.items():
  if name not in M:M[name]=flat(name,colour)
-# Joint slots in game/armour.js. Slots 1 to 7 belong to a knight, never to a boss.
-CROSS,TONGUE,BROW_L,BROW_R,PUPIL,FACE,JAW,BODY_,LEG_L,LEG_R,WING_L,WING_R,BOAT,SPRIG=1,2,3,4,5,6,7,10,11,12,13,14,17,18
+# Joint slots in game/armour.js. Slots 0 to 7 belong to a knight, never to a boss.
+STRING,CROSS,TONGUE,BROW_L,BROW_R,PUPIL,FACE,JAW,BODY_,LEG_L,LEG_R,WING_L,WING_R,BOAT,SPRIG=0,1,2,3,4,5,6,7,10,11,12,13,14,17,18
 CORE,ROUND,LOOK=Vector((0,0,1.44)),.80,.14
 class Dish:
  def __init__(self):self.v=[];self.f=[];self.m=[];self.j=[]
@@ -76,13 +76,13 @@ def carcass(d):
  d.add(out,f,'roast',BODY_)
  # Butcher's string and a bow, off centre.
  r=[.80*math.sqrt(1-((.90-CORE.z)/ROUND)**2)*girth(.90)]
- pipe(d,[(math.cos(a)*(r[0]+.022),math.sin(a)*(r[0]+.022),.90,.040) for a in (math.tau*k/32 for k in range(32))],'twine',BODY_,5,1,loop=True)
+ pipe(d,[(math.cos(a)*(r[0]+.022),math.sin(a)*(r[0]+.022),.90,.040) for a in (math.tau*k/32 for k in range(32))],'twine',STRING,5,1,loop=True)
  a=-math.pi/2+1.02;at=Vector((math.cos(a)*(r[0]+.05),math.sin(a)*(r[0]+.05),.90));side=Vector((-math.sin(a),math.cos(a),0));out=Vector((math.cos(a),math.sin(a),0))
- ball(d,at,(.07,.06,.06),'twine',BODY_,8,6)
+ ball(d,at,(.07,.06,.06),'twine',STRING,8,6)
  for s in (-1,1):
   loop=[at+side*s*.05,at+side*s*.17+Vector((0,0,.10))+out*.05,at+side*s*.24+Vector((0,0,.02))+out*.05,at+side*s*.13-Vector((0,0,.05))+out*.04,at]
-  pipe(d,[(*p,.026) for p in loop],'twine',BODY_,4,2)
-  pipe(d,[(*at,.026),(*(at+side*s*.05+out*.05-Vector((0,0,.10))),.026),(*(at+side*s*.12+out*.05-Vector((0,0,.20))),.034)],'twine',BODY_,4,1)
+  pipe(d,[(*p,.026) for p in loop],'twine',STRING,4,2)
+  pipe(d,[(*at,.026),(*(at+side*s*.05+out*.05-Vector((0,0,.10))),.026),(*(at+side*s*.12+out*.05-Vector((0,0,.20))),.034)],'twine',STRING,4,1)
 def drumstick(d,s,joint):
  pipe(d,[(s*.40,.05,1.20,.18),(s*.47,.05,1.06,.36),(s*.52,.03,.86,.42),(s*.55,.01,.64,.32),(s*.56,-.01,.48,.17),(s*.56,-.01,.40,.10)],'roast',joint,14,2)
  pipe(d,[(s*.56,-.01,.50,.09),(s*.56,-.02,.32,.082),(s*.56,-.03,.16,.095)],'cream',joint,6,1)
@@ -210,10 +210,10 @@ def roast_shade(part,materials):
  data=bytearray(base64.b64decode(part[0]));index=[q[0] for q in struct.iter_unpack('<H',base64.b64decode(part[1]))]
  for i in range(11,len(data),12):data[i]=0
  for own in (True,False):
-  keep=[k for k in range(0,len(index),3) if (data[index[k]*12+7]<BODY_)==own];some=b''.join(struct.pack('<3H',*index[k:k+3]) for k in keep)
+  keep=[k for k in range(0,len(index),3) if (0<data[index[k]*12+7]<BODY_)==own];some=b''.join(struct.pack('<3H',*index[k:k+3]) for k in keep)
   half=[base64.b64encode(data).decode(),base64.b64encode(some).decode()];bake({'face' if own else 'bird':half});shade=base64.b64decode(half[0])
   for i in range(0,len(data),12):
-   if (data[i+7]<BODY_)==own:data[i+11]=shade[i+11]
+   if (0<data[i+7]<BODY_)==own:data[i+11]=shade[i+11]
  roast=materials.index('roast');clamp=lambda x:max(0,min(1,x))
  for i in range(0,len(data),12):
   if data[i+6]!=roast:data[i+11]=round(data[i+11]*.7);continue

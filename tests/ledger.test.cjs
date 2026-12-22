@@ -44,3 +44,39 @@ test('every title can be written to the ledger',()=>{
  for(const t of A.TITLES){const r=L.apply(null,round({players:[{name:'You',mark:1,title:t.id}]}));assert.equal(L.normalize(r.table).titles[t.id],1)}
  assert.equal(new Set(A.TITLES.map(t=>t.id)).size,A.TITLES.length);
 });
+const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),page=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8').replaceAll('\r',''),css=fs.readFileSync(path.join(__dirname,'../game/ledger.css'),'utf8');
+test('one of a thing is one round and one win',()=>{
+ assert.deepEqual([0,1,2].map(n=>L.plural(n,'round')),['rounds','round','rounds']);assert.equal(L.plural(1,'win'),'win');
+ const open=page.slice(page.indexOf('function openLedger('),page.indexOf('\nfunction finalResults('));
+ assert.doesNotMatch(open,/\[t\.rounds,'rounds'\]|\[sum\(t\.wins\),'wins'\]/);assert.match(open,/plural\(t\.rounds,'round'\)/);assert.match(open,/plural\(sum\(t\.wins\),'win'\)/);assert.match(open,/plural\(t\.wins\[m\],'win'\)/);
+});
+test('every title has its own seal in the picture, in wax and pressed',()=>{
+ // Eight across, three rows of wax and the same three pressed into paper.
+ assert.ok(A.TITLES.length<=24,'draw more seals before adding a title');
+ const file=fs.readFileSync(path.join(__dirname,'../game/seals.webp')),at=file.indexOf('VP8X');assert.ok(at>0);
+ const wide=1+file.readUIntLE(at+12,3),high=1+file.readUIntLE(at+15,3);assert.equal(wide/8,high/6,'square cells, 8 by 6');
+ assert.match(css,/calc\(8\*var\(--s\)\) calc\(6\*var\(--s\)\)/);
+ for(const f of ['parchment.webp','seals.webp'])assert.ok(css.includes('url('+f+')'),f);
+});
+test('a rival is painted once, looks the same every time and never like the next one',()=>{
+ const code=page.slice(page.indexOf('const rivalFaces={}'),page.indexOf('\nfunction openLedger(')),one=n=>page.match(new RegExp('const '+n+'=(\\[.*?\\]);'))[1];
+ const drawn=[],c={window:{devicePixelRatio:2},NAMES:eval(one('NAMES')),KITS:eval(one('KITS')),FFA_COLS:eval(one('FFA_COLS')),EMBLEMS:['a','b','c'],CUST:'#FFD23F',PINK:'#FF8FB1',ctx:null,live:true,liveCast:()=>c.live,stageCast(){},mkKnight:o=>o,
+  drawKnight:e=>drawn.push(e),document:{createElement:()=>({setAttribute(){},getContext:()=>({createRadialGradient:()=>({addColorStop(){}}),fillRect(){},setTransform(){}})})}};
+ vm.createContext(c);vm.runInContext(code,c);
+ const all=c.NAMES,first=c.rivalFace(all),again=c.rivalFace(all);
+ assert.equal(drawn.length,all.length,'the second look costs nothing');assert.equal(first(all[0]),again(all[0]));
+ assert.equal(new Set(drawn.map(e=>e.house+JSON.stringify(e.kit)+e.color)).size,all.length);
+ assert.equal(c.ctx,null,'the game canvas is handed back');
+});
+test('ink on the parchment is dark enough to read',()=>{
+ const lum=h=>{const v=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255).map(n=>n<=.04045?n/12.92:((n+.055)/1.055)**2.4);return .2126*v[0]+.7152*v[1]+.0722*v[2]};
+ const paper=lum('#d9c08e');// the darkest part of a page that carries words
+ for(const name of ['ink','faint','red']){const c=css.match(new RegExp('--'+name+':(#[0-9a-f]{6})'))[1],ratio=(paper+.05)/(lum(c)+.05);assert.ok(ratio>=4.5,name+' '+ratio.toFixed(2))}
+});
+test('Films wears the crimson and gold of the ledger',()=>{
+ const rules=page.split('\n').filter(l=>/^(#cinema|\.ck-reel|@media.*\.ck-reel)/.test(l)).join('\n');
+ assert.ok(rules.length>800);assert.match(rules,/great-hall\.webp/);assert.match(rules,/#bd8750/);
+ for(const old of ['#51314a','#160f22','#392650','#af8395','#ffcf62'])assert.ok(!rules.includes(old),old);
+ // No colour in these rules may be a purple: blue must never lead red, near black aside.
+ for(const [hex] of rules.matchAll(/#[0-9a-f]{6}/g)){const [r,,b]=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));assert.ok(b<=r+4,hex)}
+});

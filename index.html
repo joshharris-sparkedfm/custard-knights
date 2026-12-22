@@ -721,12 +721,10 @@ select{font:inherit;font-weight:800;border:3px solid var(--ink);border-radius:12
   </div>
   <div id="ledger" class="overlay" hidden>
     <div class="panel wide">
-      <div class="head"><h2>The King’s Ledger</h2><button class="btn" type="button" data-back>Back</button></div>
-      <div id="ledgerSum"></div>
-      <div class="ledgerCols">
-        <section><h3>Personal bests</h3><ul id="ledgerBest"></ul></section>
-        <section><h3>Scores to settle <small>you : them</small></h3><ul id="ledgerRivals"></ul></section>
-        <section><h3>Silly titles</h3><ul id="ledgerTitles"></ul></section>
+      <div class="book">
+        <div class="head"><h2>The King’s Ledger</h2><button class="btn" type="button" data-back>Back</button></div>
+        <section class="leaf"><div id="ledgerSum"></div><h3>Personal bests</h3><ul id="ledgerBest"></ul></section>
+        <section class="leaf"><h3>Scores to settle <small>you : them</small></h3><ul id="ledgerRivals"></ul><h3>Silly titles</h3><ul id="ledgerTitles"></ul><ul id="ledgerBare" aria-label="Titles still to win"></ul></section>
       </div>
     </div>
   </div>
@@ -5564,7 +5562,7 @@ function writeLedger(roster){
  $('ledgerLine').hidden=true;
  if(G.horde||G.campaign||G.practice)return;
  const deeds=G.deeds||[],titles=CKAwards.award(G.ents.map(e=>({id:e.id,name:e.name,human:isMine(e),score:e.score,parries:e.parries,walk:e.walk})),deeds);
- [...$('board').children].forEach((li,i)=>{const t=titles.get(roster[i].id),s=document.createElement('small');s.className='silly';s.textContent=t.name;s.title=t.why;li.children[2].append(s);if(isMine(roster[i])){const why=document.createElement('em');why.textContent=t.why;s.append(why);}});
+ [...$('board').children].forEach((li,i)=>{const t=titles.get(roster[i].id),s=document.createElement('small');n=document.createElement('i');s.className='silly';n.textContent=t.name;n.title=t.why;s.append(n);li.children[2].append(s);if(isMine(roster[i])){const why=document.createElement('em');why.textContent=t.why;s.append(why);}});
  const mine=G.ents.filter(isMine);if(!mine.length)return;
  const bot=id=>{const e=G.ents[id];return e&&!e.human&&NAMES.includes(e.name)?e.name:null;},met=[];
  for(const d of deeds){if(d.self||d.byId<0)continue;const by=G.ents[d.byId],who=G.ents[d.victimId];if(isMine(who)&&bot(d.byId))met.push({you:false,name:by.name});else if(isMine(by)&&bot(d.victimId))met.push({you:true,name:who.name});}
@@ -5574,19 +5572,42 @@ function writeLedger(roster){
  const line=$('ledgerLine'),add=(text,cls)=>{if(!text)return;const s=document.createElement('span');s.className=cls;s.textContent=text;line.append(s);};
  line.textContent='';add(r.news?.text,r.news?.beaten?'best':'near');add(r.rival?.text,'rival');line.hidden=!line.children.length;
 }
+// A court portrait for each rival, painted once from the knights themselves.
+// Bots dress differently every match, so the name decides what they wear here.
+const rivalFaces={};
+function rivalFace(names){
+ const size=Math.round(50*Math.min(3,Math.max(1.5,window.devicePixelRatio||1))),due=names.filter(n=>!rivalFaces[n]);
+ const cast=due.map((n,j)=>{const i=NAMES.indexOf(n)+1,[helm,plume,metal]=KITS[(i*3)%KITS.length],color=FFA_COLS[(i*5)%FFA_COLS.length];
+  return mkKnight({id:230+j,hero:1,house:['custardia','rice','angel'][i%3],kit:{helm,plume,metal},color,plume:color===CUST?PINK:CUST,emblem:EMBLEMS[i%EMBLEMS.length],face:Math.PI*(i%2?.42:.58)});});
+ const drawn={},keep=ctx;
+ try{
+  if(cast.length)stageCast(cast,0,true);
+  cast.forEach((e,i)=>{const c=document.createElement('canvas'),x=c.getContext('2d');c.width=c.height=size;c.setAttribute('aria-hidden','true');
+   const sky=x.createRadialGradient(size*.4,size*.3,2,size*.5,size*.5,size*.7);sky.addColorStop(0,'#a07da8');sky.addColorStop(1,'#3a2044');x.fillStyle=sky;x.fillRect(0,0,size,size);
+   const z=size/70;x.setTransform(z,0,0,z,size*.49,size*1.03);ctx=x;drawKnight(e);drawn[due[i]]=c;});
+ }catch(err){}finally{ctx=keep;}
+ // Keep them only once the real models have arrived.
+ if(liveCast())Object.assign(rivalFaces,drawn);
+ return n=>rivalFaces[n]||drawn[n]||document.createElement('canvas');
+}
 function openLedger(){
  const t=CKLedger.read(localStorage),oven=CKWatchRecords.read(localStorage),sum=o=>Object.values(o).reduce((n,v)=>n+v,0),make=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
  const fill=(id,rows,none)=>{const box=$(id);box.textContent='';if(rows.length)box.append(...rows);else box.append(make('p','note',none));};
  const arenas=Object.keys(MAPS).filter(k=>t.arenas[k]).length,earned=CKAwards.TITLES.filter(x=>t.titles[x.id]).length;
- fill('ledgerSum',[[t.rounds,'rounds'],[sum(t.wins),'wins'],[arenas+'/'+Object.keys(MAPS).length,'arenas won'],[earned+'/'+CKAwards.TITLES.length,'titles']].map(([n,l])=>{const d=make('div');d.append(make('b','',n),make('span','',l));return d;}));
+ fill('ledgerSum',[[t.rounds,CKLedger.plural(t.rounds,'round')],[sum(t.wins),CKLedger.plural(sum(t.wins),'win')],[arenas+'/'+Object.keys(MAPS).length,'arenas won'],[earned+'/'+CKAwards.TITLES.length,'titles']].map(([n,l])=>{const d=make('div');d.append(make('b','',n),make('span','',l));return d;}));
  const rows=Object.keys(MODES).map(m=>{const slots=Object.keys(t.best).filter(k=>k===m||k.startsWith(m+':')),top=slots.map(k=>t.best[k]).sort((a,b)=>CKLedger.LOW.has(m)?a.mark-b.mark:b.mark-a.mark)[0],li=make('li',top?'':'empty');
-  li.append(make('b','',MODES[m].name),make('span','',top?CKLedger.show(m,top.mark):t.plays[m]?'No mark yet':'Not played yet'),make('small','',t.wins[m]?t.wins[m]+(t.wins[m]===1?' win':' wins'):''));return li;});
+  li.append(make('b','',MODES[m].name),make('span','',top?CKLedger.show(m,top.mark):t.plays[m]?'No mark yet':'Not played yet'),make('small','',t.wins[m]?t.wins[m]+' '+CKLedger.plural(t.wins[m],'win'):''));return li;});
  // The furthest wave at any heat. A tie goes to the hotter one.
  const [long,spice]=[0,1,2].map(n=>[Math.max(...CKWatchRecords.rows(oven,n).map(b=>b.wave)),n]).sort((a,b)=>b[0]-a[0]||b[1]-a[1])[0],li=make('li',long?'':'empty');
  li.append(make('b','','Horde'),make('span','',long?'Wave '+long:'Not played yet'),make('small','',long?CKHorde.SPICES[spice].name:''));rows.push(li);fill('ledgerBest',rows,'');
- const rivals=Object.entries(t.rivals).sort((a,b)=>(b[1].you+b[1].them)-(a[1].you+a[1].them)).slice(0,6);
- fill('ledgerRivals',rivals.map(([n,r])=>{const p=make('li',r.them>r.you?'owed':r.you>r.them?'ahead':''),bar=make('i');bar.style.setProperty('--you',r.you/(r.you+r.them)*100+'%');p.append(make('b','',n),make('span','',r.you+' : '+r.them),bar);return p;}),'Nobody has it in for you yet. Play a brawl and that will change.');
- fill('ledgerTitles',CKAwards.TITLES.map(x=>make('li',t.titles[x.id]?'':'empty',t.titles[x.id]?x.name+(t.titles[x.id]>1?' ×'+t.titles[x.id]:''):'?')),'');
+ const rivals=Object.entries(t.rivals).sort((a,b)=>(b[1].you+b[1].them)-(a[1].you+a[1].them)).slice(0,6),face=rivalFace(rivals.map(([n])=>n));
+ fill('ledgerRivals',rivals.map(([n,r])=>{const p=make('li',r.them>r.you?'owed':r.you>r.them?'ahead':''),bar=make('i');p.append(face(n));bar.style.setProperty('--you',r.you/(r.you+r.them)*100+'%');p.append(make('b','',n),make('span','',r.you+' : '+r.them),bar);return p;}),'Nobody has it in for you yet. Play a brawl and that will change.');
+ // Won titles are sealed in wax. The rest are only pressed into the paper, so
+ // the page shows how many are left without naming them.
+ const seals=CKAwards.TITLES.map((x,i)=>{const n=t.titles[x.id]||0,li=make('li'),seal=make('i');
+  seal.style.setProperty('--x',i%8);seal.style.setProperty('--y',(i>>3)+(n?0:3));seal.style.setProperty('--turn',(i*37%19-9)+'deg');li.append(seal);
+  if(n){const b=make('b','',x.name);if(n>1)b.append(make('small','',' ×'+n));li.append(b);}return li;});
+ $('ledgerTitles').replaceChildren(...seals.filter(li=>li.children[1]));$('ledgerBare').replaceChildren(...seals.filter(li=>!li.children[1]));
  showScreen('ledger');
 }
 function finalResults(sorted){

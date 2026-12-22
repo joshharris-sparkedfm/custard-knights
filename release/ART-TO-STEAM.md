@@ -1,13 +1,13 @@
 # Custard Knights • Windows production and launch brief
 
-22 December 2026 | Sparked FM Ltd | 0.3.0-beta.141 | PRIVATE PLAYTEST · STEAM HOLD
+22 December 2026 | Sparked FM Ltd | 0.3.0-beta.142 | PRIVATE PLAYTEST · STEAM HOLD
 This is the working record. The October beta.5 handoff describes an earlier export.
 
 ## Continue the current build
 
 [Resume on another PC](CONTINUE.md) · [Playtest tour and before and after pictures](PLAYTEST.md) · [Fitting room preview](../docs/fitting-room.webp)
 
-[Overnight priorities](OVERNIGHT.md) · [Latest local Windows build](../build/night/Beta141/Custard%20Knights.exe) · [Timed return comparison](../docs/timed-return.webp)
+[Overnight priorities](OVERNIGHT.md) · [Latest local Windows build](../build/night/Beta142/Custard%20Knights.exe) · [Timed return comparison](../docs/timed-return.webp)
 
 The following archives are the previous Beta 111 baseline. On the review PC, [play the verified Windows build](../build/Steam-Gatehouse/extracted/Custard%20Knights-win32-x64/Custard%20Knights.exe), [copy the portable ZIP](../build/Steam-Gatehouse/Custard-Knights-0.3.0-beta.111-Windows.zip), [compare outfits](../build/Steam-Gatehouse/FittingRoom/index.html) or watch [Oven Watch](../build/Steam-Gatehouse/Oven-Watch-111.mp4) and [Faction Front](../build/Steam-Gatehouse/Faction-Front-111.mp4). These large local files stay outside GitHub. Extract the entire ZIP before playing.
 
@@ -2814,3 +2814,12 @@ The first three probes include model preparation and drawing. The last isolates 
 - **Fault checks.** Under the same injected error the clocks advanced to 16.63 and 3.15 seconds and both captions changed. Both renderers recovered all 27 gallery selections after simulated context loss. Checked paused and completed scenes, persistent failure, Replay, Back, Skip, a stale button, no save changes and a single completion callback. The real WebGL loss and restoration exercise also passed through a 100-slot Siege.
 - **Story and multiplayer.** The packaged keyboard pilot completed all eight encounters with 17 scenes playing to the end, including the finale and homecoming, and returned to Angel Delight in Brawl. The alternate software route skipped Biscuit, played the flour keys choice and restored Rice Pudding. Both reported zero runtime exceptions. Both delayed local peer suites passed.
 - **Windows.** 706 tests passed. Verified 237 packaged files, 23 tracks, isolated save and relaunch, simulated stall recovery and all 73 preserved files. Archive SHA-256 `c48841ead35215d1e3f9b4b5cb35dee7efcaac4dabab0a7125ffe5a3c112fd2c`. A separate hour of mixed play started at 00:44 UK and remains in progress. Next test Oven Watch gate forecasts against boss calls. Human testing, cross-network play, rights, signing and Steam approvals remain open.
+
+## Loop 376 - Buy the crew time at both gates
+
+[Play Beta 142](../build/night/Beta142/Custard%20Knights.exe) · [Before and after the same bash](../docs/boss-calls.webp) · [Try both bosses](PLAYTEST.md#hold-the-side-gates)
+
+- **Planning.** On seeds 17352 and 206681 the top sign read Clear before waves 10 and 15. A bell can still send two hens per side and Motherclukka can call four per side. Each board separates these from the regular flock. With three players covering middle and bottom, the last helper now heads up to the free gate. The same checkpoint gave the same assignment. Solo retains three fixed posts.
+- **Fight.** Face the boss and land Block + Swing during the 1.15-second call. The first bash holds both summoned groups for 0.8 seconds. The charge, ram, regular hatches and guard timing continue. A second bash cannot extend the delay. A parry or defeated boss cannot erase a queued flock. The new eight-pose Blender sequence drops a brass-bound timber across the door. Lighting now follows the actual crest and lantern. A regular hatch can lift its own bar early.
+- **Measurements.** The first summoned bird arrived on tick 69 without intervention and tick 117 with a bash, even with two players connecting together. All four or eight arrived in order. Tested both renderers, missed and late swings, sword hits, a full gate, and defeat before and after a call. Across six seeds and five tactics, all 440 wave records matched Beta 141 when no one used the new move. Each fortified approach won six of six. Unfortified crews and idle seats lost all six each. A separate two-seat pilot won all 15 waves with 11 builds and 36 repairs. Human difficulty review remains open.
+- **Windows.** 712 tests passed. Verified 238 packaged files, 23 tracks, isolated restart, simulated hang recovery, both local peer suites and all 73 preserved files. Archive SHA-256 `8a43ec15b394934d3da06179255c11b413b39ac4b1aa1fb109803921ddd5828c`. Next test whether holding Swing after a bash produces an unwanted heavy in some modes. The original crash, physical controllers, independent networks, lower-spec hardware, rights, signing and Steam review remain open.

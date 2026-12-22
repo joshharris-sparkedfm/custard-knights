@@ -6,7 +6,10 @@ sc.cycles.samples=15;sc.render.threads=9;sc.render.film_transparent=True
 sc.render.resolution_x=sc.render.resolution_y=384
 sc.render.image_settings.color_mode='RGBA'
 sc.render.resolution_percentage=100
-out=root/'build/chapel/hatches'
+# blender -b -P art/blender/henhouse.py -- --brace
+# ffmpeg -i build/chapel/braces/hatch-%04d.png -vf tile=4x2 -frames:v 1 -quality 94 game/hatch-brace.webp
+brace='--brace' in sys.argv
+out=root/('build/chapel/braces' if brace else 'build/chapel/hatches')
 out.mkdir(exist_ok=True)
 copper=mat('Chocolate copper','c36c40',.6,.31)
 cool=mat('Frost light','5babf7',.05,.24,2)
@@ -63,9 +66,37 @@ fire(0,-.518,.362,3,.581,(.23,.49,1))
 bpy.ops.object.camera_add(location=(7,-5.2,9.5))
 cam=bpy.context.object;sc.camera=cam;cam.data.type='ORTHO';cam.data.ortho_scale=5.45
 cam.rotation_euler=(Vector((0,-.282,1.19))-cam.location).to_track_quat('-Z','Y').to_euler()
+if brace:
+ # The two side gates drop a brass-bound timber across the shut leaves.
+ # Show the same crest as the kitchen roof, lit when the catch engages.
+ bpy.ops.object.empty_add(type='PLAIN_AXES',location=(0,0,0))
+ slide=bpy.context.object;slide.name='Drop bar'
+ for side in [-1,1]:
+  x=1.139*side
+  box(x,-.592,1.226,.131,.178,1.542,ink,.028)
+  box(x,-.696,.648,.36,.388,.118,brass)
+  box(x,-.901,.817,.36,.086,.456,ink)
+  pin(x,-.96,.81,.087,.066,gold)
+ before=set(sc.objects)
+ heart=mat('Honey enamel','ffbd44',.25,.26,3.1)
+ box(0,-.749,.886,2.63,.201,.37,wood,.045)
+ for z in [.732,1.036]:box(0,-.853,z,2.685,.098,.057,gold)
+ for side in [-1,1]:
+  for d in [.402,.854,1.286]:
+   box(d*side,-.854,.88,.118,.124,.404,ink)
+   pin(d*side,-.938,.882,.041,.05,heart)
+ pin(0,-.921,.889,.335,.133,ink)
+ pin(0,-1.014,.889,.291,.083,brass)
+ pin(0,-1.081,.889,.242,.067,glass[0])
+ crest(0,-1.128,.889,.473)
+ fire(.18,-1.383,1,16,.48,(1,.52,.14))
+ for ob in set(sc.objects)-before:ob.parent=slide
 for frame in range(8):
+ if brace:
+  slide.location.z=[1.04,1.012,.915,.734,.483,.148,0,.037][frame]
+  slide.keyframe_insert(data_path='location',frame=frame)
  for side,h in zip([-1,1],hinges):
-  h.rotation_euler.z=side*1.82*frame/7
+  h.rotation_euler.z=0 if brace else side*1.82*frame/7
   h.keyframe_insert(data_path='rotation_euler',frame=frame)
 sc.frame_start=0;sc.frame_end=7
 sc.render.filepath=str(out/'hatch-')

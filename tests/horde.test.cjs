@@ -208,3 +208,61 @@ test('no second payment on defeat and no out-of-range wood at the checkpoint',()
   const after=s.wood;H.tick(s,.01);assert.equal(s.wood,after);
  }
 });
+
+test('a call forecast counts possible reinforcements separately from seeded arrivals',()=>{
+ for(let wave=1;wave<=15;wave++){
+  const s=room();s.wave=wave;
+  const amount=wave===10?2:wave===15?4:0;
+  for(const seed of [17352,206681,136,1849,0,4294967295]){
+   s.seed=seed;
+   const rows=H.forecast(s);
+   assert.deepEqual(rows.map(r=>r.perCall||0),[amount,0,amount]);
+   assert.equal(rows.reduce((n,r)=>n+r.total,0),H.wave(wave).total);
+   assert.equal(s.seed,seed);
+  }
+ }
+});
+test('one bash per warning buys exactly 48 ticks and cannot suppress a call',()=>{
+ for(const wave of [10,15]){
+  for(const when of [0,1,24,42,68]){
+   const s=room();s.wave=wave;H.start(s);
+   const b=s.boss;
+   assert.equal(H.holdCall(s,b),false);assert(H.rally(s));
+   const count=s.brood.left;
+   for(let frame=0;frame<117;frame++){
+    if(frame===when){
+     assert.equal(H.holdCall(s,{...b}),false);
+     assert(H.holdCall(s,b));
+     assert.equal(H.holdCall(s,b),false);
+    }
+    assert.equal(H.sideHatch(s),null);
+    H.tick(s,1/60);
+   }
+   assert.equal(s.brood.delay,0);
+   assert.equal(H.sideHatch(s).lane,0);
+   assert.equal(H.holdCall(s,b),false);
+   // A fallen boss cannot cancel the rest of the paid-for brood.
+   s.boss=null;s.pending=0;
+   for(let i=1;i<count;i++){
+    assert.equal(H.tick(s,1),undefined);
+    assert.equal(H.sideHatch(s).lane,i%2?2:0);
+   }
+   assert.equal(H.tick(s,.1),wave===10?'build':'won');
+  }
+ }
+});
+test('no hold before a call, after the first pair or while a full gate is waiting for space',()=>{
+ for(const wave of [5,10,15]){
+  const s=room();s.wave=wave;H.start(s);
+  const b=s.boss;
+  assert.equal(H.holdCall(s,b),false);
+  if(wave===5){assert.equal(H.rally(s),false);continue;}
+  assert(H.rally(s));H.tick(s,1.2);
+  s.hens.length=H.wave(wave).cap;
+  assert.equal(H.sideHatch(s),null);assert.equal(H.holdCall(s,b),false);
+  s.hens.length=0;H.sideHatch(s);
+  assert.equal(H.holdCall(s,b),false);
+  while(s.brood){H.tick(s,1);H.sideHatch(s);}
+  assert(H.rally(s));assert(H.holdCall(s,b));
+ }
+});

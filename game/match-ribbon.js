@@ -135,7 +135,7 @@ function paint(c,g,api){
  }else{
   text(hot?'FUSE':lives?'SURVIVAL':race?'RACE':'TIME',455,27,18,hot?red:gold,'center',135,true);
   text(lives?g.ents.filter(p=>!p.chick).length+' LEFT':race?'4 LAPS':g.mode==='kotp'?'FIRST TO 60':'KNOCKOUTS',763,27,18,gold,'center',143,true);
-  const ranked=g.ents.slice().sort(race?raceRank:lives?(a,b)=>Number(a.chick)-Number(b.chick)||b.lives-a.lives||b.score-a.score:(a,b)=>b.score-a.score||(a.deaths||0)-(b.deaths||0));
+  const ranked=g.ents.slice().sort(race?raceRank:lives?(a,b)=>Number(a.chick)-Number(b.chick)||b.lives-a.lives||(g.mode==='hotpie'&&a.chick?(b.outAt||0)-(a.outAt||0):0)||b.score-a.score:(a,b)=>b.score-a.score||(a.deaths||0)-(b.deaths||0));
   // Four on one sofa and a bot in front: the leader has the top row and the four share two more.
   const top=rows(ranked,mine),pairs=top.length>4,step=top.length>3&&!pairs?16:21,px=top.length>3&&!pairs?15:18,high=step-2;
   top.forEach((p,i)=>{

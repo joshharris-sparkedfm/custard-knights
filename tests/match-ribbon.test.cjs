@@ -22,6 +22,12 @@ test('race and hot pie guidance respect possession, finish and couch input',()=>
  const pie={mode:'hotpie',hot:{holder:me}};assert.match(orders(pie,me)[0],/pass/);
  assert.equal(clock(.01),'0:01');assert.equal(clock(-1),'0:00');
 });
+test('in Hot Pie the list during the match goes by who was out last too',()=>{
+ const said=[],c=new Proxy({measureText:t=>({width:String(t).length*7}),fillText:t=>said.push(String(t))},{get:(o,k)=>k in o?o[k]:()=>({addColorStop(){}}),set:()=>true});
+ const out=(human,outAt)=>({human,name:'Player '+human,chick:true,lives:0,score:0,deaths:3,outAt,laps:0,cp:0}),bot={human:0,name:'Sir Loin',lives:2,score:0,deaths:1,laps:0,cp:0};
+ paint(c,{mode:'hotpie',time:60,hot:{holder:null,t:5,max:12},map:{name:'Rooftop'},ents:[out(1,20),out(2,50),bot]},{mine:e=>!!e.human,raceRank:()=>0,name:'Hot Pie'});
+ assert.deepEqual(said.filter(t=>/^\d\. /.test(t)),['1. Sir Loin','2. P2','3. P1']);
+});
 test('a short press survives until the next sample with remapped and shared keyboards',()=>{
  const profile=controls.fresh(),one=controls.keyboard(profile,'kb1',true),two=controls.keyboard(profile,'kb2',true);
  const taps=new Set(['KeyF','KeyK']);

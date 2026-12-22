@@ -6366,7 +6366,8 @@ addEventListener('keydown',ev=>{ if(ev.code==='Escape'&&!(G&&!G.demo&&!G.over)){
 // Two people or more on this PC: say who by name, and keep the evening's score between them.
 let sofaTally=null;
 // The order at the final whistle. Fewer times bonked splits a level score, and people go above bots.
-const survival=e=>[e.chick?0:1,e.lives,e.score,-e.deaths],knockouts=e=>[e.score,-e.deaths];
+// Hot Pie is about lasting, so there it goes to whoever was out last, as in the Cup.
+const survival=e=>[e.chick?0:1,e.lives,G.mode==='hotpie'&&e.chick?e.outAt||0:0,e.score,-e.deaths],knockouts=e=>[e.score,-e.deaths];
 function byMarks(marks,a,b){const p=marks(a),q=marks(b),i=p.findIndex((v,n)=>v!==q[n]);return i<0?0:q[i]-p[i];}
 const finalOrder=m=>m==='race'?raceRank:(a,b)=>byMarks(LIVES_MODES.has(m)?survival:knockouts,a,b);
 // Level on everything is a draw between people, or in a duel. A bot never takes a tie off a person.
@@ -6377,14 +6378,15 @@ function wholeDraw(sorted){
 }
 // A dead heat between sides is a draw for whoever faced each other.
 function sidesDraw(sorted){const faced=sorted.length===2?sorted:sorted.filter(e=>e.human);return !G.winners.length&&new Set(faced.map(e=>e.team)).size>1?faced:null;}
-// People in a draw share a place. Two alone are both first.
-function placeOf(sorted,e){return !G.level?.includes(e)?sorted.indexOf(e)+1:sorted.length===2?1:sorted.findIndex(o=>!finalOrder(G.mode)(o,e))+1;}
+// People with the same result share a place. Two alone in a draw are both first.
+function placeOf(sorted,e){return G.level?.includes(e)&&sorted.length===2?1:e.human&&!e.finished?sorted.findIndex(o=>!finalOrder(G.mode)(o,e))+1:sorted.indexOf(e)+1;}
 const nameList=list=>list.slice(0,-1).join(', ')+(list.length>1?' and ':'')+list.at(-1);
 // Why one of two people finished above the other, when the score alone does not say.
 function levelNote(a,b,you=()=>false){
  const lives=LIVES_MODES.has(G.mode),by=!a||!b||G.mode==='race'?-1:(lives?survival:knockouts)(a).findIndex((v,i)=>v!==(lives?survival:knockouts)(b)[i]);
  if(by<(lives?2:1))return '';
- const kos=lives&&by===2,on=!kos?some(a.score,G.mode==='kotp'?'point':'KO'):a.lives+(a.lives===1?' life':' lives'),low=you(b);
+ if(lives&&by===2)return you(b)?' '+a.name+' lasted longer.':' Lasted longer than '+b.name+'.';
+ const kos=lives&&by===3,on=!kos?some(a.score,G.mode==='kotp'?'point':'KO'):a.lives+(a.lives===1?' life':' lives'),low=you(b);
  return (kos&&!a.lives?' Out like ':' Level with ')+(low?a:b).name+(kos&&!a.lives?'':' on '+on)+', but '+(kos?some((low?b:a).score,'KO')+' to '+(low?a:b).score+'.':low?'bonked more often.':'bonked less.');
 }
 function sofaPlace(sorted){
@@ -6529,10 +6531,10 @@ function endMatch(remoteResults){
  if(isTeams(m)){ let rs=0,bs=0; G.ents.forEach(e=>e.team==='red'?rs+=e.score:bs+=e.score); const unit=m==='heist'?'pie':m==='flags'?'point':'KO'; title=rs===bs?'Dead heat!':(rs>bs?'Red team wins!':'Blue team wins!'); sub=`Red ${rs}, Blue ${some(bs,unit)} on ${G.map.name}.`+(CKPodium.sides(G.ents.filter(isMine),G.winners)||(G.level?' Rematch?':'')); }
  else if(G.level){
   title='It’s a draw!';const names=G.level.slice().sort((a,b)=>Number(you(b))-Number(you(a))).map(e=>you(e)?'You':e.name);
-  sub=nameList(names)+' are level on everything.'+(me&&!G.level.some(isMine)?` You finished #${sorted.indexOf(me)+1}.`:' Rematch?');
+  sub=nameList(names)+' are level on everything.'+(me&&!G.level.some(isMine)?` You finished #${placeOf(sorted,me)}.`:' Rematch?');
  }
  else { const w=sorted[0]; title=you(w)?'You win!':w.name+' wins!'; if(LIVES_MODES.has(m)&&(m==='hotpie'||sorted.filter(e=>!e.chick).length<2)) title=you(w)?(m==='hotpie'?'You dodged the hot pie!':'You are the last knight standing!'):w.name+(m==='hotpie'?' survived the hot pie!':' is the last knight standing!'); if(m==='race') title=you(w)?'You win the race!':w.name+' wins the race!';
-  sub=sofa()?sofaPlace(sorted):me?(LIVES_MODES.has(m)?`You finished #${sorted.indexOf(me)+1} with ${some(me.score,'KO')}.`:m==='kotp'?`You finished #${sorted.indexOf(me)+1} with ${some(me.score,'point')} on the pie.`:m==='race'?`You finished #${sorted.indexOf(me)+1}, ${me.finished?'over the line':some(me.laps,'lap')+' done'}.`:`You finished #${sorted.indexOf(me)+1} with ${some(me.score,'KO')} on ${G.map.name}.`)+(sorted[0].human&&sorted[1]?.human&&sorted.indexOf(me)<2?levelNote(sorted[0],sorted[1],isMine):''):''; }
+  sub=sofa()?sofaPlace(sorted):me?(LIVES_MODES.has(m)?`You finished #${placeOf(sorted,me)} with ${some(me.score,'KO')}.`:m==='kotp'?`You finished #${placeOf(sorted,me)} with ${some(me.score,'point')} on the pie.`:m==='race'?`You finished #${placeOf(sorted,me)}, ${me.finished?'over the line':some(me.laps,'lap')+' done'}.`:`You finished #${placeOf(sorted,me)} with ${some(me.score,'KO')} on ${G.map.name}.`)+(sorted[0].human&&sorted[1]?.human&&sorted.indexOf(me)<2?levelNote(sorted[0],sorted[1],isMine):''):''; }
  if(G.horde){
   collectionUnlocks=[];
   const s=G.horde,won=s.phase==='won'||!!s.night;G.winners=won?sorted.slice():[];
@@ -6943,7 +6945,7 @@ function snapshot(){
    if(e.riposte>0)row[42]=Math.round(e.riposte*100)/100;
    return row;
   }),
-  md:G.mode==='flags'&&G.flags?{flags:G.flags.map(f=>[Math.round(f.cap*100)/100,f.own?(f.own==='red'?1:2):0,f.contested?1:0])}:G.mode==='hotpie'&&G.hot?{hot:[G.hot.holder?G.hot.holder.id:-1,r1(G.hot.t),G.hot.max]}:G.mode==='kotp'?{hill:[r1(G.hill.x),r1(G.hill.y),G.hill.r,r1(G.hill.t),G.hill.contested?1:0,G.hill.king?G.hill.king.id:-1]}:G.mode==='heist'?{pies:G.pies.map(q=>[q.team,r1(q.x),r1(q.y),q.home?1:0,q.carrier?q.carrier.id:-1])}:0,
+  md:G.mode==='flags'&&G.flags?{flags:G.flags.map(f=>[Math.round(f.cap*100)/100,f.own?(f.own==='red'?1:2):0,f.contested?1:0])}:G.mode==='hotpie'&&G.hot?{hot:[G.hot.holder?G.hot.holder.id:-1,r1(G.hot.t),G.hot.max],out:G.ents.map(e=>e.chick?Math.round((e.outAt||0)*100)/100:0)}:G.mode==='kotp'?{hill:[r1(G.hill.x),r1(G.hill.y),G.hill.r,r1(G.hill.t),G.hill.contested?1:0,G.hill.king?G.hill.king.id:-1]}:G.mode==='heist'?{pies:G.pies.map(q=>[q.team,r1(q.x),r1(q.y),q.home?1:0,q.carrier?q.carrier.id:-1])}:0,
   pk:G.pickups.map(p=>[p.x,p.y,p.kind,p.tier,r1(p.t)]),
   pr:G.proj.map(p=>[r1(p.x),r1(p.y),r1(p.vx),r1(p.vy),p.k,p.r,...wireCast(p)]),
   bo:G.bombs.map(b=>[r1(b.x),r1(b.y),r1(b.z),b.hop?b.t:Math.round(b.t*100)/100,b.fl,b.fuse,b.lvl,b.meteor?1:0,r1(b.tx),r1(b.ty),...(b.hop?[b.hop.start,b.hop.duration]:b.cast&&b.t<.18?[0,0,...wireCast(b)]:[])]),
@@ -7040,7 +7042,7 @@ function applySnap(s){
   }else{e.fired=null;e.shotStamp=null;e.fireSpan=0;}
  });
  if(s.md&&s.md.flags&&G.flags) s.md.flags.forEach((q,i)=>{ const f=G.flags[i]; if(!f) return; f.cap=q[0]; f.own=q[1]===1?'red':q[1]===2?'blue':null; f.contested=!!q[2]; });
- if(s.md&&s.md.hot&&G.hot){ const h=s.md.hot; G.ents.forEach(e=>e.hot=false); G.hot.holder=h[0]>=0?G.ents[h[0]]:null; if(G.hot.holder) G.hot.holder.hot=true; G.hot.t=h[1]; G.hot.max=h[2]; }
+ if(s.md&&s.md.hot&&G.hot){ const h=s.md.hot; G.ents.forEach(e=>e.hot=false); G.hot.holder=h[0]>=0?G.ents[h[0]]:null; if(G.hot.holder) G.hot.holder.hot=true; G.hot.t=h[1]; G.hot.max=h[2]; if(Array.isArray(s.md.out))G.ents.forEach((e,i)=>e.outAt=Number.isFinite(s.md.out[i])?s.md.out[i]:0); }
  if(s.md&&s.md.hill&&G.hill){ const h=s.md.hill; G.hill.x=h[0]; G.hill.y=h[1]; G.hill.r=h[2]; G.hill.t=h[3]; G.hill.contested=!!h[4]; G.hill.king=h[5]>=0?G.ents[h[5]]:null; }
  if(s.md&&s.md.pies&&G.pies){ s.md.pies.forEach((q,i)=>{ const pie=G.pies[i]; if(!pie) return; pie.x=q[1]; pie.y=q[2]; pie.home=!!q[3]; pie.carrier=q[4]>=0?G.ents[q[4]]:null; }); }
  G.pickups=(s.pk||[]).map(p=>({x:p[0],y:p[1],kind:p[2],tier:p[3],t:p[4]}));

@@ -92,7 +92,7 @@ test('two people on one sofa are told who won by name',()=>{
 });
 test('the line under the headline counts one KO',()=>{
  const from=page.indexOf('sub=sofa()?sofaPlace(sorted):me?('),line=page.slice(from,page.indexOf('\n',from)).replace(/ \}\s*$/,'');a.ok(from>0);
- const say=(m,me)=>new Function('some','LIVES_MODES','sorted','me','m','G','sofa','let sub;'+line+';return sub')(require('../game/ledger.js').count,new Set(['lks','hotpie']),[{},me],me,m,{map:{name:'Frosty Keep'}},()=>false);
+ const say=(m,me)=>new Function('some','LIVES_MODES','sorted','me','m','G','sofa','placeOf','let sub;'+line+';return sub')(require('../game/ledger.js').count,new Set(['lks','hotpie']),[{},me],me,m,{map:{name:'Frosty Keep'}},()=>false,(list,e)=>list.indexOf(e)+1);
  a.equal(say('ffa',{score:1}),'You finished #2 with 1 KO on Frosty Keep.');a.equal(say('ffa',{score:2}),'You finished #2 with 2 KOs on Frosty Keep.');
  a.equal(say('lks',{score:1}),'You finished #2 with 1 KO.');a.equal(say('kotp',{score:1}),'You finished #2 with 1 point on the pie.');
  a.equal(say('race',{laps:1}),'You finished #2, 1 lap done.');a.equal(say('race',{laps:0}),'You finished #2, 0 laps done.');

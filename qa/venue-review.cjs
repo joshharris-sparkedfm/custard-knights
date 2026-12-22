@@ -1479,6 +1479,9 @@ let ws;chrome.stderr?.on('data',d=>diagnostics+=d);process.on('exit',()=>chrome.
  if(process.argv.includes('--crossbow-review')){
   await require('./crossbow-review.cjs')({OUT,run,errors});ws.close();chrome.kill();return;
  }
+ if(process.argv.includes('--bomb-school')){
+  await require('./bomb-school.cjs')({OUT,run,errors,send,sleep,snap});ws.close();chrome.kill();return;
+ }
  if(process.argv.includes('--return-school')){
   await require('./return-school.cjs')({OUT,run,errors,send,sleep,snap});ws.close();chrome.kill();return;
  }

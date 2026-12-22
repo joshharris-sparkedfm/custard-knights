@@ -1,13 +1,13 @@
 # Custard Knights • Windows production and launch brief
 
-21 December 2026 | Sparked FM Ltd | 0.3.0-beta.136 | PRIVATE PLAYTEST · STEAM HOLD
+22 December 2026 | Sparked FM Ltd | 0.3.0-beta.137 | PRIVATE PLAYTEST · STEAM HOLD
 This is the working record. The October beta.5 handoff describes an earlier export.
 
 ## Continue the current build
 
 [Resume on another PC](CONTINUE.md) · [Playtest tour and before and after pictures](PLAYTEST.md) · [Fitting room preview](../docs/fitting-room.webp)
 
-[Overnight priorities](OVERNIGHT.md) · [Latest local Windows build](../build/night/Beta136/Custard%20Knights.exe) · [Timed return comparison](../docs/timed-return.webp)
+[Overnight priorities](OVERNIGHT.md) · [Latest local Windows build](../build/night/Beta137/Custard%20Knights.exe) · [Timed return comparison](../docs/timed-return.webp)
 
 The following archives are the previous Beta 111 baseline. On the review PC, [play the verified Windows build](../build/Steam-Gatehouse/extracted/Custard%20Knights-win32-x64/Custard%20Knights.exe), [copy the portable ZIP](../build/Steam-Gatehouse/Custard-Knights-0.3.0-beta.111-Windows.zip), [compare outfits](../build/Steam-Gatehouse/FittingRoom/index.html) or watch [Oven Watch](../build/Steam-Gatehouse/Oven-Watch-111.mp4) and [Faction Front](../build/Steam-Gatehouse/Faction-Front-111.mp4). These large local files stay outside GitHub. Extract the entire ZIP before playing.
 
@@ -2768,3 +2768,12 @@ The first three probes include model preparation and drawing. The last isolates 
 - **Matched Windows comparison.** In Courtyard, Beta 135 left the defender with one heart and the thrower with three. Beta 136 left the defender with three and the thrower with two. In a staged duel on a 100-slot Siege field the same input reversed the 33 damage. Both rendering paths passed. Covered late hits, the central fountain, rear and airborne throws, guarding alone, cooldown, friendly and own shots, meteors and a loaded crossbow. All four roles earned the knockout across all three field modes in simulation.
 - **Peers.** A delayed local Brawl guest saw one return cue, predicted the rising arc and rejected ground and flight frames after newer state arrived. The field codec carried mixed arrow and bomb heights. Local Brawl, CTF and Siege pairs passed with simulated delay. Use matching builds on both ends. External timing remains untested.
 - **Build.** 690 tests passed. Verified 237 packaged files, 23 tracks, isolated saves, restart, simulated hang recovery and 73 archived files. Rechecked shield impacts, ripostes, hen collisions, two scripted bakers through wave 15, landing attacks and the eight-encounter Story route with skips through the return to Angel Delight. Archive SHA-256 `c7ef3ac49686f14a19924f67ab89f5b4663d51a9e5d1f9ecdcf87bdd5f1a404c`. Next teach the return through optional practice. The intermittent crash, real controllers, lower-end hardware, external play and Steam approvals remain open.
+
+## Loop 371 - Two throws in the courtyard
+
+[Play Beta 137](../build/night/Beta137/Custard%20Knights.exe) · [See the new drill and compare the hazards](../docs/volley-school.webp) · [Playtest steps](PLAYTEST.md#learn-bomb-volley)
+
+- **Practice.** How to play now offers Bomb volley alongside the controls and bolt lessons. Raise a shield to invite a throw from Moss. Clear the blast, then turn towards Rose and land the next return on her. The drill reads the real Bomb Bag, bash, fuse and blast contacts. A dodge alone cannot pass. The coaches wait for a ready shield, distinguish an early swing from a late return and allow unlimited retries.
+- **Readability.** The landing clink carries into Quick Brawl. A text cue in practice makes the same timing visible. Ground light, wick smoke and loose embers replace the circle of marks that indicated blast size. Falling pies cast light on the landing point once. Faction bombs share the wick effect. Check visibility with human players in a full scrum.
+- **Windows.** 693 tests passed. Checked both graphics paths including 800 × 500 software rendering, an idle player, early and late attempts, left and right throws, mid-lob pause, both retry paths, restored focus, two remembered seats, settings and unchanged saves. Remapped keyboard and synthetic pad inputs worked. The prior two-part shield lesson, live returns, 100-slot guard exchanges and both delayed local peer suites passed. Verified 237 packaged files, 23 tracks, isolated restart, simulated stall recovery and 73 preserved files. Archive SHA-256 `f5c5876a15a6e1640571038b56183c316a60e52aa74fe83e502aededafe8deb9`.
+- **Next.** Investigate a possible unintended resume on connecting a spare controller. The intermittent crash, physical controller and external network checks, lower-spec hardware, listening review and Steam gates remain open.

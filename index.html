@@ -712,8 +712,8 @@ select{font:inherit;font-weight:800;border:3px solid var(--ink);border-radius:12
   <div id="howto" class="overlay" hidden>
     <div class="panel wide">
       <div class="head"><h2 class="logo sm">How to play</h2><button class="btn" type="button" data-back>Back</button></div>
-      <div class="row"><button class="btn big" id="practiceStart" type="button">Learn by playing</button><button class="btn big" id="returnStart" type="button">Shield returns</button></div>
-      <p class="note" id="practiceStatus" role="status">Learn the controls or try a two-part shield drill. Practice preserves your seats and arena rules and gives no rewards.</p>
+      <div class="row"><button class="btn big" id="practiceStart" type="button">Learn by playing</button><button class="btn big" id="returnStart" type="button">Shield returns</button><button class="btn big" id="bombStart" type="button">Bomb volley</button></div>
+      <p class="note" id="practiceStatus" role="status">Try the controls, turn a bolt or bash a bomb back. Practice keeps your seats and arena rules and gives no rewards.</p>
       <div class="howcards">
         <div class="how"><b>Sword and shield</b>
           <p>Tap <strong>Swing</strong> to cut. Keep holding through recovery, then release to break a guard. A full charge adds reach.</p>
@@ -1095,6 +1095,7 @@ function sfx(k){ netfx('sfx',arguments); if(!AC||muted||!G||G.demo)return; sfxMi
  }
  else if(k==='hit'){const n=Math.min(4,arguments[1]||0);tone(260+45*n,.12,'square',.1,90+20*n);tone(70,.14,'sine',.16,40);noise(.06,.08,600)}
  else if(k==='whiff')noise(.12,.05,900,'bandpass');
+ else if(k==='landBomb'){tone(196,.08,'triangle',.14,104);tone(1060,.14,'sine',.075,820);noise(.05,.07,1200)}
  else if(k==='volley'){tone(480,.1,'square',.06,290);tone(1280,.22,'triangle',.1,1920,.018);noise(.055,.06,2800)}
  else if(k==='riposte'){tone(780,.11,'triangle',.12,1560);tone(1560,.19,'sine',.085,2130,.045)}
  else if(k==='parry'){tone(1800,.18,'square',.09,1200);tone(2600,.14,'triangle',.06,2000,.03);noise(.08,.06,3000)}
@@ -1599,7 +1600,9 @@ function explode(x,y,R,owner,o={}){
  burst(x,y,40,[TOM,'#FF9F43',CUST,CREAM],420); dust(x,y,14,'rgba(60,45,80,.6)');
  fxFlash(x,y,R*1.2,.3); fxRing(x,y,R,'rgba(255,220,150,1)',.5); smoke(x,y,10); sparks(x,y,24,[CUST,'#FF9F43',CREAM],600);
  G.decals.push({k:'scorch',x,y,r:R*.55,t:10});
- for(const b of G.ents){ if(!alive(b)||b.inv>0||b.dashT>.06)continue; if(owner&&b!==owner&&isAlly(owner,b))continue; if(o.skipOwner&&b===owner)continue; const d=Math.hypot(b.x-x,b.y-y); if(d<R+b.r*sizeMul(b)){ const n=norm(b.x-x,b.y-y); hurt(b,owner,d<R*.4?2:1,{dx:n.x,dy:n.y,kb:760,how:o.how||'blew themselves up',src:o.src||'bomb'}); } }
+ for(const b of G.ents){ if(!alive(b)||b.inv>0||b.dashT>.06)continue; if(owner&&b!==owner&&isAlly(owner,b))continue; if(o.skipOwner&&b===owner)continue; const d=Math.hypot(b.x-x,b.y-y); if(d<R+b.r*sizeMul(b)){
+  if(practice?.returns==='bombs'){practice.lesson.blast(b);continue;}
+  const n=norm(b.x-x,b.y-y); hurt(b,owner,d<R*.4?2:1,{dx:n.x,dy:n.y,kb:760,how:o.how||'blew themselves up',src:o.src||'bomb'}); } }
  const c0=tcol(x-R),c1=tcol(x+R),r0=trow(y-R),r1=trow(y+R);
  for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++){ const p=centerOf(c,r); if(Math.hypot(p.x-x,p.y-y)<R+10) hitCrate(c,r,3); }
 }
@@ -2077,7 +2080,10 @@ function update(dt){
   b.t+=dt;
   if(b.hop)COMBAT.flyBomb(b,b.t);
   if(b.t<b.fl){ const k=b.t/b.fl; b.x=b.sx+(b.tx-b.sx)*k; b.y=b.sy+(b.ty-b.sy)*k; b.z=Math.sin(Math.PI*k)*110; } else {
-   if(!b.hop){b.x=b.tx;b.y=b.ty;b.z=0;}
+   if(!b.hop){
+    if(!b.meteor&&b.z>0)sfx('landBomb');
+    b.x=b.tx;b.y=b.ty;b.z=0;
+   }
    if(Math.random()<.5) G.parts.push({kind:'spark',x:b.x+4,y:b.y-32-b.z,vx:rand(-90,90),vy:rand(-140,-20),life:.25,max:.25,col:CUST,size:4}); if(b.t>=b.fl+b.fuse){ b.done=true; explode(b.x,b.y,85+b.lvl*22,b.owner,b.o||{}); } } }
  G.bombs=G.bombs.filter(b=>!b.done);
  for(const d of G.decals) d.t-=dt; G.decals=G.decals.filter(d=>d.t>0);
@@ -3560,35 +3566,40 @@ function drawBees(b){ for(let i=0;i<7;i++){ const a=G.clock*9+i*1.9, x=b.x+Math.
 // Preserve a readable blast boundary without the spinning dashed overlay.
 // Draw the light under the action. Scattered embers trace the reach
 // without painting an opaque disc over the fighters or the pit lips.
-function warningCinders(x,y,r,k){
- const moving=SET.flash&&SET.shake,t=moving?G.clock:0;
- ctx.save();ctx.translate(x,y);ctx.globalCompositeOperation='screen';
- const heat=ctx.createRadialGradient(0,0,1,0,0,r);
- heat.addColorStop(0,'#ffbe6e');heat.addColorStop(.3,'#fd641a');
- heat.addColorStop(.71,'#e43513');heat.addColorStop(1,'#d6350800');
- ctx.globalAlpha=.51+.27*k+.05*Math.sin(t*7);
- ctx.fillStyle=heat;ctx.fillRect(-r,-r,2*r,2*r);
- ctx.lineCap='round';
- for(let j=0;j<31;j++){
-  const u=(t*.91+j*.619)%1,a=j*2.4,d=r*(.98-.36*u*u);
-  const dx=Math.cos(a),dy=Math.sin(a);
-  ctx.globalAlpha=(1-u*.87)*(.65+.34*k);ctx.lineWidth=1+j%3*.76;
-  ctx.strokeStyle=j%2?'#f75719':'#ffbc52';ctx.beginPath();
-  ctx.moveTo(dx*d,dy*d);ctx.lineTo(dx*(d-9),dy*(d-9)-3*u);ctx.stroke();
+// Light spills across the paving under the wick. Loose coals tumble
+// downwind instead of tracing the edge of an invisible damage radius.
+function emberLight(c,x,y,k,clock,falling=false){
+ const moving=SET.flash&&SET.shake,t=moving?clock:0;
+ const size=falling?62+18*k:43+16*k;
+ c.save();c.translate(x,y+3);c.globalCompositeOperation='screen';
+ c.save();c.scale(size,size*.56);
+ const heat=c.createRadialGradient(0,0,0,0,0,1);
+ heat.addColorStop(0,'#ffdc93');heat.addColorStop(.32,'#ff7e25');
+ heat.addColorStop(1,'#e43f0600');c.globalAlpha=.69+.22*k;
+ c.fillStyle=heat;c.fillRect(-1,-1,2,2);c.restore();
+ c.lineCap='round';
+ for(let j=0;j<(falling?15:9);j++){
+  const u=(t*(1.32+j%3*.19)+j*.619)%1;
+  const drift=Math.cos(j*4.7)*.74+.19;
+  const px=size*drift*(.12+.86*u);
+  const py=6*Math.sin(j*2.3)-u*(9+j%4*3)-(falling?u*34:0);
+  c.globalAlpha=(1-u*u)*(.78+.21*k);c.lineWidth=1+j%3*.65;
+  c.strokeStyle=j%3?'#ff8c32':'#fff2bc';c.beginPath();
+  c.moveTo(px,py);c.lineTo(px-drift*4,py+2+u*3);c.stroke();
  }
- ctx.restore();
+ c.restore();
 }
-function wickSmoke(x,y,k){
+function wickSmoke(ctx,x,y,k,clock){
  if(!SET.flash||!SET.shake)return;
  ctx.save();
  for(let j=0;j<4;j++){
-  const u=(G.clock*1.4+j*.25)%1,d=5+17*u;
+  const u=(clock*1.4+j*.25)%1,d=5+17*u;
   ctx.globalAlpha=(1-u)*(.41+.17*k);
   ctx.drawImage(impactDust.smoke,x-d+u*11,y-d-31*u,d*2,d*2);
  }
  ctx.globalCompositeOperation='screen';ctx.lineCap='round';
  for(let j=0;j<5;j++){
-  const u=(G.clock*2.65+j*.29)%1,dx=Math.sin(j*2.4)*17,dy=-17+8*Math.cos(j*2.4);
+  const u=(clock*2.65+j*.29)%1,dx=Math.sin(j*2.4)*17,dy=-17+8*Math.cos(j*2.4);
   ctx.strokeStyle=j%2?'#ff7b23':'#ffdd9a';ctx.lineWidth=1.67;
   ctx.globalAlpha=1-u*u;
   ctx.beginPath();ctx.moveTo(x+dx*u,y+dy*u);ctx.lineTo(x+dx*(u+.28),y+dy*(u+.28));ctx.stroke();
@@ -3688,7 +3699,7 @@ function edgeGuide(target){
 }
 function drawHUD(){
  if(G.quietStory){plaque(430,2,420,40,12,true);otext(ADVENTURE?.campaign.run?.quietKind==='aftermath'?'HOME · THE COOKS ARE BACK':'MABEL’S BAKERY',640,23,24,CREAM);return;}
- if(G.practice){plaque(500,2,280,40,12,true);otext(practice?.returns?'SHIELD RETURNS':'CONTROLS PRACTICE',640,23,24,CREAM);return;}
+ if(G.practice){plaque(500,2,280,40,12,true);otext(practice?.returns==='bombs'?'BOMB VOLLEY':practice?.returns?'SHIELD RETURNS':'CONTROLS PRACTICE',640,23,24,CREAM);return;}
  const W=HUD_W,H=HUD_H;
  if(G.campaign){
   const x=stW>=760&&stH>=456||crossingOpponent()?99:640;
@@ -3945,8 +3956,8 @@ function draw(){
  for(const b of G.bombs){
   if(b.meteor){
    const k=clamp(b.t/b.fl,0,1);
-   warningCinders(b.tx,b.ty,30+(1-k)*30,1-k);
-  }else if(b.t>=b.fl&&!b.z)warningCinders(b.x,b.y,85+b.lvl*22,clamp((b.t-b.fl)/b.fuse,0,1));
+   emberLight(ctx,b.tx,b.ty,k,G.clock,true);
+  }else if(b.t>=b.fl&&!b.z)emberLight(ctx,b.x,b.y,clamp((b.t-b.fl)/b.fuse,0,1),G.clock);
  }
  for(const p of G.pads) drawPadItem(p);
  for(const b of G.bananas) drawBanana(b);
@@ -4017,7 +4028,6 @@ function draw(){
  for(const b of G.bombs){
   if(b.meteor&&silk.naturalWidth===1152){
    const k=clamp(b.t/b.fl,0,1),by=b.y-b.z;
-   warningCinders(b.tx,b.ty,30+(1-k)*30,1-k);
    litTextile(b.x,by,38,60,'#ff802e',.66);
    ctx.save();ctx.translate(b.x,by);ctx.rotate(4*G.clock);
    regalia(4,5,0,0,52);ctx.restore();continue;
@@ -4027,7 +4037,7 @@ function draw(){
    for(let i=3;i>=1;i--) circle(b.x+Math.sin(G.clock*20+i)*3,by-i*18,16-i*3.5,`rgba(255,${140-i*20},40,${.8-i*.2})`); const mg=ctx.createRadialGradient(b.x-5,by-6,1,b.x,by,18); mg.addColorStop(0,'#FFF6C8'); mg.addColorStop(.5,CUST); mg.addColorStop(1,'#D96A1E'); circle(b.x,by,17,mg,INK,3); continue; }
   ell(b.x,b.y+4,12,5,'rgba(20,10,35,.35)'); const onGround=b.t>=b.fl&&!b.z, pulse=onGround&&SET.flash&&SET.shake?1+.095*Math.sin(G.clock*9):1;
   if(joinery.naturalWidth===1152){
-   if(b.t>=b.fl)wickSmoke(b.x+7,b.y-25-b.z,clamp((b.t-b.fl)/b.fuse,0,1));
+   wickSmoke(ctx,b.x+7,b.y-25-b.z,clamp((b.t-b.fl)/b.fuse,0,1),G.clock);
    courtModel(ctx,2,7,b.x,b.y-13-b.z,44*pulse);
    litTextile(b.x+7,b.y-25-b.z,16,16,'#ff8333',onGround ? .9 : .46);continue;
   }
@@ -4245,7 +4255,7 @@ function advanceFrame(now){
 /* ---------- UI ---------- */
 const $=id=>document.getElementById(id);
 /* Local observations contain only bounded enums and opaque local tokens. */
-const gameVersion='0.3.0-beta.136';
+const gameVersion='0.3.0-beta.137';
 let productEvents=null,productJoin=null;
 try{productEvents=window.CKProductEvents?.create({build:gameVersion,qa:new URLSearchParams(location.search).has('qa')});}catch(_){}
 const productRounds=new Map(),productIds=new Map();
@@ -4638,11 +4648,29 @@ function startPractice(origin='howto',returns=false){
  G.chaosPolicy=CKChaos.settings('simple','ffa');
  const me=G.ents[0],target=G.ents[1],p=openSpot(W/2,OY+(H-OY)/2,400,100),q=nearestFloor(p.x+150,p.y);
  Object.assign(me,{x:p.x,y:p.y,vx:0,vy:0,face:0,inv:0,protect:0,spot:2.6});Object.assign(target,{x:q.x,y:q.y,vx:0,vy:0,inv:0,protect:0});
- practice={previous,returns,lesson:returns?CKReturnSchool.create(G,{fire,sound:sfx}):CKOnboarding.create(me.x,me.y),shown:null};
+ practice={previous,returns,lesson:returns?CKReturnSchool.create(G,{fire,sound:sfx,bombs:returns==='bombs'}):CKOnboarding.create(me.x,me.y),shown:null};
  if(returns)terrainDirty=true;
- $('practiceTitle').textContent=returns?'Perfect return':'Ready to brawl';
- $('practiceSummary').textContent=returns?'You blocked Moss’s bolt and turned the next shot towards Rose.':'You moved, swung, guarded, dashed and aimed a bow shot with the real controls.';
+ $('practiceTitle').textContent=returns==='bombs'?'Bomb volley complete':returns?'Perfect return':'Ready to brawl';
+ $('practiceSummary').textContent=returns==='bombs'?'You cleared the blast and sent the next bomb back to Rose. In a brawl, every bomb gets one return and the fuse keeps burning.':returns?'You blocked Moss’s bolt and turned the next shot towards Rose.':'You moved, swung, guarded, dashed and aimed a bow shot with the real controls.';
  showScreen(null);paused=false;$('pauseBtn').hidden=false;$('practicePauseRetry').hidden=false;$('quitBtn').textContent='Leave practice';showTouch(true);matchMusic();practiceRender();return true;
+}
+function bombPrompts(state,button,touching){
+ const first=state.stage==='moss',name=first?'Moss':'Rose',side=first?'right':'left';
+ const shield=touching?'Block':button('block'),swing=touching?'Swing':button('atk');
+ const aim=touching?'Nudge the stick '+side:INPUT==='pad'?'Aim '+side+' with the right stick':'Tap '+button(side)+' or aim at '+name;
+ const prompt={
+  ready: first?'Face Moss on the right. Hold '+shield+' for a throw.':aim+'. Hold '+shield+' for a throw.',
+  centre:'Stand halfway between Moss and Rose.',
+  turn:aim+'. Hold '+shield+' to try again.',
+  rest:'Release both buttons to get ready.',
+  incoming:'Hold '+shield+'. Wait for the bomb to land.',
+  early:'Too early. Let the bomb land first.',
+  landed:'Tap '+swing+' now!',
+  return:'The fuse is still burning. Stay clear of the blast.'
+ };
+ $('practiceStep').textContent=first?'1 of 2 · Clear the blast':'2 of 2 · Send it back to Rose';
+ $('practicePrompt').textContent=state.feedback||prompt[state.phase]||'';
+ $('practiceCombatHint').textContent=state.feedback||state.phase==='return'?'':'Stand still. Hold '+shield+' and tap '+swing+' at the landing clink.';
 }
 function renderReturns(state){
  const key=state.stage+'-'+state.phase;
@@ -4651,11 +4679,14 @@ function renderReturns(state){
  const pad=INPUT==='pad',touching=INPUT==='touch',first=state.stage==='catch';
  const profile=pad?CONTROLS.pads[0]:CONTROLS.keyboard.solo;
  const button=k=>CKControls.label(profile[k][0]);
+ if(practice.returns==='bombs')bombPrompts(state,button,touching);
+ else {
  const block=touching?'Block':button('block')+(pad?'':' or right click');
  const turn=pad?'Aim the right stick up and right':touching?'Nudge the stick up and right':`Aim at Rose or tap ${button('up')} + ${button('right')}`;
  $('practiceStep').textContent=first?'1 of 2 · Catch the bolt':'2 of 2 · Turn the shot';
  $('practicePrompt').textContent=state.feedback||(first?`Face Moss on the right. Hold ${block} to send his bolt back.`:`${turn}. Tap ${block} just before impact.`);
  $('practiceCombatHint').textContent=state.feedback?'':first?'Moss wears blue. Practise here without losing health.':'Rose wears pink. A held shield sends the bolt back to Moss.';
+ }
  $('practiceHud').hidden=state.completed||paused;
  if(state.completed&&!G.over){
   G.over=true;paused=false;clearArenaInput();$('pauseBtn').hidden=true;showTouch(false);showScreen('practiceResult');
@@ -4680,6 +4711,7 @@ function restorePractice(){if(!practice)return null;const old=practice.previous;
 function leavePractice(){const origin=restorePractice();if(!origin)return;clearArenaInput();newGame(true);paused=false;$('pauseBtn').hidden=true;showTouch(false);menuMusic(true);showScreen(origin);}
 function retryPractice(){const origin=practice?.previous.origin,returns=practice?.returns;if(!origin)return;leavePractice();startPractice(origin,returns);}
 $('returnStart').onclick=()=>startPractice('howto',true);
+$('bombStart').onclick=()=>startPractice('howto','bombs');
 $('practiceStart').onclick=()=>startPractice();$('practiceRetry').onclick=retryPractice;$('practicePauseRetry').onclick=retryPractice;$('practiceLeave').onclick=leavePractice;
 addEventListener('blur',()=>{if(practice&&!G.over)setPause(true);});
 function syncSettings(){ $('scorePreview').value='menu';productReportStatus();$('sMusic').value=Math.round(SET.music*100); $('sSfx').value=Math.round(SET.sfx*100); $('sShake').value=Math.round(SET.shake*100); $('cFlash').checked=!SET.flash; $('cNames').checked=SET.names==='all'; $('cRide').checked=ridingHorse;$('rideHelp').textContent=rideBindings.help;$('cSprites').checked=!!SET.classic; $('cWhole').checked=!!SET.whole; ['Music','Sfx','Shake'].forEach(k=>$('o'+k).value=$('s'+k).value+'%'); }
@@ -5063,7 +5095,7 @@ function start(watch=false,checkpoint=null,replaceId=null){ const defend=watch==
  for(const e of G.ents) if(isMine(e)) e.spot=2.6;
  $('pauseBtn').textContent=NET.role?'Menu':'Pause';if(NET.role==='host')broadcast({t:'start',setup:netSetup()}); }
 function toMenu(){ if(practice){leavePractice();return;}clearArenaInput();NET.menuOpen=false;firstFightFinish('abandoned');firstFightResult=null;$('firstFightRecognition').hidden=true; if(ADVENTURE)ADVENTURE.stop(); cancelCup(); if(NET.role==='host'){ newGame(true); showLobby(); menuMusic(true); broadcast({t:'tolobby'}); return; } if(NET.role==='client'){ leaveOnline(); return; } menuMusic(true); newGame(true); paused=false; showScreen('menu'); $('pauseBtn').hidden=true; showTouch(false); }
-function setPause(p){ if(!G||G.demo||G.over)return;if(p)menuFocus.delete('pause');if(!p&&!NET.role&&missingDevices().length){renderDeviceRecovery();return;} clearArenaInput();if(NET.role){NET.menuOpen=p;paused=false;$('pauseTitle').textContent='Match menu';$('pauseNote').hidden=false;$('matchOptions').hidden=false;$('quitBtn').textContent=NET.role==='host'?'Close room and leave':'Leave room';if(p){showTouch(false);showScreen('pause');$('resumeBtn').focus();}else{showScreen(null);matchMusic();showTouch(true);}return;}paused=p; $('pauseTitle').textContent='Paused';$('pauseNote').hidden=true;$('matchOptions').hidden=false;$('quitBtn').textContent='Quit to menu';showScreen(p?'pause':null);if(practice)$('practiceHud').hidden=p; if(p){ const b=$('resumeBtn'); if(b) b.focus(); }else{if(!G.rareMusic)matchMusic();else cueMusic('oh-nae-nae');syncRareMusic();}if(G.quietStory)ADVENTURE?.ui.refresh(); }
+function setPause(p){ if(!G||G.demo||G.over)return;if(p)menuFocus.delete('pause');if(!p&&!NET.role&&missingDevices().length){renderDeviceRecovery();return;} clearArenaInput();if(NET.role){NET.menuOpen=p;paused=false;$('pauseTitle').textContent='Match menu';$('pauseNote').hidden=false;$('matchOptions').hidden=false;$('quitBtn').textContent=NET.role==='host'?'Close room and leave':'Leave room';if(p){showTouch(false);showScreen('pause');$('resumeBtn').focus();}else{showScreen(null);matchMusic();showTouch(true);}return;}paused=p; $('pauseTitle').textContent='Paused';$('pauseNote').hidden=true;$('matchOptions').hidden=false;$('quitBtn').textContent=practice?'Leave practice':'Quit to menu';showScreen(p?'pause':null);if(practice)$('practiceHud').hidden=p; if(p){ const b=$('resumeBtn'); if(b) b.focus(); }else{if(!G.rareMusic)matchMusic();else cueMusic('oh-nae-nae');syncRareMusic();}if(G.quietStory)ADVENTURE?.ui.refresh(); }
 addEventListener('keydown',ev=>{ if(ev.code==='Escape'&&!(G&&!G.demo&&!G.over)){ const sc=visibleScreen(); if(sc&&sc.id!=='menu') menuBack(); } });
 function finalResults(sorted){
  return G.ents.filter(e=>e.human).map(e=>{
@@ -5756,14 +5788,16 @@ if(window.CKMassBattle&&window.CKMassBattleUI){
    e.remoteRide=!p.local&&!p.bot&&p.riding===true;e.house=p.house||p.team;e.lightX=p.x;e.lightY=p.y;return e;
   },
   stageActors:(actors,t,mode,world)=>stageCast(actors,t,false,mode,world),
-  renderProjectile:(c,p,tint)=>{
+  renderProjectile:(c,p,tint,clock=0)=>{
    // Share the Blender ordnance sheets without switching the arena context.
    const bomb=p.kind==='bomb';
    if(bomb?joinery.naturalWidth!==1152:silk.naturalWidth!==1152)return false;
+   if(bomb&&!p.z)emberLight(c,p.x,p.y,.42,clock);
    c.save();c.translate(p.x,p.y);
    c.fillStyle='#20122666';c.beginPath();c.ellipse(0,3,bomb?11:15,bomb?5:2,0,0,Math.PI*2);c.fill();
    if(bomb){
     c.translate(0,-(p.z||0));
+    wickSmoke(c,7,-25,.42,clock);
     courtModel(c,2,7,0,-12,43);
     const glow=c.createRadialGradient(7,-25,1,7,-25,16);
     glow.addColorStop(0,'#fff7b9');glow.addColorStop(.33,'#ff9327be');glow.addColorStop(1,'#ff642100');

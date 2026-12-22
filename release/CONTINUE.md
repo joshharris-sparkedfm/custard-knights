@@ -1,8 +1,10 @@
 # Pick up Custard Knights on another PC
 
-**21 December 2026 · Windows 0.3.0-beta.136 · Private playtest · Steam on hold**
+**22 December 2026 · Windows 0.3.0-beta.137 · Private playtest · Steam on hold**
 
-[Play the preserved Windows copy on the review PC](../build/night/Beta136/Custard%20Knights.exe) · [Current work and launch checks](OVERNIGHT.md) · [Gameplay tour](PLAYTEST.md)
+[Play the preserved Windows copy on the review PC](../build/night/Beta137/Custard%20Knights.exe) · [Current work and launch checks](OVERNIGHT.md) · [Gameplay tour](PLAYTEST.md)
+
+**Beta 137 adds [Bomb volley](../docs/volley-school.webp) to How to play.** Moss waits for you to raise your shield. Tap Swing at the landing clink to clear the blast. Then turn and try to hit Rose with her own throw. Practice costs no hearts and earns no rewards. The game uses the same fuse and shield timing in Quick Brawl.
 
 **Beta 136 lets you [send a live bomb back](../docs/bomb-return.webp).** Face a landed Bomb Bag shot in Quick Brawl or an approaching Engineer bomb in Faction Front. Hold Block and tap Swing. Your shield sends it where you face, once. The fuse keeps burning. Get clear if you hit it late or against cover. The preserved Windows build passed 690 tests on its source, isolated restart and both local peer suites.
 
@@ -51,7 +53,7 @@ Start on `main`. [PR 75](https://github.com/joshharris-sparkedfm/custard-knights
 
 ### Brief for the next development session
 
-> Read this handoff and the latest entries in ART-TO-STEAM.md, including loops 368–370. Check the current main branch and the working tree before editing. Start with the unresolved crash and capture a repeatable case before claiming a fix. Preserve the story, controls and house rules below. Work in isolated saves. For each change, record before and after evidence, run the relevant packaged checks and the test suite, then update the Steam plan with results, limits and the next step. Merge tested project changes to main and verify the remote revision. Leave Steam uploads pending.
+> Read this handoff and the latest entries in ART-TO-STEAM.md, including loops 369–371. Check the current main branch and the working tree before editing. Start with the unresolved crash and capture a repeatable case before claiming a fix. Preserve the story, controls and house rules below. Work in isolated saves. For each change, record before and after evidence, run the relevant packaged checks and the test suite, then update the Steam plan with results, limits and the next step. Merge tested project changes to main and verify the remote revision. Leave Steam uploads pending.
 
 ## Verified baseline
 

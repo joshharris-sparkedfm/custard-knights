@@ -2286,6 +2286,12 @@ function lgrad(c,x0,y0,x1,y1,stops){ const g=c.createLinearGradient(x0,y0,x1,y1)
 const joinery=new Image(), courtRows={grass:0,ice:1,factory:2,dungeon:3,roof:4,bog:5};
 joinery.src='game/joinery.png';
 const silk=new Image();silk.src='game/silk.png';
+// Plinth, well lid, spike plate and trapdoor. Six cells to a row, 192 square.
+const fittings=new Image();fittings.src='game/fittings.webp';
+function floorFitting(c,i,x,y,w){
+ if(fittings.naturalWidth!==1152||fittings.naturalHeight!==576)return false;
+ c.drawImage(fittings,i%6*192,Math.floor(i/6)*192,192,192,x-w/2,y-w/2,w,w);return true;
+}
 const cannonArt=new Image();cannonArt.src='game/cannon-flight.webp';
 function cannonPose(x,y,angle,size,pose){
  if(cannonArt.naturalWidth!==1152||cannonArt.naturalHeight!==1152)return false;
@@ -4792,7 +4798,7 @@ for(const {theme} of Object.values(MAPS)){
  },{once:true});
  image.src='game/tour-'+theme+'.webp';
 }
-for(const photo of [surfaces,press,joinery,banks,CKTournamentArt.inlays,CKTournamentArt.vale,CKChapterArt.sheet,CKRenderer.paving,CKTournamentArt.lantern,CKTournamentArt.seal]){
+for(const photo of [surfaces,press,joinery,fittings,banks,CKTournamentArt.inlays,CKTournamentArt.vale,CKChapterArt.sheet,CKRenderer.paving,CKTournamentArt.lantern,CKTournamentArt.seal]){
  photo.addEventListener('load',()=>{terrainDirty=true},{once:true});
 }
 function mapThumb(key){

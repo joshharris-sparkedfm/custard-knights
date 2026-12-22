@@ -162,7 +162,9 @@ test('simultaneous authenticated casual joins reserve only one connection', asyn
   store.authenticate = async token => { await delay(30); return original(token); };
   const a = await connect(), b = await connect();
   join(a, 0, { ranked: false }); join(b, 0, { ranked: false });
-  await delay(120);
+  // Wait for both answers, however busy the machine is, then make sure no third one follows.
+  for (let i = 0; i < 200 && a.messages.length + b.messages.length < 2; i++) await delay(15);
+  await delay(60);
   const results = [...a.messages, ...b.messages];
   assert.equal(results.filter(m => m.type === 'welcome').length, 1);
   assert.equal(results.filter(m => m.code === 'ACCOUNT_ACTIVE').length, 1);

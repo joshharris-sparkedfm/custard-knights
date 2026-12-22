@@ -176,7 +176,11 @@ const pool=tint=>paint('pool'+tint,128,128,c=>{
  c.fillStyle=g;c.fillRect(0,0,128,128);
 });
 // One tile of the mirror ball, thrown on the floor.
-const fleck=tint=>paint('fleck'+tint,48,48,c=>{c.filter='blur(2.4px)';c.fillStyle=tint;c.beginPath();c.moveTo(24,12);c.lineTo(38,24);c.lineTo(24,36);c.lineTo(10,24);c.fill();});
+const fleck=tint=>paint('fleck'+tint,48,48,c=>{
+ // Soft edges from stacked diamonds: Safari's canvas ignores its blur filter.
+ c.fillStyle=tint;c.globalAlpha=.3;
+ for(let i=0;i<7;i++){const k=1.24-.09*i;c.beginPath();c.moveTo(24,24-12*k);c.lineTo(24+14*k,24);c.lineTo(24,24+12*k);c.lineTo(24-14*k,24);c.fill();}
+});
 // Bright at the lamp, gone by the floor, and feathered down both sides.
 const beam=tint=>paint('beam'+tint,64,256,c=>{
  for(let y=0;y<256;y++){

@@ -909,7 +909,9 @@
   }
   function stop(){if(run){run.g.campaignInterlude=false;run.g.campaignRescuePaused=false;if(engine.clearBanner)engine.clearBanner();else run.g.banner=null;}run=null;}
   function restore(raw){save=normalize(raw);persist();return save;}
-  return {begin,beginFinale:(g,api)=>begin('rind',g,api,false,true),beginHomecoming,beginPrelude,beginAftermath,playerInput,drawScenery,drawForeground,tick,input,event,draw,finish,stop,select,assist,difficulty,restore,objective,get save(){return save;},get run(){return run;},get saveError(){return saveError;},unlocked:id=>unlocked(save,id),next:()=>next(save)};
+  return {begin,beginFinale:(g,api)=>begin('rind',g,api,false,true),beginHomecoming,beginPrelude,beginAftermath,playerInput,drawScenery,drawForeground,tick,input,event,draw,finish,stop,select,assist,difficulty,restore,objective,get save(){return save;},get run(){return run;},get saveError(){return saveError;},
+   // The one thing in this scene that only a swing can open.
+   target(){const q=run&&(run.cage||run.finale?.jam);return q&&run.g.grid[q.r][q.c]==='x'?q:null;},unlocked:id=>unlocked(save,id),next:()=>next(save)};
  }
  // Choose from durable state on checkpoint resume and live choices in play.
  function score(r){

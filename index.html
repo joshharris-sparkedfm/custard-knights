@@ -762,6 +762,7 @@ select{font:inherit;font-weight:800;border:3px solid var(--ink);border-radius:12
       <label class="slider">Music <input type="range" id="sMusic" min="0" max="100"><output id="oMusic"></output></label>
       <label class="row" style="flex-wrap:wrap">Soundtrack <select id="scorePreview" aria-label="Preview soundtrack" style="min-width:0;max-width:100%"></select></label>
       <label class="slider">Sounds <input type="range" id="sSfx" min="0" max="100"><output id="oSfx"></output></label>
+      <label class="check"><input type="checkbox" id="cHerald"> Herald shouts your knockout streaks</label>
       <h3>Comfort</h3>
       <label class="slider">Screen shake <input type="range" id="sShake" min="0" max="100"><output id="oShake"></output></label>
       <label class="check"><input type="checkbox" id="cFlash"> Reduce flashing (Disco Fever, explosions)</label>
@@ -927,6 +928,7 @@ select{font:inherit;font-weight:800;border:3px solid var(--ink);border-radius:12
 <script src="game/ledger.js"></script>
 <script src="game/send-off.js"></script>
 <script src="game/bonk-replay.js"></script>
+<script src="game/herald.js"></script>
 <script src="game/thumb-pad.js"></script>
 <script src="game/scan-to-join.js"></script>
 <script src="game/mass-battle-ui.js"></script>
@@ -1077,7 +1079,7 @@ function onHorse(e){
  const enabled=e.hero&&e.previewHorse|| (e.faction?(e.human?ridingHorse:e.remoteRide):ridingHorse&&!G.demo&&G.ents?.includes(e)&&isMine(e));
  return !!enabled&&(!!(liveCast()&&CKArmourKit.parts.pony&&CKArmour.liveRig())||CKTournamentArt.palfrey.naturalWidth===1280);
 }
-const SET={music:.55,sfx:1,shake:1,flash:true,names:'near',classic:false,whole:false,replay:true};
+const SET={music:.55,sfx:1,shake:1,flash:true,names:'near',classic:false,whole:false,replay:true,herald:true};
 try{ Object.assign(SET,CKPreferences.settings(JSON.parse(localStorage.getItem('ck-settings')||'{}'))); }catch(e){} function saveSet(){ try{ localStorage.setItem('ck-settings',JSON.stringify(SET)); }catch(e){} }
 // what a first-timer has already been taught, so tips show once
 const TAUGHT=new Set(); try{ (JSON.parse(localStorage.getItem('ck-taught')||'[]')).forEach(k=>TAUGHT.add(k)); }catch(e){}
@@ -1101,7 +1103,7 @@ function showBanner(b,kind,key,cue=null){
  syncWarningAudio();return result.accepted;
 }
 function clearBanner(key){if(G&&(!key||G.banner?.key===key))G.banner=null;if(!key)warningCueKeys.clear();syncWarningAudio();}
-function stepBanner(dt){if(G){G.banner=CKWarnings.tick(G.banner,dt);warningCueKeys.prune(G.clock);}syncWarningAudio();}
+function stepBanner(dt){if(G){G.banner=CKWarnings.tick(G.banner,dt);warningCueKeys.prune(G.clock);}heraldStage.tick(dt);syncWarningAudio();}
 function syncWarningAudio(){
  const enabled=!!(G&&!G.demo&&!G.over&&!paused&&!NET.menuOpen&&!warningAudioBlocked&&!document.hidden&&!(massBattleUI&&massBattleUI.active()));
  const next=CKWarnings.duck(G?.banner,enabled);
@@ -1111,7 +1113,53 @@ function syncWarningAudio(){
 }
 
 /* ---------- audio ---------- */
-function audio(){ if(!AC){ try{AC=new (window.AudioContext||window.webkitAudioContext)();sfxMixer=CKWarningMixer.create(AC);sfxMixer.settings(SET.sfx,muted);}catch(e){} } if(AC&&AC.state==='suspended')AC.resume();if(AC)stream.connect(AC); }
+function audio(){ if(!AC){ try{AC=new (window.AudioContext||window.webkitAudioContext)();sfxMixer=CKWarningMixer.create(AC);sfxMixer.settings(SET.sfx,muted);}catch(e){} } if(AC&&AC.state==='suspended')AC.resume();if(AC){stream.connect(AC);heraldLoad();} }
+/* ---------- the Herald ---------- */
+// game/herald.js decides what is shouted. This part owns the voice, the caption
+// and who hears it: your own chains always, a friend's only when it is a big one.
+const heraldVoice={};let heraldDuck=1,heraldPlaying=null,heraldAsked=false;
+function heraldQuiet(level){if(heraldDuck!==level){heraldDuck=level;applyMusicVolume();}}
+function heraldLoad(){
+ if(heraldAsked||!AC||SET.herald===false)return;heraldAsked=true;
+ // The caption still shows if a file cannot be fetched or decoded.
+ for(const id of Object.keys(CKHerald.CALLS))fetch('audio/herald/'+id+'.mp3').then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(d=>AC.decodeAudioData(d)).then(b=>{heraldVoice[id]=b}).catch(()=>{});
+}
+function heraldHush(){
+ const p=heraldPlaying;heraldPlaying=null;heraldQuiet(1);if(!p)return;
+ try{const t=AC.currentTime;p.gain.gain.setValueAtTime(p.gain.gain.value,t);p.gain.gain.linearRampToValueAtTime(0,t+.04);p.source.stop(t+.05);}catch{}
+}
+function heraldSay(id,x){
+ if(x?.hush)return;heraldLoad();const b=heraldVoice[id];
+ if(!b||!AC||muted||SET.sfx<=0||SET.herald===false||document.hidden||!sfxMixer.admit())return;
+ heraldHush();sfxMixer.settings(SET.sfx,muted);
+ const source=AC.createBufferSource(),gain=AC.createGain();source.buffer=b;source.connect(gain).connect(sfxMixer.bus);
+ sfxMixer.track(source,[gain]);const mine=heraldPlaying={source,gain};
+ source.addEventListener('ended',()=>{if(heraldPlaying===mine){heraldPlaying=null;heraldQuiet(1);}});
+ heraldQuiet(.45);source.start();
+}
+const heraldStage=CKHerald.stage(heraldSay,heraldHush);
+function heraldShow(x){
+ const e=G?.ents.find(o=>o.id===x.by),call=CKHerald.CALLS[x.call];if(!e||!call||SET.herald===false)return;
+ const mine=isMine(e),lost=call.ladder==='stop'&&G.ents.some(o=>o.id===x.victim&&isMine(o));
+ if(!mine&&!lost&&!(e.human&&call.loud))return;
+ const seats=G.ents.filter(isMine).length;
+ heraldStage.offer({...x,hush:!CKHerald.spoken(x.call,seats>2),col:e.color,who:!mine?e.name:seats>1&&e.human?'P'+e.human:''});
+}
+function heraldNote(b,a){
+ if(G.demo||G.practice||G.campaign||G.over||G.replay||NET.role==='client')return;
+ G.tally??=CKHerald.tally(G.horde?'watch':'brawl');
+ for(const x of G.tally.fell(a?a.id:null,b?b.id:null,G.clock)){
+  const e=G.ents.find(o=>o.id===x.by);
+  if(!e?.human&&!(x.victim!==undefined&&G.ents.some(o=>o.id===x.victim&&o.human)))continue;
+  if(NET.role==='host')NET.fxq.push(['herald',[x.call,x.by,x.n,x.victim??-1]]);
+  if(e.human&&alive(e))burst(e.x,e.y-26,9+CKHerald.CALLS[x.call].tier*5,[CUST,CREAM,e.color],300);
+  heraldShow(x);
+ }
+}
+function heraldRemote(call,by,n,victim){
+ if(!Object.hasOwn(CKHerald.CALLS,call)||![by,n,victim].every(Number.isInteger))return;
+ heraldShow({call,by,n:clamp(n,1,999),victim});
+}
 // Ordinary voices leave eight slots for warning cues; both graphs use the local bus.
 const MAX_AUDIO_VOICES=CKWarningMixer.MAX;
 function tone(f,d,type='square',v=.12,f2=null,delay=0){ if(!AC||muted||SET.sfx<=0||!sfxMixer.admit(sfxWarning))return; v*=sfxScale;const t=AC.currentTime+delay,o=AC.createOscillator(),g=AC.createGain(); o.type=type;o.frequency.setValueAtTime(f,t); if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d); g.gain.setValueAtTime(v,t); g.gain.exponentialRampToValueAtTime(.001,t+d); o.connect(g).connect(sfxMixer.bus); sfxMixer.track(o,[g],sfxWarning); o.start(t); o.stop(t+d+.02); }
@@ -1182,7 +1230,7 @@ function passable(c,r){ return !solid(c,r)&&G.grid[r][c]!=='o'&&G.grid[r][c]!=='
 function spikeState(){ if(G.practice)return 'down';const p=G.clock%3.4; return p>=2.8?'up':p>=2.25?'warn':'down'; }
 
 /* ---------- setup ---------- */
-function newGame(demo,setup){
+function newGame(demo,setup){ heraldStage.clear();
  stopBonk();BONK=null;
  arenaTaps.clear();
  clearBanner();sfxMixer?.stopWarnings();
@@ -1550,6 +1598,7 @@ function ko(b,a,how){
  const revenge=!!a&&a!==b&&a.lastKO?.by===b.name;
  b.lastKO={how,src:how==='fell in a pit'?'pit':(b.lastSrc||'sword'),by:a&&a!==b?a.name:null};
  const flight=how==='fell in a pit'?null:CKSendOff.kind(b.lastSrc||'sword',Math.hypot(b.vx,b.vy),Math.random());
+ heraldNote(b,a&&a!==b&&!isAlly(a,b)?a:null);
  noteBonk(b,a,{self:a===b||/themselves/.test(how),revenge,sky:flight==='sky',src:b.lastKO.src});
  { let ne=1e9; for(const o of G.ents) if(o!==b&&alive(o)&&!isAlly(o,b)) ne=Math.min(ne,Math.hypot(o.x-b.x,o.y-b.y));
    logEv('ko',{v:b.id,vh:hb(b),a:a?a.id:-1,ah:a?hb(a):'-',src:how==='fell in a pit'?'pit':(b.lastSrc||'sword'),how,alive:Math.round((G.clock-(b.spawnAt||0))*10)/10,x:Math.round(b.x),y:Math.round(b.y),map:G.mapKey,ev:G.ev?G.ev.kind:'',mh:G.mayhem?G.mayhem.kind:'',ne:Math.round(ne)}); }
@@ -1627,7 +1676,7 @@ const watchGame=CKWatch.install({
  counter:counterStrike,riposteTime:COMBAT.riposteTime,
  cut:e=>COMBAT.landCut(e,G.clock),finishPush:COMBAT.finishPush,
  alive,angle:angDiff,sound:sfx,music:cueMusic,blocks:blockedFrom,block:clang,parry:parryOk,damage:hurt,finish:endMatch,
- spark:(x,y)=>sparks(x,y,8,[CREAM,CUST],220),pluck:feathers,float:floater,saveBreak:CKWatch.remember,
+ spark:(x,y)=>sparks(x,y,8,[CREAM,CUST],220),pluck:feathers,float:floater,felled:e=>heraldNote(null,e),saveBreak:CKWatch.remember,
  thud:(x,y,r)=>{G.shake=Math.max(G.shake,17);dust(x-r*.6,y,8);dust(x+r*.6,y,8);burst(x,y,20,['#7b3a16','#a75a24','#ffd59a'],330);},
  serve:(x,y)=>{G.shake=Math.max(G.shake,16);sfx('ko');burst(x,y-20,40,['#f28a26','#f7bf54','#7b3a16','#8fb04a'],430);fxRing(x,y,120,'#ffd59a',.5);},
  feed:e=>{if(e.hp>=maxHp(e))return false;e.hp++;sfx('potion');burst(e.x,e.y-10,14,[CUST,CREAM],200);say(e,pick(['Seconds, please','More gravy!','Pass the peas','I will be needing a nap']),1.3);return true;}
@@ -3955,6 +4004,8 @@ function drawHUD(){
  if(G.rareEvent){const r=G.rareEvent,owner=G.ents.find(e=>e.id===r.ownerId);otext(`${r.title} · ${owner?.name||'Knight'} · ${Math.max(0,Math.ceil(r.endsAt-G.clock))}s${r.kind==='nae'?' · '+(owner?.wpn?.ammo||0)+' shots':''}`,640,H-38,18,'#9DDCFF');}
  drawBanter();
  if(G.banner&&!(G.campaign&&document.querySelector('#campaignHUD[data-heading]:not([hidden])')))drawNotice(G.banner);
+ const shout=heraldStage.live;
+ if(shout&&!G.replay&&!G.demo){shout.y??=G.banner?212:158;CKHerald.paint(ctx,shout,{x:640,y:shout.y,big:LIL,small:NUN,still:!SET.shake,phone:INPUT==='touch'});}
 }
 // bottom-centre cards: the control card at the start, the death card while you wait, and one-off tips
 const hudPx=n=>INPUT==='touch'?Math.max(18,n):n;
@@ -5113,7 +5164,7 @@ $('returnStart').onclick=()=>startPractice('howto',true);
 $('bombStart').onclick=()=>startPractice('howto','bombs');
 $('practiceStart').onclick=()=>startPractice();$('practiceRetry').onclick=retryPractice;$('practicePauseRetry').onclick=retryPractice;$('practiceLeave').onclick=leavePractice;
 addEventListener('blur',()=>{if(practice&&!G.over)setPause(true);});
-function syncSettings(){ $('scorePreview').value='menu';productReportStatus();$('sMusic').value=Math.round(SET.music*100); $('sSfx').value=Math.round(SET.sfx*100); $('sShake').value=Math.round(SET.shake*100); $('cFlash').checked=!SET.flash;$('cReplay').checked=SET.replay!==false; $('cNames').checked=SET.names==='all'; $('cRide').checked=ridingHorse;$('rideHelp').textContent=rideBindings.help;$('cSprites').checked=!!SET.classic; $('cWhole').checked=!!SET.whole; ['Music','Sfx','Shake'].forEach(k=>$('o'+k).value=$('s'+k).value+'%'); }
+function syncSettings(){ $('scorePreview').value='menu';productReportStatus();$('sMusic').value=Math.round(SET.music*100); $('sSfx').value=Math.round(SET.sfx*100); $('sShake').value=Math.round(SET.shake*100); $('cFlash').checked=!SET.flash;$('cReplay').checked=SET.replay!==false;$('cHerald').checked=SET.herald!==false; $('cNames').checked=SET.names==='all'; $('cRide').checked=ridingHorse;$('rideHelp').textContent=rideBindings.help;$('cSprites').checked=!!SET.classic; $('cWhole').checked=!!SET.whole; ['Music','Sfx','Shake'].forEach(k=>$('o'+k).value=$('s'+k).value+'%'); }
 $('sMusic').oninput=e=>{ SET.music=+e.target.value/100; $('oMusic').value=e.target.value+'%'; if(!music.paused)setMusicVolume();syncWarningAudio(); saveSet(); };
 $('sSfx').oninput=e=>{ SET.sfx=+e.target.value/100; $('oSfx').value=e.target.value+'%';syncWarningAudio();saveSet(); };
 $('sShake').oninput=e=>{ SET.shake=+e.target.value/100; $('oShake').value=e.target.value+'%'; saveSet(); };
@@ -5122,6 +5173,7 @@ $('cNames').onchange=e=>{ SET.names=e.target.checked?'all':'near'; saveSet(); };
 $('cRide').onchange=e=>setRide(e.target.checked);
 $('cSprites').onchange=e=>{ SET.classic=e.target.checked; saveSet(); };
 $('cReplay').onchange=e=>{ SET.replay=e.target.checked; saveSet(); };
+$('cHerald').onchange=e=>{ SET.herald=e.target.checked; saveSet(); audio(); if(SET.herald)heraldSay(CKHerald.ids('chain')[0]);else heraldStage.clear(); };
 $('cWhole').onchange=e=>{ SET.whole=e.target.checked; saveSet(); };
 $('tipsReset').onclick=()=>{ TAUGHT.clear(); try{ localStorage.removeItem('ck-taught'); localStorage.setItem('ck-hits','0'); }catch(e){} hitsLanded=0; $('tipsReset').textContent='Tips are back on'; };
 /* ---------- shared household collection and costume previews ---------- */
@@ -5456,7 +5508,7 @@ function drawWardrobe(){ const c=$('wardCv'); if(!c||$('wardrobe').hidden||!G) r
 const music=new Audio(); music.loop=true; music.preload='auto';
 const stream=CKStream.create(music);music.src=stream.use('menu-theme.mp3');
 let musicWant=true, fadeT=null, musicCue='menu',musicBaseVolume=0;
-function applyMusicVolume(){stream.set(muted?0:Math.max(0,Math.min(1,musicBaseVolume*warningDuck)));}
+function applyMusicVolume(){stream.set(muted?0:Math.max(0,Math.min(1,musicBaseVolume*Math.min(warningDuck,heraldDuck))));}
 function setMusicVolume(){musicBaseVolume=SET.music;applyMusicVolume();}
 function cueMusic(cue){
  musicCue=cue;
@@ -5584,7 +5636,7 @@ function endMatch(remoteResults){
  if(G.campaign)return;
  if(!G||G.demo||G.over) return;
  onlineRecovery.stopWatch();NET.menuOpen=false;clearArenaInput();SCREENS.forEach(k=>{if($(k))$(k).hidden=k!=='end';});
- endRareEvent(false);G.over=true;clearBanner();sfxMixer?.stopWarnings(); $('pauseBtn').hidden=true; showTouch(false);
+ endRareEvent(false);G.over=true;clearBanner();heraldStage.rest();sfxMixer?.stopWarnings(); $('pauseBtn').hidden=true; showTouch(false);
  $('setupBtn').textContent=G.horde?'Change players':'Change setup';
  $('againBtn').hidden=$('setupBtn').hidden=NET.role==='client';$('againBtn').textContent='Rematch'; $('menuBtn').textContent=NET.role==='host'?'Back to lobby':NET.role==='client'?'Leave':'Menu';
  const m=G.mode, sorted=G.ents.slice().sort((a,b)=>LIVES_MODES.has(m)?((b.chick?0:1)-(a.chick?0:1)||b.lives-a.lives||b.score-a.score||a.deaths-b.deaths):m==='race'?raceRank(a,b):b.score-a.score||a.deaths-b.deaths);
@@ -5809,7 +5861,7 @@ $('bShout').addEventListener('pointerdown',ev=>{ev.preventDefault(); shout(1,Mat
 // The host runs the whole match. Joined players send their controls and draw the
 // snapshots the host sends back 20 times a second. PeerJS connects browsers directly.
 const PEER_PREFIX='custard-knights-v2-';
-const FXF={sfx,burst,dust,sparks,shieldFx,skipFx,sendOff,feathers,fxRing,fxFlash,fxStar,fxLightning,smoke,helmetFx};
+const FXF={herald:heraldRemote,sfx,burst,dust,sparks,shieldFx,skipFx,sendOff,feathers,fxRing,fxFlash,fxStar,fxLightning,smoke,helmetFx};
 function myName(){ let n=($('nameIn').value||'').trim().slice(0,14); if(!n){ n='Knight '+Math.floor(rand(10,99)); $('nameIn').value=n; } try{ localStorage.setItem('ck-name',n); }catch(e){} return n; }
 try{ const n=localStorage.getItem('ck-name'); if(n) $('nameIn').value=n; }catch(e){}
 let peerLoad=null;
@@ -6283,6 +6335,7 @@ if(window.CKMassBattle&&window.CKMassBattleUI){
   profile:()=>loadProfile(1),
   onEnter:()=>{firstFightFinish('abandoned');endRareEvent(false);clearBanner();massBattleWalk.clear();clearFactionSprites();if(NET.role)leaveOnline();paused=true;for(const k of Object.keys(keys))delete keys[k];['menu','end','pause'].forEach(id=>$(id).hidden=true);audio();cueMusic('custardia');sprLoadSet(SPR);},
   onMusic:cueMusic,
+  herald:{offer:x=>SET.herald!==false&&heraldStage.offer({...x,who:''}),tick:dt=>heraldStage.tick(dt),clear:()=>heraldStage.clear(),still:()=>!SET.shake,get live(){return heraldStage.live}},
   onEffect:(effect,meta)=>{
    const sound={hit:'hit',finish:'finish',block:'clang',parry:'parry',riposte:'riposte',volley:'volley',guardBreak:'guard',defeat:'ko',bash:'bash',blast:'boom',heal:'potion',repair:'clang',siege:'bash',capture:'pickup'}[effect.kind];
    if(!sound)return;const demo=G.demo;
@@ -6385,6 +6438,7 @@ if(new URLSearchParams(location.search).has('qa')){
   controls:()=>CKControls.normalize(CONTROLS),controlLine,deviceRecovery:()=>({selected:recoverySeat,missing:missingDevices().map(x=>({seat:x.seat,dev:x.st.dev,idx:x.st.idx})),paused,menuOpen:NET.menuOpen}),partySeats:()=>PARTY.seats,partyJoin,partyLeave,openParty,cupLocalKeys,localSeatNumbers,reclaimDevice,inputAim:e=>{const a=localAim.get(e);return a?{source:a.source,angle:a.angle,padIndex:a.padIndex}:null;},arenaAimCue,pollPads,padState,
   bonk:{show:()=>showBonk(),state:()=>bonkShow&&{t:bonkShow.t,phase:bonkShow.phase,u:bonkShow.u,wall:bonkShow.wall,verdict:bonkShow.clip.verdict,at:bonkShow.clip.t,frames:bonkShow.clip.frames.length},best:()=>BONK?.best?.verdict,stop:stopBonk},
   adv:n=>{for(let i=0;i<n;i++)update(1/60)},freeze:v=>{paused=v;syncWarningAudio();},
+  herald:()=>({live:heraldStage.live,waiting:heraldStage.waiting,voices:Object.keys(heraldVoice),speaking:!!heraldPlaying,duck:heraldDuck}),
   begin:(o={})=>{ Object.assign(cfg,o); if(o.humans!==undefined) cfg.players=o.humans; $('menu').hidden=true; audio(); menuMusic(false); newGame(false); paused=true; $('pauseBtn').hidden=true; clearBanner();initArenaChaos(); return G; },
   zoom:(s,gx,gy)=>{ const r=document.getElementById('stage').getBoundingClientRect(); fitS=s; fitX=r.width/2-gx*s; fitY=r.height/2-gy*s; scale=s; offX=fitX; offY=fitY; }};
 }

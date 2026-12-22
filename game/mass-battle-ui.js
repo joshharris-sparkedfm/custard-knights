@@ -838,12 +838,22 @@
        // Private hosts can confirm a rating after the simulation stops.
        lateRecords=true;renderRating();renderLeaderboard();
       }
-     }dispatchEffects();if(!paintFrame(()=>{
+     }dispatchEffects();watchHerald(dt);if(!paintFrame(()=>{
      // Keep the final battlefield on the existing surface. Only the
      // podium actors need a new pose while the results card is open.
      if(snap.status!=='finished'||!endedShown||modal.hidden||!mapKey)draw(dt);
      ceremony?.portrait(()=>salute(now));
     }))return;if(now-hudAt>160){refreshHUD();hudAt=now;}if(snap.status==='finished'&&!endedShown){endedShown=true;options.onMusic?.(houseCue(snap.winner,true));finishProductRound();showModal('result');}}raf=requestAnimationFrame(frame);}
+  // The server owns the score. The Herald only watches your own two numbers move.
+  let heraldTally=null,heraldSeen=null;
+  function watchHerald(dt){
+   const me=localPlayer(),herald=options.herald;if(!herald||!me)return;
+   const seen=heraldSeen,now={id:me.id,kills:me.kills||0,deaths:me.deaths||0,at:snap.elapsed||0};heraldSeen=now;
+   if(!seen||seen.id!==now.id||now.kills<seen.kills||now.deaths<seen.deaths||now.at<seen.at){heraldTally=root.CKHerald.tally('front');herald.clear();return;}
+   for(let n=seen.kills;n<Math.min(now.kills,seen.kills+12);n++)for(const x of heraldTally.fell(me.id,null,now.at))herald.offer({...x,hush:!root.CKHerald.spoken(x.call,snap.players.length>=80)});
+   if(now.deaths>seen.deaths)heraldTally.fell(null,me.id,now.at);
+   herald.tick(dt);
+  }
   function dispatchEffects(){
    if(!options.onEffect||!snap||!modal.hidden)return;
    const me=localPlayer();if(!me)return;
@@ -1157,6 +1167,8 @@
     const title='Back in '+Math.ceil(me.respawn)+'s';
     CKTournamentArt.knockout(ctx,between?(viewW-width)/2:margin,viewH-76,width,compact?title:TEAM[me.team].short+'  \u00b7  '+title,tip,1-me.respawn/Core.respawnSeconds);
    }
+   const shout=options.herald?.live;
+   if(shout){const small=viewW<900;root.CKHerald.paint(ctx,shout,{x:viewW/2,y:small?viewH*.3:viewH*.25,scale:small?.72:1,width:viewW*.8,big:'"Lilita One", Impact, sans-serif',small:'Nunito, "Trebuchet MS", sans-serif',still:options.herald.still(),phone:!!thumbs?.active});}
   }
   function aimCue(){const me=localPlayer();if(!me?.alive||focusedUI()||inputSuspended||doc.hidden||disconnected||rankedPause?.paused||aimSource==='move')return null;const n=Math.hypot(aim.x,aim.y)||1,p=aimSource==='mouse'&&pointer.active?pointerPoint():{x:me.x+aim.x/n*150,y:me.y+aim.y/n*150};return {...p,source:aimSource};}
   function houseCue(side,won){

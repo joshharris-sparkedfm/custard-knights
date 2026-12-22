@@ -190,7 +190,7 @@ function install(api){
     api.serve?.(b.x,b.y);
    }
    else api.pluck?.(b.x,b.y,b===s.boss?46:b.type==='heavy'?20:13,player?Math.atan2(b.y-player.y,b.x-player.x):null);
-   s.kills++;if(credit)credit.score++;
+   s.kills++;if(credit){credit.score++;api.felled?.(credit);}
    if(b===s.boss){s.boss=null;message(s,b.name+(b.id==='roast'?' is served!':' retreats!'),2.5)}
    else if(s.kills%9===0&&s.wood<rules.WOOD_LIMIT){s.wood++;api.float(b.x,b.y-35,'+1 wood',colour)}
   }

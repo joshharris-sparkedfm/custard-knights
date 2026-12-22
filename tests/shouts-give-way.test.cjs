@@ -107,3 +107,16 @@ test('in Large the second line grows everywhere, the shout grows where there is 
  }
  assert.ok(grew>20,grew+' of them grew');
 });
+test('in a crowd a shout picks a side and keeps to it while you run up and down and your label comes and goes',()=>{
+ const R=(seed=>()=>(seed=(seed*16807)%2147483647)/2147483647)(77);let hops=0,shouts=0;
+ for(const [w,h] of SCREENS.slice(0,3))for(const text of ['normal','large'])for(let k=0;k<40;k++){
+  const s=stage({w,h,text,knight:{x:640,y:200+R()*400}});let dir=R()<.5?-1:1,low=false,was,mine=0;s.show(['double','triple','quadruple','curdled'][k%4]);shouts++;
+  for(let i=0;i<120&&s.live.live;i++){
+   if(R()<.03)dir=-dir;if(R()<.05)low=!low;s.me.y=Math.max(150,Math.min(740,s.me.y+dir*3.6));
+   s.c.tag={x:s.me.x,min:s.me.y-(low?74:117),max:s.me.y+(low?72:28)};vm.runInContext('ownTags=new Map([[G.ents[0],tag]])',s.c);s.frame();
+   const hop=s.live.live?.hop;if(hop!==undefined&&(was===undefined||hop<was))mine++;was=hop;
+  }
+  assert.ok(mine<=3,`${w}x${h} ${text}: ${mine} hops in one shout`);hops+=mine;
+ }
+ assert.ok(hops<shouts*.6,hops+' hops in '+shouts+' shouts');
+});

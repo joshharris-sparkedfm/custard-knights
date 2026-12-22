@@ -81,3 +81,7 @@ test('a long tip on a phone takes more lines and fits between the stick and DASH
  const desk=view({w:844,h:390,me:{x:640,y:300}}).c;desk.INPUT='kbm';vm.runInContext(cut('function tipRows('),desk);assert.equal(vm.runInContext("tipRows('Walls stop it. '.repeat(20))",desk).length,1,'one line everywhere else');
  assert.match(page,/G\.tipRows=blocked\?\[G\.tip\]:rows/);
 });
+test('the drawing hands on where your label really is, and Faction Front hears which controls you hold',()=>{
+ assert.match(page,/const labels=ownTags=brawlLabels\(live\);cam\.tagLow=live\.some\(e=>isMine\(e\)&&labels\?\.get\(e\)\?\.under\);/);
+ assert.match(page,/device:\(\)=>INPUT/);
+});

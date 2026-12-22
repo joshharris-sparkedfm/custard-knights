@@ -86,11 +86,46 @@ test('it hurts its own flock and nearby timber, and never lands on the oven',()=
   until(o,q=>q.state==='air');assert.ok(Math.hypot(o.b.mark.x-s.oven.x,o.b.mark.y-s.oven.y)>LEAP.radius+40,JSON.stringify([x,y,o.b.mark]));
  }
 });
+const chop=(c,e,dmg=2,kind='heavy')=>{const hp=c.b.hp;Object.assign(e,{x:c.b.x+30,y:c.b.y,swingKind:kind,hitSet:[]});c.watch.swing(c.s,e,80,-3.2,3.2,dmg,0);return hp-c.b.hp};
+test('nothing gets through the crackling while it is on its feet, and it says so',()=>{
+ const c=court({humans:1}),{s,b,g,watch}=c,[you,helper]=g.ents;b.special=99;b.cd=99;const hp=b.hp;assert.match(s.message,/crispy.*flop/i);assert.equal(chop(c,you),0);c.advance(230);
+ assert.equal(chop(c,you),0);assert.ok(you.hitLanded,'the sword still meets something');assert.match(s.message,/^Too crispy! Dodge the flop/);assert.equal(chop(c,helper),0);
+ // A bun already on its way bounces off. After that nobody wastes shots, pies or steps on it.
+ const [gun,trap]=['cannon','trap'].map(k=>s.sites.find(p=>p.kind===k));for(const p of [gun,trap])p.hp=p.max;
+ s.shots.push({x:b.x,y:b.y,enemy:b.id,aim:{x:b.x,y:b.y},life:.3});c.advance(12);assert.equal(b.hp,hp);
+ Object.assign(b,{x:trap.x,y:trap.y});c.advance(180);assert.deepEqual([b.hp,gun.hp,trap.hp],[hp,gun.max,trap.max]);
+ Object.assign(b,{x:700,y:440});Object.assign(helper,{x:560,y:440});assert.ok(!watch.bot(g,helper).atk);
+ const hen={id:90,type:'hen',hp:1,max:1,x:640,y:440,r:16,speed:0,walk:0,cd:99,stun:0,lane:1,vx:0,vy:0,face:0};s.hens=[hen];c.advance(120);assert.equal(s.hens.length,0,'hens beside it get no such luck');
+ // Flat on its back it is dinner again, for everybody.
+ const d=court();for(const p of d.s.sites)p.hp=p.kind==='wall'?0:p.max;until(d,flopped);assert.ok(chop(d,d.g.ents[1])>0);assert.ok(chop(d,d.g.ents[0])>0);
+});
+test('one splat is one helping: the staff nibble, you carve, and the fight is four to eight flops whoever turns up',()=>{
+ // Everybody lands every blow they can, which no real crew does.
+ const flops=(o,who)=>{const c=court(o);if(o.max)c.b.hp=c.b.max=o.max;let n=0;
+  while(c.s.boss&&n<20){until(c,flopped);n++;const before=c.b.hp;let staff=0;
+   for(let i=0;i<9&&c.s.boss;i++)for(const e of who(c.g))if(c.s.boss){const took=chop(c,e);if(!e.human)staff+=took;c.s.time+=.2}
+   if(!c.s.boss)break;
+   assert.ok(before-c.b.hp<=Math.ceil(c.b.max*.29),'no more than one helping');assert.ok(staff<=Math.ceil(c.b.max*.165));
+   if(who(c.g).some(e=>e.human)){assert.ok(c.b.stun<=.34,'full up, so it rolls over');assert.ok(c.b.special<=2.6)}
+   Object.assign(c.b,{stun:0,special:0});for(const e of c.g.ents)Object.assign(e,{x:c.b.x+200,y:c.b.y});
+  }
+  return n};
+ const people=g=>g.ents.filter(e=>e.human),staff=g=>g.ents.filter(e=>!e.human),all=g=>g.ents;
+ for(const wave of [5,10])for(const max of [0,57,120]){ // The two waves of a watch, then the bigger ones of the Long Night.
+  for(const humans of [1,2,4])assert.ok([4,5,6].includes(flops({wave,max,humans},all)),[wave,max,humans]+' takes '+flops({wave,max,humans},all));
+  assert.ok(flops({wave,max},staff)<=8,'helpers get there on their own in the end');assert.ok(flops({wave,max,humans:4},people)>=flops({wave,max},people));
+ }
+});
+test('a crew that never swings still sees it served, but not before five flops',()=>{
+ const c=court({wave:5});let n=0,was=false;for(const p of c.s.sites)p.hp=p.max;
+ for(let i=0;i<60*60&&c.s.boss;i++){for(const p of c.s.sites)p.hp=p.max;for(const e of c.g.ents)Object.assign(e,{x:700+e.id*8,y:440});const now=flopped(c.b);if(now&&!was)n++;was=now;c.advance(1)}
+ assert.equal(c.s.boss,null);assert.ok(n>=5,n+' flops');
+});
 test('one splat never ends the whole dinner, and a finished one leaves no gravy behind',()=>{
  const c=court({wave:10}),{s,b,g}=c,e=g.ents[0];until(c,flopped);
- for(let i=0;i<30&&b.stun>.34;i++){Object.assign(e,{x:b.x+30,y:b.y,swingKind:'heavy',hitSet:[]});c.watch.swing(s,e,80,-3.2,3.2,2,0);c.advance(11)}
- assert.ok(b.special<1);assert.ok(b.hp>b.max*.55,'a third at most, plus the last blow: '+b.hp+'/'+b.max);
- b.hp=1;c.advance(12);e.hitSet=[];Object.assign(e,{x:b.x+30,y:b.y});c.watch.swing(s,e,80,-3.2,3.2,1,0);
+ for(let i=0;i<30&&b.stun>.34;i++){chop(c,e);c.advance(11)}
+ assert.ok(b.special<2.7);assert.ok(b.hp>b.max*.65,'one helping: '+b.hp+'/'+b.max);assert.equal(chop(c,e),0,'and shut again as it rolls over');
+ until(c,q=>q.stun<=0);until(c,flopped);b.hp=1;s.time+=1;e.hitSet=[];Object.assign(e,{x:b.x+30,y:b.y});c.watch.swing(s,e,80,-3.2,3.2,1,0);
  assert.equal(s.boss,null);assert.equal(c.served.length,1);assert.match(s.message,/is served!/);
  // Dinner feeds each hungry knight once. Drawing sees it. The defences never do.
  assert.ok(s.feast&&W.onFloor(s).includes(s.feast)&&!W.waveTargets(s).includes(s.feast));

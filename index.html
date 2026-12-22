@@ -1869,7 +1869,7 @@ const watchGame=CKWatch.install({
  counter:counterStrike,riposteTime:COMBAT.riposteTime,
  cut:e=>COMBAT.landCut(e,G.clock),finishPush:COMBAT.finishPush,
  alive,angle:angDiff,sound:sfx,music:cueMusic,blocks:blockedFrom,block:clang,parry:parryOk,damage:hurt,finish:endMatch,
- spark:watchSpark,pluck:watchPluck,float:floater,felled:e=>heraldNote(null,e),saveBreak:CKWatch.remember,note:logEv,
+ spark:watchSpark,pluck:watchPluck,float:floater,felled:e=>heraldNote(null,e),saveBreak:CKWatch.remember,saveLessons:CKWatch.jot,note:logEv,
  thud:(x,y,r)=>{G.shake=Math.max(G.shake,17);dust(x-r*.6,y,8);dust(x+r*.6,y,8);burst(x,y,20,['#7b3a16','#a75a24','#ffd59a'],330);},
  serve:(x,y)=>{G.shake=Math.max(G.shake,16);sfx('ko');burst(x,y-20,40,['#f28a26','#f7bf54','#7b3a16','#8fb04a'],430);fxRing(x,y,120,'#ffd59a',.5);},
  feed:e=>{if(e.hp>=maxHp(e))return false;e.hp++;sfx('potion');burst(e.x,e.y-10,14,[CUST,CREAM],200);say(e,pick(['Seconds, please','More gravy!','Pass the peas','I will be needing a nap']),1.3);return true;}
@@ -2350,11 +2350,12 @@ function botInput(e,dt){
 }
 
 /* ---------- update ---------- */
-const airy={left:T+10,right:W-T-10,top:OY+T+8,bottom:H-T-8}; // Where a feather may drift.
+const airy={}; // Where a feather may drift. The Roomier court is bigger.
+function airRoom(){if(airy.size!==T)Object.assign(airy,{size:T,left:T+10,right:W-T-10,top:OY+T+8,bottom:H-T-8});return airy;}
 function updateParts(dt){
  for(const p of G.parts.slice()){ p.life-=dt; if(p.sendOff){stepSendOff(p,dt);continue;} p.x+=p.vx*dt; p.y+=p.vy*dt;
   if(p.kind==='helmet'){ p.vz-=1100*dt; p.z+=p.vz*dt; if(p.z<0){p.z=0;p.vz=-p.vz*.45;p.vx*=.6;p.vy*=.6} p.rot+=p.vr*dt; p.vr*=.99; }
-  else if(p.kind==='feather')CKFlockFx.drift(p,dt,airy);
+  else if(p.kind==='feather')CKFlockFx.drift(p,dt,airRoom());
   else { const fr=p.kind==='puff'?3:2.2; p.vx-=p.vx*fr*dt; p.vy-=p.vy*fr*dt; if(p.rot!==undefined)p.rot+=p.vr*dt; } }
  G.parts=G.parts.filter(p=>p.life>0);
  for(const a of G.amb){ if(G.map.theme==='ice'){a.y+=a.s*18*dt;a.x+=Math.sin(G.clock+a.p)*12*dt; if(a.y>H){a.y=OY;a.x=Math.random()*W}} else {a.y-=a.s*(G.map.theme==='dungeon'?22:6)*dt;a.x+=Math.sin(G.clock*.7+a.p)*8*dt; if(a.y<OY){a.y=H;a.x=Math.random()*W}} }
@@ -4581,9 +4582,9 @@ function crackLines(c,k,n){
   c.fillStyle=col;c.fill();
  }
 }
-let gloom=null; // The court never changes size, so neither does this.
+let gloom=null,gloomSize=0; // Drawn once for each size of court.
 function darkCorners(){
- if(!gloom){gloom=ctx.createRadialGradient(W/2,OY+(H-OY)/2,260,W/2,OY+(H-OY)/2,820*T/40);gloom.addColorStop(0,'rgba(14,6,28,0)');gloom.addColorStop(1,'rgba(14,6,28,.58)');}
+ if(gloomSize!==T){gloomSize=T;gloom=ctx.createRadialGradient(W/2,OY+(H-OY)/2,260,W/2,OY+(H-OY)/2,820*T/40);gloom.addColorStop(0,'rgba(14,6,28,0)');gloom.addColorStop(1,'rgba(14,6,28,.58)');}
  ctx.fillStyle=gloom; ctx.fillRect(0,OY,W,H-OY);
 }
 // Two planked squares look alike to anyone who cannot see the red one, so this one shouts.

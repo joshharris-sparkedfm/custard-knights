@@ -193,7 +193,9 @@
   const clear=(y,k)=>!k||y+half<=k.top+.01||y-half>=k.bottom-.01;
   const like=Math.max(first,o.like),spots=[...(o.at===undefined?[]:[o.at]),like];
   for(const k of [you,...others])if(k)spots.push(k.top-half,k.bottom+half);
-  const free=spots.filter(y=>y>=first-.01&&(y<=last+.01||y===like)&&clear(y,you)),best=free.find(y=>others.every(k=>clear(y,k)))??free[0];
+  const open=spots.filter(y=>y>=first-.01&&(y<=last+.01||y===like)&&clear(y,you)),mid=you&&(you.top+you.bottom)/2;
+  // side: -1 above him, 1 below. It crosses over only when that side is full.
+  const free=o.side?[...open.filter(y=>y>mid===o.side>0),...open.filter(y=>y>mid!==o.side>0)]:open,best=free.find(y=>others.every(k=>clear(y,k)))??free[0];
   if(best!==undefined||!you)return best??like;
   return Math.max(first,Math.min(last,you.top-o.top>o.bottom-you.bottom?you.top-half:you.bottom+half));
  }
@@ -201,14 +203,18 @@
  // It is pushed along in front of your knight, and when that side runs out it
  // hops over and fades in again. A slide to the other side would cross his face.
  // It hops as well when a notice opens on top of it, and for any long way, so the words never cross.
+ // In a crowd his label comes and goes and he runs up and down, so it keeps to its side and
+ // gets a little smaller for as long as it can still be read there, longest just after a hop.
  // Says whether it found room. A window too small for both of you shows only him.
  function settle(x,o){
-  const room=o.you?Math.max(o.you.top-o.top,o.bottom-o.you.bottom,1):o.bottom-o.top,full=tall(x,o.scale)*2;
+  const side=!o.you||x.y===undefined?0:x.y>(o.you.top+o.you.bottom)/2?1:-1,above=o.you?o.you.top-o.top:0,below=o.you?o.bottom-o.you.bottom:0;
+  const full=tall(x,o.scale)*2,here=side>0?below:above,stay=!!side&&here>=full*(x.hop<.8?.42:.6);
+  const room=!o.you?o.bottom-o.top:stay?here:Math.max(above,below,1);
   // A phone on its side has little room. The second line goes first, then some size.
   if(x.note&&full*.8>room)x.bare=true;
   const need=tall(x.bare?{...x,note:''}:x,o.scale)*2;
   x.fit=Math.max(.45,Math.min(x.fit||1,room/need));
-  const half=x.half=need*x.fit/2,to=place({...o,half,at:x.y});
+  const half=x.half=need*x.fit/2,to=place({...o,half,at:x.y,side:stay?side:0});
   const across=k=>{const mid=(k.top+k.bottom)/2;return x.y<mid!==to<mid;};
   if(x.hop!==undefined)x.hop+=o.dt;
   if(x.y===undefined||o.calm)x.y=to;

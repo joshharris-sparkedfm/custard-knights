@@ -346,6 +346,73 @@ test('help comes once for each attack and nothing talks over it',()=>{
  const d=t.hen(700,440,'heavy');t.s.hens=[d];t.s.fury.teach=0;t.s.message='';Object.assign(t.you,{x:640,y:440,stun:0,slip:0,hp:3,dead:false});t.swing(t.you);a.equal(d.act?.kind,'cross');a.notEqual(t.s.message,F.LINES.cross,'once is enough');
  for(const line of Object.values(F.LINES)){a.ok(line.length<58);a.doesNotMatch(line,/[\u2013\u2014]|kill/i)}
 });
+test('dizzy stars go round the head of a big boss, whichever way it is facing',()=>{
+ const seen=[],ctx=load();ctx.CKFlockFx={dizzy:(c,x,y,r)=>seen.push([x,y,r])};ctx.CKArmour={has:()=>true,draw(){}};
+ const c=new Proxy({},{get:(o,k)=>k in o?o[k]:()=>({addColorStop(){}}),set:(o,k,v)=>{o[k]=v;return true}});
+ ctx.document={createElement:()=>({getContext:()=>c})};
+ for(const wave of [5,15]){
+  const t=court({heat:2,wave,ctx}),b=Object.assign(t.s.boss,{x:700,y:440,vx:0,vy:0,r:wave>5?55:45,stun:1});
+  for(let i=0;i<8;i++){
+   b.face=i*Math.PI/4;seen.length=0;ctx.CKWatch.paintEnemy(c,t.g,b,()=>{});a.equal(seen.length,1);
+   const x=(seen[0][0]-b.x)/b.r,y=(seen[0][1]-b.y)/b.r,front=Math.cos(b.face);
+   a.ok(y<-.5&&y>-1.6,'level with the head: '+y);a.ok(Math.abs(front)<.1?Math.abs(x)<.1:x*front>.4,'over the head, not the tail: '+x);
+  }
+ }
+ // A small hen is as she was.
+ const t=court({heat:2}),b=t.hen(700,440,'heavy',{stun:1});seen.length=0;ctx.CKWatch.paintEnemy(c,t.g,b,()=>{});a.deepEqual(seen,[[700,440-24*2.5,24*.9]]);
+});
+test('a boss always gets the last word, and a lesson nobody had time to read comes round again',()=>{
+ const flop=/Belly flop/,cross=t=>{const b=t.hen(t.you.x+34,440,'heavy',{cd:1e9});t.swing(t.you);return b};
+ const calm=t=>{t.run(4,()=>{Object.assign(t.s.boss,{special:99,cd:99});if(t.s.boss.state==='walk')t.s.boss.x=1100});Object.assign(t.you,{x:500,y:440,hp:3,dead:false})};
+ for(const heat of [1,2]){
+  const t=roast(heat,10,3),s=t.s;s.pending=1;s.spawnIn=1e9;calm(t);
+  // Half a second into the lesson the Roast squats. The lesson goes, and is not marked as learned.
+  cross(t);a.equal(s.message,F.LINES.cross);t.run(.5);s.boss.special=0;t.run(DT*2);a.match(s.message,flop);a.ok(!s.fury.taught.cross);
+  // Nothing about hens for as long as that line is up, or while the Roast is on its way down.
+  s.hens=[];cross(t);t.hen(890,300,'hen',{eggs:3});let said='';t.run(1.5,()=>{if(Object.values(F.LINES).includes(s.message))said=s.message});a.equal(said,'');
+  s.hens=[];calm(t);cross(t);a.equal(s.message,F.LINES.cross,'now there is time');t.run(1.6);
+  s.boss.special=0;t.run(DT*2);a.match(s.message,flop,'the boss still cuts in');a.ok(s.fury.taught.cross,'but that one has been read');
+  calm(t);s.hens=[];cross(t);t.run(DT);a.notEqual(s.message,F.LINES.cross);
+ }
+ // The other three talk over a lesson too.
+ for(const [wave,line] of [[5,/lining up a charge/],[10,/bell/],[15,/Dodge/]]){
+  const t=court({heat:2,wave,at:[[640,440]]}),s=t.s;Object.assign(s.boss,{x:900,y:440,r:45,special:99,cd:99,stun:0,state:'walk'});t.run(4);t.you.hp=3;t.you.dead=false;s.hens=[];
+  cross(t);a.equal(s.message,F.LINES.cross,'wave '+wave);s.boss.special=0;t.run(DT*2);a.match(s.message,line);
+ }
+});
+test('two lessons at once take turns, so both get read',()=>{
+ const t=court({heat:1,wave:6});t.run(DT);t.s.show=0;cross(t);a.equal(t.s.message,F.LINES.cross);t.hen(890,300,'hen',{eggs:9});let began=0;
+ t.run(9,()=>{if(!began&&t.s.message===F.LINES.eggs)began=t.g.clock;return !began});a.ok(began-DT>=1.3,'the first one had its time: '+began);a.deepEqual(Object.keys(t.s.fury.taught).sort(),['cross','eggs']);
+ function cross(t){t.hen(t.you.x+34,440,'heavy',{cd:1e9});t.swing(t.you)}
+});
+test('a watch picked up again does not repeat a lesson, and a save from Beta 147 teaches each one once',()=>{
+ const W=page.CKWatch,at=[[500,440],[1,1],[2,2],[3,3]],ID='8c6c637a-130a-4d73-b79b-fa1cee3df19a';
+ const lesson=t=>{t.s.hens=[];Object.assign(t.you,{x:500,y:440,hp:3,dead:false,stun:0,slip:0});t.s.message='';t.s.show=0;t.hen(534,440,'heavy',{cd:1e9});t.swing(t.you);return t.s.message===F.LINES.cross};
+ const back=raw=>{const c=W.unpack(raw);a.ok(c,raw);const t=court({heat:1,wave:4,at,quiet:false});W.resume(t.g,c);t.s=t.g.horde;H.start(t.s);t.s.pending=1;t.s.spawnIn=1e9;t.hen=(x,y,type,more)=>{const b={id:t.s.nextId++,type,hp:3,max:3,speed:80,r:24,x,y,vx:0,vy:0,walk:0,face:Math.PI,cd:.4,stun:0,flash:0,lane:1,fx:{},woke:1,...more};t.s.hens.push(b);return b};
+  t.swing=e=>{e.strikeId++;e.swing=.22;e.hitSet=[];t.watch.swing(t.s,e,46,e.face-1.2,e.face+1.2,1,250)};t.watch.step(t.g,DT);return t};
+ const shelve=t=>{t.s.phase='build';t.s.boss=null;t.s.hens=[];t.s.completed=t.s.wave-1;return W.pack(t.g)};
+ // Written by the live version: it has no hens that fight back, so there is everything to learn. Once.
+ const t=court({heat:1,wave:4,at,quiet:false});t.s.completed=3;const old=W.pack(t.g);a.doesNotMatch(old,/lessons/);
+ const first=back(old);a.ok(lesson(first),'new to them');first.run(1.6);first.s.show=0;a.ok(!lesson(first));
+ const again=shelve(first);a.deepEqual(JSON.parse(again).lessons[0],1);a.ok(again.length<700);
+ const second=back(again);a.ok(!lesson(second),'they know that one');second.s.hens=[];second.hen(890,440,'hen',{eggs:2});second.run(4,()=>second.s.message!==F.LINES.eggs);a.equal(second.s.message,F.LINES.eggs,'but not this one');
+ a.deepEqual(JSON.parse(shelve(back(again))).lessons,JSON.parse(again).lessons,'and nothing is forgotten in between');
+ // The ribbon tips keep their count as well.
+ const s=back(again).s;a.equal(s.fury.told.cross.n,JSON.parse(again).lessons[4]);
+ for(const lessons of [null,7,[9,0,0,0,0],[1,0,0,0],[1,0,0,0,'x'],{}])a.equal(W.unpack(JSON.stringify({...JSON.parse(again),lessons}))?.state.fury,undefined,'nonsense costs you the lessons, never the watch');
+ for(const lessons of [null,7,{}])a.ok(W.unpack(JSON.stringify({...JSON.parse(again),lessons})));
+});
+test('a lesson learned half way through a wave joins the break on the shelf, so leaving mid fight does not repeat it',()=>{
+ const shelf={},ctx=load();ctx.localStorage={getItem:k=>shelf[k]??null,setItem:(k,v)=>{shelf[k]=v},removeItem:k=>{delete shelf[k]}};
+ const W=ctx.CKWatch,LINES=ctx.CKHenAttacks.LINES,t=court({heat:1,wave:4,at:[[640,440],[1,1],[2,2],[3,3]],ctx,quiet:false});t.s.completed=3;a.ok(W.remember(t.g));const key='ck-oven-watch-1',was=JSON.parse(shelf[key]);
+ let jots=0;const watch=W.install({alive:e=>!e.dead,angle:(p,q)=>Math.atan2(Math.sin(p-q),Math.cos(p-q)),sound(){},spark(){},pluck(){},music(){},block(){},finish(){},float(){},note(){},blocks:()=>false,parry:()=>false,damage(){},saveLessons:g=>{jots++;W.jot(g)}});
+ H.start(t.s);t.s.pending=1;t.s.spawnIn=1e9;watch.step(t.g,DT);t.s.show=0;t.s.message='';t.hen(676,440,'heavy',{cd:1e9});const e=t.you;Object.assign(e,{strikeId:1,swing:.22,hitSet:[]});watch.swing(t.s,e,46,-1.2,1.2,1,250);a.equal(t.s.message,LINES.cross);
+ for(let i=0;i<60;i++)watch.step(t.g,DT);a.equal(jots,0,'not read yet');for(let i=0;i<60;i++)watch.step(t.g,DT);a.equal(jots,1);
+ const now=JSON.parse(shelf[key]);a.equal(now.lessons[0],1);delete now.lessons;a.deepEqual(now,was,'and nothing else about the break has moved');
+ // Somebody else's watch on the shelf is left alone.
+ shelf[key]=JSON.stringify({...was,id:'11111111-1111-4111-8111-111111111111'});const other=shelf[key];W.jot(t.g);a.equal(shelf[key],other);delete shelf[key];W.jot(t.g);a.equal(shelf[key],undefined);
+ a.match(read('index.html'),/saveLessons:CKWatch\.jot/);
+});
 test('the ribbon names the seat it means when more than one person is playing',()=>{
  const t=court({wave:4,at:[[640,440],[300,300]],humans:2});a.equal(F.advice(t.g),null);t.run(DT);
  t.s.fury.eggs.push({id:9,who:1,back:null,t:0,fl:9,tx:300,ty:300,x:0,y:0,z:0,sx:0,sy:0});a.equal(F.advice(t.g)[2],2);

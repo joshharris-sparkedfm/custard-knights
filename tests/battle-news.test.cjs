@@ -151,7 +151,7 @@ test('a caption is pushed along in front of a running knight, and never let go o
    you.top+=way*speed;you.bottom+=way*speed;assert.equal(step(),true,`it is hidden while he runs at ${speed} a frame`);assert.equal(x.y<you.top,side);assert.equal(x.hop,undefined,'and it has not hopped');frames++;
   }
   assert.ok(frames>8,'a proper run: '+frames);
-  for(let i=0;i<6;i++){you.top+=way*speed;you.bottom+=way*speed;step();}
+  for(let i=0;i<16;i++){you.top+=way*speed;you.bottom+=way*speed;step();}
   assert.notEqual(x.y<you.top,side,'out of room, it goes to his other side');
  }
 });

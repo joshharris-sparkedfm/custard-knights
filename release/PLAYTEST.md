@@ -20,7 +20,7 @@ Pick Hot or Extra hot under **Horde · Oven Watch**. A hen that you leave half f
 
 ![Cross hens, thrown eggs and flying feathers.](../docs/hens-fight.webp)
 
-Finish one watch, then start another. **The Sunday Roast** takes the place of one boss. Stay out of its shadow, and carve it while its legs are in the air. A well timed block bounces it.
+Finish one watch, then start another. **The Sunday Roast** takes the place of one boss. On its feet it is too crispy to hurt. Stay out of its shadow, then carve it while its legs are in the air. Each flop gives up one helping. A well timed block bounces it.
 
 ![The Sunday Roast squatting before it jumps.](../docs/sunday-roast.webp)
 
@@ -34,7 +34,7 @@ Now try Red vs Blue. Look for the mark at each knight’s feet: a chevron for re
 
 ## How hot?
 
-Open Quick Brawl. Under **Horde · Oven Watch**, pick Mild, Hot or Extra hot. Couch crews get the same choice on the party screen. Hotter watches send more hens, sooner. None of them are tougher. Watch the hatches: one hen in four trips on the way out. A hotter first win pays more, and each heat keeps its own best wave. Older records count as Mild. When there’s nothing left to buy, the bell comes in eight seconds.
+Open Quick Brawl. Under **Horde · Oven Watch**, pick Mild, Hot or Extra hot. Couch crews get the same choice on the party screen. Hotter watches send more hens, sooner. On Extra hot they crunch through barricades too. Watch the hatches: one hen in four trips on the way out. A hotter first win pays more, and each heat keeps its own best wave. Older records count as Mild. When there’s nothing left to buy, the bell comes in eight seconds.
 
 ![Choosing how hot the watch is.](../docs/heat.webp)
 

@@ -102,7 +102,7 @@ test('a row of wall is laid down where there is wall, and nowhere else',()=>{
  w.wipe();w.drawWallRow(1);a.equal(w.of('ctx.drawImage').length,0,'a row of nothing costs nothing');
 });
 test('the soft lights that never change are mixed once',()=>{
- const w=run('const gloomy=1;'+slice('let gloom=null;','\nfunction hatchMark(').replace(/\/\/ Two planked[^\n]*$/,'')+slice('const prizeInk=','\nfunction drawPrize(')+fn('drawPrize'),'darkCorners,drawPrize',{W:1280,H:800,OY,T,G:{map:{theme:'grass'}},SET:LIVELY,joinery:{naturalWidth:1152},TIER_COL:{1:'#00ffff',2:'#ff00ff'},CUST:'#ffcc00',prizeSlots:{bow:0},rgba:(h,k)=>h+'/'+k,liveCast:()=>true,courtModel(){}}),mixes=()=>w.of('ctx.createRadialGradient').length;
+ const w=run('const gloomy=1;'+slice('let gloom=null','\nfunction hatchMark(').replace(/\/\/ Two planked[^\n]*$/,'')+slice('const prizeInk=','\nfunction drawPrize(')+fn('drawPrize'),'darkCorners,drawPrize',{W:1280,H:800,OY,T,G:{map:{theme:'grass'}},SET:LIVELY,joinery:{naturalWidth:1152},TIER_COL:{1:'#00ffff',2:'#ff00ff'},CUST:'#ffcc00',prizeSlots:{bow:0},rgba:(h,k)=>h+'/'+k,liveCast:()=>true,courtModel(){}}),mixes=()=>w.of('ctx.createRadialGradient').length;
  for(let i=0;i<9;i++)w.darkCorners();a.equal(mixes(),1);a.equal(w.of('ctx.fillRect').length,9,'and laid down every time');w.wipe();
  const loose=tier=>({kind:'power',tier,t:1,x:50,y:50}),pad={item:'bow',t:1,x:90,y:90};
  for(let i=0;i<9;i++){w.drawPrize(loose(1));w.drawPrize(pad,true);}a.equal(mixes(),4,'a shade and a glow for each');
@@ -309,4 +309,11 @@ test('the arena pictures in the menus come from the game, six to a sheet, and st
  const hook=slice('  arenaPlate:async()=>{','\n  },\n');a.match(hook,/fittings\]\.map\(i=>i\.decode/);
  const order=['drawBg()','galleryLights(','drawDynamicTiles()','darkCorners()','drawWarnings()','drawCrate('].map(s=>hook.indexOf(s));
  a.ok(order.every((v,i)=>v>(i?order[i-1]:0)),'the hook paints what a fight does: '+order);
+});
+test('the dark corners and drifting feathers follow the size of the court',()=>{
+ const T0=40,size=t=>({T:t,W:32*t,H:OY+18*t}),w=run(slice('let gloom=null','\n// Two planked')+fn('airRoom').replace(/^/,'const airy={};')+'function resizeTo(o){T=o.T;W=o.W;H=o.H;}','darkCorners,airRoom,resizeTo',{...size(T0),OY});
+ const middles=()=>w.of('ctx.createRadialGradient').map(r=>[r[1],r[2]]);
+ w.darkCorners();w.darkCorners();a.deepEqual(middles(),[[640,440]],'made once');const small={...w.airRoom()};
+ w.resizeTo(size(44));w.darkCorners();a.deepEqual(middles().at(-1),[704,476]);const big=w.airRoom();a.ok(big.right===1408-54&&big.bottom===872-52&&big.right>small.right,'feathers may use the whole court');
+ w.resizeTo(size(T0));a.deepEqual({...w.airRoom()},small);a.match(page,/CKFlockFx\.drift\(p,dt,airRoom\(\)\)/);
 });

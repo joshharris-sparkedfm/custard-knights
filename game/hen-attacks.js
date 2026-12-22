@@ -41,6 +41,8 @@ const SWAT=.26;
 const STAR=9.5,FRIEND=3;
 // A flying peck starts from between NEAR and FAR. Any closer and its arrow comes out of your own feet.
 const NEAR=112,FAR=205,HOPS=3,HOP=.36;
+// How much of a lesson's quiet time is left once it has been up long enough to read.
+const READ=.8;
 const clear=(b,e)=>distance(b,e)>=NEAR&&!(b.y<e.y&&Math.abs(b.x-e.x)<44&&e.y-b.y<150); // Straight behind a crest she needs a bit more.
 
 function install(kit){
@@ -63,8 +65,9 @@ function install(kit){
  const book=(s,e,n)=>{const f=own(s);f.rest[e.id]=Math.max(f.rest[e.id]||0,n)};
  const begin=(s,b,kind,step,t,e,more)=>{b.act={kind,step,t,who:e.id,n:++own(s).serial,age:0,...more};b.windTarget=null};
  function teach(s,kind){
-  const f=own(s);if(f.taught[kind]||s.show>0&&/wood|stoke/.test(s.message))return; // How to spend wood comes first. This one can wait.
-  f.taught[kind]=1;f.teach=0;message(s,LINES[kind],3.6);f.teach=2.2;
+  // How to spend wood comes first, and so does anything a boss is up to. So does a lesson still being read. This one can wait.
+  const f=own(s);if(f.taught[kind]||f.lesson||busy(s)||s.loud>0||s.show>0&&/wood|stoke/.test(s.message))return;
+  f.taught[kind]=1;f.lesson=kind;f.teach=0;message(s,LINES[kind],3.6);f.teach=2.2;
  }
  const landed=(kind,e,age)=>{api.note?.('hen-hit',{kind,id:e.id,human:e.human||0,warn:age})}
  // Off its feet, sliding, and a free hit until it finds them again.
@@ -433,6 +436,7 @@ function install(kit){
   }
   const f=own(s);
   f.led=(f.led||0)+dt;f.lull-=dt;f.teach=Math.max(0,f.teach-dt);
+  if(f.lesson&&f.teach<READ){f.lesson=null;f.news=true}
   for(const e of g.ents)for(const k of ['rest','dry','egged','barged'])f[k][e.id]=Math.max(0,(f[k][e.id]||0)-dt);
   for(const e of g.ents)f.feet[e.id]=!alive(e)||e.stun>0||e.slip>0?0:Math.min(9,(f.feet[e.id]??9)+dt);
   f.friends=Math.max(0,g.ents.filter(e=>e.human).length-1);
@@ -511,7 +515,9 @@ function install(kit){
   // One of the last throwers, parked out by the gates. Whoever has her lane goes and has a word.
   stray:b=>b.alone>.6,
   // Wearing two hens is bad enough. Nobody else pecks you until they are off.
-  worn:(s,e)=>!!s.fury?.hats?.[e.id],hush:s=>s.fury?.teach>0};
+  worn:(s,e)=>!!s.fury?.hats?.[e.id],hush:s=>s.fury?.teach>0,
+  // A boss talks over a lesson. If nobody had time to read it, it comes round again.
+  giveWay:s=>{const f=s.fury;if(!f)return;if(f.lesson)delete f.taught[f.lesson];f.lesson=null;f.teach=0}};
 }
 // The most urgent thing the ribbon can tell a person: [title, answer, seat]. Each answer is offered for the first
 // few attacks of a watch and then left alone, so the ribbon goes back to earning and spending wood.
@@ -528,6 +534,16 @@ function lesson(g){
  return null;
 }
 const advice=g=>lesson(g)?.line||null;
+// What a crew has been taught, in five small numbers for the save: which lines, then how often each ribbon tip.
+const SAID=['cross','eggs','pile'],TIPS=['hat','pile','egg','cross'];
+function learned(s){
+ const f=s.fury,had=[SAID.reduce((n,k,i)=>n+(f?.taught?.[k]?1<<i:0),0),...TIPS.map(k=>Math.min(TOLD,f?.told?.[k]?.n||0))];
+ return had.some(Boolean)?had:null;
+}
+function recall(s,had){
+ if(!Array.isArray(had)||had.length!==5||!had.every((n,i)=>Number.isInteger(n)&&n>=0&&n<=(i?TOLD:7)))return;
+ const f=own(s);SAID.forEach((k,i)=>{if(had[0]>>i&1)f.taught[k]=1});f.told=Object.fromEntries(TIPS.map((k,i)=>[k,{n:had[i+1]}]));
+}
 // How much taller a knight is with hens on top, so names and hearts can sit above them.
 function crown(g,e){
  const f=g.horde.fury,hat=f?.hats?.[e.id];if(!hat)return 0;
@@ -700,5 +716,5 @@ function air(c,g,motion){
 }
 // One egg each, on the gate boards.
 const boardEgg=(c,x,y)=>egg(c,x,y,8,.12);
-root.CKHenAttacks={install,advice,crown,before,after,floor,air,boardEgg,HEAT,LINES,doing};
+root.CKHenAttacks={install,advice,learned,recall,crown,before,after,floor,air,boardEgg,HEAT,LINES,doing};
 })(globalThis);

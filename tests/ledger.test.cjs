@@ -76,6 +76,9 @@ test('ink on the parchment is dark enough to read',()=>{
 test('Films wears the crimson and gold of the ledger',()=>{
  const rules=page.split('\n').filter(l=>/^(#cinema|\.ck-reel|@media.*\.ck-reel)/.test(l)).join('\n');
  assert.ok(rules.length>800);assert.match(rules,/great-hall\.webp/);assert.match(rules,/#bd8750/);
+ // The frame must not cost the film any size: these are what it had before.
+ for(const room of ['216px','156px'])assert.ok(rules.includes('calc((100vh - '+room+')*1.778)'),room);
+ assert.match(rules,/\.ck-reel\{display:grid;grid-template-columns:minmax\(0,1fr\)/,'nothing may push the page sideways');
  for(const old of ['#51314a','#160f22','#392650','#af8395','#ffcf62'])assert.ok(!rules.includes(old),old);
  // No colour in these rules may be a purple: blue must never lead red, near black aside.
  for(const [hex] of rules.matchAll(/#[0-9a-f]{6}/g)){const [r,,b]=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));assert.ok(b<=r+4,hex)}

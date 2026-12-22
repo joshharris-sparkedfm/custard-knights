@@ -117,7 +117,7 @@ kbd{font-family:Nunito,sans-serif;font-weight:900;font-size:11px;background:var(
 .home-utilities:has(#tQuit[hidden]){grid-template-columns:repeat(3,minmax(0,1fr))}
 /* Films hang in the same crimson and gold hall as the ledger. */
 #cinema{position:fixed;inset:0;z-index:55;background:linear-gradient(110deg,#100811ce,#24091788 62%,#160b16ac),url(game/great-hall.webp) 69% center/cover;overflow:auto;align-items:safe center;scrollbar-width:thin;scrollbar-color:#bb8051 #24121e}
-.ck-reel{display:grid;gap:12px;width:min(96%,1120px);box-sizing:border-box;margin:auto;padding:16px clamp(12px,2vw,28px);text-align:center;background:linear-gradient(130deg,#421a22ed,#23111af7 45%,#140c16f7);border:1px solid #bd8750;border-radius:5px;box-shadow:0 20px 55px #0a050b91,inset 0 0 0 4px #13091380}
+.ck-reel{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;width:min(96%,1120px);box-sizing:border-box;margin:auto;padding:16px clamp(12px,2vw,28px);text-align:center;background:linear-gradient(130deg,#421a22ed,#23111af7 45%,#140c16f7);border:1px solid #bd8750;border-radius:5px;box-shadow:0 20px 55px #0a050b91,inset 0 0 0 4px #13091380}
 .ck-reel header .btn,.ck-reel header select{font-size:clamp(13px,1.32vw,18px);padding:7px 10px}
 .ck-reel header,.ck-reel footer{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}
 .ck-reel .btn,.ck-reel select{font:18px 'Lilita One',Impact,sans-serif;padding:10px 16px;min-height:40px}
@@ -128,11 +128,13 @@ kbd{font-family:Nunito,sans-serif;font-weight:900;font-size:11px;background:var(
 .ck-reel select{background:#160c14;border-color:#e1a8708f}
 .ck-reel select option{background:#23111a;color:#fff0d0}
 .ck-reel :is(.btn,select,input):focus-visible{outline:3px solid #ffe6a0;outline-offset:2px}
-#cinemaFrame{margin:auto;width:min(100%,calc((100vh - 262px)*1.778));min-width:min(420px,100%);height:auto;box-sizing:border-box;aspect-ratio:16/9;background:#1b0c14;border:2px solid #ffdb91;border-radius:3px;box-shadow:0 0 0 5px #6e1c2a,0 0 0 6px #bd8750,0 12px 34px #0a050bb0}
+#cinemaFrame{margin:auto;width:min(100%,calc((100vh - 216px)*1.778));min-width:min(420px,100%);height:auto;box-sizing:border-box;aspect-ratio:16/9;background:#1b0c14;border:2px solid #ffdb91;border-radius:3px;box-shadow:0 0 0 5px #6e1c2a,0 0 0 6px #bd8750,0 12px 34px #0a050bb0}
 #cinemaLine{font:800 clamp(16px,2.2vh,24px) Nunito,sans-serif;min-height:1.6em;margin:0;color:#fff3d4}
 #cinemaSeek{flex:1;min-width:90px;accent-color:#ffd184;color-scheme:dark}
 #cinemaTime{font:800 15px Nunito,sans-serif;color:#ffdeb2;font-variant-numeric:tabular-nums}
-@media(max-height:580px),(max-width:780px){.ck-reel{gap:11px;padding:9px 13px}.ck-reel header,.ck-reel footer{gap:6px}.ck-reel .btn,.ck-reel select{font-size:15px;min-height:36px;padding:6px 9px}.ck-reel select{flex:1 1 180px}#cinemaLine{margin-block:-4px}#cinemaFrame{width:min(100%,calc((100vh - 196px)*1.778));min-width:min(305px,100%)}}
+@media(max-height:580px),(max-width:780px){.ck-reel{gap:9px;padding:6px 13px}.ck-reel header,.ck-reel footer{gap:6px}.ck-reel .btn,.ck-reel select{font-size:15px;min-height:36px;padding:6px 9px}.ck-reel select{flex:1 1 180px}#cinemaLine{margin-block:-4px}#cinemaFrame{width:min(100%,calc((100vh - 156px)*1.778));min-width:min(305px,100%)}}
+/* A small phone held sideways keeps the scenes on one line, so the film keeps its height. */
+@media(max-height:580px) and (min-width:600px) and (max-width:800px){.ck-reel header{flex-wrap:nowrap}.ck-reel header :is(.btn,select){padding:6px clamp(4px,.9vw,7px);white-space:nowrap}.ck-reel header select{flex:1 1 80px;min-width:0;text-overflow:ellipsis}}
 .route-panel h2{margin:0;font:36px 'Lilita One',Impact,sans-serif;color:var(--custard)}
 .route-panel .mbtn small{line-height:1.4}
 .route-summary{margin:0;padding:12px 14px;background:var(--ink);border-radius:14px;font-size:15px;line-height:1.5;color:var(--cream)}
@@ -5675,7 +5677,7 @@ function endMatch(remoteResults){
  if(isTeams(m)){ let rs=0,bs=0; G.ents.forEach(e=>e.team==='red'?rs+=e.score:bs+=e.score); G.winners=rs===bs?[]:G.ents.filter(e=>e.team===(rs>bs?'red':'blue')); } else G.winners=[sorted[0]];
  if(isTeams(m)){ let rs=0,bs=0; G.ents.forEach(e=>e.team==='red'?rs+=e.score:bs+=e.score); const unit=m==='heist'?'pies':m==='flags'?'points':'KOs'; title=rs===bs?'Dead heat!':(rs>bs?'Red team wins!':'Blue team wins!'); const won=(rs>bs?'red':rs<bs?'blue':null); sub=`Red ${rs}, Blue ${bs} ${unit} on ${G.map.name}.`+(won&&myTeam?(won===myTeam?' Your side takes the pie.':' Not your side this time.'):''); }
  else { const w=sorted[0]; title=yours(w)?'You win!':w.name+' wins!'; if(LIVES_MODES.has(m)) title=yours(w)?(m==='hotpie'?'You dodged the hot pie!':'You are the last knight standing!'):w.name+(m==='hotpie'?' survived the hot pie!':' is the last knight standing!'); if(m==='race') title=yours(w)?'You win the race!':w.name+' wins the race!';
-  sub=me?(LIVES_MODES.has(m)?`You finished #${sorted.indexOf(me)+1} with ${me.score} KOs.`:m==='kotp'?`You finished #${sorted.indexOf(me)+1} with ${me.score} points on the pie.`:m==='race'?`You finished #${sorted.indexOf(me)+1}, ${me.finished?'over the line':me.laps+' laps done'}.`:`You finished #${sorted.indexOf(me)+1} with ${me.score} KOs on ${G.map.name}.`):''; }
+  const n=CKLedger.plural,who=solo?'You':me?.name;sub=me?(LIVES_MODES.has(m)?`${who} finished #${sorted.indexOf(me)+1} with ${me.score} ${n(me.score,'KO')}.`:m==='kotp'?`${who} finished #${sorted.indexOf(me)+1} with ${me.score} ${n(me.score,'point')} on the pie.`:m==='race'?`${who} finished #${sorted.indexOf(me)+1}, ${me.finished?'over the line':me.laps+' '+n(me.laps,'lap')+' done'}.`:`${who} finished #${sorted.indexOf(me)+1} with ${me.score} ${n(me.score,'KO')} on ${G.map.name}.`):''; }
  if(G.horde){
   collectionUnlocks=[];
   const s=G.horde,won=s.phase==='won'||!!s.night;G.winners=won?sorted.slice():[];

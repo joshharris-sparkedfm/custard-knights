@@ -77,3 +77,11 @@ test('two people on one sofa are told who won by name',()=>{
   vm.runInContext(code.split('\n')[0]+"\nvar title="+code.match(/title=(yours[^;]+);/)[1],c);return c.title};
  a.equal(title(1),'You win!');a.equal(title(2),'Player 2 wins!');
 });
+test('the line under the headline counts one KO and says who it means',()=>{
+ const from=page.indexOf('const n=CKLedger.plural,who='),line=page.slice(from,page.indexOf('\n',from)).replace(/ \}$/,'');a.ok(from>0);
+ const say=(m,me,solo=true)=>new Function('CKLedger','LIVES_MODES','sorted','me','m','G','solo','let sub;'+line+';return sub')(require('../game/ledger.js'),new Set(['lks','hotpie']),[{},me],me,m,{map:{name:'Frosty Keep'}},solo);
+ a.equal(say('ffa',{score:1}),'You finished #2 with 1 KO on Frosty Keep.');a.equal(say('ffa',{score:2}),'You finished #2 with 2 KOs on Frosty Keep.');
+ a.equal(say('lks',{score:1}),'You finished #2 with 1 KO.');a.equal(say('kotp',{score:1}),'You finished #2 with 1 point on the pie.');
+ a.equal(say('race',{laps:1}),'You finished #2, 1 lap done.');a.equal(say('race',{laps:0}),'You finished #2, 0 laps done.');
+ a.equal(say('ffa',{score:0,name:'Player 1'},false),'Player 1 finished #2 with 0 KOs on Frosty Keep.','a sofa has more than one You');
+});

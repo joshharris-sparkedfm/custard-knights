@@ -353,6 +353,14 @@
 @media(min-width:551px){
  .ck-battle .ck-battle-score{grid-template-columns:auto 1fr auto 1fr auto}
 }
+/* A short phone held sideways has your knight close under the boxes at the top, so
+   they are slim, and the task keeps out of the middle, where his YOU label is. */
+@media(max-width:940px) and (max-height:430px){
+ .ck-battle .ck-battle-hud{top:6px;height:46px}
+ .ck-battle .ck-battle-score{width:calc(100% - 165px);height:44px;padding:2px 8px 5px}
+ .ck-battle .ck-battle-tools{flex-direction:row}
+ .ck-battle .ck-battle-objective{top:56px;max-width:calc(50% - 44px);flex-direction:column;align-items:start;gap:2px}
+}
 
 /* Faction Front • a single setup view, with the full field framed at its native aspect. */
 .ck-battle .ck-battle-setup{padding:clamp(14px,3.8vh,46px) 3.2vw;background:linear-gradient(105deg,#160d23eb,#3a193699 48%,#1a1027c9),url(great-hall.webp) center/cover}

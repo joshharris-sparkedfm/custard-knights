@@ -836,7 +836,8 @@
   doc.addEventListener('keydown',onKey,true);doc.addEventListener('keyup',onKey,true);root.addEventListener('gamepaddisconnected',padDeparted);root.addEventListener('blur',loseFocus);root.addEventListener('focus',regainFocus);doc.addEventListener('visibilitychange',visibilityChanged);
   function pointerAim(e){if(focusedUI()||inputSuspended||e.pointerType==='touch')return;const r=canvas.getBoundingClientRect();pointer={x:(e.clientX-r.left)*viewW/r.width,y:(e.clientY-r.top)*viewH/r.height,active:true};pointerSerial++;}
   canvas.addEventListener('pointermove',pointerAim);canvas.addEventListener('pointerdown',e=>{if(e.pointerType==='touch')return;if(focusedUI()||inputSuspended||doc.hidden||disconnected||rankedPause?.paused)return;pointerAim(e);canvas.focus();if(e.button===0||e.button===2)pendingTaps.add('Mouse'+e.button);if(e.button===0)mouseAttack=true;if(e.button===2)mouseGuard=true;e.preventDefault();});const releaseMouse=e=>{if(e.button===0)mouseAttack=false;if(e.button===2)mouseGuard=false;};root.addEventListener('pointerup',releaseMouse);canvas.addEventListener('pointerleave',resetPointer);canvas.addEventListener('pointercancel',resetPointer);canvas.addEventListener('contextmenu',e=>e.preventDefault());
-  function resize(event){if(!opened||!snap)return;viewW=shell.clientWidth||innerWidth;viewH=shell.clientHeight||innerHeight;
+  let low=null,lowFor=0,roof=[],roofAt=NaN;
+  function resize(event){if(!opened||!snap)return;low=null;roofAt=NaN;viewW=shell.clientWidth||innerWidth;viewH=shell.clientHeight||innerHeight;
    if(viewW>=960&&vitals.parentNode!==hud)hud.append(objective,vitals);
    if(viewW<960&&vitals.parentNode!==bottom){shell.append(objective);bottom.prepend(vitals);}
    dpr=Math.min(root.devicePixelRatio||1,2);
@@ -1181,11 +1182,11 @@
    if(me?.alive){
     const pos=drawCache.get(me.id)||me;
     const flag=(snap.flags||[]).some(f=>f.carrier===me.id);
-    const top=(pos.y-camera.y+myTop-23)*z+viewH/2;
-    // Only where the camera has stopped, so the label holds still on a walk.
-    const labelBelow=top<151&&pos.y<camera.y&&camera.y<=viewH/2/z+1;
-    seen=[span(pos.y+myTop-(labelBelow?14:50),pos.y+(labelBelow?62:30))];
-    CKTournamentArt.marker(ctx,pos.x,labelBelow?pos.y+63:pos.y+myTop-23,flag?(Core.escorted(snap,me)?'ESCORTED':'FLAG'):'YOU',honours?career.badge(honours).trim:TEAM[me.team].color,labelBelow);
+    const top=(pos.y-camera.y+myTop-23)*z+viewH/2,tag=flag?(Core.escorted(snap,me)?'ESCORTED':'FLAG'):'YOU';
+    // Below him at the top rail, and on a small screen where he stands so high that a box at the top hides it.
+    const labelBelow=tagLow(top<151&&pos.y<camera.y&&camera.y<=viewH/2/z+1,(pos.x-camera.x)*z+viewW/2,top-24*z,top+3*z,tag.length*5*z,dt);
+    seen=[span(pos.y+myTop-(labelBelow?14:50),pos.y+(labelBelow?58:30))];
+    CKTournamentArt.marker(ctx,pos.x,labelBelow?pos.y+63:pos.y+myTop-23,tag,honours?career.badge(honours).trim:TEAM[me.team].color,labelBelow);
    }
    for(const p of snap.projectiles||[]){
     if(options.renderProjectile?.(ctx,p,TEAM[p.team].color,snap.elapsed))continue;
@@ -1209,13 +1210,24 @@
    if(mode==='ctf')for(const f of snap.flags)if(f.carrier===Core.standoff.carrier&&Math.abs(f.x-camera.x)*z<viewW*.4)seen.push(span(f.y-105,f.y+22));
    if(shout)announce(shout,me,still||options.herald.still(),dt,seen);
   }
+  // Which side his label is on. It moves only when the other side has been right
+  // for a moment, so a step or a dash never makes it jump. The boxes are measured
+  // now and then, because their words change.
+  function tagLow(rail,x,top,bottom,half,dt){
+   const now=performance.now();
+   if(!(now-roofAt<400)){roofAt=now;roof=[score,objective].filter(n=>!n.hidden&&n.getClientRects().length).map(n=>n.getBoundingClientRect());}
+   const spare=low?12:-5,want=rail||roof.some(r=>x+half+spare/2>r.left&&x-half-spare/2<r.right&&bottom+spare>r.top&&top-spare<r.bottom);
+   lowFor=want===low?0:lowFor+dt;
+   if(low===null||lowFor>.3){low=want;lowFor=0;}
+   return low;
+  }
   // The caption keeps under the score and off your knight. It gets out of the
   // way if he runs into it, and stays clear of the map and the thumb controls.
   function announce(shout,me,calm,dt,[you,...others]){
    const small=viewW<900||viewH<520,scale=small?(viewH<520?(root.CKHerald.NEWS[shout.call]?.loud?.58:.52):.72):1,H=root.CKHerald;
    if(!shout.room){
     const edge=(n,side)=>{const r=!n.hidden&&n.getClientRects().length?n.getBoundingClientRect():null;return r?r[side]:side==='bottom'?0:viewH;};
-    shout.room={top:Math.max(edge(score,'bottom'),edge(objective,'bottom'),0)+10,bottom:Math.min(edge(bottom,'top'),viewH)-10,art:new Map()};
+    shout.room={top:Math.max(edge(score,'bottom'),edge(objective,'bottom'),0)+10,bottom:Math.min(edge(bottom,'top'),viewH)-(viewH<340?4:10),art:new Map()};
     if(shout.call==='hens')shout.room.hens=true;
    }
    const pos=me?.alive&&(drawCache.get(me.id)||me);

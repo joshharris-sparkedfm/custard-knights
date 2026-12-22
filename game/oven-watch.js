@@ -435,7 +435,9 @@ function install(api){
   if(target===s.oven&&s.night&&!boss&&s.heat>0)return;
   if(target.kind){
    mechanics(target).age=0;
-   target.hp=Math.max(0,target.hp-amount);api.sound('clang');api.spark(target.x,target.y-14);
+   const chew=target.kind==='wall'&&!boss?rules.chew(s):1;
+   if(chew>1&&target.hp<=amount*chew)api.float(target.x,target.y-46,'Crunch!',cream);
+   target.hp=Math.max(0,target.hp-amount*chew);api.sound('clang');api.spark(target.x,target.y-14);
    if(target.kind==='wall'&&target.fuel>0){
     target.fuel=target.hp?target.fuel-1:0;hit(s,b,2);api.spark(b.x,b.y);
    }else if(target.kind==='wall'&&!boss&&rules.has(s,'glaze')){hit(s,b,1);api.spark(b.x,b.y);}

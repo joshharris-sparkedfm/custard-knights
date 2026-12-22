@@ -122,6 +122,16 @@ test('a good player alone on Hot has armoured hens that stay and peck. Everybody
  a.equal(cross(1,30),false);a.equal(cross(1,0),true,'a beginner');a.equal(cross(1,30,2),true,'a pair');a.equal(cross(2,30),true,'Extra hot');
  const t=court({heat:1,wave:2}),b=t.hen(690,440,'runner',{cd:1e9});t.you.score=30;t.run(DT);t.swing(t.you);a.equal(b.act?.kind,'cross','the light ones still come flying');
 });
+test('Extra hot hens crunch through a barricade in two pecks. Every other flock and the Long Night take six',()=>{
+ const pecks=(heat,wave)=>{
+  const t=court({heat,wave,at:[[60,60]]}),site=t.s.sites.find(q=>q.kind==='wall');t.you.x=-900;site.hp=H.TYPES.wall.max;const hp=[site.hp];
+  t.hen(site.x+40,site.y);t.run(24,()=>{if(site.hp!==hp.at(-1))hp.push(site.hp);return site.hp>0});a.equal(site.hp,0);
+  a.ok(hp.every(Number.isInteger),'a save only takes whole numbers');a.equal(t.said.includes('Crunch!'),heat===2&&wave<16);return hp.length-1;
+ };
+ a.deepEqual([0,1,2].map(heat=>pecks(heat,4)),[6,6,2]);a.equal(pecks(2,16),6);const oven=[1,2].map(heat=>{const t=court({heat,wave:4,at:[[60,60]]}),o=t.s.oven,was=o.hp;t.you.x=-900;t.hen(o.x+60,o.y);t.run(4);return was-o.hp});
+ a.ok(oven[0]>0);a.equal(oven[1],oven[0],'only barricades taste of biscuit');
+ a.deepEqual([0,1,2].map(spice=>H.chew({spice,wave:3})),[1,1,H.SPICES[2].chew]);a.equal(H.chew({spice:2,wave:H.LAST+1}),1);
+});
 test('it takes more hens to be a star on Hot when you share the kitchen with fewer helpers',()=>{
  const reach=(humans,score)=>{const t=court({heat:1,wave:1,at:[[640,520],[200,200],[200,700],[210,700]],humans}),b=t.hen(760,440,'hen',{cd:9});t.you.score=score;t.run(1.2);return t.you.y-b.y<70};
  a.deepEqual([1,2,3].map(n=>reach(n,10)),[true,false,false]);a.deepEqual([1,2,3].map(n=>reach(n,13)),[true,true,false]);a.equal(reach(4,19),true);

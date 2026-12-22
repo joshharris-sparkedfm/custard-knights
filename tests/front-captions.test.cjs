@@ -95,6 +95,16 @@ test('on every screen, in every lane, no caption covers your knight, his YOU lab
   }
  }
 });
+// A window can be so low that the knight fills it. He matters more than the words.
+test('where there is no room for a caption and your knight, only the knight is shown',()=>{
+ const h=stageUp({width:480,height:250,score:[16,7,300,51],task:[16,56,202,104],foot:176});let none=0,some=0;
+ for(const y of [236,300,420,560,900,1200,1564])for(const call of ['mygoal','hens','pinched','double','pielimanjaro']){
+  h.stage.clear();Object.assign(h.me,{x:900,y});h.run(.4);h.clear();h.stage.offer({call,by:'news',n:3,tint:'#ffd75a',...(H.NEWS[call]?{note:'We lead 1 to 0'}:{})});h.run(.3);
+  assert.equal(h.stage.live?.call,call);const k=h.knight();if(h.painted.length)some++;else none++;
+  for(const p of h.painted)assert.ok(over(p,k)<=2,`${call} covers him by ${over(p,k).toFixed(0)} with the knight at ${y}`);
+ }
+ assert.ok(none>10,'some had no room: '+none+', '+some);
+});
 // How much of the drawn YOU label is behind the score or the task, from 0 to 1.
 const hidden=(h,l,boxes)=>{const v=h.api.qa.aimState(),X=(l.x-v.camera.x)*v.zoom+v.width/2,Y=n=>(n-v.camera.y)*v.zoom+v.height/2,[t,b]=l.below?[Y(l.y-29),Y(l.y-6)]:[Y(l.y-24),Y(l.y+3)];
  return Math.max(...boxes.map(([x,top,right,foot])=>X+15*v.zoom>x&&X-15*v.zoom<right?Math.max(0,Math.min(b,foot)-Math.max(t,top))/(b-t):0));};

@@ -254,6 +254,13 @@ test('no line under a replay leaves one word alone in a wide empty box',()=>{
  assert.match(cut('showBonk'),/\$\('bonk'\)\.hidden=false;[^]*fitBonk\(\$\('bonkTitle'\)\);fitBonk\(\$\('bonkLine'\)\);/);
  for(const part of ['bonkTitle','bonkLine'])for(const [w,h] of [[568,320],[390,844],[1280,720]])assert.match(sheet(w,h).filter(r=>r[0].endsWith('#'+part)&&/font/.test(r[1])).at(-1)[1],/\*var\(--row,1\)\)/,part+' listens at '+w);
 });
+test('the words under a replay come up with the hit and stay up, on every screen and in every corner',()=>{
+ for(const [w,h] of [...SCREENS,[360,640],[667,375]])for(const side of ['','right','high','high right']){
+  const seen=(classes,part)=>{const on=new Set(['bonk',...classes.split(' ')]);let v='1';for(const [who,body] of sheet(w,h)){const [first,last]=who.split(' ');if((last||first)!=='#'+part||last&&!first.slice(1).split('.').every(c=>on.has(c)))continue;v=/(?:^|;)opacity:([\d.]+)/.exec(body)?.[1]??v;assert.doesNotMatch(body,/display:none|visibility:hidden/,who);}return v;};
+  assert.equal(seen(side,'bonkCard'),'0',`${w}x${h} ${side}: nothing is given away before the hit`);
+  for(const part of ['bonkCard','bonkTitle','bonkLine'])assert.equal(seen(side+' hit',part),'1',`${w}x${h} ${side}: ${part} cannot be seen after the hit`);
+ }
+});
 test('the red line never reaches Skip, on any phone held either way, and a phone turned over fits the words again',()=>{
  for(const [w,h] of [[320,568],[360,640],[390,844],[430,932],[533,320],[568,320],[667,375],[844,390]])for(const state of ['','right','high','high right']){
   const find=(who,what)=>{let v;for(const [s,body] of sheet(w,h))if(s===who)v=body.match(new RegExp('(?:^|;)'+what+':([^;]+)'))?.[1]??v;return v;};

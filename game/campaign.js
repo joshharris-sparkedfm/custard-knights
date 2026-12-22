@@ -16,7 +16,7 @@
  const crossingGuard=Object.freeze({name:'Bran',role:'Rice crossing guard',shield:'cream diagonal stripe'});
  const nodes=[
   {id:'banquet',title:'The Uninvited Guest',region:'Custardia',map:'courtyard',at:[10,70],requires:[],objective:'Break the pantry barricade, escort the cooks and pull Pip free before the door shuts.',spoons:['Escape through the pantry','Finish without being bonked','Escape within 90 seconds'],tip:'Swing at the wooden barricade. Walk near each cook to lead them out; stay close. Hold the pantry. At Pip, release Swing, then hold it to put down your sword and pull.',dialogue:['Recruit: One night guarding the Spoon. Then I get my spurs.','Rice King: Six guests. Clear that seventh place.','Pip: Wait. There’s a hand under the cloth.'],outro:['Pip: You put your sword down.','Recruit: I needed both hands to pull you through.','Pip: I tore your sleeve.','Sir Stirling: The king struck your name off the list.','Recruit: Pip, look at me. I’d put it down again.'],limit:180},
-  {id:'puddings',title:'The Last Oven',region:'Custardia',map:'courtyard',at:[25,52],requires:['banquet'],objective:'Protect the cooks’ three bakery supply stations through two waves. One must survive.',spoons:['Clear both waves with a stand remaining','Keep all three stands intact','Block or parry three attacks'],tip:'Watch the red warning over a stand. Bonk that raider before the warning fills.',dialogue:['Mabel: That’s a Rice Pudding siege bowl. Pointed at my ovens.','Alf: We sent them thirty sacks of flour. I loaded the cart.','Pip: Then why did their children come here for breakfast?'],outro:['Alf: Rind signed for thirty sacks of flour. None reached the ovens.','Mabel: Find Bran at the cooling channel. He counted the carts.'],limit:210},
+  {id:'puddings',title:'The Last Oven',region:'Custardia',map:'courtyard',at:[25,52],requires:['banquet'],objective:'Bonk the raiders before they smash the puddings.',spoons:['Beat both waves with a pudding left','Keep all three puddings whole','Block three attacks'],tip:'Red clock on a pudding? Bonk that raider first.',dialogue:['Mabel: That’s a Rice Pudding siege bowl. Pointed at my ovens.','Alf: We sent them thirty sacks of flour. I loaded the cart.','Pip: Then why did their children come here for breakfast?'],outro:['Alf: Rind signed for thirty sacks of flour. None reached the ovens.','Mabel: Find Bran at the cooling channel. He counted the carts.'],limit:210},
   {id:'guard',title:'The Borrowed Shield',region:'Rice border',map:'courtyard',at:[40,65],requires:['puddings'],objective:'Block Bran’s blows three times to fool the sentries, or defeat him to cross.',spoons:['Open the crossing','Fool the sentries or land a heavy or bash','Finish without being bonked'],tip:'Face Bran. Block as his spoon lifts, then let your guard refill. Three clashes fool the sentries. A heavy swing can break through instead.',dialogue:['Bran: Rind’s got my son. If I open the service crossing, he keeps him.','Recruit: That’s Mum’s baking tray. She sent me to find you.','Bran: His men are watching. Make it look like a fight.'],outro:['Bran: Mabel met me halfway with a loaf. I gave Rind half. Now he’s got thirty sacks and my boy.','Bran: I’ll take the winch. Cross the channel bridge. Biscuit practice is optional.'],limit:180},
   {id:'biscuit',title:'The Biscuit Test',region:'Optional training',map:'courtyard',at:[45,24],requires:['guard'],optional:true,objective:'Reflect three training arrows by facing the archer and blocking.',spoons:['Reflect three arrows','Reflect five arrows before leaving','Finish without being bonked'],tip:'Face the archer and release Block between shots so your guard refills. Reflections count on contact.',dialogue:['Biscuit Keeper: Optional lesson. I need three arrows back.','Recruit: Where did you lose them?','Biscuit Keeper: I haven’t fired them yet. Face me. Hold your shield up.','Recruit: That’s a biscuit!'],outro:['Biscuit Keeper: Take the big one for Bran’s boy. Tell him to eat round the pointy bits.'],limit:180},
   {id:'bridge',title:'Half a Bun',region:'Custardia',map:'frost',at:[56,53],requires:['guard'],objective:'Cross the cooling channel. Reach three dry landings, then hold the service approach for three seconds.',spoons:['Capture the far end','Cross without falling','Use a dash to cross a marked gap'],tip:'Follow the dry outer paths around the channel gaps, or dash straight across a marked gap. Gold landings save your position. Stop at the north saucer to share a bun if you like.',dialogue:['Sir Stirling: Hear the birds? I’ve worked here thirty years. First time I’ve heard them.','Recruit: Rind’s chained the wheel. How do we get across?','Sir Stirling: See the flour on the dry boards? Follow those little feet.'],outro:['Sir Stirling: I saw you pull Pip out with your bare hands.','Recruit: She stitched my sleeve up. The stitches spell Pip.'],limit:210},
@@ -79,6 +79,21 @@
   function persist(){try{if(storage)storage.setItem(KEY,JSON.stringify(save));saveError=!storage;}catch{saveError=true;}options.onSave&&options.onSave(save,saveError);}
   function select(id){if(unlocked(save,id)){save.selected=id;persist();return true;}return false;}
   function assist(value){save.assist=!!value;persist();}
+  // Assistance guards what the Last Oven puts at risk: its puddings. It grows
+  // a step with each lost try, to four at most, and is nothing when it is off.
+  // Until the first win the save already counts the tries.
+  let ovenLosses=0;
+  function ovenHelp(){
+   if(!save.assist)return 0;
+   const past=save.results.puddings;
+   return 1+Math.min(3,past?.spoons[0]?ovenLosses:past?.attempts||0);
+  }
+  // Two raiders come at once. With help the second hangs back, and in the end
+  // waits until the first is down.
+  function raiders(first,second){
+   first();const wait=[0,4,8][run.help]??Infinity;
+   if(wait)run.reserve={at:run.elapsed+wait,send:second};else second();
+  }
   function difficulty(value){save.difficulty=Object.hasOwn(difficulties,value)?value:'medium';persist();}
   function pace(){return difficulties[run.difficulty].pace;}
   function checkpoint(phase){save.checkpoint={id:run.node.id,phase};
@@ -420,12 +435,14 @@
    if(id==='banquet')banquet();
    if(id==='puddings'){
     const B=typeof module==='object'&&module.exports?require('./bakery-opening.js'):globalThis.CKBakeryOpening;B.layout(g,'siege');
-    run.stands=[{x:410,y:440,hp:4,label:'Mabel · Vanilla'},{x:640,y:440,hp:4,label:'Alf · Chocolate'},{x:460,y:620,hp:4,label:'Pip · Strawberry'}];
+    run.help=ovenHelp();const hp=4+run.help;
+    run.stands=[{x:410,y:440,label:'Mabel · Vanilla'},{x:640,y:440,label:'Alf · Chocolate'},{x:460,y:620,label:'Pip · Strawberry'}].map(s=>({...s,hp,max:hp}));
     if(save.promise)run.stands[save.promise==='pip'?2:1].barricade=true;
    run.staff=run.stands.map((s,i)=>({x:s.x,y:s.y-58,name:['Mabel','Alf','Pip'][i],color:['#FF8FB1','#FFD23F','#2EC4B6'][i],station:i}));run.supplyProgress=1;
-    spawn('stand-raider',1100,520,2);
-    const scout=spawn('stand-raider',1100,650,2);
-    if(save.promise)scout.scoutTarget=run.stands[save.promise==='pip'?2:1];
+    raiders(()=>spawn('stand-raider',1100,520,2),()=>{
+     const scout=spawn('stand-raider',1100,650,2);
+     if(save.promise)scout.scoutTarget=run.stands[save.promise==='pip'?2:1];
+    });
    }
    if(id==='guard'){run.guard=spawn('shield',720,440,5,crossingGuard.name);run.guard.crossingGuard=true;run.guard.color='#347983';run.guard.blade='spoon';run.guard.kit.helm='riceGuard';}
    if(id==='biscuit'){run.archer=spawn('archer',840,440,50,'Biscuit Keeper');run.archer.face=Math.PI;run.arrowT=1.5;run.exitT=null;}
@@ -440,13 +457,14 @@
   }
   function finish(won,reason){if(!run||run.status!=='playing'||run.prelude||won&&run.node.id==='rind'&&!(run.phase===3&&run.finale?.bowlProgress>=1))return null;const completed=run;completed.status=won?'won':'failed';completed.g.campaignRescuePaused=false;completed.g.over=true;if(engine.clearBanner)engine.clearBanner();else completed.g.banner=null;const id=completed.node.id;let bonus;
    if(id==='banquet')bonus=[completed.hits===0&&completed.falls===0,completed.elapsed<=90];
-   if(id==='puddings')bonus=[completed.stands.every(s=>s.hp===4),completed.blocks>=3];
+   if(id==='puddings')bonus=[completed.stands.every(s=>s.hp===s.max),completed.blocks>=3];
    if(id==='guard')bonus=[completed.staged||completed.heavies>0,completed.hits===0&&completed.falls===0];
    if(id==='biscuit')bonus=[completed.reflects>=5,completed.hits===0];
    if(id==='bridge')bonus=[completed.falls===0,completed.gapDash===true];
    if(id==='stirling')bonus=[completed.parries>0,!completed.resumed&&completed.hits===0&&completed.falls===0];
    if(id==='steve')bonus=[completed.eggOpened!==undefined&&completed.elapsed-completed.eggOpened<=60,completed.hits===0&&completed.falls===0];
    if(id==='rind')bonus=[completed.guardsHit>0,!completed.resumed&&completed.hits===0&&completed.falls===0];
+   if(id==='puddings')ovenLosses=won?0:ovenLosses+1;
    const spoons=[won,won&&bonus[0],won&&bonus[1]];const reward=award(save,id,{receipt:completed.receipt,spoons,elapsed:completed.elapsed,assisted:save.assist});save=reward.save;if(id==='bridge'&&won&&completed.bun?.left)save.sharedBun=true;
    if(id==='stirling'&&won&&reward.applied)save.whisk=completed.persuaded?'joined':'beaten';
    if(id==='guard'&&won&&reward.applied)save.bran=completed.staged?'staged':'hurt';
@@ -455,7 +473,7 @@
     save.ovenMemory=save.promise+(stand.hp>0?'-kept':'-lost');
    }
    const settledSave=normalize(save);
-   completed.result={id,roundId:completed.g.roundId,receipt:completed.receipt,won,reason:reason||'',spoons,added:reward.added,elapsed:completed.elapsed,assisted:save.assist,outro:won?[...completed.node.outro]:[completed.node.tip],next:(next(save)||{}).id||null,checkpoint:save.checkpoint&&save.checkpoint.id===id?{...save.checkpoint}:null};
+   completed.result={id,roundId:completed.g.roundId,receipt:completed.receipt,won,reason:reason||'',spoons,added:reward.added,elapsed:completed.elapsed,assisted:save.assist,help:completed.help||0,outro:won?[...completed.node.outro]:[completed.node.tip],next:(next(save)||{}).id||null,checkpoint:save.checkpoint&&save.checkpoint.id===id?{...save.checkpoint}:null};
    // Snapshot before any callback: a natural ending may boot a new quiet run.
    const result=completed.result;persist();
    if(reward.applied&&reward.added.length&&options.onReward)options.onReward(result,settledSave);if(options.onFinish)options.onFinish(result);return result;
@@ -499,11 +517,11 @@
    if(r.route===3)finish(true);
   }
   function tick(dt){if(!run||run.status!=='playing'||!Number.isFinite(dt)||dt<=0)return;if(run.prelude){run.elapsed+=dt;quietTick(dt);return;}run.elapsed+=dt;run.phaseT+=dt;const g=run.g,p=run.player,id=run.node.id;run.warnings=run.warnings.filter(w=>(w.t-=dt)>0&&(w.actor===undefined||living(g.ents[w.actor])&&!(g.ents[w.actor].stun>0)));run.effects=run.effects.filter(f=>(f.t-=dt)>0);
-   if(id==='rind'&&run.phase===2&&g.campaignRescuePaused)g.time=run.rescue.clock;else if(g.time<=0&&!run.finale?.diverting){finish(false,'Time ran out. '+run.node.tip);return;}
+   if(id==='rind'&&run.phase===2&&g.campaignRescuePaused)g.time=run.rescue.clock;else if(g.time<=0&&!run.finale?.diverting){finish(false,'Time ran out.');return;}
    if(!living(p))return;
    const enemies=g.ents.filter(e=>!e.human&&living(e));
    if(id==='banquet')banquetTick(dt,enemies);
-   if(id==='puddings'){if(!run.stands.some(s=>s.hp>0)){finish(false,'All pudding stands were smashed.');return;}if(enemies.length===0){if(run.wave===1){run.wave=2;const captain=spawn('stand-raider',1100,520,3,'Captain Whisk');captain.kit.helm='crest';spawn('stand-raider',1100,650,3);banner('ANGEL DELIGHT','Captain Whisk: Your ovens are hot. Our mill is dry. Where did you send the water?');}else finish(true);}}
+   if(id==='puddings'){if(!run.stands.some(s=>s.hp>0)){finish(false,'All three puddings got smashed.');return;}if(run.reserve&&(!enemies.length||run.elapsed>=run.reserve.at)){const {send}=run.reserve;run.reserve=null;send();}else if(enemies.length===0){if(run.wave===1){run.wave=2;raiders(()=>{spawn('stand-raider',1100,520,3,'Captain Whisk').kit.helm='crest';},()=>spawn('stand-raider',1100,650,3));banner('CAPTAIN WHISK!','Captain Whisk: Where did you send our water?');}else finish(true);}}
    if(id==='guard'&&(!enemies.length||run.blocks>=3)){
     run.staged=living(run.guard)&&run.blocks>=3;
     if(run.staged){run.guard.swing=0;run.guard.blocking=false;clearTell(run.guard);}
@@ -571,19 +589,20 @@
    if(role==='archer'){return out;}
    if(role==='marshal'){if(e.step==='warn'&&e.target)out.faceTo=Math.atan2(e.target.y-e.y,e.target.x-e.x);if(e.step==='stalk'){out.block=true;if(e.guardLock<=0)e.guard=1.5;if(d>160){out.mx=Math.cos(angle)*.5;out.my=Math.sin(angle)*.5;}}return out;}
    if(role==='stand-raider'){
+    const calm=1+.35*(run.help||0);
     const s=e.scoutTarget?.barricade&&e.scoutTarget.hp>0?e.scoutTarget:
      run.stands.filter(q=>q.hp>0).sort((a,b)=>distance(e,a)-distance(e,b))[0];
     if(!s)return out;
     if(e.standTarget&&e.standTarget!==s)cancelStandAttack(e);
     if(distance(e,s)>60){
-     cancelStandAttack(e);const v=engine.steer(e,s.x,s.y);out.mx=v.x;out.my=v.y;
+     cancelStandAttack(e);const v=engine.steer(e,s.x,s.y),speed=1-.1*(run.help||0);out.mx=v.x*speed;out.my=v.y*speed;
     }else{
      const name=run.staff[run.stands.indexOf(s)].name;
      if(!e.standTimer){
-      e.standTimer=1.4/pace();e.standTarget=s;
-      run.warnings.push({x:s.x,y:s.y,r:55,t:e.standTimer,max:e.standTimer,label:'Protect this pudding',actor:e.id});
+      e.standTimer=1.4/pace()*calm;e.standTarget=s;
+      run.warnings.push({x:s.x,y:s.y,r:55,t:e.standTimer,max:e.standTimer,label:'Save '+name,actor:e.id});
       e.standWarningSerial=(e.standWarningSerial||0)+1;e.standWarningKey='stand:'+e.id+':'+e.standWarningSerial;
-      banner('PROTECT THIS PUDDING',s.label+' stand: bonk its raider before the red warning fills.',{kind:'hazard',key:e.standWarningKey,duration:e.standTimer});
+      banner('SAVE '+name.toUpperCase()+'’S PUDDING!','',{kind:'hazard',key:e.standWarningKey,duration:e.standTimer});
      }
      e.standTimer-=dt;
      if(e.standTimer<=0){
@@ -595,16 +614,17 @@
        for(const q of run.g.ents)if(q.campaignRole==='stand-raider'&&living(q)&&distance(q,s)<=92){
         cancelStandAttack(q);scatter(q,q.x-s.x,q.y-s.y,1.1);
        }
-       banner('THE BARRICADE HELD',name==='Pip'?'Pip: That bought us a moment. Get him while he’s dripping!':'Alf: Now’s your chance! They can’t see a thing.');
+       banner('THE BARRICADE HELD',name==='Pip'?'Pip: Get him while he’s dripping!':'Alf: Now! They can’t see a thing.');
        return out;
       }
       s.hp--;
-      banner('PUDDING UNDER ATTACK',s.label+' stand: '+s.hp+'/4. Bonk its raider.',{kind:'objective',key:'stand-hit:'+e.id});
+      banner(s.hp>0?'BONK THAT RAIDER!':name.toUpperCase()+'’S PUDDING IS GONE','',{kind:'objective',key:'stand-hit:'+e.id});
      }
     }
-    if(d<90)e.combatTimer=(e.combatTimer||0)+dt*pace();
+    // The same calm covers his sword. A saved pudding is no use to a bonked knight.
+    if(d<90)e.combatTimer=(e.combatTimer||0)+dt*pace()/calm;
     const cycle=(e.combatTimer||0)%2.4;
-    readyCut(e,out,dt,cycle>1.1&&cycle<1.8,d<90,.7/pace());return out;
+    readyCut(e,out,dt,cycle>1.1&&cycle<1.8,d<90,.7/pace()*calm);return out;
    }
    const defend=role==='examiner';const shield=role==='shield';const cycle=(run.elapsed*(defend?1:pace())+e.id*.35)%(defend?2.7:3.8);
    if(shield&&cycle<2.4&&e.guardLock<=0){out.block=true;e.guard=Math.min(1.5,e.guard+dt*3);}
@@ -613,7 +633,7 @@
    return out;
   }
   function event(k,data={}){if(!run||run.status!=='playing'||run.prelude)return;const p=run.player,g=run.g,id=run.node.id;
-   if(k==='ko'){const e=g.ents.find(q=>q.id===data.v);if(e&&!e.human){e.respawn=Infinity;if(id==='rind'&&e===run.boss&&run.phase<2&&e.dead)rescue();if(e.campaignRole==='archer'||e.campaignRole==='examiner'){e.dead=false;e.hp=e.campaignMaxHp;e.inv=1;}return;}if(data.v===p.id){if(data.src==='pit')run.falls++;if(id==='bridge'&&run.falls<3){banner('BACK TO THE CHECKPOINT',(3-run.falls)+' falls remaining. Take the outer path if needed.');}else finish(false,data.src==='pit'?'You fell from the route.':'You were bonked. '+run.node.tip);}}
+   if(k==='ko'){const e=g.ents.find(q=>q.id===data.v);if(e&&!e.human){e.respawn=Infinity;if(id==='rind'&&e===run.boss&&run.phase<2&&e.dead)rescue();if(e.campaignRole==='archer'||e.campaignRole==='examiner'){e.dead=false;e.hp=e.campaignMaxHp;e.inv=1;}return;}if(data.v===p.id){if(data.src==='pit')run.falls++;if(id==='bridge'&&run.falls<3){banner('BACK TO THE CHECKPOINT',(3-run.falls)+' falls remaining. Take the outer path if needed.');}else finish(false,data.src==='pit'?'You fell from the route.':'You were bonked.');}}
    if(k==='respawn'&&data.id===p.id){p.x=run.checkpoint.x;p.y=run.checkpoint.y;p.hp=p.campaignMaxHp;p.vx=p.vy=0;}
    if(k==='block'&&data.id===p.id){run.blocks++;run.testBlocks=(run.testBlocks||0)+1;}
    if(k==='parry'&&data.id===p.id){run.blocks++;run.parries++;run.testBlocks=(run.testBlocks||0)+1;}
@@ -638,7 +658,7 @@
    return s===run.mabel?'Open the parcel with Mabel':s===h.spoon?'Open the parcel':s===h.stirling?'Sign the cooks’ petition':s===h.bran?'Walk with Bran’s boy':'Talk to '+s.name;
   }if(run.prelude)return run.quietKind==='homecoming'?(run.homecoming.vow?'Home safe · '+(run.homecoming.vow==='spoon'?'Take the parcel':run.homecoming.vow==='bridge'?'Walk with Bran’s boy':'Stand with the cooks')+' · tell Mabel':run.homecoming.rind.invited?'Rind is in · Return to Mabel':'Talk to Mabel to finish · Rind is by the east gate'):run.quietKind==='opening'?['Talk to Mabel','Pick up tray','Follow the arrow to the banquet'][run.phase]:['Choose flour or water','Follow the arrow to the kitchen'][run.phase];const id=run.node.id,aliveEnemies=run.g.ents.filter(e=>!e.human&&living(e)).length;
    if(id==='banquet'){if(run.phase===0)return `1/4 · ${run.barricadeOpen?'Barricade open':'Swing at barricade: '+Math.max(0,run.g.crateHp[run.cage.r*32+run.cage.c])+'/3 hits left'} · ${2-aliveEnemies}/2 guards bonked`;if(run.phase===1)return `2/4 · ${run.staff.filter(s=>s.rescued).length}/3 cooks safe · Walk near each cook; stay close`;if(run.phase===2)return `3/4 · Hold pantry: ${run.hold.toFixed(1)}/6s · ${aliveEnemies} guards left`;return distance(run.player,run.zone)>=run.zone.r?'4/4 · Reach Pip at the pantry door':!run.pull.released?'Release Swing first · Pip needs both hands':`4/4 · Hold Swing to pull Pip free · ${run.hold.toFixed(1)}/3s`;}
-   if(id==='puddings')return `Bakery siege · Wave ${run.wave}/2 · ${run.stands.filter(s=>s.hp>0).length}/3 cooks’ supply stations intact`;
+   if(id==='puddings'){const left=run.stands.filter(s=>s.hp>0).length;return `Wave ${run.wave} of 2 · ${left} pudding${left===1?'':'s'} left`;}
    if(id==='guard')return `Fool the sentries · Block ${Math.min(3,run.blocks)}/3 or defeat Bran · ${run.guard.hp}/5`;
    if(id==='biscuit')return `${run.reflects}/3 arrows reflected${run.exitT!==null?' · Extra spoon: '+run.reflects+'/5':''}`;
    if(id==='bridge')return run.route<3?`${run.route}/3 checkpoints · ${3-run.falls} falls left`:`Far end: ${run.hold.toFixed(1)}/3s`;
@@ -889,8 +909,8 @@
     }
     if(q.hp>0&&!globalThis.CKChapterArt?.prop(ctx,16+i,q.x,q.y-6,74))globalThis.CKTournamentArt?.feast?.(ctx,1,q.x,q.y-9,69);
     const hp=Math.max(0,q.hp),near=distance(run.player,q)<111;
-    if(globalThis.CKChapterArt&&hp===4&&!near&&!q.barricade)return;
-    marker({...q,r:35,labelOffset:-53},hp?run.staff[i].color:'#978494',q.label.split(' · ')[0]+' '+hp+'/4'+(q.barricade?' · Covered':''));
+    if(globalThis.CKChapterArt&&hp===q.max&&!near&&!q.barricade)return;
+    marker({...q,r:35,labelOffset:-53},hp?run.staff[i].color:'#978494',q.label.split(' · ')[0]+' '+hp+'/'+q.max+(q.barricade?' · Covered':''));
    });
    if(run.cage&&run.g.grid[run.cage.r][run.cage.c]==='x'){
     if(run.node.id==='rind')marker({...run.cage,r:36,callout:true},'#FFD23F','Swing to free Bran');
@@ -908,7 +928,7 @@
    ctx.restore();
   }
   function stop(){if(run){run.g.campaignInterlude=false;run.g.campaignRescuePaused=false;if(engine.clearBanner)engine.clearBanner();else run.g.banner=null;}run=null;}
-  function restore(raw){save=normalize(raw);persist();return save;}
+  function restore(raw){save=normalize(raw);ovenLosses=0;persist();return save;}
   return {begin,beginFinale:(g,api)=>begin('rind',g,api,false,true),beginHomecoming,beginPrelude,beginAftermath,playerInput,drawScenery,drawForeground,tick,input,event,draw,finish,stop,select,assist,difficulty,restore,objective,get save(){return save;},get run(){return run;},get saveError(){return saveError;},
    // The one thing in this scene that only a swing can open.
    target(){const q=run&&(run.cage||run.finale?.jam);return q&&run.g.grid[q.r][q.c]==='x'?q:null;},unlocked:id=>unlocked(save,id),next:()=>next(save)};

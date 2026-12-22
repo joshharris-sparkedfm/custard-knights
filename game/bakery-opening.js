@@ -264,7 +264,8 @@
   const urgent=hits.length>0,active=q.hp>0;
   const close=Math.hypot(q.x-r.player.x,q.y-r.player.y)<111;
   const held=r.spill&&r.spill.x===q.x&&r.spill.y===q.y&&r.elapsed-r.spill.at<1.05;
-  if(active&&q.hp===4&&!urgent&&!close&&!q.barricade&&!held)return;
+  const max=q.max||4;
+  if(active&&q.hp===max&&!urgent&&!close&&!q.barricade&&!held)return;
   const name=r.staff[i].name;
   const label=urgent?'Save '+name:!active?name+' · Lost':held?name+' · Held':q.barricade?name+' · Braced':name;
   // The compact controls cover the lower edge of the yard. Put the
@@ -281,9 +282,11 @@
   c.lineTo(half,10);c.lineTo(half-6,16);c.lineTo(-half+6,16);c.lineTo(-half,10);
   c.lineTo(-half,-9);c.closePath();c.fill();c.stroke();
   c.fillStyle=active?'#fff2d5':'#dcc8ba';c.fillText(label,0,active?-3:1);
-  if(active)for(let j=0;j<4;j++){
+  // Assistance gives a pudding more hits. The row keeps its width.
+  const step=68/max;
+  if(active)for(let j=0;j<max;j++){
    c.fillStyle=j<q.hp?(urgent?'#ffba69':r.staff[i].color):'#62404a';
-   c.fillRect(-32+j*17,7,13,4);
+   c.fillRect(-32+j*step,7,step-4,4);
   }
   if(urgent){
    const progress=Math.max(...hits.map(w=>1-w.t/w.max));

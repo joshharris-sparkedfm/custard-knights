@@ -2063,9 +2063,11 @@ function renderDeviceRecovery(){
  if(!missing.length){seatAsk='';seatThen=null;recoveryPicked=-1;}
  const hidden=!missing.length||deferSeatPrompt(),at=hidden?'':visibleScreen()?.id;
  const restore=hidden&&box.contains(document.activeElement);
- const fresh=box.hidden&&!hidden;box.hidden=hidden;
+ const fresh=box.hidden&&!hidden;
+ // Asked every frame. Writing the same answer again makes the browser style the whole page again.
+ const show=(e,off)=>{if(e.hidden!==off)e.hidden=off;};show(box,hidden);
  // With a seat lost, the box holds the way on. Resume would only be refused.
- if(live)$('resumeBtn').hidden=!NET.role&&missing.length>0;
+ if(live)show($('resumeBtn'),!NET.role&&missing.length>0);
  // Part of the screen where there is room for it, so it never covers another button.
  const spot=at==='lobby'?$('lobbyList'):at==='pause'?$('resumeBtn').parentNode:at==='end'?$('board'):null;
  const parent=spot?spot.parentNode:recoveryHome;
@@ -2698,6 +2700,7 @@ function courtProp(c,th,col,x,y){
  return courtModel(c,col,courtRows[th],x+T/2,y+T-size*46/120,size);
 }
 const prizeSlots={bow:0,cannon:1,bombs:2,crossbow:3,croissant:4};
+const prizeInk=new Map(); // One shade for a plinth, one for the floor, and a glow for each colour of prize.
 function drawPrize(p,pad){
  const col=pad?prizeSlots[p.item]:p.kind==='steve'?3:p.kind==='norr'?4:p.tier-1;
  if(col==null||!joinery.naturalWidth||!(col>=0&&col<=4))return false;
@@ -2707,14 +2710,11 @@ function drawPrize(p,pad){
  ctx.save();
  // Pool the shadow on the ground. Keep the pickup itself out of additive blending.
  ctx.translate(x,p.y+(pad?-1:13));ctx.scale(pad?.66:1,pad?.5*.66:.42); // On a plinth it stays inside the ring.
- const shade=ctx.createRadialGradient(0,0,2,0,0,25);
- shade.addColorStop(0,`rgba(18,8,21,${pad?.88:.7})`);if(pad)shade.addColorStop(.5,'rgba(18,8,21,.6)');shade.addColorStop(1,'rgba(18,8,21,0)');
- ctx.fillStyle=shade;ctx.fillRect(-25,-25,50,50);ctx.restore();
+ const ink=(key,r,to,stops)=>{let g=prizeInk.get(key);if(!g){g=ctx.createRadialGradient(0,0,r,0,0,to);for(const [at,tint] of stops())g.addColorStop(at,tint);prizeInk.set(key,g);}return g;};
+ ctx.fillStyle=ink(!!pad,2,25,()=>[[0,`rgba(18,8,21,${pad?.88:.7})`],...(pad?[[.5,'rgba(18,8,21,.6)']]:[]),[1,'rgba(18,8,21,0)']]);ctx.fillRect(-25,-25,50,50);ctx.restore();
  ctx.save();ctx.translate(x,y);
- const aura=ctx.createRadialGradient(0,0,6,0,0,38);
  // Keep the plinth's velvet and brass clear.
- aura.addColorStop(0,rgba(hue,pad?.13:.28));aura.addColorStop(1,rgba(hue,0));
- ctx.fillStyle=aura;ctx.fillRect(-38,-38,76,76);
+ ctx.fillStyle=ink(hue+!!pad,6,38,()=>[[0,rgba(hue,pad?.13:.28)],[1,rgba(hue,0)]]);ctx.fillRect(-38,-38,76,76);
  ctx.rotate((pad?-.38:0)+.065*Math.sin(wind));
  // Pickups precede the actor batch, so the live prop cannot overwrite a staged rider.
  if(pad||p.kind!=='steve'||!liveCast()||!CKArmour.stage(ctx,[{scenery:'yolkKey',x:0,y:0,scale:width*.576,turn:SET.flash?p.t*1.36:0}]))
@@ -3091,8 +3091,14 @@ function drawBg(){
   if(th==='grass'){ c.fillStyle='rgba(90,165,75,.85)'; c.beginPath(); c.ellipse(mx-30,my-26,7,4,-.5,0,7); c.fill(); c.beginPath(); c.ellipse(mx+33,my-4,6,4,.6,0,7); c.fill(); } }
  // walls: one strip per row so knights can walk behind them
  const w2=wl.getContext('2d'); w2.setTransform(1,0,0,1,0,0); w2.clearRect(0,0,wl.width,wl.height); w2.lineJoin='round';
+ // Most of a strip is empty air. Note which stretches of each row hold a wall, leaves and
+ // lean included, so that only those are laid down again every frame.
+ wl.runs=[];
  for(let r=0;r<ROWS;r++){ w2.setTransform(2,0,0,2,0,2*(r*WB-(OY+r*T-HH)));
-  for(let cc=0;cc<COLS;cc++){ const t=g[r][cc]; if(set&&(!r||!cc||r===ROWS-1||cc===COLS-1))continue; if(t==='#'||t==='h') drawWall(w2,cc,r,t,at,P,R,th); }
+  const runs=wl.runs[r]=set&&(r!==1||CKTournamentArt.lantern.naturalWidth)?[]:[[0,W]];
+  for(let cc=0;cc<COLS;cc++){ const t=g[r][cc]; if(set&&(!r||!cc||r===ROWS-1||cc===COLS-1))continue; if(t==='#'||t==='h'){ drawWall(w2,cc,r,t,at,P,R,th);
+   const last=runs.at(-1),from=Math.max(0,cc*T-T*.6),to=Math.min(W,cc*T+T*1.6);
+   if(last&&from<=last[1]+T*6)last[1]=Math.max(last[1],to);else runs.push([from,to]); } }
   if(!set&&!CKTournamentArt.lantern.naturalWidth&&r===0){ const y0=OY-HH+6; for(const col of [8,15,22]){ const x=col*T+T/2;
    if(th==='grass'){ w2.strokeStyle='#3E8C3A'; w2.lineWidth=3; for(let k=-1;k<=1;k++){ w2.beginPath(); w2.moveTo(x+k*9,y0-2); w2.quadraticCurveTo(x+k*12+3,y0+14,x+k*9+2,y0+26+Math.abs(k)*6); w2.stroke(); } w2.fillStyle='#5DB050'; for(let k=0;k<5;k++){ w2.beginPath(); w2.ellipse(x-10+k*5,y0+8+(k%2)*9,4,2.6,k*.6,0,7); w2.fill(); } }
    else if(th==='ice'){ w2.fillStyle='#FFFFFF'; w2.strokeStyle='rgba(100,140,190,.7)'; w2.lineWidth=1.2; w2.beginPath(); w2.moveTo(x-16,y0-2); w2.quadraticCurveTo(x,y0+6,x+16,y0-2); w2.lineTo(x+16,y0-6); w2.lineTo(x-16,y0-6); w2.closePath(); w2.fill(); w2.stroke(); }
@@ -3502,13 +3508,13 @@ function custardAt(x,y){
  if(G.ev?.kind==='custard'&&floodable(c,r))return clamp(Math.min(G.ev.max-G.ev.t-.3,G.ev.t)*3,0,1);
  return !G.campaign&&G.map.theme==='bog'&&G.grid[r]?.[c]==='m'?1:0;
 }
-function castFalls(){
+function castFalls(inShot=()=>true){
  for(const e of G.ents){
-  if(e.dead||e.falling>0)continue;
+  if(e.dead||e.falling>0||!inShot(e.x,e.y,160))continue;
   const r=e.r*sizeMul(e)*brawlScale(e),k=r/64*(e.fx.steve||onHorse(e)?1.26:1),wet=custardAt(e.x+dusk*r,e.y+r*1.3);
   const on=(e.dashT>0?.55:1)*(e.fx.ghost?.28:1)*(1-(e.waterDepth||0)*.69);
-  for(const [kind,deep] of [[SHADE.fall,(FALL[G.map.theme]??.72)*(1-wet)],[SHADE.syrup,STAIN*wet]]){
-   if(deep<.02)continue;
+  for(const kind of [SHADE.fall,SHADE.syrup]){
+   const deep=kind===SHADE.fall?(FALL[G.map.theme]??.72)*(1-wet):STAIN*wet;if(deep<.02)continue;
    ctx.save();ctx.globalAlpha=on*deep;ctx.translate(e.x,e.y+r*.78);ctx.scale(k*dusk,k);ctx.drawImage(shadePicture(kind),-90,-60);ctx.restore();
   }
  }
@@ -3879,7 +3885,7 @@ function drawOverhead(e,slot){
  else if(!G.horde||e.human||e.hp<mh)CKTournamentArt.health(ctx,e.x,top-7,mh>3?70:42,e.hp/mh,G.horde?e.color:e.crossingGuard?'#79e4d4':isTeams(G.mode)?e.team==='red'?TOM:'#89d9ff':e.color,mh<=4||e.campaignMaxHp&&mh<=8?mh:0);
  if(!duel)CKChapterArt.status(ctx,e.x,top-7,mh>3?70:42,e.protect,e.fx.shield,e.charge);
  if(LIVES_MODES.has(G.mode)&&!e.chick){ for(let i=0;i<3;i++){ ctx.fillStyle=i<e.lives?CUST:'#4A3668'; ctx.strokeStyle=INK; ctx.lineWidth=1.5; ctx.beginPath(); ctx.arc(e.x+(i-1)*11,top+(slot?.hearts??9),3.5,0,7); ctx.fill(); ctx.stroke(); } }
- ctx.font=`800 14px ${NUN}`; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.lineWidth=3.5; ctx.strokeStyle=INK; ctx.lineJoin='round';
+ ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.lineWidth=3.5; ctx.strokeStyle=INK; ctx.lineJoin='round';
  const warn=G.campaign&&e.campaignTell&&!(e.stun>0||e.swing>0);
  const open=G.campaign&&e.marshal&&e.step==='exhausted';
  if(warn||open){
@@ -3901,7 +3907,7 @@ function drawOverhead(e,slot){
   }
   const p=clamp(open?e.timer/(e.recoveryMax||2.8):e.campaignWindup||0,0,1);
   ctx.fillStyle='#241820f5';rr(ctx,x-w-2,y-10,2*w+4,21,5);ctx.fill();
-  ctx.fillStyle=open?'#95f4db':p>.78?'#fff1bd':'#ffb282';
+  ctx.fillStyle=open?'#95f4db':p>.78?'#fff1bd':'#ffb282';ctx.font=`800 14px ${NUN}`;
   ctx.fillText(open?'STRIKE':'BLOCK',x,y-2);
   ctx.fillStyle=open?'#53e4c6':'#ff704f';
   ctx.fillRect(x-w,y+6,w*p,3);ctx.fillRect(x+w-w*p,y+6,w*p,3);
@@ -4060,11 +4066,11 @@ function padFill(p){
  p.full=Math.max(p.full||0,p.cd);
  return NET.role==='client'?p.fill||0:clamp(1-p.cd/p.full,0,1);
 }
-function padRing(p){
+function padRing(p,seen=true){
  if(fittings.naturalWidth!==1152)return;
  const u=T*1.3/120,k=padFill(p),y=p.y-4.4*u,still=!SET.flash||!SET.shake;
  const arc=(to,w,col,grow=1)=>{ctx.beginPath();ctx.ellipse(p.x,y,37.8*u*grow,28.7*u*grow,0,-Math.PI/2,-Math.PI/2+to*Math.PI*2);ctx.lineWidth=w;ctx.strokeStyle=col;ctx.stroke();};
- if(p.item&&!p.had)p.pop=G.clock;p.had=!!p.item;
+ if(p.item&&!p.had)p.pop=G.clock;p.had=!!p.item;if(!seen)return;
  ctx.save();
  // A near-black groove with a near-white fill: how far it has got shows without the colour.
  if(k<1)arc(1,11.4*u,'#170a12');
@@ -4351,7 +4357,7 @@ function inJelly(col,c,r,amount){
  CKTrifle.jelly(ctx,row+'/'+col,q=>courtModel(q,col,row,96,96,192),(c+.5)*T,foot,size,T*.06+size*14/120,stillNow()?0:G.clock,c*2.3+r,amount);
 }
 function drawWallRow(r){
- const y=OY+r*T-HH,amount=jellyNow(),strip=(a,b)=>{if(b>a)ctx.drawImage(wl,a*2,r*WB*2,(b-a)*2,WB*2,a,y,b-a,WB)};
+ const y=OY+r*T-HH,amount=jellyNow(),strip=(a,b)=>{for(const run of wl.runs?.[r]||[[0,W]]){const x=Math.max(a,run[0]),w=Math.min(b,run[1])-x;if(w>0)ctx.drawImage(wl,x*2,r*WB*2,w*2,WB*2,x,y,w,WB);}};
  if(amount<1)strip(0,W);
  if(!amount)return;
  const row=G.grid[r],hedges=[];let from=0;
@@ -4484,8 +4490,10 @@ function crackLines(c,k,n){
   c.fillStyle=col;c.fill();
  }
 }
+let gloom=null; // The court never changes size, so neither does this.
 function darkCorners(){
- const vg=ctx.createRadialGradient(W/2,OY+(H-OY)/2,260,W/2,OY+(H-OY)/2,820*T/40); vg.addColorStop(0,'rgba(14,6,28,0)'); vg.addColorStop(1,'rgba(14,6,28,.58)'); ctx.fillStyle=vg; ctx.fillRect(0,OY,W,H-OY);
+ if(!gloom){gloom=ctx.createRadialGradient(W/2,OY+(H-OY)/2,260,W/2,OY+(H-OY)/2,820*T/40);gloom.addColorStop(0,'rgba(14,6,28,0)');gloom.addColorStop(1,'rgba(14,6,28,.58)');}
+ ctx.fillStyle=gloom; ctx.fillRect(0,OY,W,H-OY);
 }
 // Two planked squares look alike to anyone who cannot see the red one, so this one shouts.
 function hatchMark(size){
@@ -4821,7 +4829,7 @@ function drawParts(){
   else if(p.kind==='lightning'){ctx.save();ctx.globalAlpha=lf*(SET.flash?1:.45);ctx.strokeStyle='#9DDCFF';ctx.lineWidth=SET.flash?4:2;ctx.beginPath();ctx.moveTo(p.x,p.y);for(let i=1;i<=5;i++)ctx.lineTo(p.x+(p.tx-p.x)*i/5+(i<5?(i%2?8:-8):0),p.y+(p.ty-p.y)*i/5);ctx.stroke();ctx.restore();}
   else if(p.kind==='bonk')CKFlockFx.drawStar(ctx,p,SET.flash,quietScenery.matches);
   else if(p.kind==='conf'){const d=p.size*(1.8-lf);ctx.globalAlpha=lf*.42;ctx.drawImage(impactDust.flour,p.x-d,p.y-d*.7,2*d,d*1.4)}
-  else if(p.kind==='spark'){ ctx.save(); ctx.globalCompositeOperation='lighter'; ctx.strokeStyle=p.col; ctx.lineCap='round'; ctx.lineWidth=p.size*.5*lf+1; ctx.beginPath(); ctx.moveTo(p.x,p.y); ctx.lineTo(p.x-p.vx*.035,p.y-p.vy*.035); ctx.stroke(); ctx.restore(); }
+  else if(p.kind==='spark'){ const cap=ctx.lineCap; ctx.globalCompositeOperation='lighter'; ctx.strokeStyle=p.col; ctx.lineCap='round'; ctx.lineWidth=p.size*.5*lf+1; ctx.beginPath(); ctx.moveTo(p.x,p.y); ctx.lineTo(p.x-p.vx*.035,p.y-p.vy*.035); ctx.stroke(); ctx.globalCompositeOperation='source-over'; ctx.lineCap=cap; } // Dozens at once, so no save and restore.
   else if(p.kind==='ring'){
    // Short glancing fragments preserve impact colour without drawing a target.
    ctx.save();ctx.globalAlpha=lf*(SET.flash ? .86 : .47);ctx.strokeStyle=p.col;
@@ -4923,11 +4931,13 @@ function draw(){
  const party={ev:G.ev,mayhem:G.mayhem,t:G.clock,still:stillNow(),W,H,OY,T,ents:G.ents,loot:[...G.pickups,...G.pads.filter(p=>p.item)],view:{x:Math.max(0,-offX/scale),y:Math.max(0,-offY/scale),w:0,h:0,top:0},screen:{x:-offX/scale,y:-offY/scale,w:stW/scale,h:stH/scale}};
  party.view.w=Math.min(W,(stW-offX)/scale)-party.view.x;party.view.h=Math.min(H,(stH-offY)/scale)-party.view.y;
  party.view.top=clamp((hudY+hudS*74-offY)/scale-party.view.y,0,party.view.h*.4);
+ // A phone follows its knight, so much of the arena is off the glass. The margin covers shake and punch.
+ const S=party.screen,inShot=(x,y,r)=>x+r>S.x-60&&x-r<S.x+S.w+60&&y+r>S.y-60&&y-r<S.y+S.h+60;
  darkCorners(); // In the scenery pass, so corner spawns retain their colours.
  CKTrifle.under(ctx,party);
  drawBases();
  dusk=!G.horde&&fitted&&G.map.theme==='factory'?-1:1; // Everybody throws their shade the way the walls do.
- castFalls();grounded=true;
+ castFalls(inShot);grounded=true;
  drawWarnings();
  for(const b of G.bombs){
   if(b.meteor){
@@ -4935,7 +4945,7 @@ function draw(){
    emberLight(ctx,b.tx,b.ty,k,G.clock,true);
   }else if(b.t>=b.fl&&!b.z)emberLight(ctx,b.x,b.y,clamp((b.t-b.fl)/b.fuse,0,1),G.clock);
  }
- for(const p of G.pads) padRing(p);
+ for(const p of G.pads) padRing(p,inShot(p.x,p.y,70));
  for(const b of G.bananas) drawBanana(b);
  if(G.mode==='kotp'&&G.hill) drawHill(G.hill);
  if(G.mode==='flags'&&G.flags) G.flags.forEach(drawFlag);
@@ -4974,10 +4984,10 @@ function draw(){
    // and the original per-row occlusion pass on every other map.
    if(bakedInterior&&r>0&&r<ROWS-1){
     for(const x of [0,W-T])ctx.drawImage(wl,x*2,r*WB*2,T*2,WB*2,x,OY+r*T-HH,T,WB);
-   }else drawWallRow(r);
+   }else if(inShot(S.x,OY+r*T,T*2))drawWallRow(r);
   }
-  for(let c=0;c<COLS;c++) if(G.grid[r][c]==='x') drawCrate(c,r);
-  for(const p of G.pads)if(p.r===r)drawPadItem(p); // It floats, so a crate behind it must not cover it.
+  for(let c=0;c<COLS;c++) if(G.grid[r][c]==='x'&&inShot(c*T+T/2,OY+r*T,T*2)) drawCrate(c,r);
+  for(const p of G.pads)if(p.r===r&&inShot(p.x,p.y,110))drawPadItem(p); // It floats, so a crate behind it must not cover it.
   if(r&&sided())for(const e of rows[r-1])if(markBehindBlock(e))CKTeamMarks.floor(ctx,e.team,e.x,markY(e),Math.max(e.r*sizeMul(e)*.62*brawlScale(e),10/scale));
   const list=rows[r]; if(list.length>1) list.sort((a,b)=>a.y-b.y); for(const e of list){if(G.horde&&e.kind)CKWatch.paintProp(ctx,G,e,SET.flash&&SET.shake?G.clock:0);else if(G.horde&&e.chick)CKWatch.paintEnemy(ctx,G,e,drawFlockChicken,SET.flash&&!!SET.shake);else{drawKnight(e);drawInCustard(e);}}
  }
@@ -5425,8 +5435,9 @@ function drawViews(){
 }
 // Keep one small, anonymous sample in the desktop process for the next fault.
 let nextHealthSample=0,lastHealthArea='';
+const onDesktop=location.protocol==='custard:';
 function sampleDesktop(now){
- if(location.protocol!=='custard:')return;
+ if(!onDesktop)return;
  const front=massBattleUI?.active(),battle=front?massBattleUI.snapshot():null;
  const room=front?'front':G?.demo?'menu':G?.campaign?'story':'arena';
  const oven=room==='arena'&&G?.horde;
@@ -6227,7 +6238,8 @@ function drawHonours(){
  // One person alone gets the arrow. Friends get names, so nobody asks who that is.
  if(!honoursCast.some(e=>e.tag))stageNames(px,honoursCast,spots.map(s=>s.x),honoursCast.some(e=>e.sulk)?spots.map(s=>s.y+s.size*9+16):506);
 }
-function drawCollectionPodiums(){for(const c of document.querySelectorAll('.collectionPodium'))if(c.getClientRects().length)drawCollectionPreview(c,loadProfile(1),{time:quietHall()?2.1:performance.now()/1000,pose:true});}
+function drawCollectionPodiums(){for(const c of podiums)if(c.getClientRects().length)drawCollectionPreview(c,loadProfile(1),{time:quietHall()?2.1:performance.now()/1000,pose:true});}
+const podiums=document.getElementsByClassName('collectionPodium'); // Keeps itself up to date, so no search of the page every frame.
 
 /* ---------- wardrobe ---------- */
 let wardWho=1,wardPreview='helm',wardStart=0,wardLook='front',wardRide='',wardStep=0,fitting=null;

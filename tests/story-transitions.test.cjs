@@ -33,6 +33,25 @@ function uiHarness(){
  const canvas=()=>find(e=>e.tag==='canvas'&&!find(p=>p.id==='campaignStory').hidden);
  return {ui,doc,find,button,canvas,launches,campaign,presented,paints};
 }
+// On a small phone the tip sat under the last button, off the bottom of the card.
+test('after a loss the tip is read first, then both ways to try again, and only then the spoons',()=>{
+ const h=uiHarness();
+ for(const n of C.nodes)for(const assisted of [false,true]){
+  h.ui.ended({id:n.id,won:false,assisted,help:1,reason:'You were bonked.',checkpoint:n.id==='rind'?{id:'rind',phase:1}:null,added:[],receipt:'r',next:null,outro:[]});
+  const panel=h.find(e=>e.id==='campaignResult').children[0],kids=panel.children,at=f=>kids.findIndex(f);
+  const tip=at(e=>e.className==='note'),retry=at(e=>e.tag==='button'&&/^Retry(:| now)/.test(e.textContent)),help=at(e=>e.textContent==='Retry with assistance'),spoons=at(e=>e.className==='result-ledger');
+  assert.ok(tip>0&&kids[tip].textContent.length>10,n.id);assert.ok(tip<retry,n.id+' tip first');
+  assert.equal(help,assisted?-1:retry+1);assert.ok(spoons>Math.max(retry,help),n.id+' spoons last');
+  assert.equal(kids.filter(e=>e.className==='result-ledger').length,1);assert.equal(kids.at(-1).textContent,'Story map');
+ }
+ // A win keeps its spoons above the button that goes on.
+ h.ui.ended({id:'guard',won:true,added:[1],receipt:'w',next:'biscuit',outro:[]});
+ const kids=h.find(e=>e.id==='campaignResult').children[0].children;
+ assert.ok(kids.findIndex(e=>e.className==='result-ledger')<kids.findIndex(e=>e.tag==='button'));
+ // The short card lays the two retries side by side, with the picture beside the title.
+ const css=fs.readFileSync(require.resolve('../game/seventh-place.css'),'utf8').replaceAll('\r',''),at=css.indexOf('@media(max-height:433px){\n #campaignResult'),short=css.slice(at,css.indexOf('\n}',at));
+ assert.match(short,/flex-flow:row wrap/);assert.match(short,/>button\.btn\{flex:1 1 0;min-width:40%/);assert.match(short,/\.result-banner\{position:absolute/);
+});
 // Enter used to land on Pause, so a beginner pressing it to move on stopped the film.
 test('a film always offers one next step, by button or by touching the picture, and never pauses for it',()=>{
  for(const [id,label] of [['banquet','Start encounter'],['guard','Start encounter']]){
@@ -76,8 +95,8 @@ test('a lost chapter offers both retries and its tip, on a phone as well',()=>{
  assert.equal(h.find(e=>e.dataset?.lost==='true').dataset.lost,'true');
  h=lost(true,2);h.button('Retry now');assert.ok(h.find(e=>e.className==='note'&&e.textContent==='Next try: tougher puddings and slower raiders.'));
  const css=require('node:fs').readFileSync(require.resolve('../game/seventh-place.css'),'utf8').replace(/\r/g,'');
- const small=css.slice(css.indexOf('both ways to try again are on show'),css.indexOf('A phone on its side'));
- assert.match(small,/max-height:433px/);assert.match(small,/\[data-lost=true\]>\.note\{display:block/);assert.match(small,/\.result-banner\{height:48px;min-height:48px/);
+ const small=css.slice(css.indexOf('After a loss on a small phone'),css.indexOf('A phone on its side'));
+ assert.match(css,/#campaignResult \.campaign-panel\[data-lost=true\]>\.note\{display:block/);assert.match(small,/max-height:433px/);assert.match(small,/\.result-banner\{position:absolute[^}]*min-height:0/);
 });
 // The rule for short screens stopped at 600 pixels wide, so the smallest phone kept the tall picture and lost the words and Next.
 test('a film keeps its words over the picture and Next on show on every phone held sideways',()=>{

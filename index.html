@@ -960,7 +960,7 @@ const LIL='"Lilita One", Impact, sans-serif', NUN='Nunito, "Trebuchet MS", sans-
 /* Maps: top-left quadrant (15x8), mirrored both ways. # wall  h hedge  w well  x crate  o pit  ^ spikes  ~ ice  > < conveyor  W weapon pad  S spawn */
 const MAPS={
  courtyard:{name:'Castle Courtyard',theme:'grass',q:["S.......S......","..hhh..........","..h.....^......",".......x....#..","....##.........","....#......h...",".x...........W.","...........^..w"]},
- frost:{name:'Frosty Keep',theme:'ice',q:["S.......S......","..~~~~~...##...",".~~##~~~....ooo","..~#.....x..ooo","...........~W~~","....##.....^ooo","..~~~~.x....ooo","..~~~~........x"]},
+ frost:{name:'Frosty Keep',theme:'ice',flagRow:5,q:["S.......S......","..~~~~~...##...",".~~##~~~....ooo","..~#.....x..ooo","...........~W~~","....##.....^ooo","..~~~~.x....ooo","..~~~~........x"]},
  factory:{name:'Pie Factory',theme:'factory',q:["S......x.......","...>>>>>>>>>>oo","...........x...","..#x#..S.^...##","..#.#..........","......>>>>>>>^.","..x..........W.","..........x...."]},
  dungeon:{name:"Dragon's Larder",theme:'dungeon',q:["S.....x.S....LL",".............LL","...LL.#....^.LL","...LL.#........","...x.....LL....",".........LL..#.","..........x..#.","..........W...^"]},
  roof:{name:'Rooftop Rumble',theme:'roof',q:["S.......S......","..x.........x..","....#..........","..oo.......ooo.","..oo.......ooo.","......j..#.....","...x..oo....W..","......oo..oo..."]},
@@ -1282,7 +1282,7 @@ function newGame(demo,setup){ heraldStage.clear();
  // mode setup: the pie hill, the two pies, the race gates
  if(LIVES_MODES.has(mode)) G.chaosRate/=2; if(mode==='hotpie') G.hot={holder:null,t:12,max:12,round:0,wait:1.5,passT:-9};
  if(mode==='kotp'){ const c=openSpot(W/2,OY+(H-OY)/2,300); G.hill={x:c.x,y:c.y,r:110,t:30}; }
- if(mode==='flags'){ const my=OY+(H-OY)/2; G.flags=[[W*.5,my],[W*.27,my],[W*.73,my]].map(([x,y],i)=>{ const f=openSpot(x,y,180,70); return {x:f.x,y:f.y,r:78,cap:0,own:null,name:'ABC'[i],tick:0}; }); G.flags.sort((a,b)=>a.x-b.x); G.flags.forEach((f,i)=>f.name='ABC'[i]); G.teamPts={red:0,blue:0}; }
+ if(mode==='flags'){ G.flags=flagSpots(78).map((f,i)=>({x:f.x,y:f.y,r:78,cap:0,own:null,name:'ABC'[i],tick:0})); G.teamPts={red:0,blue:0}; }
  if(mode==='heist'){ const mid=pts=>pts.reduce((a,p)=>({x:a.x+p.x/pts.length,y:a.y+p.y/pts.length}),{x:0,y:0}); const rh=nearestFloor(Math.min(...left.map(p=>p.x))+T,mid(left).y), bh=nearestFloor(Math.max(...right.map(p=>p.x))-T,mid(right).y);
   G.pies=[{team:'red',hx:rh.x,hy:rh.y,x:rh.x,y:rh.y,carrier:null,home:true,dropT:0},{team:'blue',hx:bh.x,hy:bh.y,x:bh.x,y:bh.y,carrier:null,home:true,dropT:0}]; }
  if(mode==='race'){ G.cps=[nearestFloor(W/2,OY+T*1.5),nearestFloor(W-T*1.5,OY+(H-OY)/2),nearestFloor(W/2,H-T*1.5),nearestFloor(T*1.5,OY+(H-OY)/2)]; }
@@ -1362,6 +1362,18 @@ function helmetFx(x,y,col,metal,id){
  G.parts.push({kind:'helmet',droppedHelm:true,kit:source?.kit||{metal},house:source?.house,color:col,x,y,z:30,vz:420,vx:rand(-160,160),vy:rand(-80,80),rot:0,vr:rand(-14,14),col,metal,life:2.4,max:2.4}); }
 function freeSpot(){ return pick(G.floor); }
 // the most open floor spot near a point: counts open tiles within the pie's radius
+// Flag Frenzy: B stands on the line down the middle, and A and C mirror each
+// other, so neither team starts nearer. Rings keep a sprint apart, so one knight
+// can never hold two. They like plain floor near the middle, unless the map
+// names a row for B.
+function flagSpots(ring){
+ const my=OY+(H-OY)/2,mid=COLS/2,row=G.map.flagRow;
+ const best=(list,x,y)=>list.map(p=>({...p,s:G.floor.reduce((n,f)=>n+(Math.hypot(f.x-p.x,f.y-p.y)<ring),0)-Math.hypot(p.x-x,p.y-y)/40})).sort((a,b)=>b.s-a.s)[0];
+ const clear=r=>G.grid[r][mid]==='.';
+ const b=row?{x:W/2,y:centerOf(mid,row).y}:best(G.grid.flatMap((_,r)=>clear(r)?[{x:W/2,y:centerOf(mid,r).y},...(clear(r+1)?[{x:W/2,y:centerOf(mid,r).y+T/2}]:[])]:[]),W/2,my)||nearestFloor(W/2,my);
+ const a=best(G.floor.filter(f=>f.x<W/2&&Math.hypot(f.x-b.x,f.y-b.y)>=ring*3.3),W*.27,my)||nearestFloor(W*.27,my);
+ return [a,b,{x:W-a.x,y:a.y}];
+}
 function openSpot(x,y,reach=250,r=110){ let best=null,bs=-1e9; for(const f of (G.floor||[])){ const d=Math.hypot(f.x-x,f.y-y); if(d>reach) continue; let n=0; for(const g of G.floor){ if(Math.abs(g.x-f.x)<r&&Math.abs(g.y-f.y)<r&&Math.hypot(g.x-f.x,g.y-f.y)<r) n++; } const sc=n-d/60; if(sc>bs){bs=sc;best=f} } return best||nearestFloor(x,y); }
 function nearestFloor(x,y){ let b=G&&G.floor?G.floor[0]:{x,y},bd=1e9; for(const f of (G.floor||[])){ const d=Math.hypot(f.x-x,f.y-y); if(d<bd){bd=d;b=f} } return b; }
 function spawnPointFor(e){
@@ -1953,7 +1965,9 @@ function botInput(e,dt){
   if(isChicken(e)) ai.goal=G.mode==='race'?'race':(G.ev&&G.ev.kind==='chicken')?'run':'peck';
   else if(G.mode==='flags'&&G.flags&&!ai.flee){ const mine=G.flags.filter(f=>f.own===e.team), want=G.flags.filter(f=>f.own!==e.team).sort((a,b)=>Math.hypot(a.x-e.x,a.y-e.y)-Math.hypot(b.x-e.x,b.y-e.y)), guard=e.id%3===0&&mine.length;
    const f=guard?mine.sort((a,b)=>Math.hypot(a.x-e.x,a.y-e.y)-Math.hypot(b.x-e.x,b.y-e.y))[0]:want[0]||mine[0];
-   if(f){ const d=Math.hypot(f.x-e.x,f.y-e.y), foeNear=best&&Math.hypot(best.x-e.x,best.y-e.y)<110; if(!(d<f.r&&foeNear)){ ai.goal='go'; const a=Math.random()*6.3, rr2=Math.random()*f.r*.5; ai.gx=f.x+Math.cos(a)*rr2; ai.gy=f.y+Math.sin(a)*rr2; } } }
+   if(f){ const d=Math.hypot(f.x-e.x,f.y-e.y), foeNear=best&&Math.hypot(best.x-e.x,best.y-e.y)<110; if(!(d<f.r&&foeNear)){ ai.goal='go'; const a=Math.random()*6.3, rr2=Math.random()*f.r*.5; ai.gx=f.x+Math.cos(a)*rr2; ai.gy=f.y+Math.sin(a)*rr2;
+     // Never aim for a crate or a pit inside the ring. Stand on the nearest good tile instead.
+     if(!passable(tcol(ai.gx),trow(ai.gy))){ let bd=1e9; for(let r=trow(f.y)-2;r<=trow(f.y)+2;r++)for(let c=tcol(f.x)-2;c<=tcol(f.x)+2;c++){ const p=centerOf(c,r),d2=Math.hypot(p.x-e.x,p.y-e.y); if(passable(c,r)&&d2<bd&&Math.hypot(p.x-f.x,p.y-f.y)<f.r*.9){ bd=d2; ai.gx=p.x; ai.gy=p.y; } } } } } }
   else if(G.mode==='kotp'&&!ai.flee&&(!e.wpn||Math.random()<.5)){ const h=G.hill, d=Math.hypot(h.x-e.x,h.y-e.y); if(d<640&&Math.random()<(d<h.r?.9:.6)){ ai.goal='go'; const a=Math.random()*6.3, rr2=Math.random()*h.r*.45; ai.gx=h.x+Math.cos(a)*rr2; ai.gy=h.y+Math.sin(a)*rr2; if(d<h.r&&best&&Math.hypot(best.x-e.x,best.y-e.y)<120) ai.goal=null; } }
   else if(G.mode==='heist'){ const own=G.pies.find(q=>q.team===e.team), enemy=G.pies.find(q=>q.team!==e.team), attacker=e.id%2===0;
    if(e.carry){ ai.goal='go'; ai.gx=own.hx; ai.gy=own.hy; }
@@ -3676,7 +3690,10 @@ function drawFlag(f){ const col=f.own==='red'?TOM:f.own==='blue'?'#4DA8FF':CREAM
  if(silk.naturalWidth===1152){
   // The rug corners sit just inside the capture distance. Cords, post and
   // finial stay fixed through six poses of the fly.
-  standardRug(f.x,f.y,f.own,f.r*1.85,f.contested);
+  // No rug hangs over a drop. It would look like somewhere to stand.
+  ctx.save();ctx.beginPath();
+  for(let r=trow(f.y)-2;r<=trow(f.y)+2;r++)for(let c=tcol(f.x)-3;c<=tcol(f.x)+3;c++)if(!'oL'.includes(G.grid[r]?.[c]||'o'))ctx.rect(c*T,OY+r*T,T,T);
+  ctx.clip();standardRug(f.x,f.y,f.own,f.r*1.85,f.contested);ctx.restore();
   const frame=Math.floor(t*8+f.x)%6;
   regalia(frame,f.own==='red'?1:f.own==='blue'?2:0,f.x+22.2,f.y-26.5,86);
   ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='900 18px Georgia';

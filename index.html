@@ -3073,7 +3073,7 @@ function metalStops(g,m){ const M=METALS[m]; g.addColorStop(0,M[0]); g.addColorS
 function metalL(m,x0,y0,x1,y1){ return metalStops(ctx.createLinearGradient(x0,y0,x1,y1),m); }
 function metalR(m,x,y,r){ return metalStops(ctx.createRadialGradient(x-r*.4,y-r*.45,r*.05,x,y,r*1.1),m); }
 function gauntlet(e,x,y,r){ const gr=r*.23, p=new Path2D(); p.arc(x,y,gr,0,7); cel(p,e.color,shade(e.color,-.32),shade(e.color,.42),gr*.55,gr*.28,2.5); }
-function plumeCols(e){ if(G.ev&&G.ev.kind==='disco'){ const h=Math.round(G.clock*240+e.id*45)%360; return [`hsl(${h},95%,60%)`,`hsl(${h},100%,82%)`,`hsl(${h},80%,36%)`]; } return [e.color,shade(e.color,.5),shade(e.color,-.38)]; }
+function plumeCols(e){ if(G.ev&&G.ev.kind==='disco'){ const h=Math.round(G.clock*240+e.id*45)%360; return [`hsl(${h},95%,60%)`,`hsl(${h},100%,82%)`,`hsl(${h},80%,36%)`]; } const c=e.tuft||e.color; return [c,shade(c,.5),shade(c,-.38)]; }
 /* ---------- cel shading ----------
    Every part is a flat base colour, a crisp shadow crescent on the lower right, a crisp highlight crescent on the upper left,
    and a bold ink outline. The crescents are the part minus a shifted copy of itself (even-odd fill inside a clip). */
@@ -6428,6 +6428,7 @@ function writeLedger(roster){
 // A court portrait for each rival, painted once from the knights themselves.
 // Bots dress differently every match, so here each of them sits in their best:
 // pudding, helm, plume, metal, cloth, plume colour, emblem and the wall behind.
+// Everywhere else a plume takes its colour from the pudding. Only a tuft beats that.
 const COURT={
  'Sir Loin':['custardia','horned','brush','steel','#FF5A4E','#FF5A4E','heart','#4a78ad'],
  'Lady Bug':['angel','sallet','twin','dark','#d8263a','#2a1a2e','sun','#6c9a45'],
@@ -6446,7 +6447,7 @@ const rivalFaces={};
 function rivalFace(names){
  const size=Math.round(50*Math.min(3,Math.max(1.5,window.devicePixelRatio||1))),due=names.filter(n=>!rivalFaces[n]);
  const cast=due.map((n,j)=>{const [house,helm,plume,metal,color,tuft,emblem]=COURT[n]||COURT['Sir Loin'];
-  return mkKnight({id:230+j,hero:1,house,kit:{helm,plume,metal},color,plume:tuft,emblem,face:Math.PI*(NAMES.indexOf(n)%2?.42:.58)});});
+  return mkKnight({id:230+j,hero:1,house,kit:{helm,plume,metal},color,tuft,emblem,face:Math.PI*(NAMES.indexOf(n)%2?.42:.58)});});
  const drawn={},keep=ctx;
  try{
   if(cast.length)stageCast(cast,0,true);

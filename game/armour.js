@@ -122,6 +122,7 @@ uniform float bird;
 uniform float mounted;
 uniform vec3 team;
 uniform vec3 plumage;
+uniform vec3 tuft;
 uniform vec3 alloy;
 uniform float sunset;
 uniform float pitch;
@@ -144,7 +145,7 @@ void main(){
  if(material==63){result=vec4(.135,.055,.125,1.)*.86;return;}
  int m=material;
  bool hen=bird>0.&&(link>=10||mounted==0.);
- vec3 base=m==0?team:m==8?plumage:colors[clamp(m,0,32)];
+ vec3 base=m==0?team:m==8?(link==9?tuft:plumage):colors[clamp(m,0,32)];
  if(hen&&m==6)base=coat;
  if(hen&&m==10)base=accent;
  if(m==1&&link!=6)base=alloy;
@@ -373,7 +374,7 @@ function initialise(){
  gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
  gl.useProgram(program);
  gl.disable(gl.SCISSOR_TEST);
- for(const key of ['joint[0]','bowPull','mounted','thrust','bird','motion','pitch','team','plumage','alloy','sunset','houseFinish','skylight','pool','field','keyLight','counterLight','waterDepth','lens','ink','coat','accent'])locations[key]=gl.getUniformLocation(program,key);
+ for(const key of ['joint[0]','bowPull','mounted','thrust','bird','motion','pitch','team','plumage','tuft','alloy','sunset','houseFinish','skylight','pool','field','keyLight','counterLight','waterDepth','lens','ink','coat','accent'])locations[key]=gl.getUniformLocation(program,key);
  const buffers=[];let offset=0;
  for(const key of Object.keys(kit.parts)){
   const {v,idx}=readMesh(key);
@@ -1656,7 +1657,7 @@ function prepare(actors,clock,detail,options){
    const trim=e.visitor||e.scenery||e.chef!=null||e.marshal||e.crossingGuard||e.broodBoss?0:e.house==='angel'?3:e.house==='rice'?2:1;
    gl.uniform1f(locations.houseFinish,trim);
    gl.uniform2f(locations.pool,incident(e,options.world),['ice','bog','ctf'].includes(options.scene)?1:0);
-   rgb(locations.team,e.color);rgb(locations.plumage,e.chef!=null?staff[e.chef].skin:e.house==='angel'?'#ff76a9':e.house==='rice'?'#85d3ff':e.factionSpriteCache?'#c53326':e.color);
+   rgb(locations.team,e.color);const plumage=e.chef!=null?staff[e.chef].skin:e.house==='angel'?'#ff76a9':e.house==='rice'?'#85d3ff':e.factionSpriteCache?'#c53326':e.color;rgb(locations.plumage,plumage);rgb(locations.tuft,e.tuft||plumage);
    rgb(locations.alloy,e.regimentBot&&e.house==='custardia'?'#b78653':e.kit?.metal==='dark'?'#514765':e.kit?.metal==='gold'?'#eca943':'#96a7bc');
    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,entry.buffer);
    // Hens are made of closed shells. Their far sides never need shading.

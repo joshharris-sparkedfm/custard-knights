@@ -58,7 +58,7 @@ function create(fetchMesh){
  }
  const meshes=new Map(),tiles=new Map(),palette=colours.map(parse);
  let length=0,points,buffer,depth,w,half,unit,eye,slope,projected,skin,actor,joints;
- let triangles=0,casts=0,water=0,lamp,lightR,lightG,lightB,coat=0,trim=0;
+ let triangles=0,casts=0,water=0,lamp,lightR,lightG,lightB,coat=0,trim=0,tuft=0;
  function mesh(key,lod){
   const id=key+':'+lod;
   if(!meshes.has(id)){
@@ -212,7 +212,7 @@ function create(fetchMesh){
    nx*=norm;ny*=norm;nz*=norm;
    const metal=material===1||material===2||material===3||material===7;
    const occ=1-.49*(b[i+11]&255)/255;
-   let colour=palette[material]??0x694236,shine=0;
+   let colour=(material===8&&link===9?tuft:palette[material])??0x694236,shine=0;
    if(hen&&material===6)colour=coat;else if(hen&&material===10)colour=trim;
    if(link===8&&(material===0||material===6)&&skin.cloth)colour=skin.cloth===1?(material===6?0x1c4f82:0xf2d4a3):(material===6?0x3d1c17:0xad5426);
    if(slope===.225&&!(horse&&link>=10)&&link!==14){
@@ -399,7 +399,7 @@ function create(fetchMesh){
   skin=pose;actor=e;joints=mat;w=size;half=size*.5;unit=half/(skin.tight?1.56:2.56+.67*(skin.wide?1:skin.ride));
   eye=skin.tight?1.16:.91+.67*skin.ride;slope=detail?.225:.42;projected=sqrt(1-slope*slope);
   coat=skin.coat?parse(skin.coat[0]):0;trim=skin.coat?parse(skin.coat[1]):0;
-  palette[0]=parse(e.color);palette[8]=parse(skinTone);
+  palette[0]=parse(e.color);palette[8]=parse(skinTone);tuft=parse(e.tuft||skinTone);
   const metal=e.regimentBot&&e.house==='custardia'?0xb78653:e.kit?.metal==='dark'?0x514765:e.kit?.metal==='gold'?0xeca943:0x96a7bc;
   for(const key of parts){
    // Clustering the two sides of a thin blade or cape can weld their

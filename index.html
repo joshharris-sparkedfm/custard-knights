@@ -1914,7 +1914,7 @@ function awayPoint(e,ox,oy,dist){ const a0=Math.atan2(e.y-oy,e.x-ox); let best=n
  for(const da of [0,.6,-.6,1.2,-1.2,1.8,-1.8]){ const x=cx(e.x+Math.cos(a0+da)*dist), y=cy(e.y+Math.sin(a0+da)*dist); if(!passable(tcol(x),trow(y)))continue; const sc=Math.hypot(x-ox,y-oy)-Math.abs(da)*40; if(sc>bs){bs=sc;best={x,y};} }
  return best||{x:cx(e.x+Math.cos(a0)*dist),y:cy(e.y+Math.sin(a0)*dist)}; }
 function botInput(e,dt){
- if(G.practice)return {mx:0,my:0,atk:false,dash:false,block:false,faceTo:null};
+ if(G.practice)return practicePartner(e);
  if(G.campaign&&ADVENTURE){const input=ADVENTURE.input(e,dt);if(input)return input;}
  const ai=e.ai, D=G.diff; let mx=0,my=0,atk=false,dash=false,faceTo=null,path=false;
  // walk: follow the flow field; its waypoints are always passable tiles, so pit avoidance must not cancel it
@@ -4787,7 +4787,7 @@ const menuFocus=new Map(),screenReturn=new Map();
 const esc=t=>String(t).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
 function menuControls(sc){const recovery=$('deviceRecovery'),roots=[sc];if(recovery&&!recovery.hidden&&!sc.contains(recovery))roots.push(recovery);return roots.flatMap(root=>[...root.querySelectorAll('button,input,select,summary,[tabindex="0"]')]).filter(el=>!el.hidden&&el.getClientRects().length&&!el.disabled);}
 function rememberMenuFocus(){const sc=visibleScreen();if(sc&&sc.contains(document.activeElement))menuFocus.set(sc.id,document.activeElement);return sc;}
-function focusScreen(el){if(!el||el.hidden||el.id==='cupResults'&&el.contains(document.activeElement))return;const controls=menuControls(el),saved=menuFocus.get(el.id),action=el.id==='firstLaunch'?$('onboardingJump'):el.id==='cupResults'?controls.find(b=>b.dataset.cupFocus?.includes('-vote-')||b.dataset.cupFocus==='next'):el.id==='end'&&controls.find(b=>b.closest('.podiumActions')),target=controls.includes(saved)?saved:action||controls.find(b=>!b.hasAttribute('data-back'))||controls[0];if(target){target.focus();target.scrollIntoView({block:'nearest'});}}
+function focusScreen(el){if(!el||el.hidden||el.id==='cupResults'&&el.contains(document.activeElement))return;const controls=menuControls(el),saved=menuFocus.get(el.id),action=el.id==='firstLaunch'?$('onboardingJump'):el.id==='practiceResult'?$('practiceLeave'):el.id==='cupResults'?controls.find(b=>b.dataset.cupFocus?.includes('-vote-')||b.dataset.cupFocus==='next'):el.id==='end'&&controls.find(b=>b.closest('.podiumActions')),target=controls.includes(saved)?saved:action||controls.find(b=>!b.hasAttribute('data-back'))||controls[0];if(target){target.focus();target.scrollIntoView({block:'nearest'});}}
 function showScreen(id){ warningAudioBlocked=!!id;syncWarningAudio();const from=rememberMenuFocus();if(from?.id==='controls'&&id!=='controls')controlsDraft=null;if(id==='settings')syncSettings();if(id==='howto')refreshControlHelp();if(id&&from&&from.id!==id&&['menu','quickRoute','friendsRoute','lobby'].includes(from.id)&&id!=='menu')screenReturn.set(id,from.id); if(id&&id!=='pause')cueMusic(id==='wardrobe'?'wardrobe':'menu'); SCREENS.forEach(k=>{ const el=$(k); if(el) el.hidden=(k!==id); }); if(id==='pause')prepareHonours(false);if(id==='menu')refreshHome();if(id==='quickRoute')refreshQuick();if(id==='setup')refreshHouses(); if(id)queueMicrotask(()=>focusScreen($(id))); }
 function backScreen(){const sc=visibleScreen();if(sc?.id==='controls'){showScreen('settings');return;}if((NET.menuOpen||paused&&G&&!G.demo&&!G.over)&&sc?.id==='settings'){showScreen('pause');return;}if(NET.role==='client'){leaveOnline();return;}if(NET.role==='host'&&sc?.id==='setup'){showLobby();return;}showScreen(screenReturn.get(sc?.id)||'menu');}
 document.querySelectorAll('[data-back]').forEach(b=>{if(b.closest('#quitDialog,#firstLaunch,#practiceResult'))return;b.addEventListener('click',backScreen);});
@@ -5102,7 +5102,7 @@ function startPractice(origin='howto',returns=false){
  practice={previous,returns,lesson:returns?CKReturnSchool.create(G,{fire,sound:sfx,bombs:returns==='bombs'}):CKOnboarding.create(me.x,me.y),shown:null};
  if(returns)terrainDirty=true;
  $('practiceTitle').textContent=returns==='bombs'?'Bomb volley complete':returns?'Perfect return':'Ready to brawl';
- $('practiceSummary').textContent=returns==='bombs'?'You cleared the blast and sent the next bomb back to Rose. In a brawl, every bomb gets one return and the fuse keeps burning.':returns?'You blocked Moss’s bolt and turned the next shot towards Rose.':'You moved, swung, guarded, dashed and aimed a bow shot with the real controls.';
+ $('practiceSummary').textContent=returns==='bombs'?'You cleared the blast and sent the next bomb back to Rose. In a brawl, every bomb gets one return and the fuse keeps burning.':returns?'You blocked Moss’s bolt and turned the next shot towards Rose.':'You can move, swing, block, dash and fire. That is all of it.';
  showScreen(null);paused=false;$('pauseBtn').hidden=false;$('practicePauseRetry').hidden=false;$('quitBtn').textContent='Leave practice';showTouch(true);matchMusic();practiceRender();return true;
 }
 function bombPrompts(state,button,touching){
@@ -5146,18 +5146,33 @@ function renderReturns(state){
 function practiceRender(){if(!practice)return;const state=practice.lesson.state(),stage=state.stage;
  if(practice.input!==INPUT)$('practiceHud').classList.toggle('touchLesson',INPUT==='touch');
  if(practice.returns){renderReturns(state);return;}
+ // Let the first arrow land before the result covers it.
+ if(state.completed&&!G.over){practice.shotAt??=G.clock;if(G.clock-practice.shotAt<.9){$('practicePrompt').textContent='Good shot!';return;}}
  if(practice.shown===stage&&practice.input===INPUT&&practice.controls===CONTROLS)return;
- const changed=practice.shown!==stage;if(changed&&stage==='ranged'){const me=G.ents.find(isMine),aim=localAim.get(me);giveWeapon(me,'bow');practice.lesson.aim(me.face,'move');practice.aimMouseX=mouse.x;practice.aimMouseY=mouse.y;practice.aimPadX=aim?.padX||0;practice.aimPadY=aim?.padY||0;}
  practice.shown=stage;practice.input=INPUT;practice.controls=CONTROLS;const pad=INPUT==='pad',touching=INPUT==='touch';
  const profile=pad?CONTROLS.pads[0]:CONTROLS.keyboard.solo,bind=action=>CKControls.names(profile,action);
- const prompts={move:pad||touching?'Move around with the left stick.':`Move with ${CKControls.names(profile,'up')}, ${CKControls.names(profile,'left')}, ${CKControls.names(profile,'down')}, ${CKControls.names(profile,'right')}.`,swing:touching?'Tap Swing to swing your sword.':`Tap ${bind('atk')}${pad?'':' or left click'} to swing your sword.`,guard:touching?'Hold Block to raise your guard.':`Hold ${bind('block')}${pad?'':' or right click'} to raise your guard. Release to refill it.`,dash:touching?'Tap Dash to dash.':`Tap ${bind('dash')} to dash in your movement direction.`,ranged:touching?'Move to turn, then tap Swing to fire.':`${pad?'Aim with the right stick':'Aim with the mouse or move to face a direction'}, then ${bind('atk')}${pad?'':' or left click'} to fire.`};
- $('practiceStep').textContent=`${state.completed?5:['move','swing','guard','dash','ranged'].indexOf(stage)+1} of 5 · ${stage==='ranged'?'Aim and fire':stage[0].toUpperCase()+stage.slice(1)}`;$('practicePrompt').textContent=prompts[stage]||'';
+ const prompts={move:pad||touching?'Move around with the left stick.':`Move with ${CKControls.names(profile,'up')}, ${CKControls.names(profile,'left')}, ${CKControls.names(profile,'down')}, ${CKControls.names(profile,'right')}.`,swing:touching?'Tap Swing to swing your sword.':`Tap ${bind('atk')}${pad?'':' or left click'} to swing your sword.`,guard:touching?'Hold Block to raise your guard.':`Hold ${bind('block')}${pad?'':' or right click'} to raise your guard. Release to refill it.`,dash:touching?'Tap Dash to dash.':`Tap ${bind('dash')} to dash in your movement direction.`,ranged:touching?'Tap Swing to fire your bow. Move to turn.':`${bind('atk')}${pad?'':' or left click'} to fire your bow. Aim with the ${pad?'right stick':'mouse'}, or just turn.`};
+ $('practiceStep').textContent=`${state.completed?5:['move','swing','guard','dash','ranged'].indexOf(stage)+1} of 5 · ${stage==='ranged'?'Fire':stage[0].toUpperCase()+stage.slice(1)}`;$('practicePrompt').textContent=prompts[stage]||'';
  $('practiceCombatHint').textContent=['swing','guard','dash'].includes(stage)?swordChargeHelp(touching?'Swing':bind('atk')+(pad?'':' / left click')):'';
  $('practiceHud').hidden=state.completed||paused;
  if(state.completed&&!G.over){G.over=true;paused=false;clearArenaInput();$('pauseBtn').hidden=true;showTouch(false);showScreen('practiceResult');}
 }
 function practiceAction(kind){if(!practice||!G.practice||practice.returns)return;practice.lesson.action(kind);practiceRender();}
-function practiceObserve(e,input){if(!practice||!G.practice||practice.returns)return;practice.lesson.move(e.x,e.y,input);const aim=localAim.get(e),mouseTurn=aim?.source==='mouse'&&Math.hypot(mouse.x-practice.aimMouseX,mouse.y-practice.aimMouseY)>4,padTurn=aim?.source==='pad'&&Math.hypot(aim.padX-practice.aimPadX,aim.padY-practice.aimPadY)>.015;if(Number.isFinite(input.faceTo)&&(mouseTurn||padTurn))practice.lesson.aim(input.faceTo,aim.source);else if(!Number.isFinite(input.faceTo)&&Math.hypot(input.mx,input.my)>.18)practice.lesson.aim(e.face,'move');if(e.wpn)e.wpn.ammo=6;practiceRender();}
+function practiceObserve(e,input){if(!practice||!G.practice||practice.returns)return;practice.lesson.move(e.x,e.y,input);
+ // Hand over the bow once the dash is spent. A swing out of a dash is a stab, never a shot.
+ if(practice.lesson.state().stage==='ranged'&&!e.wpn&&!(e.dashT>0||e.dashAtkT>0||e.swing>0))giveWeapon(e,'bow');
+ if(e.wpn)e.wpn.ammo=6;practiceRender();}
+// The partner steps back into the line of the bow, so the first arrow is seen to land.
+function practicePartner(e){
+ const out={mx:0,my:0,atk:false,dash:false,block:false,faceTo:null},me=G.ents[0];
+ if(!practice||practice.returns||practice.lesson.state().stage!=='ranged')return out;
+ const clear=p=>{for(let i=1;i<8;i++)if(solid(tcol(me.x+(p.x-me.x)*i/8),trow(me.y+(p.y-me.y)*i/8)))return false;return true;};
+ practice.mark??=G.floor.filter(p=>{const d=Math.hypot(p.x-me.x,p.y-me.y);return d>150&&d<270&&clear(p);})
+  .map(p=>({x:p.x,y:p.y,cost:Math.hypot(p.x-e.x,p.y-e.y)+200*Math.abs(angDiff(Math.atan2(p.y-me.y,p.x-me.x),me.face))})).sort((p,q)=>p.cost-q.cost)[0]||e;
+ out.faceTo=Math.atan2(me.y-e.y,me.x-e.x);
+ if(Math.hypot(practice.mark.x-e.x,practice.mark.y-e.y)>14){const v=steer(e,practice.mark.x,practice.mark.y);out.mx=v.x;out.my=v.y;}
+ return out;
+}
 function restorePractice(){if(!practice)return null;const old=practice.previous;practice=null;Object.assign(cfg,old.cfg);SEATS=old.seats;partyGo=old.partyGo;TAUGHT.clear();old.taught.forEach(k=>TAUGHT.add(k));hitsLanded=old.hits;$('practiceHud').hidden=true;$('practicePauseRetry').hidden=true;$('quitBtn').textContent='Quit to menu';return old.origin;}
 function leavePractice(){const origin=restorePractice();if(!origin)return;clearArenaInput();newGame(true);paused=false;$('pauseBtn').hidden=true;showTouch(false);menuMusic(true);showScreen(origin);}
 function retryPractice(){const origin=practice?.previous.origin,returns=practice?.returns;if(!origin)return;leavePractice();startPractice(origin,returns);}

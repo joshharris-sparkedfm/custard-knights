@@ -1,15 +1,21 @@
+/* Over the Cup vote it sits on its own, in the same colours. */
+.deviceRecovery{border:1px solid #bb8051;border-radius:5px;background:#211019;box-shadow:0 10px 34px #0a050bd9}
+.deviceRecovery .btn{border:1px solid #af784e;border-radius:4px;background:linear-gradient(110deg,#492329,#32161e);box-shadow:none;color:#ffe7c2;font-family:Nunito,sans-serif;font-weight:900}
+.deviceRecovery .btn.big{border-color:#ffdb91;background:linear-gradient(105deg,#aa3028,#811829);box-shadow:inset 0 0 0 3px #661428;color:#fff3d6}
 /* A lost seat is part of the room, the pause and the results, so it never covers their buttons. */
 :is(#lobby,#pause,#end) #deviceRecovery{
  position:static;flex:none;width:100%;box-sizing:border-box;max-height:none;overflow:visible;zoom:1;
  border:1px solid #bb8051;border-radius:5px;background:#211019;box-shadow:none;
 }
-:is(#lobby,#pause,#end) #deviceRecoveryStatus{color:#ffda92}
+.deviceRecovery #deviceRecoveryStatus{color:#ffda92}
 :is(#lobby,#pause,#end) #deviceRecovery .row{display:flex;flex-wrap:wrap;margin:0}
 :is(#lobby,#pause,#end) #deviceRecovery .btn{min-width:0;white-space:normal}
 .deviceRecovery #deviceRecoverySeats .btn[aria-pressed=true]{background:#7c192e;border:1px solid #ffda92;color:#fff1c9}
 .deviceRecovery .btn{flex:1 1 auto}
 .deviceRecovery .row:not(:has(>:not([hidden]))){display:none}
 .deviceRecovery #deviceRecoveryGo{display:block;width:100%;margin:0 0 8px}
+/* With nobody left to carry on, the first way to play is the bright one. */
+:is(#lobby,#pause,#end) #deviceRecoveryGo[hidden]~.row :is(#deviceRecoveryTouch,#deviceRecoveryTouch[hidden]~#deviceRecoveryKb1):enabled{background:linear-gradient(105deg,#aa3028,#811829);border-color:#ffdb91;color:#fff3d6;box-shadow:inset 0 0 0 3px #661428}
 .deviceRecovery #deviceRecoveryHint{margin:8px 0;color:#e8ceba;font-weight:600}
 .deviceRecovery :is(.row,p):last-child{margin-bottom:0}
 

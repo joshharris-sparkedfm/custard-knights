@@ -40,11 +40,13 @@ const has=(s,id)=>Object.values(s.picks).includes(id);
 const SPICES=Object.freeze([
  {name:'Mild',birds:0,pace:1,crowd:0,pay:1},
  {name:'Hot',birds:5,pace:.8,crowd:2,pay:1.25,nerve:.25},
- {name:'Extra hot',birds:8,pace:.6,crowd:4,most:12,pay:1.5,lean:Object.freeze({every:50,break:1}),nerve:.55}
+ {name:'Extra hot',birds:7,pace:.6,crowd:4,most:12,pay:1.5,lean:Object.freeze({every:50,break:1}),nerve:.55,chew:3}
 ]);
 const spice=s=>SPICES[s.spice]||SPICES[0];
 // Extra hot runs a leaner kitchen, or a bigger flock simply pays for a bigger wall. Only until the Long Night.
 const lean=s=>s.wave<=LAST?spice(s).lean:null;
+// Extra hot hens have a taste for barricades, so two cheap walls cannot hold a flock that only comes twelve at a time.
+const chew=s=>s.wave<=LAST?spice(s).chew||1:1;
 // Seconds a helper dithers before each swing when nobody is leading. Hens that fight back put the wind up the
 // kitchen staff, so the hotter it gets the more a watch needs you in it. A cannon or two behind them settles
 // anybody. Not in the Long Night.
@@ -356,6 +358,6 @@ function tick(s,dt){
  s.phase='build';s.time=recipes(s).length?30:20;
  return 'build';
 }
-const api={SPICES,spice,lean,nerve,TRICKS,trick,LAST,NIGHT_LAST,MOODS,ROAST,guest,mood,menu,stay,now,has,LAST_ORDERS,WOOD_LIMIT,intercept,BOSSES,TYPES,RECIPES,recipes,choose,earnings,wave,create,quote,build,stokeTarget,stoke,start,peek,forecast,hatch,rally,firstPair,holdCall,callHold,sideHatch,tick};
+const api={SPICES,spice,lean,chew,nerve,TRICKS,trick,LAST,NIGHT_LAST,MOODS,ROAST,guest,mood,menu,stay,now,has,LAST_ORDERS,WOOD_LIMIT,intercept,BOSSES,TYPES,RECIPES,recipes,choose,earnings,wave,create,quote,build,stokeTarget,stoke,start,peek,forecast,hatch,rally,firstPair,holdCall,callHold,sideHatch,tick};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.CKHorde=api;
 })(globalThis);

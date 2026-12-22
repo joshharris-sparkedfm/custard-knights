@@ -133,7 +133,10 @@ function resume(g,checkpoint){
  const s=g.horde=checkpoint.state;g.roundId=checkpoint.id;
  if(g.ents.every((e,i)=>(e.human||0)===checkpoint.crew[i][0])){
   g.ents.forEach((e,i)=>{const [,score,work,deaths]=checkpoint.crew[i];Object.assign(e,{score,work,deaths})});
- }else s.changedCrew=true;
+ }else{
+  // Everybody starts a fresh score, so the hens go easy: as many falls as the worst of the last lot had.
+  s.changedCrew=true;s.falls=Math.max(1,...checkpoint.crew.filter(row=>row[0]).map(row=>row[3]));
+ }
 }
 function read(paid){
  try{return unpack(root.localStorage.getItem(saveKey),paid)}catch{return null}
@@ -432,7 +435,9 @@ function install(api){
   if(target===s.oven&&s.night&&!boss&&s.heat>0)return;
   if(target.kind){
    mechanics(target).age=0;
-   target.hp=Math.max(0,target.hp-amount);api.sound('clang');api.spark(target.x,target.y-14);
+   const chew=target.kind==='wall'&&!boss?rules.chew(s):1;
+   if(chew>1&&target.hp<=amount*chew)api.float(target.x,target.y-46,'Crunch!',cream);
+   target.hp=Math.max(0,target.hp-amount*chew);api.sound('clang');api.spark(target.x,target.y-14);
    if(target.kind==='wall'&&target.fuel>0){
     target.fuel=target.hp?target.fuel-1:0;hit(s,b,2);api.spark(b.x,b.y);
    }else if(target.kind==='wall'&&!boss&&rules.has(s,'glaze')){hit(s,b,1);api.spark(b.x,b.y);}

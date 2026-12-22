@@ -12,6 +12,7 @@
 :is(#lobby,#pause,#end) #deviceRecovery .btn{min-width:0;white-space:normal}
 .deviceRecovery #deviceRecoverySeats .btn[aria-pressed=true]{background:#7c192e;border:1px solid #ffda92;color:#fff1c9}
 .deviceRecovery .btn{flex:1 1 auto}
+.deviceRecovery .btn:disabled{opacity:.4;filter:saturate(.4);cursor:default}
 .deviceRecovery .row:not(:has(>:not([hidden]))){display:none}
 .deviceRecovery #deviceRecoveryGo{display:block;width:100%;margin:0 0 8px}
 /* With nobody left to carry on, the first way to play is the bright one. */

@@ -100,3 +100,22 @@ test('a bot minds the knight of an absent player, and only that knight',()=>{
  vm.createContext(c);const by=e=>vm.runInContext(step,Object.assign(c,{e}));
  assert.deepEqual([by({id:1,human:1}),by({id:2,human:2}),by({id:3,human:0})],['hands','bot','bot']);c.G.horde={};assert.equal(by({id:2,human:2}),'watch bot');
 });
+test('somebody still swinging when a controller dies answers nothing until they stop',()=>{
+ const {c,els}=fixture();c.SEATS=sofa(0,3);c.reconcileDevices();c.visibleScreen=()=>({id:'pause'});c.partyOpen=()=>false;c.cupVoting=()=>false;c.menuNav=()=>{};c.menuBack=()=>{};c.mousePlayable=()=>false;c.shout=()=>{};c.classicPad=()=>null;
+ c.did=[];c.menuActivate=()=>c.did.push('A');c.setPause=on=>{c.paused=on;c.did.push(on?'pause':'back to the match');};c.padState=i=>c.padStateIdx(c.PADS[i].index);vm.runInContext(source.slice(source.indexOf('function padEdges(){'),source.indexOf('\n}\n',source.indexOf('function padEdges(){'))+3),c);
+ const heard=[],on={};c.addEventListener=(type,f,o)=>{assert.equal(o.capture,true);on[type]=f;};vm.runInContext(source.split(/\r?\n/).find(l=>l.includes('lossBusy())')&&l.includes("'pointerdown','click'")),c);
+ const tap=(type,code)=>{let stopped=false;on[type]({code,preventDefault(){},stopImmediatePropagation(){stopped=true;}});heard.push(!stopped);return !stopped;};
+ const pad=(idx,e)=>{c.inputs[idx]={};c.padEdges();c.inputs[idx]=e;c.padEdges();c.inputs[idx]={};c.padEdges();};
+ c.PADS=pads(0);c.padEdges();c.reconcileDevices();assert.equal(c.paused,true);c.did.length=0;
+ for(let i=0;i<12;i++){c.time+=300;pad(0,{a:true});}
+ assert.deepEqual(c.did,[],'twelve swings, no answer');assert.equal(c.SEATS[1].away,undefined);
+ for(let i=0;i<6;i++){c.time+=250;assert.equal(tap('pointerdown'),false);assert.equal(tap('click'),false,'a thumb on Swing cannot press Quit');}
+ c.time+=300;assert.equal(tap('keydown','Enter'),false);assert.equal(tap('keydown','ArrowDown'),true,'looking around is fine');
+ c.time+=700;pad(0,{a:true});assert.deepEqual(c.did,['A'],'and then the first real press counts');assert.equal(tap('click'),true);
+});
+test('two controllers that come back together each get their own knight',()=>{
+ const {c}=fixture(null,sofa('kb1',0,3));c.PADS=pads(0);c.reconcileDevices();c.time+=700;vm.runInContext('carryOnWithout()',c);c.PADS=[];c.reconcileDevices();
+ c.PADS=pads(0,3);c.reconcileDevices();for(const i of [0,3]){c.inputs[i]={};c.recoveryPad(i,{});}
+ c.recoveryPad(3,{a:true});assert.equal(c.SEATS[2].missing,false);assert.equal(c.SEATS[1].missing,true);
+ c.recoveryPad(0,{a:true});assert.deepEqual(c.SEATS.slice(1).map(s=>[s.idx,s.missing]),[[0,false],[3,false]]);
+});

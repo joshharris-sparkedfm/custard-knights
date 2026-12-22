@@ -153,10 +153,13 @@ test('each spike state has its own picture, laid over everything else on the flo
  a.equal(warn(36.9,{practice:{}}).of('floorFitting').length,0,'practice spikes stay down');
  a.doesNotMatch(fn('drawDynamicTiles'),/'\^'|drawTrapdoors/,'a warning painted with the floor ends up under the shade');
 });
-test('party lights cannot turn a pit or a lava pool into floor',()=>{
+test('no coloured light can turn a pit or a lava pool into floor',()=>{
  a.equal(warn(35).of('ctx.drawImage').length,0);
- const put=warn(35,{ev:{kind:'disco'}}).of('ctx.drawImage');
- a.deepEqual(put.map(r=>r.slice(6)),[[0,120,40,40],[40,120,40,40]]);a.ok(put.every(r=>r.pen.globalAlpha>=.8&&r[1]==='floor'));
+ for(const light of [{ev:{kind:'disco'}},{ev:{kind:'mirror'}},{ev:{kind:'jelly'}},{mayhem:{kind:'slowmo'}}]){
+  const put=warn(35,light).of('ctx.drawImage'),name=JSON.stringify(light);
+  a.deepEqual(put.map(r=>r.slice(6)),[[0,120,40,40],[40,120,40,40]],name);a.ok(put.every(r=>r.pen.globalAlpha>=.8&&r[1]==='floor'),name);
+ }
+ a.equal(warn(35,{mayhem:{kind:'gust'}}).of('ctx.drawImage').length,0);
 });
 test('a cracked tile has a thick red outline on a dark one, and a mark that is not a colour',()=>{
  const code=slice('const hatches=new WeakMap()','function plaque(');

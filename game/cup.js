@@ -39,7 +39,7 @@
  const voter=(state,p)=>p.connected&&(!state.solo||!p.key.startsWith('rival:'));
  function config(state){const r=rounds[state.round];return r?{mode:r.mode,map:r.maps[state.choice||0],length:120,teamSplit:false}:null;}
  function options(state){const r=rounds[state.round+1];return r?r.maps.map(map=>({map,mode:r.mode,name:r.name})):[];}
- function compare(mode,a,b){return mode==='hotpie'?Number(!!a.chick)-Number(!!b.chick)||num(b.lives)-num(a.lives)||num(b.score)-num(a.score)||num(a.deaths)-num(b.deaths):num(b.score)-num(a.score)||num(a.deaths)-num(b.deaths);}
+ function compare(mode,a,b){return mode==='hotpie'?Number(!!a.chick)-Number(!!b.chick)||num(b.lives)-num(a.lives)||num(b.out)-num(a.out)||num(b.score)-num(a.score)||num(a.deaths)-num(b.deaths):num(b.score)-num(a.score)||num(a.deaths)-num(b.deaths);}
  function awards(rows){
   const specs=[['Parry artist','parries','perfectly timed parries'],['Mind the gap','ringouts','credited ring-outs'],['Pantry raider','pickups','power-ups collected']];
   return specs.flatMap(([title,field,unit])=>{const best=Math.max(0,...rows.map(r=>num(r[field])));if(best<=0)return[];return [{title,keys:rows.filter(r=>num(r[field])===best).map(r=>r.key),value:best,unit}];});
@@ -48,8 +48,10 @@
   if(!state||state.status!=='playing'||typeof roundId!=='string'||!roundId||state.history.some(r=>r.id===roundId)||!Array.isArray(rows))return false;
   const byKey=new Map();for(const r of rows)if(r&&state.players.some(p=>p.key===r.key&&p.connected)&&!byKey.has(r.key))byKey.set(r.key,r);
   const ordered=[...byKey.values()].sort((a,b)=>compare(rounds[state.round].mode,a,b)||a.key.localeCompare(b.key));
-  const points=[];let rank=0;
-  ordered.forEach((r,i)=>{if(i&&compare(rounds[state.round].mode,r,ordered[i-1])!==0)rank=i;const gain=Math.max(0,state.players.length-1-rank);const p=state.players.find(p=>p.key===r.key);p.points+=gain;points.push({key:r.key,place:rank+1,points:gain});});
+  // Everybody on the sofa goes home with something: last place still earns one.
+  // Solo keeps 7 down to 0, and a full room of eight does too.
+  const points=[],best=state.solo?state.players.length-1:Math.min(7,state.players.length);let rank=0;
+  ordered.forEach((r,i)=>{if(i&&compare(rounds[state.round].mode,r,ordered[i-1])!==0)rank=i;const gain=Math.max(0,best-rank);const p=state.players.find(p=>p.key===r.key);p.points+=gain;points.push({key:r.key,place:rank+1,points:gain});});
   state.history.push({id:roundId,mode:rounds[state.round].mode,map:config(state).map,points,awards:awards(ordered)});
   state.status=state.round===2?'complete':'between';state.ready={};state.votes={};return true;
  }

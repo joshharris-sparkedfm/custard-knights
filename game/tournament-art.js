@@ -102,17 +102,17 @@
   return r*(1.18+(moving?.062*Math.cos(e.walk*2.86):0));
  }
  // One lower-left knockout treatment, drawn in each mode's HUD units.
- function knockout(c,x,y,w,title,tip,progress){
+ function knockout(c,x,y,w,title,tip,progress,px=16){
   c.save();
   const wash=c.createLinearGradient(0,y,0,y+56);
   wash.addColorStop(0,'#3f1f2af5');wash.addColorStop(1,'#180f20f5');
   c.fillStyle=wash;c.beginPath();c.roundRect(x,y,w,56,8);c.fill();
   c.strokeStyle='#cb995c';c.lineWidth=1.3;c.stroke();
   c.textAlign='left';c.textBaseline='middle';
-  const inset=w<280?10:16,size=w<280?14:16;
+  const inset=w<280?10:16,size=w<280?14:px;
   c.font='900 '+size+'px Nunito,sans-serif';c.fillStyle='#ffd28a';
   c.fillText(title,x+inset,y+16,w-inset*2);
-  c.font='700 '+(size-1)+'px Nunito,sans-serif';c.fillStyle=cream;
+  c.font='700 '+(px>16?size:size-1)+'px Nunito,sans-serif';c.fillStyle=cream;
   c.fillText(tip,x+inset,y+37,w-inset*2);
   if(Number.isFinite(progress)){
    c.fillStyle='#ffd28a';c.fillRect(x+9,y+52,(w-18)*Math.max(0,Math.min(1,progress)),2);

@@ -205,7 +205,7 @@
 #campaignMap .folio-scene .folio-plate{height:82%;object-position:50% 46%;object-fit:cover}
 #campaignMap .folio-scene:after{background:linear-gradient(0deg,#160e17 18%,#160e17ed 28%,#160e1799 43%,transparent 63%)}
 #campaignMap .folio-caption{position:static;text-align:left;flex:none;margin-top:auto}
-#campaignMap .folio-caption small,#campaignMap .folio-list>small{font:900 clamp(11px,1.65vh,16px) Nunito,sans-serif;letter-spacing:2.2px;color:#f3c683}
+#campaignMap .folio-caption small,#campaignMap .folio-list>small{font:900 clamp(12px,1.65vh,16px) Nunito,sans-serif;letter-spacing:2.2px;color:#f3c683}
 #campaignMap .folio-caption h3{font:bold clamp(29px,4.8vh,58px)/1.1 Georgia,serif;margin:5px 0 0;letter-spacing:-.8px}
 #campaignMap .folio .campaign-story-hook{flex:none;max-width:57ch;min-height:0;font:700 clamp(14px,2.16vh,22px)/1.4 Nunito,sans-serif;
  color:#fff0db;margin:9px 0 clamp(13px,2vh,26px);text-align:left}

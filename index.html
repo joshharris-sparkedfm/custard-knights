@@ -1326,8 +1326,11 @@ function watchPluck(x,y,n,dir=null){
  if(!b||b.hp>0)return;
  const by=swinger(x,y,150),big=!by||by.swingKind==='heavy'||by.cutStep===3;
  const {sky,speed,word}=CKFlockFx.throwOf(b,{power:big?1.6:1,roll:Math.random()}),a=dir??rand(-.7,.7);
- bonkStar(x,y-b.r*(word?1.5:.95),b===G.horde.boss?72:word?42+b.r*.2:b.r*2.05,word?Math.floor(Math.random()*CKFlockFx.WORDS.length):-1);
+ const star=()=>bonkStar(x,y-b.r*(word?1.8:.95),b===G.horde.boss?72:word?42+b.r*.2:b.r*2.05,word?Math.floor(Math.random()*CKFlockFx.WORDS.length):-1);
+ // A plain star bursts behind her face. A word goes on top, or nobody can read it.
+ if(!word)star();
  dust(x-Math.cos(a)*8,y+6,5);henOff(x,y,Math.cos(a)*speed,Math.sin(a)*speed,CKFlockFx.parcel(b),sky);
+ if(word)star();
  G.shake=Math.max(G.shake,b===G.horde.boss?13:b.type==='heavy'?6:3.4);
  // A blink of stillness for the knight who landed it. Never twice in a row.
  if(by&&isMine(by)&&SET.shake&&!(G.clock-G.bonkAt<.35)){G.bonkAt=G.clock;G.hitstop=Math.max(G.hitstop||0,b.type==='heavy'?.07:.045);}

@@ -10,10 +10,10 @@ function dice(n){return()=>{n=n+0x6D2B79F5|0;let t=Math.imul(n^n>>>15,1|n);t=t+M
 // A tuft of down, a curled body feather, a long flight feather and a broad one.
 // The vane runs from "bare" to the tip. Everything below it is loose fluff.
 const SHAPES=[
- {long:82,wide:12,curl:2.5,bare:.33,fluff:17,split:0},
- {long:92,wide:13.5,curl:1.35,bare:.25,fluff:12,split:1},
- {long:108,wide:10,curl:.60,bare:.17,fluff:8,split:2},
- {long:90,wide:15,curl:-1.15,bare:.29,fluff:14,split:1},
+ {long:86,wide:13,curl:2.1,bare:.30,fluff:15,split:1},
+ {long:100,wide:14.5,curl:1.25,bare:.24,fluff:11,split:2},
+ {long:116,wide:12,curl:.60,bare:.18,fluff:7,split:3},
+ {long:98,wide:16.5,curl:-1.1,bare:.27,fluff:12,split:2},
 ];
 // Two tones a coat. The second colours the tip, as it does on the bird herself.
 const COATS={
@@ -41,11 +41,12 @@ function paintFeather(c,shape,pair,seed){
  }
  c.globalAlpha=1;
  // The vane is one soft leaf. Its far side turns away from the light.
- const wide=t=>shape.wide*Math.pow(sin(PI*Math.pow(clamp((t-shape.bare)/(1-shape.bare),0,1)*.96+.03,.72)),.7);
+ // Full near the fluff and drawn out to a point. A blunt one looks like a banana from across the room.
+ const wide=t=>{const u=clamp((t-shape.bare)/(1-shape.bare),0,1);return shape.wide*1.22*sin(PI*Math.pow(u*.98+.02,.60))*(1+.055*sin(u*41+seed));};
  const rim=(side,t)=>{const [px,py,pa]=at(t),w=wide(t)*(side<0?.86:1.1);return [px+cos(pa+side*1.12)*w,py+sin(pa+side*1.12)*w]};
  const ends=[...spine[0],...spine[n]],glow=dark=>{const g=c.createLinearGradient(ends[0],ends[1],ends[3],ends[4]);[[0,0],[.5,.05],[.78,.75],[1,1]].forEach(([t,k])=>g.addColorStop(t,css(blend(blend(base,tip,k),DUSK,dark))));return g};
  for(const side of [-1,1]){
-  c.fillStyle=glow(side<0?.02:.17);c.beginPath();c.moveTo(...at(shape.bare).slice(0,2));
+  c.fillStyle=glow(side<0?0:.24);c.beginPath();c.moveTo(...at(shape.bare).slice(0,2));
   for(let t=shape.bare;t<=1.001;t+=.02)c.lineTo(...rim(side,t));
   for(let t=1;t>=shape.bare;t-=.05)c.lineTo(...at(t).slice(0,2));c.fill();
   // Fine barbs, all leaning towards the tip.
@@ -54,10 +55,10 @@ function paintFeather(c,shape,pair,seed){
  }
  // A split or two where it has been out in the weather.
  c.globalCompositeOperation='destination-out';
- for(let i=0;i<shape.split;i++){const side=(seed+i)%2?1:-1,t=.52+.24*rnd(),[ax,ay]=rim(side,t),[bx,by]=rim(side,t+.045),[px,py]=at(t-.05);c.beginPath();c.moveTo(ax+(ax-px)*.2,ay+(ay-py)*.2);c.lineTo(px+(ax-px)*.45,py+(ay-py)*.45);c.lineTo(bx+(bx-px)*.2,by+(by-py)*.2);c.fill();}
+ for(let i=0;i<shape.split;i++){const side=(seed+i)%2?1:-1,t=.44+.14*i+.10*rnd(),[ax,ay]=rim(side,t),[bx,by]=rim(side,t+.075),[px,py]=at(t-.05);c.beginPath();c.moveTo(ax+(ax-px)*.2,ay+(ay-py)*.2);c.lineTo(px+(ax-px)*.26,py+(ay-py)*.26);c.lineTo(bx+(bx-px)*.2,by+(by-py)*.2);c.fill();}
  c.globalCompositeOperation='source-over';
  // The quill runs clear of the fluff and thins away before the tip.
- for(let i=0;i<n-3;i++){const [ax,ay]=spine[i],[bx,by]=spine[i+1];c.strokeStyle=i<6?'#e6b071':css(blend([255,253,244],tip,.25));c.lineWidth=2.5*(1-i/n)+.4;c.beginPath();c.moveTo(ax,ay);c.lineTo(bx,by);c.stroke();}
+ for(let i=0;i<n-3;i++){const [ax,ay]=spine[i],[bx,by]=spine[i+1];c.strokeStyle=css(blend(rgb('#e0a261'),blend(base,DUSK,.42),min(1,i/n*1.5)));c.lineWidth=4.6*(1-i/n)+.9;c.beginPath();c.moveTo(ax,ay);c.lineTo(bx,by);c.stroke();}
 }
 function feather(coat,tone,shape){
  const tones=COATS[coat]||COATS.hen,pair=tones[tone%tones.length],key=coat+tone%tones.length+shape;
@@ -73,12 +74,15 @@ function feather(coat,tone,shape){
  art.set(key,out);return out;
 }
 // A busy floor holds two hundred of these. One sheet lets the browser draw them all in one go.
-let sheet=null;const slots=new Map(),ROW=8;
-function slot(coat,tone,shape){
- const tones=COATS[coat]||COATS.hen,key=coat+tone%tones.length+shape;let at=slots.get(key);if(at)return at;
- if(!sheet){sheet=document.createElement('canvas');sheet.width=ROW*(SW+2);sheet.height=Math.ceil(Object.values(COATS).reduce((n,t)=>n+t.length,1)*SHAPES.length/ROW)*(SH+2);}
- const n=slots.size;at=[n%ROW*(SW+2)+1,Math.floor(n/ROW)*(SH+2)+1];
- sheet.getContext('2d').drawImage(feather(coat,tone,shape),...at);slots.set(key,at);return at;
+// It comes in two sizes, because fluff shrunk to a third in one step breaks into dots.
+const sheets=[],ROW=8;
+function slot(coat,tone,shape,sharp){
+ const tones=COATS[coat]||COATS.hen,key=coat+tone%tones.length+shape,k=sharp?1:.5,w=SW*k,h=SH*k;
+ let s=sheets[sharp];
+ if(!s){s=sheets[sharp]={image:document.createElement('canvas'),slots:new Map(),w,h};s.image.width=ROW*(w+2);s.image.height=Math.ceil(Object.values(COATS).reduce((n,t)=>n+t.length,1)*SHAPES.length/ROW)*(h+2);}
+ let at=s.slots.get(key);if(at)return at;
+ const n=s.slots.size,c=s.image.getContext('2d');at={image:s.image,x:n%ROW*(w+2)+1,y:Math.floor(n/ROW)*(h+2)+1,w,h};
+ c.imageSmoothingQuality='high';c.drawImage(feather(coat,tone,shape),at.x,at.y,w,h);s.slots.set(key,at);return at;
 }
 function shed({x,y,n,dir=null,coat='hen',random=Math.random}){
  const list=[],rand=(a,b)=>a+(b-a)*random();
@@ -108,7 +112,7 @@ function drawFeather(c,p){
  // Foreshorten along the floor, not along the quill, once it is lying down.
  if(p.rest)c.scale(1,turn);
  c.rotate(p.rot);c.scale(s,s*p.flip*(p.rest?1:turn));
- const [u,v]=slot(COATS[p.coat]?p.coat:'hen',p.tone,p.shape);c.drawImage(sheet,u,v,SW,SH,-SW/2,-SH/2,SW,SH);c.restore();
+ const at=slot(COATS[p.coat]?p.coat:'hen',p.tone,p.shape,c.canvas?.width>1700?1:0);c.drawImage(at.image,at.x,at.y,at.w,at.h,-SW/2,-SH/2,SW,SH);c.restore();
 }
 /* ---------- the comic star ---------- */
 const WORDS=['BONK!','DOINK!','CLONK!','BOINK!'];

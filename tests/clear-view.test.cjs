@@ -101,6 +101,17 @@ test('a story label moves out from under the thumbs',()=>{
  const open=C.cuePosition(pip,60,[],null),clear=C.cuePosition(pip,60,[],null,null,hidden);
  assert.ok(hidden(open.x,open.y,60),'this spot was used before');assert.ok(!hidden(clear.x,clear.y,60));
 });
+test('a story label moves out from under the words at the top, and back when they go',()=>{
+ const hud={hidden:false,dataset:{},textContent:'Swing at the cage',toggleAttribute(){},getBoundingClientRect:()=>({left:162,right:433,top:14,bottom:65})};
+ const c={G:{ents:[],bubbles:[],clock:0},isMine:()=>false,clamp:(v,a,b)=>Math.max(a,Math.min(b,v)),ADVENTURE:{campaign:{run:{staff:[],stands:[]}}},$:()=>hud,cv:{getBoundingClientRect:()=>({left:16,top:8})},offX:-90,offY:-200,scale:.8,underThumb:()=>false};
+ vm.createContext(c);vm.runInContext(page.split('\n').find(l=>l.startsWith('let panelLook='))+cut('function fadeStoryPanel(')+cut('function labelCovered('),c);
+ const look=()=>{for(let i=0;i<6;i++)c.fadeStoryPanel(null);return C.cuePosition({x:380,y:350,r:36},85,[],null,null,c.labelCovered);};
+ hud.hidden=true;const open=look();
+ // Put the words exactly where the label likes to be.
+ const x=16-90+.8*open.x,y=8-200+.8*open.y;hud.getBoundingClientRect=()=>({left:x-90,right:x+90,top:y-20,bottom:y+20});hud.hidden=false;
+ const moved=look();assert.notDeepEqual(moved,open);assert.ok(Math.abs(moved.x-open.x)>85||Math.abs(moved.y-open.y)>35,JSON.stringify([open,moved]));
+ hud.hidden=true;assert.deepEqual(look(),open);
+});
 test('the story panel turns clear while a raider, a pudding, a speaker or the next goal is behind it',()=>{
  const flags={},hud={hidden:false,dataset:{},textContent:'',toggleAttribute:(k,on)=>flags[k]=on,getBoundingClientRect:()=>({left:200,right:640,top:5,bottom:48})};
  const c={G:{ents:[],bubbles:[],clock:0},isMine:e=>!!e.human,clamp:(v,a,b)=>Math.max(a,Math.min(b,v)),ADVENTURE:{campaign:{run:{staff:[],stands:[]}}},$:()=>hud,cv:{getBoundingClientRect:()=>({left:0,top:0})},offX:0,offY:0,scale:.8};

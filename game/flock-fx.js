@@ -76,9 +76,10 @@ function feather(coat,tone,shape){
 }
 // A busy floor holds two hundred of these. One sheet lets the browser draw them all in one go.
 // It comes in two sizes, because fluff shrunk to a third in one step breaks into dots.
-const sheets=[],ROW=8;
+const sheets=[],ROW=8,coats=Object.values(COATS);
 function slot(coat,tone,shape,sharp){
- const tones=COATS[coat]||COATS.hen,key=coat+tone%tones.length+shape,k=sharp?1:.5,w=SW*k,h=SH*k;
+ // Asked for every feather in every frame, so the place is known by a number and not by its name.
+ const tones=COATS[coat]||COATS.hen,key=coats.indexOf(tones)*64+tone%tones.length*8+shape,k=sharp?1:.5,w=SW*k,h=SH*k;
  let s=sheets[sharp];
  if(!s){s=sheets[sharp]={image:document.createElement('canvas'),slots:new Map(),w,h};s.image.width=ROW*(w+2);s.image.height=Math.ceil(Object.values(COATS).reduce((n,t)=>n+t.length,1)*SHAPES.length/ROW)*(h+2);}
  let at=s.slots.get(key);if(at)return at;
@@ -153,7 +154,10 @@ function warnings(s){
  }
  return out;
 }
-const covers=(zones,x,y)=>zones.some(z=>{const dx=(x-z[0])/(z[2]+13),dy=(y-z[1])/(z[3]+9);return dx*dx+dy*dy<1});
+function covers(zones,x,y){
+ for(let i=0;i<zones.length;i++){const z=zones[i],dx=(x-z[0])/(z[2]+13),dy=(y-z[1])/(z[3]+9);if(dx*dx+dy*dy<1)return true;}
+ return false;
+}
 // One sheet, one pass. The low pass goes on the floor before anything else, and takes
 // the feathers in the air with it wherever they would hide a warning. On a small screen a
 // feather's own shadow is a smudge three pixels wide, so it is left out.

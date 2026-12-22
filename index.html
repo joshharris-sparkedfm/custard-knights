@@ -2310,10 +2310,11 @@ function botInput(e,dt){
 }
 
 /* ---------- update ---------- */
+const airy={left:T+10,right:W-T-10,top:OY+T+8,bottom:H-T-8}; // Where a feather may drift.
 function updateParts(dt){
  for(const p of G.parts.slice()){ p.life-=dt; if(p.sendOff){stepSendOff(p,dt);continue;} p.x+=p.vx*dt; p.y+=p.vy*dt;
   if(p.kind==='helmet'){ p.vz-=1100*dt; p.z+=p.vz*dt; if(p.z<0){p.z=0;p.vz=-p.vz*.45;p.vx*=.6;p.vy*=.6} p.rot+=p.vr*dt; p.vr*=.99; }
-  else if(p.kind==='feather')CKFlockFx.drift(p,dt,{left:T+10,right:W-T-10,top:OY+T+8,bottom:H-T-8});
+  else if(p.kind==='feather')CKFlockFx.drift(p,dt,airy);
   else { const fr=p.kind==='puff'?3:2.2; p.vx-=p.vx*fr*dt; p.vy-=p.vy*fr*dt; if(p.rot!==undefined)p.rot+=p.vr*dt; } }
  G.parts=G.parts.filter(p=>p.life>0);
  for(const a of G.amb){ if(G.map.theme==='ice'){a.y+=a.s*18*dt;a.x+=Math.sin(G.clock+a.p)*12*dt; if(a.y>H){a.y=OY;a.x=Math.random()*W}} else {a.y-=a.s*(G.map.theme==='dungeon'?22:6)*dt;a.x+=Math.sin(G.clock*.7+a.p)*8*dt; if(a.y<OY){a.y=H;a.x=Math.random()*W}} }

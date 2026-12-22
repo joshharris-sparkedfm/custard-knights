@@ -85,6 +85,15 @@ test('turning a joint about its own point gives the very same numbers as the lon
   a.deepEqual([...pivot(parent,...v)],[...times(times(parent,pose(...v)),pose(-v[0],-v[1],-v[2]))]);}
 });
 
+test('every coat, tone and shape of feather keeps a place of its own on the sheet',()=>{
+ const log=[],made=[],root={document:{createElement(){const p=paper('page'+made.length,log);made.push(p.canvas);return p.canvas;}}};root.window=root.globalThis=root;vm.runInNewContext(fs.readFileSync(at('game/flock-fx.js'),'utf8'),root);
+ const parts=[];for(const coat of ['hen','rooster','knight','queen','nobody'])for(const tone of [0,1,2])for(const shape of [0,1,2,3])parts.push({kind:'feather',coat,tone,shape,x:9,y:9,z:0,life:1,size:1,rot:0,sway:0,flip:1,rest:0});
+ const screen=paper('screen',log);screen.canvas.view=[1,0,0,1,0,0];const lay=()=>{log.length=0;root.CKFlockFx.paint(screen.c,parts,false);return log.filter(r=>r.on==='screen'&&r.k==='drawImage').map(r=>r.v[1]+','+r.v[2]);};
+ const places=lay();a.equal(places.length,parts.length);a.deepEqual(lay(),places,'and stays there');
+ const at0=(coat,tone,shape)=>places[parts.findIndex(p=>p.coat===coat&&p.tone===tone&&p.shape===shape)];
+ a.equal(new Set(places).size,(2+3+2+2)*4,'one place each for nine pairs of colours in four shapes');a.equal(at0('hen',2,1),at0('hen',0,1),'a tone the coat has not got goes round again');a.equal(at0('nobody',1,3),at0('hen',1,3),'an unknown bird sheds like a hen');
+});
+
 /* ---------- once a frame, for nothing ---------- */
 test('asking whether a controller is missing writes nothing on the page while the answer stays the same',()=>{
  let writes=0;const el=(hidden,parentNode)=>({get hidden(){return hidden;},set hidden(v){writes++;hidden=v;},parentNode,contains:()=>false}),home={},els={deviceRecovery:el(true,home),resumeBtn:el(false,home)};

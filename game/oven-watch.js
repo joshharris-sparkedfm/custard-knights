@@ -722,7 +722,7 @@ function hutch(c,s,t){
    label(c,xx,mid+shift-(special||call?10:0),line,hot?gold:cream,22);
    if(special)label(c,xx,mid+12+shift,special,cream,16);
    // An egg for every hen that means to throw some.
-   for(let j=0;j<(r.throwers||0);j++)root.CKHenAttacks?.boardEgg(c,xx+(j-(r.throwers-1)/2)*17,mid+(tall?44:32));
+   for(let j=0;j<(r.throwers||0);j++)root.CKHenAttacks?.boardEgg(c,xx+(j-(r.throwers-1)/2)*21,mid+(tall?47:35));
    if(call)label(c,xx,mid+(tall?23:12),call,gold,18);
   }
   c.restore();
@@ -730,6 +730,7 @@ function hutch(c,s,t){
 }
 // The hearth casts light on the floor and gutters as the oven takes damage.
 watch.light=function(c,g,t){
+ root.CKHenAttacks?.floor(c,g,t);
  hutch(c,g.horde,t);
  const {oven}=g.horde,fire=oven.hp/oven.max;
  c.save();
@@ -774,7 +775,6 @@ watch.light=function(c,g,t){
   }
  }
  c.restore();
- root.CKHenAttacks?.floor(c,g,t);
 };
 watch.paintProp=function(c,g,p,t=0){
  const s=g.horde,x=p.x,y=p.y;

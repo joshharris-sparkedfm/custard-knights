@@ -61,7 +61,10 @@ function install(kit){
   if(!room(s,p,e))return false;
   begin(s,b,'cross','puff',p.puff,e,{goes:p.goes});
   // Flounces off out of reach first, so there is a run-up and time to see it coming.
-  const off=Math.atan2(b.y-e.y,b.x-e.x);if(!woke)b.skid={x:Math.cos(off)*1000,y:Math.sin(off)*1000,t:.36,hop:.36};
+  let off=Math.atan2(b.y-e.y,b.x-e.x);
+  // Backed against a gate or a wall? Straight over your head, then.
+  const x=b.x+Math.cos(off)*130,y=b.y+Math.sin(off)*130;if(x>1140||x<90||y<165||y>725)off+=Math.PI;
+  if(!woke)b.skid={x:Math.cos(off)*1000,y:Math.sin(off)*1000,t:.36,hop:.36};
   api.sound('bawk');api.note?.('hen-cross',{human:e.human||0});
   if(e.human)teach(s,'cross');
   return true;
@@ -154,7 +157,7 @@ function install(kit){
    if(!open(s,e)&&a.age<4){a.t=.05;return true} // Somebody else has their attention. Wait for it.
    const lead=.32;
    f.eggs.push({id:++f.serial,from:b.id,who:e.id,sx:b.x+Math.cos(at)*20,sy:b.y+Math.sin(at)*20,x:b.x,y:b.y,z:0,t:0,fl:p.arc,back:null,
-    tx:cap(e.x+cap((e.vx||0)*lead,-80,80),70,1210),ty:cap(e.y+cap((e.vy||0)*lead,-80,80),166,730)});
+    tx:cap(e.x+cap((e.vx||0)*lead,-80,80),70,1120),ty:cap(e.y+cap((e.vy||0)*lead,-80,80),166,730)});
    book(s,e,p.arc+p.rest*.7);
    b.face=at;b.peck=.24;b.eggs--;b.act=null;b.wait=p.again;b.bored=0;
    api.sound('bash');pluck(b.x,b.y,4,at);api.note?.('hen-egg',{human:e.human||0});
@@ -266,7 +269,7 @@ function install(kit){
    b.lift=Math.max(b.lift||0,40);spill(b,out,340,why==='tired'?.7:1.15);
   });
   if(!riders.length)return;
-  pluck(e.x,e.y-26,13+riders.length*7);api.sound('bawk');api.sound(why==='tired'?'bash':'dash');
+  pluck(e.x,e.y-26,8+riders.length*5);api.sound('bawk');api.sound(why==='tired'?'bash':'dash');
   if(why!=='bonked')float(e.x,e.y-74,why==='tired'?'Phew!':'Gerroff!',gold);
   api.note?.('hen-shaken',{human:e.human||0,why});
  }
@@ -450,8 +453,8 @@ const oval=(c,x,y,rx,ry,fill,line=0,a=0)=>{
 };
 // Where her head is, facing any way. Measured off the model from eight sides: her feet are .78r below b.y.
 function head(b){
- const u=b.r,co=Math.cos(b.face||0),si=Math.sin(b.face||0),dip=(b.peckWind||0)*.1-(b.peckStrike||0)*.16;
- return {x:co*u*.4,y:si*u*.42-u*(1.06+dip),co,si,u};
+ const u=b.r,co=Math.cos(b.face||0),si=Math.sin(b.face||0),peck=b.peckStrike||0; // A peck stretches her neck right out.
+ return {x:co*u*(.4+.62*peck),y:si*u*(.42+.4*peck)-u*(1.06+.1*(b.peckWind||0)-.4*peck),co,si,u};
 }
 const temper=b=>!doing(b,'cross')?0:b.act.step==='puff'?ease(cap(b.act.age/.18,0,1)):1;
 function egg(c,x,y,r,a=0){
@@ -464,7 +467,7 @@ function egg(c,x,y,r,a=0){
 }
 // Ruffled right up. A ragged ring of feathers sits behind her and swells with her temper.
 function ruff(c,b,w,t){
- const h=head(b),n=11,cx=-h.co*h.u*.1,cy=-h.u*.34,r=h.u*(1.06+.3*w);
+ const h=head(b),n=11,cx=-h.co*h.u*.1,cy=-h.u*.34,r=h.u*(1.06+.34*w);
  c.save();c.translate(cx,cy);c.beginPath();
  for(let i=0;i<=n*2;i++){
   const a=i/(n*2)*TAU,k=i%2?.80:1.08+.09*Math.sin(i*2.7+b.id)+(t?.05*Math.sin(t*31+i*2):0);
@@ -511,7 +514,7 @@ function before(c,g,b,motion){
  if(doing(b,'pile','ready')){const k=cap(a.age/.3,0,1);c.scale(1+.08*k,1-.16*k)}
  if(w){
   ruff(c,b,w,t);
-  const k=1+.13*w+(doing(b,'cross','wind')?.05*Math.sin(a.age*24)*!!motion-.07*(b.peckWind||0):0);c.scale(k*1.03,k);
+  const k=1+.2*w+(doing(b,'cross','wind')?.05*Math.sin(a.age*24)*!!motion-.07*(b.peckWind||0):0);c.scale(k*1.03,k);
  }
 }
 function after(c,g,b,motion){
@@ -581,10 +584,10 @@ function air(c,g,motion){
  }
  for(const q of f.eggs){
   c.save();c.globalAlpha=.42;oval(c,q.x,q.y,11-q.z*.03,5-q.z*.012,'#1c0a16');c.restore();
-  egg(c,q.x,q.y-q.z-5,10.5,motion?q.t*(q.back!=null?22:9):.3);
+  egg(c,q.x,q.y-q.z-5,12.5,motion?q.t*(q.back!=null?22:9):.3);
  }
 }
 // One egg each, on the gate boards.
-const boardEgg=(c,x,y)=>egg(c,x,y,6,.12);
+const boardEgg=(c,x,y)=>egg(c,x,y,8,.12);
 root.CKHenAttacks={install,advice,before,after,floor,air,boardEgg,HEAT,LINES,doing};
 })(globalThis);

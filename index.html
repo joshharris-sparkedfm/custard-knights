@@ -885,6 +885,7 @@ select{font:inherit;font-weight:800;border:3px solid var(--ink);border-radius:12
 <script src="game/match-ribbon.js"></script>
 <script src="game/gilded-models.js"></script>
 <script src="game/armour-kit.js"></script>
+<script src="game/team-marks.js"></script>
 <script src="game/cast-raster.js"></script>
 <script src="game/armour.js"></script>
 <script src="game/gilded.js"></script>
@@ -972,7 +973,7 @@ const THEMES={
  factory:{f1:'#BFE6DC',f2:'#E6F4F0',top:'#8C97AB',side:'#5A6479',line:'#7A859A'}
 };
 const FFA_COLS=['#FF5A4E','#2EC4B6','#FFD23F','#FF8FB1','#9B7BFF','#9BE564','#FF9F43','#4DA8FF'];
-const RED_COLS=['#FF5A4E','#FF7F66','#E8434F','#FF9F7A'], BLUE_COLS=['#4DA8FF','#2EC4B6','#6C7CFF','#7FD1FF'];
+const RED_COLS=['#FF5A4E','#FF7F66','#E8434F','#FF9F7A'], BLUE_COLS=['#4DA8FF','#3F7FE6','#6C7CFF','#7FD1FF'];
 const NAMES=['Sir Loin','Lady Bug','Sir Prize','Dame Crumpet','Baron Von Bap','Lord Nibbles','Squire Squish','Count Custard','Sir Cumference','Duchess Dumpling','Earl Grey','Sir Render'];
 const SHOUTS=["Oi!","Sorry!","Get 'em!","GG"];
 const CHATTER=["Have at thee!","Tis but a scratch","Not the face!","Custard in me boots","Come here, you!","Run away!","That's MY pie","Mind the pit!","Who ordered chaos?","Mind the bananas","Stop hitting me!","For the pie!"];
@@ -1283,6 +1284,7 @@ function newGame(demo,setup){ heraldStage.clear();
   G.pies=[{team:'red',hx:rh.x,hy:rh.y,x:rh.x,y:rh.y,carrier:null,home:true,dropT:0},{team:'blue',hx:bh.x,hy:bh.y,x:bh.x,y:bh.y,carrier:null,home:true,dropT:0}]; }
  if(mode==='race'){ G.cps=[nearestFloor(W/2,OY+T*1.5),nearestFloor(W-T*1.5,OY+(H-OY)/2),nearestFloor(W/2,H-T*1.5),nearestFloor(T*1.5,OY+(H-OY)/2)]; }
  if(!setup){for(const e of ents.filter(e=>e.human&&e.netId)){const rp=remote.find(p=>p.id===e.netId);if(rp&&rp.kit)applyKit(e,rp.kit,ents,mode);}for(const e of ents.filter(e=>e.human&&!e.netId))applyKit(e,SEATS?seatLook(e.human-1):loadProfile(e.human),ents,mode);}
+ if(isTeams(mode))CKTeamMarks.dress(ents);
  for(let i=0;i<46;i++) G.amb.push({x:Math.random()*W,y:OY+Math.random()*(H-OY),s:rand(1.5,3.5),p:Math.random()*6});
  drawBg();
 }
@@ -3108,7 +3110,8 @@ function drawHelm(e,hy,hr,fx,fy){
 function liveCast(){return R_MODE!=='classic'&&R_MODE!=='sprite'&&!SET.classic&&window.CKArmour;}
 function stageCast(actors,t,detail=false,scene=detail?null:G?.map?.theme,world=null){
  if(!liveCast())return;
- CKArmour.prepare(actors,t,detail,{scene,world,local:e=>e.factionSpriteCache?!!e.human:isMine(e),motion:!!SET.flash&&!!SET.shake,mounted:e=>e.droppedHelm?"":isChicken(e)?"bird":e.fx?.steve?"steve":onHorse(e)?"pony":"",winner:e=>!!G.over&&G.winners?.includes(e),beat:combatBeat});
+ const draw=()=>CKArmour.prepare(actors,t,detail,{scene,world,local:e=>e.factionSpriteCache?!!e.human:isMine(e),motion:!!SET.flash&&!!SET.shake,mounted:e=>e.droppedHelm?"":isChicken(e)?"bird":e.fx?.steve?"steve":onHorse(e)?"pony":"",winner:e=>!!G.over&&G.winners?.includes(e),beat:combatBeat});
+ if(G&&isTeams(G.mode)&&!detail)CKTeamMarks.wear(actors,draw);else draw();
 }
 // Drag a warm, fading wake along the ground behind the boots. Align to
 // velocity so a sideways dodge and a retreat read differently from a lunge.
@@ -3172,6 +3175,10 @@ function footRing(e,r){
  ctx.lineWidth=5.5;ctx.strokeStyle='#1b1022b0';ctx.stroke();
  ctx.lineWidth=2.8;ctx.strokeStyle=e.color||CUST;ctx.stroke();ctx.restore();
 }
+// A knight pressed against the back of a block would lose the team mark behind
+// it. In that spot it goes on top of the block, once the block is drawn.
+const markY=e=>e.y+e.r*sizeMul(e)*1.16*brawlScale(e);
+function markBehindBlock(e){const row=trow(markY(e));return e.falling<=0&&row>trow(e.y)&&solid(tcol(e.x),row);}
 function drawKnight(e){
  const s=sizeMul(e), r=e.r*s, t=G.clock, sp=Math.hypot(e.vx,e.vy), moving=sp>30;
  const bob=e.fx.steve?0:moving?strideLift(e.walk)*3.5*s:Math.sin(t*3+e.id)*1.1*s;
@@ -3192,6 +3199,7 @@ function drawKnight(e){
   if(e.waterDepth)ctx.globalAlpha=1-e.waterDepth*.69;
   castContact(r,!!e.fx.steve||onHorse(e),e.dashT>0);
   if(isMine(e)&&!G.demo&&!G.over&&!G.quietStory)footRing(e,r);
+  if(isTeams(G.mode)&&!e.hero&&!markBehindBlock(e))CKTeamMarks.floor(ctx,e.team,0,r*1.16,Math.max(r*.62,10/(scale*visual)));
   if(e.waterDepth)ctx.globalAlpha=1;
   if(e.hot){ ctx.save(); ctx.globalCompositeOperation='lighter'; const hg=ctx.createRadialGradient(0,-r*.3,2,0,-r*.3,r*2); hg.addColorStop(0,`rgba(255,90,40,${.25+.15*Math.sin(t*14)})`); hg.addColorStop(1,'rgba(255,90,40,0)'); ctx.fillStyle=hg; ctx.fillRect(-r*2.2,-r*2.5,r*4.4,r*4.6); ctx.restore(); }
  if(e.fx.norr){ ctx.save(); ctx.globalCompositeOperation='lighter'; const ag=ctx.createRadialGradient(0,-r*.3,2,0,-r*.3,r*2.6); ag.addColorStop(0,`rgba(255,120,40,${.4+.1*Math.sin(t*12)})`); ag.addColorStop(1,'rgba(255,60,20,0)'); ctx.fillStyle=ag; ctx.fillRect(-r*2.7,-r*3,r*5.4,r*5.6); ctx.restore(); }
@@ -4326,6 +4334,7 @@ function draw(){
    }else ctx.drawImage(wl,0,r*WB*2,W*2,WB*2,0,OY+r*T-HH,W,WB);
   }
   for(let c=0;c<COLS;c++) if(G.grid[r][c]==='x') drawCrate(c,r);
+  if(r&&isTeams(G.mode))for(const e of rows[r-1])if(markBehindBlock(e))CKTeamMarks.floor(ctx,e.team,e.x,markY(e),Math.max(e.r*sizeMul(e)*.62*brawlScale(e),10/scale));
   const list=rows[r]; if(list.length>1) list.sort((a,b)=>a.y-b.y); for(const e of list){if(G.horde&&e.kind)CKWatch.paintProp(ctx,G,e,SET.flash&&SET.shake?G.clock:0);else if(G.horde&&e.chick)CKWatch.paintEnemy(ctx,G,e,drawFlockChicken,SET.flash&&!!SET.shake);else drawKnight(e);}
  }
  if(showDepth)CKArmour.endFight();
@@ -5266,7 +5275,7 @@ function prepareHonours(result){
   if(s&&!win)$('endSub').textContent+=' · '+(s.boss?'Block just before the boss strikes.':s.builds<2?'Build a barricade on each side.':'Repair the oven between waves.');
  }
  honoursCast=people.map((p,i)=>mkKnight({
-  id:200+i,hero:1,house:p.house,kit:{...p.kit},emblem:p.emblem,color:p.color,plume:p.plume,cape:p.cape,blade:p.blade,
+  id:200+i,hero:1,house:p.house,kit:{...p.kit},emblem:p.emblem,color:p.color,plume:p.plume,cape:p.ownCape||p.cape,blade:p.blade,
   pose:p.pose,honour:result&&G.winners.includes(p),face:Math.PI*.5
  }));
  honoursStart=performance.now();honoursFrame=-1;
@@ -6242,7 +6251,7 @@ function showCup(){if(!CUP||CUP.status==='playing')return;$('end').hidden=true;c
   $('cupResults').classList.toggle('lit',winners.some(k=>locals.includes(k)));
   const key=e=>e.human?cupKey(e):'rival:'+e.id;
   honoursCast=G.ents.filter(e=>winners.includes(key(e))).sort((a,b)=>Number(isMine(b))-Number(isMine(a))).slice(0,4).map((e,i)=>mkKnight({
-   id:220+i,hero:1,house:e.house,kit:{...e.kit},emblem:e.emblem,color:e.color,plume:e.plume,cape:e.cape,blade:e.blade,pose:e.pose,honour:true,
+   id:220+i,hero:1,house:e.house,kit:{...e.kit},emblem:e.emblem,color:e.color,plume:e.plume,cape:e.ownCape||e.cape,blade:e.blade,pose:e.pose,honour:true,
    localWinner:isMine(e)&&(NET.role==='client'||e.human===1)
   }));
   honoursStart=performance.now();honoursFrame=-1;drawHonours();

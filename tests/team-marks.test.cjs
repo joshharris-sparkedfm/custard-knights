@@ -1,0 +1,54 @@
+'use strict';
+const {test}=require('node:test'),a=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const root=process.env.CK_SIM_ROOT||path.join(__dirname,'..'),sim=require('./arena-sim.cjs'),arena=sim.open(root);
+const page=fs.readFileSync(path.join(root,'index.html'),'utf8').replaceAll('\r','');
+global.window=global;require('../game/armour-kit.js');
+const materials=key=>{const v=Buffer.from(CKArmourKit.parts[key][0],'base64'),s=new Set();for(let i=6;i<v.length;i+=12)s.add(CKArmourKit.m[v[i]]);return [...s];};
+const before=JSON.stringify(CKArmourKit.parts.plume_feather),T=require('../game/team-marks.js');
+const teams=['teams','flags','heist'],pudding={rice:'#85d3ff',angel:'#ff76a9'};
+
+// Runs the page's own stageCast and notes what each knight is wearing as the
+// picture is made, with the feather colour worked out as game/armour.js does.
+function worn(ents,mode){
+ const at=page.indexOf('function stageCast('),source=page.slice(at,page.indexOf('\n}',at)+2),out=[];
+ const c=vm.createContext({liveCast:()=>true,G:{mode,ents,map:{}},SET:{},combatBeat:0,isTeams:m=>teams.includes(m),isMine:()=>false,isChicken:()=>false,onHorse:()=>false,CKTeamMarks:T,
+  CKArmour:{prepare:l=>{for(const e of l){const part='plume_'+e.kit.plume,m=(CKArmourKit.parts[part]?materials(part):['plume']);out.push({team:e.team,feathers:m.includes('plume')?pudding[e.house]||e.color:e.color,house:e.house,cape:e.cape});}}}});
+ vm.runInContext(source+'\nstageCast(G.ents,0);',c);return out;
+}
+const hue=h=>{const [r,g,b]=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255),M=Math.max(r,g,b),d=M-Math.min(r,g,b);return ((M===r?(g-b)/d:M===g?2+(b-r)/d:4+(r-g)/d)*60+360)%360;};
+const isRed=h=>hue(h)<25||hue(h)>340,isBlue=h=>hue(h)>195&&hue(h)<245;
+function start(mode,seed=3){arena.random(sim.seeded(seed));Object.assign(arena.cfg,{players:1,map:'courtyard',mode,length:180,diff:'medium'});arena.newGame(false);return arena.G.ents;}
+
+test('the big feathers and the cape follow the team, whatever the pudding',()=>{
+ for(const mode of teams){
+  const seen=worn(start(mode),mode);a.equal(seen.length,8);a.equal(new Set(seen.map(e=>e.house)).size,3,'every pudding is still in the round');
+  for(const e of seen){
+   a.ok(e.team==='red'?isRed(e.feathers):isBlue(e.feathers),mode+': '+e.team+' '+e.house+' wears '+e.feathers);
+   a.equal(e.cape,e.team==='red'?'chevron':'stripes',e.team+' cape in '+mode);
+  }
+ }
+});
+test('the outfit a player chose is not changed, saved or sent',()=>{
+ const ents=start('teams'),valid=['feather','twin','mohawk','flame','brush'];worn(ents,'teams');
+ for(const e of ents){a.ok(valid.includes(e.kit.plume),e.kit.plume);a.ok(e.ownCape);}
+ a.equal(JSON.stringify(CKArmourKit.parts.plume_feather),before,'the usual feathers are left alone');
+ a.deepEqual(materials('dessert_angel').includes('plume'),true,'the pudding keeps its own colour');
+ const own=ents[4].kit;a.throws(()=>T.wear(ents,()=>{throw Error('lost the picture')}));a.equal(ents[4].kit,own);
+});
+test('free for all, Story and Faction Front keep every knight as they were',()=>{
+ const ents=start('ffa');a.ok(ents.every(e=>!e.team&&e.ownCape===undefined));
+ worn(ents,'ffa').forEach((e,i)=>a.equal(e.feathers,pudding[e.house]||ents[i].color,e.house));
+ const front={team:'red',factionSpriteCache:true,kit:{plume:'feather'}};T.wear([front],()=>a.equal(front.kit.plume,'feather'));
+});
+test('somebody who joins online sees the same sides',()=>{
+ const host=start('flags'),wire=JSON.parse(JSON.stringify({roundId:'r',mapKey:'courtyard',mode:'flags',ents:host.map(e=>({house:e.house,name:e.name,color:e.color,plume:e.plume,team:e.team,kit:e.kit,emblem:e.emblem,cape:'teaTowel',blade:e.blade,human:e.human}))}));
+ arena.newGame(false,wire);
+ for(const e of worn(arena.G.ents,'flags'))a.ok(e.team==='red'?isRed(e.feathers)&&e.cape==='chevron':isBlue(e.feathers)&&e.cape==='stripes');
+});
+test('the mark on the floor differs in shape, not only in colour',()=>{
+ const draw=team=>{const out=[];T.floor(new Proxy({},{get:(t,k)=>(...n)=>out.push([k,...n]),set:()=>true}),team,0,0,10);return JSON.stringify(out.filter(x=>/To$/.test(x[0])));};
+ a.notEqual(draw('red'),draw('blue'));a.ok(draw('red').length>50);a.equal(T.floor(null,null,0,0,1),false);
+ const at=page.indexOf('function drawKnight('),body=page.slice(at,page.indexOf('\n}',at));
+ a.match(body,/isTeams\(G\.mode\)&&!e\.hero&&!markBehindBlock\(e\)\)CKTeamMarks\.floor/);
+ a.match(page,/for\(const e of rows\[r-1\]\)if\(markBehindBlock\(e\)\)CKTeamMarks\.floor/);
+});

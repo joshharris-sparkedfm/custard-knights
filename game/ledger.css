@@ -1,5 +1,5 @@
 /* Results: a daft title beside each name, and how close that was to your best. */
-#end #board li .silly{margin-left:10px;font:italic 700 .82em/1 Nunito,sans-serif;color:#ffc979;white-space:nowrap}
+#end #board li .silly{margin-left:10px;font:italic 700 max(12px,.82em)/1 Nunito,sans-serif;color:#ffc979;white-space:nowrap}
 #end #board li .silly em{margin-left:8px;font-style:normal;font-weight:700;color:#f3dcc6;opacity:.85}
 #ledgerLine{margin:4px 0 0;display:flex;flex-wrap:wrap;gap:4px 14px;font:800 clamp(13px,1.8vh,17px)/1.3 Nunito,sans-serif;color:#f1d9c0}
 #ledgerLine[hidden]{display:none}

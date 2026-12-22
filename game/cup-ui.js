@@ -16,8 +16,8 @@ window.CKCupUI={mount({root,localKeys,isHost,canLeave=()=>false,canReplay=()=>tr
   const ledger=make('div',undefined,'ledger'),nextRound=make('section',undefined,'cupRight');
   view.classList.toggle('complete',done);view.classList.toggle('solo',!!state.solo);
   panel.append(ledger,nextRound);
-  ledger.append(make('div','Round '+(state.round+1)+' of 3 · '+CKCup.rounds[state.round].name,'billing'),
-   make('h2',done?(winnerKeys.length===1?'Cup champion':'Cup champions'):'Custard Cup'),make('p',intro,'cupLead'));
+  ledger.append(make('div','Custard Cup · '+CKCup.rounds[state.round].name,'billing'),
+   make('h2',done?(winnerKeys.length===1?'Cup champion':'Cup champions'):'Round '+(state.round+1)+' of 3 done'),make('p',intro,'cupLead'));
   const last=state.history.at(-1);
   const table=make('table'),head=make('tr');table.setAttribute('aria-label','Cup standings');
   for(const t of ['Knight','Round','Total',...(state.solo?[]:['Ready'])])head.append(make('th',t));
@@ -44,7 +44,8 @@ window.CKCupUI={mount({root,localKeys,isHost,canLeave=()=>false,canReplay=()=>tr
    });
    expand.classList.add('fullTable');expand.setAttribute('aria-expanded','false');ledger.append(expand);
   }
-  if(!done)ledger.append(make('p',state.solo?'Beat the same seven rivals across all three rounds. First place earns 7 points, second 6 and so on. Ties share a place.':'Only human knights score Cup points. Bots can still spoil your plans.','note'));
+  if(!done)ledger.append(make('p',state.solo?'Beat the same seven rivals across all three rounds. First place earns 7 points, second 6 and so on. Ties share a place.':'First place earns '+Math.min(7,state.players.length)+', and every place after that one fewer. Bots never score.','note'));
+  if(last?.mode==='hotpie')ledger.append(make('p','Hot Pie places whoever lasted longest first.','note'));
   if(last?.awards.length){
    ledger.append(make('h3','Mischief awards'));
    for(const a of last.awards)ledger.append(make('p',a.title+' · '+names(a.keys)+' · '+a.value+' '+a.unit,'note'));
@@ -54,7 +55,7 @@ window.CKCupUI={mount({root,localKeys,isHost,canLeave=()=>false,canReplay=()=>tr
   if(done)nextRound.append(stage);
   else{
    const choices=CKCup.options(state),locals=state.players.filter(p=>p.connected&&mine.includes(p.key));
-   nextRound.append(make('div','Up next','billing'),make('h3',choices[0].name),
+   nextRound.append(make('div','Up next · Round '+(state.round+2)+' of 3','billing'),make('h3',choices[0].name),
     make('p',state.solo?'Pick the arena, then ready up.':'Vote for an arena, then ready up. The first arena wins a tied vote.','note'));
    const previews=make('div',undefined,'cupMaps');
    for(const choice of choices){const img=mapThumb(choice.map);img.setAttribute('aria-label',mapName(choice.map));previews.append(img);}
@@ -76,7 +77,7 @@ window.CKCupUI={mount({root,localKeys,isHost,canLeave=()=>false,canReplay=()=>tr
   const prize=make('div');prize.id='cupPrizes';nextRound.append(prize);
   const actions=make('div',undefined,'row podiumActions');
   if(isHost()){
-   const next=button(done?'Play another Cup':'Start next round',done?onReplay:onNext);next.classList.add('big');
+   const next=button(done?'Play another Cup':'Start round '+(state.round+2),done?onReplay:onNext);next.classList.add('big');
    next.disabled=done?!canReplay():!CKCup.canAdvance(state);next.dataset.cupFocus='next';actions.append(next);
   }
   const exit=button('Leave Cup',onExit);exit.dataset.back='';actions.append(exit);panel.append(actions);

@@ -1152,10 +1152,10 @@
    ctx.restore();drawObjectiveMarkers(me);drawMinimap(w,me);
    if(me&&!me.alive&&snap.status==='playing'&&me.respawn>0){
     const compact=viewW<600,margin=compact?10:18,mapWidth=minimapWidth();
-    const width=Math.min(448,viewW-mapWidth-32-margin);
+    const between=thumbs?.active,width=Math.min(448,viewW-(between?380:mapWidth+32+margin));
     const tip=fieldOrder(snap.mode||modeSelect.value,me).title;
     const title='Back in '+Math.ceil(me.respawn)+'s';
-    CKTournamentArt.knockout(ctx,margin,viewH-76,width,compact?title:TEAM[me.team].short+'  \u00b7  '+title,tip,1-me.respawn/Core.respawnSeconds);
+    CKTournamentArt.knockout(ctx,between?(viewW-width)/2:margin,viewH-76,width,compact?title:TEAM[me.team].short+'  \u00b7  '+title,tip,1-me.respawn/Core.respawnSeconds);
    }
   }
   function aimCue(){const me=localPlayer();if(!me?.alive||focusedUI()||inputSuspended||doc.hidden||disconnected||rankedPause?.paused||aimSource==='move')return null;const n=Math.hypot(aim.x,aim.y)||1,p=aimSource==='mouse'&&pointer.active?pointerPoint():{x:me.x+aim.x/n*150,y:me.y+aim.y/n*150};return {...p,source:aimSource};}

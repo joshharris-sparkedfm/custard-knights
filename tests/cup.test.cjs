@@ -2,19 +2,19 @@ const {test}=require('node:test'),a=require('node:assert/strict'),C=require('../
 const start=()=>C.create('cup',[1,2,3,4].map(i=>({key:'local-'+i,name:'Knight '+i,seat:i})));
 test('Cup score excludes bots and grants equal points for tied performances',()=>{
  const s=start();C.finish(s,'r1',[{key:'bot',score:100},...['local-1','local-2','local-3','local-4'].map((key,i)=>({key,score:i<2?10:5-i,deaths:0}))]);
- a.deepEqual(s.players.map(p=>p.points),[3,3,1,0]);a.equal(C.finish(s,'r1',[]),false);a.equal(s.history.length,1);
+ a.deepEqual(s.players.map(p=>p.points),[4,4,2,1]);a.equal(C.finish(s,'r1',[]),false);a.equal(s.history.length,1);
 });
 test('three rounds preserve scores, require all humans ready and declare a shared trophy on a tie',()=>{
  const s=start();for(let round=0;round<3;round++){
   a.equal(C.finish(s,'round-'+round,s.players.map(p=>({key:p.key,score:1,deaths:0,lives:2,chick:false}))),true);
   if(round<2){a.equal(C.advance(s),false);for(const p of s.players)C.ready(s,p.key,1);a.equal(C.advance(s),true);}
  }
- a.equal(s.status,'complete');a.deepEqual(s.players.map(p=>p.points),[9,9,9,9]);a.equal(C.winners(s).length,4);a.equal(C.advance(s),false);
+ a.equal(s.status,'complete');a.deepEqual(s.players.map(p=>p.points),[12,12,12,12]);a.equal(C.winners(s).length,4);a.equal(C.advance(s),false);
 });
 test('a departure cannot block ready-up or earn new points through its replacement bot',()=>{
  const s=start();C.finish(s,'r1',s.players.map((p,i)=>({key:p.key,score:4-i})));C.disconnect(s,'local-4');
  for(const p of s.players.slice(0,3))C.ready(s,p.key,0);a.equal(C.advance(s),true);
- C.finish(s,'r2',[{key:'local-4',score:100},{key:'local-1',score:2}]);a.equal(s.players[3].points,0);
+ C.finish(s,'r2',[{key:'local-4',score:100},{key:'local-1',score:2}]);a.equal(s.players[3].points,1);
 });
 test('late or unknown players cannot ready, vote or score in the current Cup',()=>{
  const s=start();C.finish(s,'r1',[{key:'late',score:100}]);a.equal(C.ready(s,'late',0),false);a.equal(s.players.length,4);a.deepEqual(s.players.map(p=>p.points),[0,0,0,0]);
@@ -48,4 +48,10 @@ test('Solo Cup awards real placements and preserves the opposing cast without le
 test('Couch Cup with one occupied seat keeps bots out of the standings',()=>{
  const s=C.create('couch',[{key:'local:1',name:'Mabel',seat:1}]);C.dressRivals(s,[]);
  a.equal(s.players.length,1);
+});
+
+test('last place on the sofa earns a point, and eight humans stay inside the saved limits',()=>{
+ for(const n of [1,2,8]){const s=C.create('n'+n,Array.from({length:n},(_,i)=>({key:'k'+i,name:'P'+i})));
+  C.finish(s,'r',s.players.map((p,i)=>({key:p.key,score:9-i})));
+  a.deepEqual(s.players.map(p=>p.points),{1:[1],2:[2,1],8:[7,6,5,4,3,2,1,0]}[n]);a.ok(C.validState(s));}
 });

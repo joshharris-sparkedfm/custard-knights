@@ -99,7 +99,7 @@ test('a shield stops the flying peck, a sword swats it, and a shield can cover a
 });
 test('a crowd has to take turns: a few cross at once, one leap at a time and a breather after every hit',()=>{
  for(const heat of [1,2])for(const star of [false,true]){
-  const t=court({heat,wave:2,at:[[640,440]]}),p=star?F.HEAT[heat].star:F.HEAT[heat];t.you.score=star?500:0;t.you.hp=1e6;for(let i=0;i<14;i++)t.hen(640+Math.cos(i)*62,440+Math.sin(i)*62,'heavy',{cd:1e9});
+  const t=court({heat,wave:2,at:[[640,440]]}),p=star?F.HEAT[heat].solo:F.HEAT[heat];t.you.score=star?500:0;t.you.hp=1e6;for(let i=0;i<14;i++)t.hen(640+Math.cos(i)*62,440+Math.sin(i)*62,'hen',{hp:3,max:3,cd:1e9});
   t.run(DT);let most=0,both=0,n=0;const starts=[];let was=new Set();
   t.run(16,()=>{for(const b of t.s.hens)b.hp=3;if(n++%45===0){t.you.face=n;t.swing(t.you)}const mad=t.s.hens.filter(b=>b.act?.kind==='cross'&&b.act.who===0);most=Math.max(most,mad.length);
    const up=mad.filter(b=>doing(b,'wind')||doing(b,'leap'));both=Math.max(both,up.length);for(const b of up)if(!was.has(b.act.n))starts.push(t.g.clock);was=new Set(up.map(b=>b.act.n));for(const b of t.s.hens)b.cd=1e9});
@@ -115,7 +115,16 @@ test('whoever is doing well gets the attention, whoever keeps falling over gets 
  const drawn=(heat,score)=>{const t=court({heat,wave:1,at:[[640,520]]}),b=t.hen(760,440,'hen',{cd:9});t.you.score=score;t.run(1.2);return t.you.y-b.y};
  a.ok(drawn(1,30)<drawn(1,0)-10,'they come over for a word');a.equal(drawn(0,30),drawn(0,0));
  const t=court();t.run(DT);t.you.score=30;t.you.hp=0;t.you.dead=true;t.run(1);a.equal(t.s.fury.falls[0],1,'one fall counts once');t.you.dead=false;t.you.hp=3;t.run(1);a.equal(t.s.fury.falls[0],1);
- for(const heat of [1,2])for(const k of ['puff','wind','fly','leap','arc','ready','jump','hold','wiggle'])a.equal(F.HEAT[heat].star[k],F.HEAT[heat][k],'the warning never gets shorter: '+k);
+ for(const heat of [1,2])for(const who of ['star','solo'])for(const k of ['puff','wind','fly','leap','arc','ready','jump','hold','wiggle'])a.equal(F.HEAT[heat][who][k],F.HEAT[heat][k],'the warning never gets shorter: '+k);
+});
+test('a good player alone on Hot has armoured hens that stay and peck. Everybody else has them flounce off first',()=>{
+ const cross=(heat,score,humans=1)=>{const t=court({heat,wave:2,at:[[640,440],[300,300]],humans}),b=t.hen(690,440,'heavy',{cd:1e9});t.you.score=score;t.run(DT);t.swing(t.you);a.equal(b.hp,2);return b.act?.kind==='cross'};
+ a.equal(cross(1,30),false);a.equal(cross(1,0),true,'a beginner');a.equal(cross(1,30,2),true,'a pair');a.equal(cross(2,30),true,'Extra hot');
+ const t=court({heat:1,wave:2}),b=t.hen(690,440,'runner',{cd:1e9});t.you.score=30;t.run(DT);t.swing(t.you);a.equal(b.act?.kind,'cross','the light ones still come flying');
+});
+test('it takes more hens to be a star on Hot when you share the kitchen with fewer helpers',()=>{
+ const reach=(humans,score)=>{const t=court({heat:1,wave:1,at:[[640,520],[200,200],[200,700],[210,700]],humans}),b=t.hen(760,440,'hen',{cd:9});t.you.score=score;t.run(1.2);return t.you.y-b.y<70};
+ a.deepEqual([1,2,3].map(n=>reach(n,10)),[true,false,false]);a.deepEqual([1,2,3].map(n=>reach(n,13)),[true,true,false]);a.equal(reach(4,19),true);
 });
 test('a watch picked up again remembers how often you fell, whoever comes back to it and whichever version saved it',()=>{
  const W=page.CKWatch,at=[[640,440],[1,1],[2,2],[3,3]],save=(crew,wave=4)=>{const t=court({heat:1,wave,at,quiet:false});t.s.completed=wave-1;

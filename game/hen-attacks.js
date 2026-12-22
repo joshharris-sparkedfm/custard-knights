@@ -10,13 +10,15 @@ const cream='#ffefdb',gold='#ffdc88',rose='#ff9583';
 // The only numbers that differ between the two heats. Every tell is longer than a person needs to
 // react, and rest is the breather one knight gets before any of these may pick on them again.
 // Nothing about the timing of an attack ever depends on who it is for. How many hens fancy it does: a knight who is
-// putting them away gets the star treatment. That is the last line of each heat.
-const heated=({star,...p})=>Object.freeze({...p,star:Object.freeze({...p,...star})});
+// putting them away gets the star treatment. That is the star line of each heat, and solo is the star with nobody to share it.
+const heated=({star,solo,...p})=>Object.freeze({...p,star:Object.freeze({...p,...star}),solo:Object.freeze({...p,...star,...solo})});
 const HEAT=Object.freeze([
  null,
  heated({puff:.6,run:200,chase:3.2,wind:.55,leap:560,fly:.37,each:1,all:3,goes:1,ally:3,mate:4,born:5,spite:0,gap:1.5,rest:2.7,reach:48,nip:2,
   wiggle:.9,lay:.42,arc:1.05,again:2.7,air:1,bored:10,ready:.72,jump:.44,crew:2,hold:1.8,lull:7,
-  star:{each:3,mate:1,gap:.2,rest:.4,reach:220,nip:.6}}),
+  star:{each:3,mate:1,gap:.2,rest:.4,reach:220,nip:.6},
+  // Hens that flounce off for a run-up are hens that are not pecking you. For a good player alone the armoured ones stay put.
+  solo:{stout:1,reach:340,nip:.35}}),
  heated({puff:.5,run:228,chase:4.2,wind:.44,leap:600,fly:.36,each:2,all:5,goes:2,ally:2,mate:2,born:3,spite:1,gap:.4,rest:.6,reach:70,nip:1,
   wiggle:.65,lay:.34,arc:.92,again:1.7,air:2,bored:12,ready:.56,jump:.4,crew:3,hold:1.6,lull:5,
   star:{each:3,mate:1,gap:.2,rest:.3,reach:150}})
@@ -34,8 +36,9 @@ const YOLK=46,HELMET=[[-18,51],[18,53],[0,72]];
 const LAND=62,GRIP=.6;
 // The last moments of a jump. A swing that starts in here meets them on the way down.
 const SWAT=.26;
-// Hens seen off per fall before the flock takes a proper interest in you.
-const STAR=9.5;
+// Hens seen off per fall before the flock takes a proper interest in you, and how many more for each friend playing:
+// with fewer helpers about, everybody sees off more hens.
+const STAR=9.5,FRIEND=3;
 // A flying peck starts from between NEAR and FAR. Any closer and its arrow comes out of your own feet.
 const NEAR=112,FAR=205,HOPS=3,HOP=.36;
 const clear=(b,e)=>distance(b,e)>=NEAR&&!(b.y<e.y&&Math.abs(b.x-e.x)<44&&e.y-b.y<150); // Straight behind a crest she needs a bit more.
@@ -53,8 +56,9 @@ function install(kit){
  const steady=(s,e)=>(own(s).feet[e.id]??9)>=.35;
  // The flock talks. This is how many hens a knight sees off for each time they end up on the floor.
  const terms=(s,e)=>{
-  const p=heat(s);
-  return p&&e.human&&(e.score||0)/(1+(own(s).falls[e.id]||0))>=STAR?p.star:p;
+  const p=heat(s);if(!p||!e.human)return p;
+  const f=own(s),mates=f.friends||0;
+  return (e.score||0)/(1+(f.falls[e.id]||0))<STAR+FRIEND*mates?p:mates?p.star:p.solo;
  };
  const book=(s,e,n)=>{const f=own(s);f.rest[e.id]=Math.max(f.rest[e.id]||0,n)};
  const begin=(s,b,kind,step,t,e,more)=>{b.act={kind,step,t,who:e.id,n:++own(s).serial,age:0,...more};b.windTarget=null};
@@ -77,6 +81,7 @@ function install(kit){
   const p=terms(s,e);
   if(!rules.trick(s,'cross')||!alive(e)||b===s.boss||b.hp<=0||b.act||b.calm>0)return false;
   if(distance(b,s.oven)<b.r+62)return false; // Beak in the oven. Too busy to take offence.
+  if(p.stout&&b.type==='heavy')return false; // Armoured hens do not flounce for a star. They stay put and peck.
   if(!e.human&&b.id%p.ally)return false; // Allies get chased now and then. It is mostly about you.
   if(!room(s,p,e))return false;
   begin(s,b,'cross','puff',p.puff,e,{goes:p.goes});
@@ -430,6 +435,7 @@ function install(kit){
   f.led=(f.led||0)+dt;f.lull-=dt;f.teach=Math.max(0,f.teach-dt);
   for(const e of g.ents)for(const k of ['rest','dry','egged','barged'])f[k][e.id]=Math.max(0,(f[k][e.id]||0)-dt);
   for(const e of g.ents)f.feet[e.id]=!alive(e)||e.stun>0||e.slip>0?0:Math.min(9,(f.feet[e.id]??9)+dt);
+  f.friends=Math.max(0,g.ents.filter(e=>e.human).length-1);
   // A watch picked up again remembers how often you fell. See resume() in oven-watch.js.
   for(const e of g.ents)f.falls[e.id]??=(e.deaths||0)+(s.falls||0);
   // However a knight was hurt, they get a moment before the next clever idea.

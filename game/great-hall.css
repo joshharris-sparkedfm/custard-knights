@@ -625,6 +625,7 @@
 }
 @media(max-height:500px) and (orientation:landscape){
  #quickRoute .route-panel{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ #quickRoute #quickHorde{grid-column:1/-1}
  #quickRoute .route-panel .mbtn{min-height:41px}
 }
 
@@ -640,7 +641,7 @@
 #party .seat .leave{padding:4px 8px}
 #party .seg button[aria-pressed=true],#party .chip[aria-pressed=true]{background:#ffc76b;color:#190c12;border:1px solid #fff0ba;box-shadow:none;border-radius:5px}
 #party .partygo{gap:10px;margin-inline:-12px;padding-inline:12px}
-#party.watch>.panel>.field,#party.watch #partyGo,#party.watch #partyCup{display:none}
+#party.watch>.panel>:is(.field,.pairs),#party.watch #partyGo,#party.watch #partyCup{display:none}
 #party.watch #partyHorde{font:24px 'Lilita One',sans-serif;min-width:210px}
 #party.watch .partygo{justify-content:center;padding-top:18px}
 #watchBrief{display:grid;grid-template-columns:repeat(3,1fr);gap:15px;margin:9px 0}

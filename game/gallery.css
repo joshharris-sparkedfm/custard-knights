@@ -337,6 +337,7 @@ body[data-text=large] #cupResults th{overflow-wrap:normal;padding-inline:4px}
 #tParty{--carving:33.33333%}
 #tOnline{--carving:66.66667%}
 #tCustom{--carving:100%}
+#quickDuel{--carving:33.33333%}
 #quickRoute #quickStart::before{background:url(doorways.webp) 100% 100%/400% 200% no-repeat;transform:scale(1.2)}
 :is(#quickRoute,#friendsRoute) :is(#quickHorde,#friendsHorde)::before{
  background:url(hearth.webp) 0 0/400% 400% no-repeat;transform:translateY(11%) scale(1.18)
@@ -369,3 +370,6 @@ body[data-text=large] #cupResults th{overflow-wrap:normal;padding-inline:4px}
  #menu #tCinema {--insignia:33.33333%}
  #menu .home-routes .mbtn i svg{display:none}
 }
+
+/* One line for the people sharing a sofa. */
+:is(#end,#cupResults) .sofaLine{margin:2px 0 0;font:800 clamp(13px,1.9vh,17px)/1.35 Nunito,sans-serif;max-width:none;color:#ffd35a;text-align:left;text-wrap:pretty}

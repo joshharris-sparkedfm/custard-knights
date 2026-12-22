@@ -1,6 +1,6 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict');
-const {orders,clock}=require('../game/match-ribbon.js');
+const {orders,clock,rows,couchLine,paint}=require('../game/match-ribbon.js');
 const controls=require('../game/controls.js');
 test('heist prioritises recovering a missing pie before scoring',()=>{
  const me={team:'red',carry:'blue'},carrier={x:700,y:120};
@@ -29,4 +29,28 @@ test('a short press survives until the next sample with remapped and shared keyb
  assert.equal(controls.keyInput(two,{},taps).atk,false);
  taps.clear();assert.equal(controls.keyInput(one,{},taps).atk,false);
  one.atk=['KeyB'];taps.add('KeyB');assert.ok(controls.keyInput(one,{},taps).atk);
+});// A pretend canvas that remembers the words.
+function words(g,mine){
+ const out=[],grad={addColorStop(){}},c=new Proxy({},{get:(t,k)=>k in t?t[k]:k==='fillText'?(s,x,y)=>out.push({s:String(s),x,y,px:+/(\d+)px/.exec(t.font)[1]}):k==='createLinearGradient'?()=>grad:()=>{},set:(t,k,v)=>(t[k]=v,true)});
+ paint(c,{time:60,chaos:0,map:{name:'Bog'},...g},{mine,raceRank:(a,b)=>b.laps-a.laps,name:'Brawl'});return out;
+}
+const field=(scores,people)=>scores.map((score,i)=>({human:people.indexOf(i)+1,name:people.includes(i)?'Player '+(people.indexOf(i)+1):'Bot '+i,score}));
+test('everybody on the sofa stays on the score list with their true place',()=>{
+ const ranked=field([9,8,7,6,5,4,3,2],[0,0]).map((p,i)=>({...p,human:0,id:i})),mine=ids=>p=>ids.includes(p.id);
+ const ids=who=>rows(ranked,mine(who)).map(p=>p.id);
+ assert.deepEqual(ids([]),[0,1,2]);assert.deepEqual(ids([6]),[0,1,6],'one player reads as before');assert.deepEqual(ids([1]),[0,1,2]);
+ assert.deepEqual(ids([6,7]),[0,6,7]);assert.deepEqual(ids([0,7]),[0,1,7]);assert.deepEqual(ids([1,5,6]),[0,1,5,6]);assert.deepEqual(ids([4,5,6,7]),[4,5,6,7]);assert.deepEqual(ids([0,1,2,3]),[0,1,2,3]);
+ assert.deepEqual(rows(ranked.slice(0,2),mine([0,1])).map(p=>p.id),[0,1]);
+ for(let bits=0;bits<256;bits++){const who=[0,1,2,3,4,5,6,7].filter(i=>bits>>i&1);if(who.length>4)continue;const got=ids(who);assert.ok(got.length<=4&&who.every(i=>got.includes(i))&&got.every((v,i)=>!i||got[i-1]<v),JSON.stringify([who,got]));}
+});
+test('the painted list keeps four rows inside the frame and never says a seat twice',()=>{
+ const ents=field([9,8,7,6,1,2,3,4],[4,5,6,7]),out=words({mode:'ffa',ents},p=>p.human>0),list=out.filter(o=>o.x===894);
+ assert.deepEqual(list.map(o=>o.s),['5. P4','6. P3','7. P2','8. P1']);assert.ok(list.every(o=>o.y-o.px/2>=6&&o.y+o.px/2<=73),JSON.stringify(list));
+ ents[4].name='Amy';assert.equal(words({mode:'ffa',ents},p=>p.human>0).at(-2).s,'8. P1   Amy');
+});
+test('on one side the ribbon counts for each person, and a person alone still sees their team',()=>{
+ const ents=field([3,1,0,2],[0,1]).map((p,i)=>({...p,team:i<2?'red':'blue'}));
+ assert.equal(couchLine(ents.filter(p=>p.human)),'P1 3  ·  P2 1');
+ for(const mode of ['teams','heist','flags'])assert.ok(words({mode,ents,flags:[]},p=>p.human>0).some(o=>o.s==='P1 3  ·  P2 1'),mode);
+ const alone=words({mode:'teams',ents},p=>p.human===1);assert.ok(alone.some(o=>o.s==='RED TEAM'));assert.ok(!alone.some(o=>o.s.includes('P1')));
 });

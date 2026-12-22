@@ -21,7 +21,10 @@ function turnTo(gun,p,target,dt){
  const d=angle-gun.angle;
  gun.angle+=cap(Math.atan2(Math.sin(d),Math.cos(d)),-dt*9,dt*9);
 }
+// The whole crew is on one side here, so everybody wears the cape they chose.
+function ownCapes(g){for(const e of g.ents||[])if(e.ownCape){e.cape=e.ownCape;delete e.ownCape;}}
 function reset(g,seed=Math.floor(Math.random()*4294967296)){
+ ownCapes(g);
  const s=g.horde=rules.create({x:206,y:440},[
   {x:510,y:240,kind:'wall'},{x:510,y:640,kind:'wall'},
   {x:401,y:440,kind:'cannon'},{x:683,y:440,kind:'trap'},
@@ -126,6 +129,7 @@ function unpack(raw,paid=[]){
  }catch{return null}
 }
 function resume(g,checkpoint){
+ ownCapes(g);
  const s=g.horde=checkpoint.state;g.roundId=checkpoint.id;
  if(g.ents.every((e,i)=>(e.human||0)===checkpoint.crew[i][0])){
   g.ents.forEach((e,i)=>{const [,score,work,deaths]=checkpoint.crew[i];Object.assign(e,{score,work,deaths})});

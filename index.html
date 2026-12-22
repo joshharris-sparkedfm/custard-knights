@@ -907,6 +907,7 @@ select{font:inherit;font-weight:800;border:3px solid var(--ink);border-radius:12
 <script src="game/match-ribbon.js"></script>
 <script src="game/gilded-models.js"></script>
 <script src="game/armour-kit.js"></script>
+<script src="game/team-marks.js"></script>
 <script src="game/cast-raster.js"></script>
 <script src="game/armour.js"></script>
 <script src="game/gilded.js"></script>
@@ -935,6 +936,7 @@ select{font:inherit;font-weight:800;border:3px solid var(--ink);border-radius:12
 <script src="game/controls.js"></script>
 <script src="game/chaos.js"></script>
 <script src="game/difficulty.js"></script>
+<script src="game/bot-wits.js"></script>
 <script src="game/weapons.js"></script>
 <script src="game/horde.js"></script>
 <script src="game/hen-attacks.js"></script>
@@ -1012,7 +1014,7 @@ const THEMES={
  factory:{f1:'#BFE6DC',f2:'#E6F4F0',top:'#8C97AB',side:'#5A6479',line:'#7A859A'}
 };
 const FFA_COLS=['#FF5A4E','#2EC4B6','#FFD23F','#FF8FB1','#9B7BFF','#9BE564','#FF9F43','#4DA8FF'];
-const RED_COLS=['#FF5A4E','#FF7F66','#E8434F','#FF9F7A'], BLUE_COLS=['#4DA8FF','#2EC4B6','#6C7CFF','#7FD1FF'];
+const RED_COLS=['#FF5A4E','#FF7F66','#E8434F','#FF9F7A'], BLUE_COLS=['#4DA8FF','#3F7FE6','#6C7CFF','#7FD1FF'];
 const NAMES=['Sir Loin','Lady Bug','Sir Prize','Dame Crumpet','Baron Von Bap','Lord Nibbles','Squire Squish','Count Custard','Sir Cumference','Duchess Dumpling','Earl Grey','Sir Render'];
 const SHOUTS=["Oi!","Sorry!","Get 'em!","GG"];
 const CHATTER=["Have at thee!","Tis but a scratch","Not the face!","Custard in me boots","Come here, you!","Run away!","That's MY pie","Mind the pit!","Who ordered chaos?","Mind the bananas","Stop hitting me!","For the pie!"];
@@ -1341,6 +1343,7 @@ function newGame(demo,setup){ heraldStage.clear();
   if(!setup){ const lane=shuffle([...G.marks]); ents.forEach((e,i)=>{ const p=lane[i%lane.length]; e.x=p.x; e.y=p.y; e.face=Math.atan2(G.cps[0].y-p.y,G.cps[0].x-p.x); }); } }
  if(small)placeFew(ents,mode);
  if(!setup){for(const e of ents.filter(e=>e.human&&e.netId)){const rp=remote.find(p=>p.id===e.netId);if(rp&&rp.kit)applyKit(e,rp.kit,ents,mode);}for(const e of ents.filter(e=>e.human&&!e.netId))applyKit(e,seatLook(e.human-1),ents,mode);}
+ if(isTeams(mode))CKTeamMarks.dress(ents);
  for(let i=0;i<46;i++) G.amb.push({x:Math.random()*W,y:OY+Math.random()*(H-OY),s:rand(1.5,3.5),p:Math.random()*6});
  drawBg();
 }
@@ -2166,22 +2169,22 @@ function botInput(e,dt){
   const foes=G.ents.filter(o=>alive(o)&&!isAlly(e,o)&&!o.fx.ghost&&(G.mode==='race'||!o.chick));
   const boss=G.ev&&G.ev.kind==='boss'&&!isAlly(e,G.ev.owner)&&alive(G.ev.owner)?G.ev.owner:null;
   let best=null,bd=1e9;
-  for(const o of foes){ let d=Math.hypot(o.x-e.x,o.y-e.y)*rand(.8,1.25); if(!los(e.x,e.y,o.x,o.y))d*=1.4; if(isChicken(o))d*=.6; if(d<bd){bd=d;best=o} }
+  for(const o of foes){ let d=Math.hypot(o.x-e.x,o.y-e.y)*rand(.8,1.25); if(!los(e.x,e.y,o.x,o.y))d*=1.4; if(isChicken(o))d*=.6; if(D.see)d*=CKWits.crowd(e,o,G.ents); if(d<bd){bd=d;best=o} }
   if(boss&&Math.random()<.85){best=boss;bd=Math.hypot(boss.x-e.x,boss.y-e.y)}
   const bty=G.mayhem&&G.mayhem.kind==='bounty'&&G.mayhem.who!==e&&alive(G.mayhem.who)&&!isAlly(e,G.mayhem.who)?G.mayhem.who:null;
   if(bty&&!boss&&Math.random()<.5){best=bty;bd=Math.hypot(bty.x-e.x,bty.y-e.y)}
   const norr=G.ents.find(o=>o!==e&&(o.fx.norr||o.fx.steve||o.hot)&&alive(o)&&!isAlly(e,o)); if(norr&&Math.hypot(norr.x-e.x,norr.y-e.y)<300&&Math.random()<.75){ best=norr; ai.flee=rand(.8,1.4); }
   // attack tokens: only so many bots may press a human at once; the rest hang back and circle
   ai.hold=false; if(best&&best.human){ const pressing=G.ents.filter(o=>o!==e&&!o.human&&alive(o)&&o.ai.target===best&&!o.ai.hold&&Math.hypot(o.x-best.x,o.y-best.y)<260).length; if(pressing>=D.tokens){ const other=foes.filter(o=>!o.human).sort((p,q)=>Math.hypot(p.x-e.x,p.y-e.y)-Math.hypot(q.x-e.x,q.y-e.y))[0]; if(other&&Math.hypot(other.x-e.x,other.y-e.y)<420) best=other; else ai.hold=true; } }
-  if(D.heavy&&best&&!e.wpn&&ai.holdAtk<=0&&Math.hypot(best.x-e.x,best.y-e.y)<140&&Math.random()<D.heavy) ai.holdAtk=1.1;
+  if(D.heavy&&!D.see&&best&&!e.wpn&&ai.holdAtk<=0&&Math.hypot(best.x-e.x,best.y-e.y)<140&&Math.random()<D.heavy) ai.holdAtk=1.1;
   if(e.hot){ ai.flee=0; ai.hold=false; let bd2=1e9; for(const o of foes){ if(o.chick)continue; const d=Math.hypot(o.x-e.x,o.y-e.y); if(d<bd2){bd2=d;best=o} } }
   ai.target=best; ai.goal=null;
   if(!e.wpn){ let bp=null,pd=1e9; for(const p of G.pads) if(p.item){const d=Math.hypot(p.x-e.x,p.y-e.y); if(d<pd){pd=d;bp=p}} if(bp&&pd<420&&(pd<bd*1.3||bd>260)){ai.goal='go';ai.gx=bp.x;ai.gy=bp.y} }
   if(!ai.goal){ let pk=null,pd=1e9; for(const p of G.pickups){const d=Math.hypot(p.x-e.x,p.y-e.y)*(p.kind==='steve'||p.kind==='norr'?.3:1); if(d<pd){pd=d;pk=p}} if(pk&&pd<320&&(bd>pd*1.2||bd>220)){ai.goal='go';ai.gx=pk.x;ai.gy=pk.y} }
-  if(e.hp===1&&maxHp(e)===3&&ai.flee<=0&&Math.random()<.18) ai.flee=rand(.7,1.5);
+  if(e.hp===1&&maxHp(e)===3&&ai.flee<=0&&Math.random()<(D.see?.02:.18)) ai.flee=rand(.7,1.5);
   if(Math.random()<.08) ai.strafe*=-1;
   if(ai.blockT<=0){
-   for(const o of foes){ const d=Math.hypot(o.x-e.x,o.y-e.y); if(D.parry>0&&(o.swings||[]).filter(t=>G.clock-t<1.5).length>=3&&o.swing<=0&&o.atkCd<.2&&d<reach(o)+e.r*sizeMul(e)+40&&Math.random()<D.parry){ai.blockT=.35;ai.blockFace=Math.atan2(o.y-e.y,o.x-e.x);ai.parryOk=Math.random()<D.parry;break} if(o.swing>0&&o.swingDur-o.swing>=D.react&&o.swingKind!=='heavy'&&o.swingKind!=='bash'&&d<reach(o)+e.r*sizeMul(e)+30&&Math.random()<D.block){ai.blockT=.4;ai.blockFace=Math.atan2(o.y-e.y,o.x-e.x);ai.parryOk=Math.random()<D.parry;break} }
+   if(!D.see)for(const o of foes){ const d=Math.hypot(o.x-e.x,o.y-e.y); if(D.parry>0&&(o.swings||[]).filter(t=>G.clock-t<1.5).length>=3&&o.swing<=0&&o.atkCd<.2&&d<reach(o)+e.r*sizeMul(e)+40&&Math.random()<D.parry){ai.blockT=.35;ai.blockFace=Math.atan2(o.y-e.y,o.x-e.x);ai.parryOk=Math.random()<D.parry;break} if(o.swing>0&&o.swingDur-o.swing>=D.react&&o.swingKind!=='heavy'&&o.swingKind!=='bash'&&d<reach(o)+e.r*sizeMul(e)+30&&Math.random()<D.block){ai.blockT=.4;ai.blockFace=Math.atan2(o.y-e.y,o.x-e.x);ai.parryOk=Math.random()<D.parry;break} }
    for(const p of G.proj){ if(p.owner===e||isAlly(p.owner,e))continue; const d=Math.hypot(p.x-e.x,p.y-e.y), toward=(e.x-p.x)*p.vx+(e.y-p.y)*p.vy>0; if(d<200&&toward&&Math.random()<D.block){ai.blockT=.45;ai.blockFace=Math.atan2(p.y-e.y,p.x-e.x);break} }
   }
   if(isChicken(e)) ai.goal=G.mode==='race'?'race':(G.ev&&G.ev.kind==='chicken')?'run':'peck';
@@ -2210,7 +2213,9 @@ function botInput(e,dt){
   if(e.dashCd<=0&&Math.hypot(ai.gx-e.x,ai.gy-e.y)>160&&clearWalk(e.x,e.y,ai.gx,ai.gy)&&Math.random()<D.dash*dt*2) dash=true;
  } else if(Tg&&alive(Tg)){
   const dx=Tg.x-e.x,dy=Tg.y-e.y,d=Math.hypot(dx,dy)||1,ux=dx/d,uy=dy/d, see=los(e.x,e.y,Tg.x,Tg.y), w=e.wpn;
-  if(ai.flee>0){ const p=awayPoint(e,Tg.x,Tg.y,220), v=steer(e,p.x,p.y); mx=v.x;my=v.y; }
+  const crowd=D.see&&w&&ai.flee<=0&&d<130?CKWits.crowded(e,Tg,{now:G.clock,random:Math.random,skill:D,d,near:reach(e)+Tg.r*sizeMul(Tg),far:reach(Tg)+e.r*sizeMul(e),facing:Math.abs(angDiff(Math.atan2(-dy,-dx),Tg.face))<1.3}):'';
+  if(crowd){mx=-ux*.6;my=-uy*.6;ai.blockT=Math.max(ai.blockT,dt*1.5);faceTo=ai.blockFace=Math.atan2(dy,dx);atk=crowd==='bash'&&e.blocking&&!e.atkWas;}
+  else if(ai.flee>0){ const p=awayPoint(e,Tg.x,Tg.y,220), v=steer(e,p.x,p.y); mx=v.x;my=v.y; }
   else if(w&&(w.kind==='bow'||w.kind==='cannon'||CKWeapons.isRanged(w.kind))){
    const wr=CKWeapons.ai(w.kind)||{retreat:200,approach:340,attack:480};
    if(see&&d<wr.attack){ if(d<wr.retreat){mx=-ux;my=-uy} else if(d>wr.approach){mx=ux;my=uy} mx+=-uy*ai.strafe*.7; my+=ux*ai.strafe*.7; faceTo=Math.atan2(dy,dx)+(ai.aimError||0);
@@ -2220,6 +2225,21 @@ function botInput(e,dt){
    if(d<340&&d>110){ faceTo=Math.atan2(dy,dx)+(ai.aimError||0); ai.aimX=Tg.x+Tg.vx*.4; ai.aimY=Tg.y+Tg.vy*.4; mx=-uy*ai.strafe*.6; my=ux*ai.strafe*.6;
     if(e.fireCd<=0){ai.react-=dt; if(ai.react<=0){atk=Math.random()<D.aggro;ai.react=D.react*rand(1,2)}} }
    else if(d<=110){ mx=-ux;my=-uy; } else { const v=walk(Tg.x,Tg.y); mx=v.x;my=v.y; }
+  } else if(D.see&&!ai.hold&&see&&d<260){
+   // Hard and STEVE read the swordplay in front of them. See game/bot-wits.js.
+   const lands=a=>{const x=e.x+Math.cos(a)*118,y=e.y+Math.sin(a)*118;return passable(tcol(x),trow(y))&&los(e.x,e.y,x,y);};
+   const at=Math.atan2(dy,dx),back=e.dashCd<=0?[0,.7,-.7,1.3,-1.3].map(a=>at+Math.PI+a).find(lands):undefined;
+   const m=CKWits.duel(e,Tg,{now:G.clock,random:Math.random,skill:D,trick:CKWits.tricks[e.name],d,near:reach(e)+Tg.r*sizeMul(Tg),far:reach(Tg)+e.r*sizeMul(e),
+    facing:Math.abs(angDiff(at+Math.PI,Tg.face))<1.3,unarmed:!!Tg.wpn||isChicken(Tg),dashIn:lands(at),dashOut:back!==undefined});
+   if(m.toward>0){const v=walk(Tg.x,Tg.y);mx=v.x;my=v.y;}
+   else if(m.toward<0){const p=awayPoint(e,Tg.x,Tg.y,150),v=steer(e,p.x,p.y);mx=v.x;my=v.y;}
+   mx+=-uy*ai.strafe*m.side;my+=ux*ai.strafe*m.side;
+   if(m.dash){const a=m.dash==='in'?at:back;dash=true;mx=Math.cos(a);my=Math.sin(a);}
+   if(m.block){ai.blockT=Math.max(ai.blockT,dt*1.5);ai.blockFace=at;ai.parryOk=ai.blockT<=dt*1.5&&!e.blocking?Math.random()<D.parry:ai.parryOk;}
+   else if(ai.blockT>0&&m.plan)ai.blockT=0;
+   if(m.heavy)ai.holdAtk=1.1;
+   if(m.line&&e.sayCd<5&&Math.random()<.5){say(e,pick(CKWits.lines[m.line]||CHATTER),1.1);e.sayCd=rand(7,12);}
+   faceTo=at+(ai.aimError||0);atk=m.atk&&!e.atkWas;
   } else {
    const want=ai.hold?reach(e)+150:reach(e)+Tg.r*sizeMul(Tg)*.6+(D.punish>.5?18:0);
    if(d>want){ const v=walk(Tg.x,Tg.y); mx=v.x+(see?-uy*ai.strafe*.3:0); my=v.y+(see?ux*ai.strafe*.3:0); if(see&&e.dashCd<=0&&d>170&&d<320&&clearWalk(e.x,e.y,Tg.x,Tg.y)&&Math.random()<D.dash*dt)dash=true; }
@@ -2239,7 +2259,7 @@ function botInput(e,dt){
   faceTo=Math.atan2(Tg.y-e.y,Tg.x-e.x);ai.react-=dt;if(ai.react<=0){atk=Math.random()<D.aggro;ai.react=D.react;}
  }
  // Skilled bots may bash a held shield or cash in a legitimate parry riposte.
- if(deciding&&Tg&&alive(Tg)&&!ai.hold&&!e.wpn&&e.atkCd<=0&&Math.hypot(Tg.x-e.x,Tg.y-e.y)<reach(e)+Tg.r){
+ if(deciding&&!D.see&&Tg&&alive(Tg)&&!ai.hold&&!e.wpn&&e.atkCd<=0&&Math.hypot(Tg.x-e.x,Tg.y-e.y)<reach(e)+Tg.r){
   if(Tg.blocking&&D.heavy>0&&e.bashCd<=0&&Math.random()<D.heavy){ai.blockT=.15;ai.blockFace=Math.atan2(Tg.y-e.y,Tg.x-e.x);atk=true;ai.holdAtk=0;}
   else if(e.riposte>0&&D.punish>0){ai.blockT=0;atk=true;}
  }
@@ -3392,7 +3412,8 @@ function drawHelm(e,hy,hr,fx,fy){
 function liveCast(){return R_MODE!=='classic'&&R_MODE!=='sprite'&&!SET.classic&&window.CKArmour;}
 function stageCast(actors,t,detail=false,scene=detail?null:G?.map?.theme,world=null){
  if(!liveCast())return;
- CKArmour.prepare(actors,t,detail,{scene,world,density:dpr*scale,local:e=>e.factionSpriteCache?!!e.human:isMine(e),motion:!!SET.flash&&!!SET.shake,mounted:e=>e.droppedHelm?"":isChicken(e)?"bird":e.fx?.steve?"steve":onHorse(e)?"pony":"",winner:e=>!!G.over&&G.winners?.includes(e),beat:combatBeat});
+ const draw=()=>CKArmour.prepare(actors,t,detail,{scene,world,density:dpr*scale,local:e=>e.factionSpriteCache?!!e.human:isMine(e),motion:!!SET.flash&&!!SET.shake,mounted:e=>e.droppedHelm?"":isChicken(e)?"bird":e.fx?.steve?"steve":onHorse(e)?"pony":"",winner:e=>!!G.over&&G.winners?.includes(e),beat:combatBeat});
+ if(G&&sided()&&!detail)CKTeamMarks.wear(actors,draw);else draw();
 }
 // Drag a warm, fading wake along the ground behind the boots. Align to
 // velocity so a sideways dodge and a retreat read differently from a lunge.
@@ -3487,6 +3508,12 @@ function footRing(e,r){
 // With more than one person at this screen, every ring has its own pattern as well as its own colour.
 function sofa(){return G.ents.filter(isMine).length>1;}
 function seatInk(e){return CKSeats.ink(sofa()?e.human:1,e.color||CUST,isTeams(G.mode));}
+// Two sides that knights fight for. In Horde everybody is on the same one, and hens wear no colours.
+const sided=()=>isTeams(G.mode)&&!G.horde;
+// A knight pressed against the back of a block would lose the team mark behind
+// it. In that spot it goes on top of the block, once the block is drawn.
+const markY=e=>e.y+e.r*sizeMul(e)*1.16*brawlScale(e);
+function markBehindBlock(e){const row=trow(markY(e));return e.falling<=0&&row>trow(e.y)&&solid(tcol(e.x),row);}
 function drawKnight(e){
  const s=sizeMul(e), r=e.r*s, t=G.clock, sp=Math.hypot(e.vx,e.vy), moving=sp>30;
  const bob=e.fx.steve?0:moving?strideLift(e.walk)*3.5*s:Math.sin(t*3+e.id)*1.1*s;
@@ -3507,6 +3534,7 @@ function drawKnight(e){
   if(e.waterDepth)ctx.globalAlpha=1-e.waterDepth*.69;
   castContact(r,!!e.fx.steve||onHorse(e),e.dashT>0,e.fx.ghost?.28:1);
   if(isMine(e)&&!G.demo&&!G.over&&!G.quietStory)footRing(e,r);
+  if(sided()&&!e.hero&&!markBehindBlock(e))CKTeamMarks.floor(ctx,e.team,0,r*1.16,Math.max(r*.62,10/(scale*visual)));
   if(e.waterDepth)ctx.globalAlpha=1;
   if(e.hot){ ctx.save(); ctx.globalCompositeOperation='lighter'; const hg=ctx.createRadialGradient(0,-r*.3,2,0,-r*.3,r*2); hg.addColorStop(0,`rgba(255,90,40,${.25+.15*Math.sin(t*14)})`); hg.addColorStop(1,'rgba(255,90,40,0)'); ctx.fillStyle=hg; ctx.fillRect(-r*2.2,-r*2.5,r*4.4,r*4.6); ctx.restore(); }
  if(e.fx.norr){ ctx.save(); ctx.globalCompositeOperation='lighter'; const ag=ctx.createRadialGradient(0,-r*.3,2,0,-r*.3,r*2.6); ag.addColorStop(0,`rgba(255,120,40,${.4+.1*Math.sin(t*12)})`); ag.addColorStop(1,'rgba(255,60,20,0)'); ctx.fillStyle=ag; ctx.fillRect(-r*2.7,-r*3,r*5.4,r*5.6); ctx.restore(); }
@@ -4911,6 +4939,7 @@ function draw(){
   }
   for(let c=0;c<COLS;c++) if(G.grid[r][c]==='x') drawCrate(c,r);
   for(const p of G.pads)if(p.r===r)drawPadItem(p); // It floats, so a crate behind it must not cover it.
+  if(r&&sided())for(const e of rows[r-1])if(markBehindBlock(e))CKTeamMarks.floor(ctx,e.team,e.x,markY(e),Math.max(e.r*sizeMul(e)*.62*brawlScale(e),10/scale));
   const list=rows[r]; if(list.length>1) list.sort((a,b)=>a.y-b.y); for(const e of list){if(G.horde&&e.kind)CKWatch.paintProp(ctx,G,e,SET.flash&&SET.shake?G.clock:0);else if(G.horde&&e.chick)CKWatch.paintEnemy(ctx,G,e,drawFlockChicken,SET.flash&&!!SET.shake);else{drawKnight(e);drawInCustard(e);}}
  }
  dusk=1;grounded=false;
@@ -5174,7 +5203,7 @@ function captionBonk(b){
 }
 function aimBonk(b,t,from,end){
  const s=CKBonk.shot(t,b.clip,from,end),chase=clamp((t-b.clip.t)/.45,0,1)*.7;
- return {x:s.x+(end.x-s.x)*chase,y:s.y+(end.y-s.y)*chase-24,zoom:SET.shake?s.zoom:1.3};
+ return {x:s.x+(end.x-s.x)*chase,y:s.y+(end.y-s.y)*chase-24,zoom:1.3+(s.zoom-1.3)*SET.shake};
 }
 function lensBonk(v){
  const k=Math.max(fitS,.62)*v.zoom,hold=(want,room,size)=>size<=room?(room-size)/2:clamp(want,room-size,0);
@@ -5230,6 +5259,10 @@ function updateCamera(){
   return;
  }
  const mine=G&&!G.demo&&!G.over?G.ents.filter(isMine):[], me=mine.length===1?mine[0]:null;
+ // The Screen shake setting turns down everything the view does by itself. A
+ // smaller zoom also has less room to slide about. Phones let go of it more
+ // slowly, because there the zoom is what makes a knight big enough to see.
+ const narrow=fitS<CAM_S*.9,give=narrow?Math.sqrt(SET.shake):+SET.shake,near=lens=>fitS+(lens-fitS)*give;
  // Keep both fighters in the same shot. Use simulation time so the
  // camera does not creep forward while the player reads a pause screen.
  const duel=me&&G.campaign&&!SET.whole&&!me.dead&&ADVENTURE?.campaign.run;
@@ -5242,11 +5275,11 @@ function updateCamera(){
   // The archer and the full flight of each arrow share a wider frame.
   const crossing=duel.node.id==='guard';
   const limit=crossing?2.29:pullShot?(duel.pull?2.04:1.52):rideShot?1.48:rangeShot?1.57:1.8;
-  const target=Math.max(fitS,Math.min(fitS*limit,stW/(spanX+(crossing?354:rideShot?540:440)),stH/(spanY+(crossing?337:pullShot?328:rideShot?423:410))));
+  const target=near(Math.max(fitS,Math.min(fitS*limit,stW/(spanX+(crossing?354:rideShot?540:440)),stH/(spanY+(crossing?337:pullShot?328:rideShot?423:410)))));
   const x=(me.x+rival.x)/2,y=(me.y+rival.y)/2-(crossing?61:pullShot?9:rideShot?64:53);
   const dt=cam.duel===G.roundId?clamp(G.clock-cam.sample,0,.1):0;
   if(cam.duel!==G.roundId||cam.fit!==fitS){
-   cam.x=x;cam.y=y;cam.duel=G.roundId;cam.fit=fitS;cam.lens=pullShot?Math.max(fitS,scale):Math.min(target,fitS*1.26);
+   cam.x=x;cam.y=y;cam.duel=G.roundId;cam.fit=fitS;cam.lens=pullShot?Math.max(fitS,scale):Math.min(target,near(fitS*1.26));
   }
   cam.sample=G.clock;cam.on=true;
   const track=1-Math.exp(-dt*7);
@@ -5261,10 +5294,9 @@ function updateCamera(){
  if(cam.duel){cam.duel=null;cam.on=false;}
  // Ease in on the only local player. Take a wider view for objectives
  // and respawns. Never crop a second seat or change a network sightline.
- const narrow=fitS<CAM_S*.9;
  if(me&&!G.horde&&!SET.whole&&SET.shake&&(narrow||(!G.campaign&&!G.practice&&!NET.role))){
   const combat=G.mode==='ffa'||G.mode==='teams'||G.mode==='lks';
-  const target=me.dead?fitS:Math.max(narrow?CAM_S:0,fitS*(combat?1.29:1.17));
+  const target=me.dead?fitS:near(Math.max(narrow?CAM_S:0,fitS*(combat?1.29:1.17)));
   const fresh=!cam.on||cam.follow!==G.roundId||cam.fit!==fitS;
   const dt=fresh?0:clamp(G.clock-cam.sample,0,.1);
   if(fresh){
@@ -5285,9 +5317,10 @@ function updateCamera(){
   }
   // Thumbs cover the bottom of a phone. Let the view run on past the wall
   // so a knight in either corner is never standing under a button.
-  const thumbs=narrow&&INPUT==='touch'?118/scale*clamp((scale-fitS)/(CAM_S-fitS),0,1):0;
+  const thumbs=narrow&&INPUT==='touch'?118/scale*clamp((scale-fitS)/(CAM_S-fitS)/Math.max(give,.6),0,1):0;
   const low=clamp((me.y-H*.42)/(H*.3),0,1);
-  offX=stW/2-scale*(hw*2>=W?W/2:clamp(cam.x,hw,W-hw+thumbs*1.75*low));
+  // One range for both widths, or the view snaps sideways as it closes in.
+  offX=stW/2-scale*clamp(cam.x,Math.min(hw,W/2),Math.max(W-hw,W/2)+thumbs*1.75*low);
   offY=stH/2-scale*(hh*2>=H?H/2:clamp(cam.y,hh,H-hh+thumbs));
   leanView(me);return;
  }
@@ -6044,7 +6077,7 @@ function prepareHonours(result){
  }
  const roll=CKPodium.cast(people,result?G.winners:[]),spots=CKPodium.places(roll),beaten=roll.some(m=>m.won)&&roll.some(m=>!m.won);
  honoursCast=roll.map((m,i)=>{const p=m.e;return mkKnight({
-  id:200+i,hero:1,house:p.house,kit:{...p.kit},emblem:p.emblem,color:p.color,plume:p.plume,cape:p.cape,blade:p.blade,
+  id:200+i,hero:1,house:p.house,kit:{...p.kit},emblem:p.emblem,color:p.color,plume:p.plume,cape:p.ownCape||p.cape,blade:p.blade,
   pose:p.pose,honour:m.won||result&&cheers(p),sulk:beaten&&!m.won,seat:m.here?people.indexOf(p)+1:0,tag:beaten&&m.here&&people.length<2?youLabel(p):'',place:spots[i],face:Math.PI*.5,plate:p.name
  });});
  $(result?'endCast':'pauseCast').setAttribute('aria-label',beaten?roll.filter(m=>m.won).map(m=>m.e.name).join(', ')+' on the winner’s step. '+roll.filter(m=>!m.won).map(m=>m.e.name).join(', ')+' sulking beside them.':'Your knights');
@@ -6925,7 +6958,7 @@ function hostDrop(id){
  if(CUP){CKCup.disconnect(CUP,'peer:'+id);syncCup();}
  sendLobby();
 }
-function netSetup(){ return {cup:CUP,roundId:G.roundId,mapKey:G.mapKey,arenaSize:G.arenaSize,mode:G.mode,chaosSpeed:G.chaosPolicy?.name||'normal',ents:G.ents.map(e=>({house:e.house,name:e.name,color:e.color,plume:e.plume,team:e.team,kit:e.kit,emblem:e.emblem,cape:e.cape,blade:e.blade,pose:e.pose||'plain',chickSkin:e.chickSkin,human:e.human,netId:e.netId||null}))}; }
+function netSetup(){ return {cup:CUP,roundId:G.roundId,mapKey:G.mapKey,arenaSize:G.arenaSize,mode:G.mode,chaosSpeed:G.chaosPolicy?.name||'normal',ents:G.ents.map(e=>({house:e.house,name:e.name,color:e.color,plume:e.plume,team:e.team,kit:e.kit,emblem:e.emblem,cape:e.ownCape||e.cape,blade:e.blade,pose:e.pose||'plain',chickSkin:e.chickSkin,human:e.human,netId:e.netId||null}))}; }
 const r1=v=>Math.round(v*10)/10;
 // Wire frames are ordered per game. Keep isolated replay snapshots unnumbered.
 function netFrame(){
@@ -7177,7 +7210,7 @@ function showCup(){if(!CUP||CUP.status==='playing')return;
   $('cupResults').classList.toggle('lit',winners.some(k=>locals.includes(k)));
   const key=e=>e.human?cupKey(e):'rival:'+e.id;
   honoursCast=G.ents.filter(e=>winners.includes(key(e))).sort((a,b)=>Number(isMine(b))-Number(isMine(a))).slice(0,4).map((e,i)=>mkKnight({
-   id:220+i,hero:1,house:e.house,kit:{...e.kit},emblem:e.emblem,color:e.color,plume:e.plume,cape:e.cape,blade:e.blade,pose:e.pose,honour:true,
+   id:220+i,hero:1,house:e.house,kit:{...e.kit},emblem:e.emblem,color:e.color,plume:e.plume,cape:e.ownCape||e.cape,blade:e.blade,pose:e.pose,honour:true,
    localWinner:isMine(e)&&(NET.role==='client'||e.human===1),plate:e.name
   }));
   honoursStart=performance.now();honoursFrame=-1;drawHonours();

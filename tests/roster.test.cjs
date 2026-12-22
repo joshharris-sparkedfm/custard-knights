@@ -45,7 +45,7 @@ test('the choice is remembered and nonsense falls back to a full house',()=>{
 
 // The shipped arenas and the shipped match builder, with drawing left out.
 function page(cfg,NET={role:null,players:[]},seats=null){
- const c={CKRoster:R,CKPreferences:P,CKControls:Controls,cfg:{players:1,mode:'ffa',map:'courtyard',diff:'medium',length:180,chaosSpeed:'normal',arenaSize:'classic',teamSplit:false,bots:'full',...cfg},
+ const c={CKTeamMarks:require('../game/team-marks.js'),CKRoster:R,CKPreferences:P,CKControls:Controls,cfg:{players:1,mode:'ffa',map:'courtyard',diff:'medium',length:180,chaosSpeed:'normal',arenaSize:'classic',teamSplit:false,bots:'full',...cfg},
   NET,SEATS:seats,CUP:null,G:null,practice:null,firstFight:null,firstFightLaunching:false,BONK:null,sfxMixer:null,arenaTaps:new Set(),warningCueKeys:null,CUST:'#FFD23F',PINK:'#FF8FB1',crypto:{randomUUID:()=>'id'},
   HUD_W:1280,COLS:32,ROWS:18,OY:80,W:1280,H:800,T:40,SOLID:new Set(['#','h','w','x']),DIFFS:{medium:{react:1}},NAMES:Array.from({length:12},(_,i)=>'Bot '+i),
   heraldStage:{clear(){}},stopBonk(){},clearBanner(){},endRareEvent(){},drawBg(){},applyKit(){},setArenaGeometry(s){c.size=s;},arenaSize:v=>v==='roomier'?'roomier':'classic',cupAllowsPeer:()=>true,loadProfile:()=>({}),seatLook:()=>({}),localName:()=>'',myName:()=>'Host',

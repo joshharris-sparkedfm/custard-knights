@@ -6043,6 +6043,10 @@ function wholeDraw(sorted){
  if(top.length<2||sorted[0].finished)return null;
  return people.length>1?people:sorted.length===2?top:null;
 }
+// A dead heat between sides is a draw for whoever faced each other.
+function sidesDraw(sorted){const faced=sorted.length===2?sorted:sorted.filter(e=>e.human);return !G.winners.length&&new Set(faced.map(e=>e.team)).size>1?faced:null;}
+// People in a draw share a place. Two alone are both first.
+function placeOf(sorted,e){return !G.level?.includes(e)?sorted.indexOf(e)+1:sorted.length===2?1:sorted.findIndex(o=>!finalOrder(G.mode)(o,e))+1;}
 const nameList=list=>list.slice(0,-1).join(', ')+(list.length>1?' and ':'')+list.at(-1);
 // Why one of two people finished above the other, when the score alone does not say.
 function levelNote(a,b,you=()=>false){
@@ -6096,7 +6100,7 @@ function openLedger(){
 }
 function finalResults(sorted){
  return G.ents.filter(e=>e.human).map(e=>{
-  const place=G.level?.includes(e)?1:sorted.indexOf(e)+1,won=G.winners.includes(e),m=G.mode;
+  const place=placeOf(sorted,e),won=G.winners.includes(e),m=G.mode;
   let coins=3+(won?5:0)+(place<=(G.small?Math.max(1,Math.round(G.ents.length*3/8)):3)?2:0);
   if(m==='heist')coins+=e.score*4;else if(m==='kotp')coins+=Math.floor(e.score/4);else if(m==='race')coins+=e.laps*2;else coins+=Math.min(20,e.score);
   if(G.horde)coins=CKHorde.earnings(G.horde);
@@ -6150,8 +6154,8 @@ function endMatch(remoteResults){
  const m=G.mode,order=finalOrder(m),sorted=G.ents.slice().sort((a,b)=>order(a,b)||Number(!!b.human)-Number(!!a.human));
  // "You" only means one person when one person is playing.
  let title,sub; const me=G.ents.find(isMine), myTeam=me?me.team:null, you=e=>isMine(e)&&!sofa();
- if(isTeams(m)){ let rs=0,bs=0; G.ents.forEach(e=>e.team==='red'?rs+=e.score:bs+=e.score); G.winners=rs===bs?[]:G.ents.filter(e=>e.team===(rs>bs?'red':'blue')); } else{G.level=wholeDraw(sorted);G.winners=G.level?[]:[sorted[0]];}
- if(isTeams(m)){ let rs=0,bs=0; G.ents.forEach(e=>e.team==='red'?rs+=e.score:bs+=e.score); const unit=m==='heist'?'pies':m==='flags'?'points':'KOs'; title=rs===bs?'Dead heat!':(rs>bs?'Red team wins!':'Blue team wins!'); const won=(rs>bs?'red':rs<bs?'blue':null); sub=`Red ${rs}, Blue ${bs} ${unit} on ${G.map.name}.`+(won&&myTeam?(sofaSides(won)??(won===myTeam?' Your side takes the pie.':' Not your side this time.')):''); }
+ if(isTeams(m)){ let rs=0,bs=0; G.ents.forEach(e=>e.team==='red'?rs+=e.score:bs+=e.score); G.winners=rs===bs?[]:G.ents.filter(e=>e.team===(rs>bs?'red':'blue')); G.level=sidesDraw(sorted); } else{G.level=wholeDraw(sorted);G.winners=G.level?[]:[sorted[0]];}
+ if(isTeams(m)){ let rs=0,bs=0; G.ents.forEach(e=>e.team==='red'?rs+=e.score:bs+=e.score); const unit=m==='heist'?'pies':m==='flags'?'points':'KOs'; title=rs===bs?'Dead heat!':(rs>bs?'Red team wins!':'Blue team wins!'); const won=(rs>bs?'red':rs<bs?'blue':null); sub=`Red ${rs}, Blue ${bs} ${unit} on ${G.map.name}.`+(won&&myTeam?(sofaSides(won)??(won===myTeam?' Your side takes the pie.':' Not your side this time.')):G.level?' Rematch?':''); }
  else if(G.level){
   title='It’s a draw!';const names=G.level.slice().sort((a,b)=>Number(you(b))-Number(you(a))).map(e=>you(e)?'You':e.name);
   sub=nameList(names)+' are level on everything.'+(me&&!G.level.some(isMine)?` You finished #${sorted.indexOf(me)+1}.`:' Rematch?');
@@ -6185,7 +6189,7 @@ function endMatch(remoteResults){
  const roster=G.horde?G.ents:sorted;
  roster.forEach((e,i)=>{ const li=document.createElement('li'); if(isMine(e))li.className='me';
   const big=LIVES_MODES.has(G.mode)?(e.chick?'out':e.lives+'♥'):G.mode==='race'?(e.finished?'done':some(e.laps,'lap')):String(e.score), small=G.mode==='heist'?some(e.score,'pie'):G.mode==='race'?'':`${e.deaths} bonked`;
-  li.innerHTML=`<span class="ko">${G.level?.includes(e)?1:i+1}</span><span class="dot" style="background:${e.color}"></span><span></span><span class="ko">${big}</span><span class="dd">${small}</span>`;
+  li.innerHTML=`<span class="ko">${placeOf(sorted,e)}</span><span class="dot" style="background:${e.color}"></span><span></span><span class="ko">${big}</span><span class="dd">${small}</span>`;
   if(G.horde){
    li.children[0].textContent=e.human?'P'+e.human:'AI';
    li.children[3].textContent=some(e.score,'KO');

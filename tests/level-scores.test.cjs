@@ -68,6 +68,10 @@ test('a race goes to whoever got further, and a dead heat between teams is one d
  assert.equal(whistle('race',[{...amy,laps:2,cp:1},{...ben,laps:2,cp:3}]).title,'Player 2 wins the race!');
  assert.equal(whistle('race',[{...amy,laps:2,cp:3},{...ben,laps:2,cp:3}]).title,'It’s a draw!');
  const heat=whistle('teams',[{...amy,team:'red',score:3},{...ben,team:'blue',score:3}]);assert.equal(heat.title,'Dead heat!');assert.match(heat.line,/^One draw tonight/);
+ assert.equal(heat.sub,'Red 3, Blue 3 KOs on Custard Bog. Rematch?');assert.deepEqual(heat.board,['1 Player 1','1 Player 2']);assert.equal(heat.lit,true);assert.equal(heat.cheering.length,2);assert.equal(heat.result,'draw');assert.equal(heat.pay[0],heat.pay[1]);
+ const bumps=whistle('teams',[{...amy,team:'red',score:3,deaths:5},{...ben,team:'blue',score:3,deaths:3}]);assert.deepEqual(bumps.board,['1 Player 2','1 Player 1'],'one a side, a dead heat has no second place');
+ const four=whistle('teams',[{...amy,team:'red',score:1},{team:'red',score:4},{...ben,team:'blue',score:2},{team:'blue',score:3}]);assert.deepEqual(four.board,['1 Bot 1','2 Bot 3','3 Player 2','4 Player 1'],'with bots about, the board still ranks each knight');assert.equal(four.cheering.length,2);
+ const pals=whistle('teams',[{...amy,team:'red',score:1},{...ben,team:'red',score:2},{team:'blue',score:3},{team:'blue',score:0}]);assert.equal(pals.title,'Dead heat!');assert.equal(pals.lit,false,'friends on one side did not beat anybody');assert.doesNotMatch(pals.sub,/Rematch/);
 });
 test('the count carries on from match to match, and only the final whistle adds to it',()=>{
  const one=whistle('ffa',[{...amy,score:2},{...ben,score:1}]);assert.equal(one.tally.rounds,1);

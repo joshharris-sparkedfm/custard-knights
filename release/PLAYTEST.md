@@ -4,6 +4,14 @@ Start in the hall. The red book opens Story. The projector opens Films, where yo
 
 ![The current Windows hall](../docs/hall-111.webp)
 
+## Bank a shot
+
+In Rooftop Rumble, find the two short towers on the left with a gap between them. Stand left of the lower tower. Have a friend stand on its right. A direct shot should splat against the bricks. Aim up and right at the bottom edge of the upper tower and fire the Custard Cannon. Listen for the wet pop. The custard should skip down towards your friend.
+
+Stone gives you one bounce at a shallow angle, including a keyboard diagonal. Crates, wells, hedges and head-on hits stop the shot. The bounce costs a fifth of its speed. Hold Block to send it back towards the wall or time your block and aim for the shooter. A shield never restores a spent bounce.
+
+![The same diagonal shot stops at the top wall in Beta 144. In Beta 145 below, the splash marks the turn and the shot reaches the second knight.](../docs/bank-shot.webp)
+
 ## Keep the last break
 
 At the end of Oven Watch, wait for the coin total. If the game cannot save the result, **Retry save** takes the place of Restart Horde. Check that the game can write to storage and try again. You can keep the win without replaying the fight if the retry succeeds.

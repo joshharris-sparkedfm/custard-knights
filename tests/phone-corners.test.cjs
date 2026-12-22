@@ -67,3 +67,17 @@ test('a YOU label that has moved below your boots keeps clear of OI! as well, an
   v.c.cam.tagLow=false;v.run(1);const was=v.c.offY;v.run();assert.ok(v.c.offY>=was-1,w+' '+y);
  }
 });
+test('a long tip on a phone takes more lines and fits between the stick and DASH',()=>{
+ for(const [w,h] of PHONES)for(const text of ['normal','large'])for(const tip of ['Croissant: dash, then face the return and tap Block to ready another dash. Hits each foe once. Walls stop it.','Grab the golden egg to ride Steve. He flies over pies.','Walls stop it.']){
+  const v=view({w,h,me:{x:640,y:300},text}),{c}=v,big=text==='large'?1.2:1,where=[w,text,tip].join(' ');v.run();c.tip=tip;
+  vm.runInContext(line('const BIG_TEXT=')+'\n'+cut('function tipRows('),c);const rows=[...vm.runInContext('tipRows(tip)',c)];
+  assert.equal(rows.join(' '),tip,'no word is lost: '+where);assert.ok(rows.length<=4,where+' takes '+rows.length+' lines');
+  const mid=640+vm.runInContext('(THUMBS.left-THUMBS.right)/2/hudS',c),half=(Math.max(...rows.map(r=>r.length))*9.6/2+22)*big,foot=c.HUD_H-32,top=foot-(rows.length*22+18)*big;
+  for(const [bx,by,r] of buttons(w-32,h-16)){
+   const X=x=>c.hudX+c.hudS*x,x=Math.max(X(mid-half),Math.min(bx,X(mid+half))),y=Math.max(c.hudS*top,Math.min(by,c.hudS*foot));
+   assert.ok(Math.hypot(x-bx,y-by)>=r,'under a button: '+where);
+  }
+ }
+ const desk=view({w:844,h:390,me:{x:640,y:300}}).c;desk.INPUT='kbm';vm.runInContext(cut('function tipRows('),desk);assert.equal(vm.runInContext("tipRows('Walls stop it. '.repeat(20))",desk).length,1,'one line everywhere else');
+ assert.match(page,/G\.tipRows=blocked\?\[G\.tip\]:rows/);
+});

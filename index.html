@@ -4102,7 +4102,7 @@ function placeShout(s,touch){
  const at={x:touch?560:640,width:touch?600:900},wide=CKHerald.reach(ctx,s,{...at,big:LIL,small:NUN,phone:touch,scale:s.grow,fine:big});
  const [you,...others]=G.ents.filter(e=>isMine(e)&&!e.dead).sort((a,c)=>(c.id===s.by)-(a.id===s.by)).map(ownBox).filter(o=>o.right>at.x-wide&&o.left<at.x+wide+(touch?60:0));
  // The foot of the screen belongs to the tips and the timed bars.
- const bottom=Math.min(HUD_H-[8,54,92][bottomBars()],G.tip&&G.tipT>0&&G.tipY>HUD_H/2?G.tipY-[0,30,68][bottomBars()]-20*big-6:HUD_H);
+ const bottom=Math.min(HUD_H-[8,54,92][bottomBars()],G.tip&&G.tipT>0&&G.tipY>HUD_H/2?G.tipY-[0,30,68][bottomBars()]-(9+11*(G.tipRows?.length||1))*big-6:HUD_H);
  // In Large the second line grows, and so does the shout if the strip above you has room for it. It never reaches further down.
  const phone=touch?.94:1,half=CKHerald.tall(s,phone);
  s.grow??=clamp(Math.min((Math.min((b?212:158)+half,you?you.top:HUD_H)-top)/half/2,at.width/2/wide),1,big);
@@ -4740,6 +4740,13 @@ function footTip(wide){
  const touch=INPUT==='touch',room=touch?(stW-350)/hudS:HUD_W-40;
  return {x:HUD_W/2-(touch?20/hudS:0),k:Math.min(SET.text==='large'?BIG_TEXT:1,room/wide)};
 }
+// A long tip on a phone would run under DASH, so there it takes more lines and sits between the thumbs.
+function tipRows(tip){
+ if(!thumbsOn())return [tip];
+ const big=SET.text==='large'?BIG_TEXT:1,room=(stW-THUMBS.left-THUMBS.right-20)/hudS/big-44,rows=[''];ctx.save();ctx.font=`900 ${hudPx(17)}px ${NUN}`;
+ for(const word of tip.split(' ')){const more=(rows.at(-1)+' '+word).trim();if(rows.at(-1)&&ctx.measureText(more).width>room)rows.push(word);else rows[rows.length-1]=more;}
+ ctx.restore();return rows;
+}
 function card(lines,col=CUST,y=HUD_H-108){ ctx.save(); const k=enlarge(640,y); ctx.font=`900 ${hudPx(17)}px ${NUN}`; const w=Math.min((HUD_W-40)/k,Math.max(...lines.map(l=>ctx.measureText(l).width))+44), h=lines.length*22+18; plaque(640-w/2,y-h/2,w,h,14,true);
  lines.forEach((l,i)=>{ ctx.font=(i?'700 '+hudPx(15):'900 '+hudPx(17))+'px '+NUN; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.lineWidth=3; ctx.strokeStyle=INK; ctx.strokeText(l,640,y-h/2+20+i*22,HUD_W-84); ctx.fillStyle=i?CREAM:col; ctx.fillText(l,640,y-h/2+20+i*22,HUD_W-84); }); ctx.restore(); }
 function keyboardProfile(st,n,two){return st?.dev==='touch'?'solo':st?.dev==='kb2'?'kb2':st?.dev==='kb1'?'kb1':n===2?'kb2':two?'kb1':'solo';}
@@ -4844,10 +4851,12 @@ function drawCards(){
   const lift=[0,30,68][bottomBars()];
   if(G.tipAnchor!==G.tip){
    G.tipAnchor=G.tip;
-   const blocked=mine.some(e=>Math.abs(offX+scale*e.x-hudX-hudS*640)<hudS*398&&offY+scale*e.y>hudY+hudS*(HUD_H-128-lift));
-   G.tipY=blocked?Math.max(HUD_H*.27,168):HUD_H-52;
+   const rows=tipRows(G.tip),more=(rows.length-1)*11*(SET.text==='large'?BIG_TEXT:1);
+   const blocked=mine.some(e=>Math.abs(offX+scale*e.x-hudX-hudS*640)<hudS*398&&offY+scale*e.y>hudY+hudS*(HUD_H-128-lift-2*more));
+   G.tipRows=blocked?[G.tip]:rows;G.tipY=blocked?Math.max(HUD_H*.27,168):HUD_H-52-more;
   }
-  ctx.globalAlpha=Math.min(1,G.tipT*3,(2.6-G.tipT)*3+.2);card([G.tip],CREAM,G.tipY-(G.tipY>HUD_H/2?lift:0));ctx.globalAlpha=1;
+  const low=G.tipY>HUD_H/2;ctx.save();if(low&&thumbsOn())ctx.translate((THUMBS.left-THUMBS.right)/2/hudS,0);
+  ctx.globalAlpha=Math.min(1,G.tipT*3,(2.6-G.tipT)*3+.2);card(G.tipRows,CREAM,G.tipY-(low?lift:0));ctx.restore();
  }
 }
 // Bake soft particles once. Dust trails should read as disturbed ground,

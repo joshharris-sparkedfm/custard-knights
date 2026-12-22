@@ -5054,7 +5054,21 @@ function showBonk(){
   banner:null,ev:null,mayhem:null,rareEvent:null,over:false,winners:[],wireSeq:undefined,shake:0,punch:0,clock:clip.start};
  bonkShow={clip,scene,t:clip.start,i:-1,fx:0,wall:0,phase:'play',u:0,view:null,byId:clip.byId,victimId:clip.victimId};scene.replay=bonkShow;
  $('bonkTitle').textContent=clip.verdict.title;$('bonkTitle').style.setProperty('--fit',Math.min(1,18/clip.verdict.title.length).toFixed(2));$('bonkLine').textContent=clip.verdict.line;$('bonk').className='';$('bonk').hidden=false;$('stage').classList.add('bonking');
+ fitBonk($('bonkTitle'));fitBonk($('bonkLine'));
  return true;
+}
+// The fewer rows of words, the less of the shot they hide. A line a little too
+// long for one row is set smaller. A longer one gets two even rows, and its box
+// closes up round them, so no word is ever left alone in a wide empty box.
+function fitBonk(e){
+ const s=e.style;s.width='';s.setProperty('--row',1);
+ s.whiteSpace='nowrap';s.maxWidth='none';const want=e.offsetWidth,one=e.offsetHeight;s.whiteSpace=s.maxWidth='';
+ if(e.offsetHeight<one*1.4)return;
+ const pad=getComputedStyle(e),room=e.offsetWidth,edge=['paddingLeft','paddingRight','borderLeftWidth','borderRightWidth'].reduce((n,k)=>n+(parseFloat(pad[k])||0),0),k=(room-edge-1)/(want-edge);
+ if(k>=.8){s.setProperty('--row',k.toFixed(3));if(e.offsetHeight<one*1.4)return;}
+ for(const small of [1,.95,.9,.85,.8]){s.setProperty('--row',small);if(e.offsetHeight<one*small*2.1&&e.scrollWidth<=e.clientWidth+1)break;}
+ const tall=e.offsetHeight;let w=e.offsetWidth;while(w>room*.4){s.width=w-4+'px';if(e.offsetHeight>tall||e.scrollWidth>e.clientWidth+1)break;w-=4;}
+ s.width=w+'px';
 }
 function stopBonk(){
  if(!bonkShow)return;

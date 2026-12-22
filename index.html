@@ -3474,6 +3474,7 @@ const headTop=e=>{const r=e.r*sizeMul(e),helm=e.kit&&e.kit.helm;let top;
   return e.y-(crown+lift+(isBoss(e)?.35:0))*r*brawlScale(e);
  }
  return e.y+(top-(onHorse(e)?1.24*r:0))*brawlScale(e);};
+const tagWas=new WeakMap(); // where each tag was last frame, so it moves only for a good reason
 function brawlLabels(live){
  if(G.demo||G.campaign||G.horde||G.practice||G.mode==='race'||G.over)return null;
  const left=Math.max(0,-offX/scale),right=Math.min(W,(stW-offX)/scale);
@@ -3499,9 +3500,11 @@ function brawlLabels(live){
   const hearts=below+6;if(lives)below+=12;
   const ammo=below+3;if(e.wpn)below+=11;
   const guard=below+2;if(mine&&(e.blocking||e.guard<1.5))below+=10;
-  entries.push({e,mine,head,...size(name),slim:name?size(false):null,first:!!(e.human||e.hot||e.carry||bounty),below,hearts,ammo,guard});
+  entries.push({e,mine,head,...size(name),slim:name?size(false):null,first:!!(e.human||e.hot||e.carry||bounty),was:tagWas.get(e),below,hearts,ammo,guard});
  }
- return CKTournamentArt.brawlPlates(entries,left,right,(hudY+hudS*88-offY)/scale,(stH-offY)/scale-12);
+ const slots=CKTournamentArt.brawlPlates(entries,left,right,(hudY+hudS*88-offY)/scale,(stH-offY)/scale-12);
+ for(const [e,slot] of slots)tagWas.set(e,slot.worn?'worn':slot.under?'under':'');
+ return slots;
 }
 function drawOverhead(e,slot){
  // The range instructor cannot be defeated. The reflection goal is in the HUD.

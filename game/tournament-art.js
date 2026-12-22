@@ -120,9 +120,10 @@
   c.restore();
  }
  // A tag belongs to the knight under it, whatever the crowd does. It stays over
- // its own helmet and may nudge a little to miss another tag. Every health bar gets
- // its place before any name does, and a bar with no honest place left waits a
- // moment rather than sit on somebody else.
+ // its own helmet and may nudge a little to miss another tag. With somebody else
+ // standing up there, the knight in front wears the bar like a belt instead. Every
+ // health bar gets its place before any name does, and one with no honest place left
+ // waits a moment rather than sit on somebody else.
  function brawlPlates(entries,left,right,ceiling,floor){
   const slots=new Map(),placed=[];
   const fit=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
@@ -130,10 +131,17 @@
   const clear=(a,b)=>a.a>=b.b||b.a>=a.b||a.min>=b.max+4||b.min>=a.max+4;
   const across=(p,x)=>fit(x,left+p.span/2,right-p.span/2);
   const over=p=>p.head-p.below-3,feet=p=>fit(p.e.y+20+p.above,ceiling+p.above,floor-p.below);
+  // Would this tag sit on that knight? The painted bar is narrower than the room kept for it.
+  // A tag that has already moved needs a clear gap to move back, so it never flickers.
+  const covers=(o,t,top=t.y-9,slack=0)=>t.x-23-slack<o.e.x+20&&t.x+23+slack>o.e.x-20&&top<o.e.y-22+slack&&t.max>o.head+8-slack;
   // The people holding the controls come first and are never hidden. Two of
-  // them in one spot stand side by side, in the order their knights stand.
+  // them in one spot stand side by side, in the order their knights stand. When
+  // one stands in front of the other, the front tag hangs under its own boots.
+  const friends=entries.filter(p=>p.mine);
+  const front=(p,t,low)=>low.y===p.e.y+20+p.above&&friends.some(o=>o!==p&&p.e.y-o.e.y>(p.was==='under'?8:22)&&covers(o,t,t.min,p.was==='under'?8:0))
+   &&!friends.some(o=>o!==p&&o.e.y>p.e.y&&covers(o,low,low.min));
   const own=entries.filter(p=>p.mine).sort((a,b)=>a.e.x-b.e.x||a.e.id-b.e.id).map(p=>{
-   const under=over(p)-p.above<ceiling;return [box(p,across(p,p.e.x),under?feet(p):over(p),under)];
+   const x=across(p,p.e.x),t=box(p,x,over(p)),low=box(p,x,feet(p),true);return [t.min<ceiling||front(p,t,low)?low:t];
   });
   for(let i=0;i<own.length;i++)for(let j=i+1;j<own.length;j++){
    if(own[i].every(a=>own[j].every(b=>clear(a,b))))continue;
@@ -143,9 +151,13 @@
   }
   placed.push(...own.flat());
   const body=p=>({a:p.e.x-27,b:p.e.x+27,min:p.head-6,max:p.e.y});
-  const bodies=entries.filter(p=>p.mine).map(body);
+  const bodies=friends.map(body);
   // The bar must be nearer to its own helmet than to anybody else's.
   const honest=(p,x,y)=>{const mine=Math.hypot(x-p.e.x,y-p.head);return entries.every(o=>o===p||Math.hypot(x-o.e.x,y-o.head)>=mine);};
+  const worn=q=>{
+   const t=box(q,across(q,q.e.x),q.e.y-16),hides=o=>o.e!==q.e&&o.e.y>=q.e.y&&o.e.x-26<t.x+23&&o.e.x+26>t.x-23&&o.head<t.max&&o.e.y>t.min;
+   t.worn=true;return t.x===q.e.x&&t.min>=ceiling&&t.max<=floor&&placed.every(o=>clear(o,t))&&!entries.some(hides)?t:null;
+  };
   const free=t=>t.min>=ceiling&&t.max<=floor&&placed.concat(bodies).every(o=>clear(o,t));
   for(const p of entries.filter(p=>!p.mine).sort((a,b)=>Number(!!b.first)-Number(!!a.first)||a.e.id-b.e.id)){
    const q=p.slim?{...p,...p.slim}:p;let spot=null;
@@ -153,18 +165,19 @@
    const low=Math.max(over(q),ceiling+q.above),home=low===over(q)||low+q.below<=q.e.y-14;
    for(const [dx,dy] of home?[[0,0],[-13,0],[13,0],[0,-11],[-26,0],[26,0],[-15,-11],[15,-11]]:[]){
     const t=box(q,across(q,q.e.x+dx),low+dy);
-    if(Math.abs(t.x-q.e.x)<=27&&free(t)&&honest(p,t.x,t.y)){spot=t;break;}
+    if(Math.abs(t.x-q.e.x)<=27&&free(t)&&honest(p,t.x,t.y)&&(q.above>20||entries.every(o=>o===p||!covers(o,t,t.y-9,p.was==='worn'?8:0)))){spot=t;break;}
    }
+   if(!spot&&q.above<=20)spot=worn(q);
    // At the top wall there is no room overhead. Boots will do if nobody is standing there.
    if(!spot&&!home){const t=box(q,across(q,q.e.x),feet(q),true);if(t.y===q.e.y+20+q.above&&Math.abs(t.x-q.e.x)<=27&&free(t)&&entries.every(o=>o===p||clear(body(o),t)))spot=t;}
    if(spot){spot.full=p;placed.push(spot);}else slots.set(p.e,{...p,x:p.e.x,y:over(p),hidden:true,under:false,min:over(p)-p.above,max:over(p)+p.below});
   }
   for(let i=0;i<placed.length;i++){
-   const t=placed[i];if(!t.full?.slim||t.under)continue;
+   const t=placed[i];if(!t.full?.slim||t.under||t.worn)continue;
    placed[i]={a:0,b:0,min:0,max:-9e9};const wide=box(t.full,across(t.full,t.x),t.y);
    placed[i]=Math.abs(wide.x-t.p.e.x)<=27&&free(wide)?wide:t;
   }
-  for(const t of placed)slots.set(t.p.e,{...t.p,x:t.x,y:t.y,hidden:false,under:t.under,min:t.min,max:t.max});
+  for(const t of placed)slots.set(t.p.e,{...t.p,x:t.x,y:t.y,hidden:false,under:t.under,worn:!!t.worn,min:t.min,max:t.max});
   return slots;
  }
  // A short string from a tag that had to step aside back to its own helmet.

@@ -20,9 +20,16 @@ function verify(entries,right=1200){
   for(const o of seen)assert.ok(left>=o.end-.001||end<=o.left+.001||top>=o.bottom||bottom<=o.top,'tags overlap');
   seen.push({left,end,top,bottom});
   if(p.mine)continue;
+  const over=(o,low)=>Math.abs(q.x-o.e.x)<43&&q.y-9<low&&bottom>o.head+8;
+  if(q.worn){
+   assert.ok(q.x===p.e.x&&q.y-9>p.head+30&&bottom<=p.e.y+6,'round its own middle');
+   for(const o of entries)if(o!==p&&o.e.y>p.e.y)assert.ok(!over(o,o.e.y),'nobody stands in front of a worn bar');
+   continue;
+  }
   assert.ok(Math.abs(q.x-p.e.x)<=27,'stays in its own column');
   if(q.under){assert.ok(top>p.e.y);continue;}
   assert.ok(bottom<=p.e.y-14&&q.y>=p.head-p.below-15,'over its own helmet');
+  if(p.above<=20)for(const o of entries)if(o!==p)assert.ok(!over(o,o.e.y-22),'overhead, but on somebody else');
   const mine=Math.hypot(q.x-p.e.x,q.y-p.head);
   for(const o of entries)if(o!==p)assert.ok(Math.hypot(q.x-o.e.x,q.y-o.head)>=mine-.001,'nearer to another helmet');
  }
@@ -81,10 +88,29 @@ test('your own tag stays on your own knight in a pile, and rivals keep off your 
    const q=slots.get(p.e);if(q.hidden){hidden++;continue;}shown++;
    const across=Math.abs(q.x-x),apart=(q.span+mine.span)/2;
    assert.ok(across>=apart-.01||q.y+q.below<=mine.y-mine.above||q.y-q.above>=mine.y+mine.below);
-   assert.ok(across>=q.span/2+27-.01||q.y+q.below<=own.head-6||q.y-q.above>=y,'over the body');
+   assert.ok(across>=(q.worn?49:q.span/2+27)-.01||q.y+q.below<=own.head-6||q.y-q.above>=y||q.worn&&p.e.y>=y,'over the body');
   }
  }
  assert.ok(shown>hidden*2.5,'most rivals still show their health: '+shown+' / '+hidden);
+});
+test('a knight in front of another wears his bar instead of hanging it on the one behind',()=>{
+ // Copied from a real pile: the front knight stands 41 below and 8 to the side.
+ const back=entry(6,654,324,56,234,13,3),front=entry(7,662,365,56,275,13,3);
+ for(const row of [[back,front],[front,back]]){
+  const slots=verify(row),b=slots.get(back.e),f=slots.get(front.e);
+  assert.ok(!b.hidden&&!b.worn&&b.y<back.head);assert.ok(!f.hidden&&f.worn);assert.equal(f.x,662);
+ }
+ // Side by side there is nothing to dodge, so both stay overhead.
+ const l=entry(1,500,400,56,310,13,3),r=entry(2,560,400,56,310,13,3),pair=verify([l,r]);
+ assert.ok(!pair.get(l.e).worn&&!pair.get(r.e).worn&&!pair.get(l.e).hidden&&!pair.get(r.e).hidden);
+});
+test('with one friend in front of the other, the front tag hangs under its own boots',()=>{
+ // P2 stands 75 behind P1. Overhead, the front tag would cover P2 from crest to belt.
+ const mine=(id,x,y,was)=>Object.freeze({...entry(id,x,y),mine:true,was}),at=(gap,was,x=606)=>{const a=mine(0,600,440,was),b=mine(1,x,440-gap),s=layout([a,b],30,1200,90,760);return [s.get(a.e),s.get(b.e)];};
+ for(const gap of [30,41,75]){const [a,b]=at(gap);assert.ok(a.under&&a.x===600&&a.y-a.above>440,'gap '+gap);assert.ok(!b.under&&!b.hidden&&b.x===606);}
+ assert.ok(!at(75,'',700)[0].under,'a friend off to the side is no reason to move');
+ // On the edge a tag stays where it was, so it does not flicker.
+ assert.ok(!at(15,'')[0].under);assert.ok(at(15,'under')[0].under);assert.ok(!at(5,'under')[0].under);
 });
 test('two people on one sofa both keep their tags',()=>{
  const a=Object.freeze({...entry(0,600,400),mine:true}),b=Object.freeze({...entry(1,612,410),mine:true}),c=entry(2,606,430);

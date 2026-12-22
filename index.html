@@ -3931,14 +3931,21 @@ function drawBanter(){
  ctx.fillText(e.name,x+13,y-20,192);ctx.fillStyle=CREAM;ctx.font='800 '+hudPx(16)+'px '+NUN;
  ctx.fillText(text,x+13,y+2,338);ctx.restore();
 }
-let noticeHalf=345;
+let noticeHalf=345,noticeAt=81;
 // Would the notice at the top, RACE! for one, hide something here? (Story has its own panel.)
-function underNotice(x,y,room=0){const k=SET.text==='large'?BIG_TEXT:1;return !!G.banner&&!G.campaign&&Math.abs(x-640)<noticeHalf*k+room&&y>81-room&&y<81+60*k+room;}
+function underNotice(x,y,room=0){const k=SET.text==='large'?BIG_TEXT:1;return !!G.banner&&!G.campaign&&Math.abs(x-640)<noticeHalf*k+room&&y>noticeAt-room&&y<noticeAt+60*k+room;}
+// In a race the notice hangs under your next gate, not over its number. It never drops on top of you.
+function noticeTop(){
+ const top=G.campaign?115:81;if(G.mode!=='race'||!G.cps)return top;
+ const k=SET.text==='large'?BIG_TEXT:1,s=scale/hudS,on=(p,up,down,half,at)=>{const x=(offX+p.x*scale-hudX)/hudS,y=(offY+p.y*scale-hudY)/hudS;return Math.abs(x-640)<noticeHalf*k+half*s&&y+down*s>at&&y-up*s<at+60*k?y+down*s+4:0;};
+ const mine=G.ents.filter(e=>isMine(e)&&!e.finished),low=Math.max(...mine.map(e=>on(G.cps[e.cp],82,40,66,top)),0);
+ return low&&!mine.some(e=>on(e,72,16,28,low))?low:top;
+}
 function drawNotice(b){
  const alert=b.kind==='hazard'||b.kind==='lastlife';
  const accent=alert?'#ffab84':b.kind==='objective'?'#ffdd9b':CREAM;
  const age=b.max-b.t,enter=clamp(age/.16,0,1);
- const y=(G.campaign?115:81)-7*(1-enter)**2;
+ const y=noticeAt-7*(1-enter)**2;
  ctx.save();ctx.globalAlpha=Math.min(1,b.t/.24,.24+enter);enlarge(640,y);
  ctx.textBaseline='middle';ctx.textAlign='center';
  const title='900 23px '+NUN,detail='700 '+hudPx(16)+'px '+NUN;
@@ -4515,6 +4522,7 @@ function fadeStoryPanel(goal){
  hud.toggleAttribute('data-behind',covers);
 }
 function drawHUD(){
+ if(G.banner){const top=noticeTop();noticeAt=G.banner.max-G.banner.t<.05?top:noticeAt+(top-noticeAt)*.25;}
  if(G.campaign){const goal=nextGoal(G.ents.find(isMine));if(cam.on)edgeGuide(goal);if(!G.quietStory)fadeStoryPanel(goal);}
  if(G.quietStory){plaque(430,2,420,40,12,true);otext(ADVENTURE?.campaign.run?.quietKind==='aftermath'?'HOME · THE COOKS ARE BACK':'MABEL’S BAKERY',640,23,24,CREAM);return;}
  if(G.practice){plaque(500,2,280,40,12,true);otext(practice?.returns==='bombs'?'BOMB VOLLEY':practice?.returns?'SHIELD RETURNS':'CONTROLS PRACTICE',640,23,24,CREAM);return;}
@@ -4560,7 +4568,7 @@ function drawHUD(){
  drawBanter();
  if(G.banner&&!(G.campaign&&document.querySelector('#campaignHUD[data-heading]:not([hidden])')))drawNotice(G.banner);
  const shout=heraldStage.live;
- if(shout&&!G.replay&&!G.demo){shout.y??=G.banner?212:158;const thumbs=INPUT==='touch';CKHerald.paint(ctx,shout,{x:thumbs?560:640,width:thumbs?600:900,y:shout.y,big:LIL,small:NUN,still:!SET.shake,phone:thumbs});}
+ if(shout&&!G.replay&&!G.demo){shout.y??=G.banner?noticeAt+131:158;const thumbs=INPUT==='touch';CKHerald.paint(ctx,shout,{x:thumbs?560:640,width:thumbs?600:900,y:shout.y,big:LIL,small:NUN,still:!SET.shake,phone:thumbs});}
 }
 // bottom-centre cards: the control card at the start, the death card while you wait, and one-off tips
 const hudPx=n=>INPUT==='touch'?Math.max(18,n):n;

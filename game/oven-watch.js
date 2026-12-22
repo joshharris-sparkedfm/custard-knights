@@ -423,7 +423,7 @@ function install(api){
    if(!parry)target.guard=Math.max(0,target.guard-.28);
    api.block(target,target.x+(b.x-target.x)*t,target.y+(b.y-target.y)*t,parry);
    if(parry){
-    b.stun=b.stunFor=boss?2:1.2;b.flopped=false;b.state='walk';target.riposte=api.riposteTime??1.5;g.stats.parries++;
+    b.stun=b.stunFor=boss?2:1.2;b.flopped=false;b.lost=0;b.state='walk';target.riposte=api.riposteTime??1.5;g.stats.parries++;
     api.sound('parry');
     // Parry damage grants credit without starting a sword hit lock.
     if(!boss)hit(s,b,1,null,target);
@@ -619,8 +619,8 @@ function install(api){
     const hot=p.fuel>0;
     if(hot)p.fuel--;
     if(p.kind==='trap'){
-     const caught=hot?foes.filter(b=>b.hp>0&&distance(b,p)<158):nearby;
-     if(!hot&&rules.has(s,'toffee'))for(const b of foes)if(b.hp>0&&distance(b,p)<118)b.sticky=2.2;
+     const caught=hot?foes.filter(b=>b.hp>0&&b.state!=='air'&&distance(b,p)<158):nearby;
+     if(!hot&&rules.has(s,'toffee'))for(const b of foes)if(b.hp>0&&b.state!=='air'&&distance(b,p)<118)b.sticky=2.2;
      caught.forEach(b=>{
       if(hot){b.sticky=2.8;api.spark(b.x,b.y)}
       if(!hot||distance(b,p)<74)hit(s,b,3);
@@ -634,7 +634,7 @@ function install(api){
     p.hp--;
    }
    for(const shot of s.shots){
-    const target=foes.find(b=>b.id===shot.enemy&&b.hp>0);
+    const target=foes.find(b=>b.id===shot.enemy&&b.hp>0&&b.state!=='air');
     // When a teammate lands the kill, finish the flight at the last
     // tracked point. Only a hot bun can catch the neighbouring flock.
     const aim=shot.aim;
@@ -645,7 +645,7 @@ function install(api){
      else if(!shot.hot)api.spark(aim.x,aim.y);
      if(shot.hot){
       api.sound('boom');
-      for(const b of foes)if(b!==target&&b.hp>0&&distance(aim,b)<128)hit(s,b,2);
+      for(const b of foes)if(b!==target&&b.hp>0&&b.state!=='air'&&distance(aim,b)<128)hit(s,b,2);
       api.spark(shot.x,shot.y);
      }
      shot.life=0;continue;

@@ -98,6 +98,14 @@ test('one splat never ends the whole dinner, and a finished one leaves no gravy 
  assert.deepEqual(c.fed,[0,2]);c.advance(60);assert.deepEqual(c.fed,[0,2]);
  s.hens=[];c.advance(2);assert.equal(s.phase,'build');assert.ok(!s.gravy);c.advance(60*13);assert.ok(!s.feast);
 });
+test('a parried peck gives the whole counter window, and a bun already on its way misses it overhead',()=>{
+ const c=court({parry:true}),{s,g,b}=c,e=g.ents[0];b.lost=99;b.special=9;b.cd=0;
+ Object.assign(e,{x:b.x-52,y:b.y,blocking:true,blockAge:.05});until(c,q=>q.stun>1);
+ Object.assign(e,{blocking:false,swingKind:'light',hitSet:[]});const hp=b.hp;c.watch.swing(s,e,80,-3.2,3.2,1,0);
+ assert.equal(b.hp,hp-2);assert.ok(b.stun>1.8,'still down after one hit: '+b.stun);
+ const d=court();Object.assign(d.g.ents[0],{x:500,y:440});until(d,q=>q.state==='air');const full=d.b.hp;
+ d.s.shots.push({x:d.b.x,y:d.b.y,enemy:d.b.id,aim:{x:d.b.x,y:d.b.y},life:.3,hot:true});d.advance(12);assert.equal(d.b.hp,full);
+});
 test('helpers walk out of the shadow and a hen skids once on the way into gravy',()=>{
  const c=court(),{s,g,b}=c;Object.assign(g.ents[0],{x:640,y:440});until(c,q=>q.state==='air'&&q.timer<.4);
  for(const e of g.ents.slice(1)){Object.assign(e,{x:b.mark.x+40,y:b.mark.y,atkCd:0,swing:0});const move=c.watch.bot(g,e);assert.ok(move.mx>.9&&!move.atk)}

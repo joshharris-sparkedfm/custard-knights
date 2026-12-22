@@ -47,3 +47,22 @@ test('a title shown lately gives way to the next best one',()=>{
  const k={t:9,by:'You',victim:'Sir Loin',byHuman:true,src:'bombs',power:1000,sky:true,left:90,byHp:3},first=B.judge(k),next=B.judge(k,[],[first.title]);
  assert.notEqual(next.title,first.title);const worn=B.judge(k,[],['Went Off','Mind How You Go','Proper Bonk']);assert.ok(worn.score<first.score);assert.ok(worn.title);
 });
+test('the caption goes to the corner the knights are not in',()=>{
+ const stage={w:1280,h:720},card={w:420,h:110},at=(x,y,w=120,h=170)=>({x,y,w,h}),pick=(...b)=>B.caption(b,card,stage);
+ assert.equal(pick(at(900,430)),'','bottom left is home');assert.equal(pick(at(140,430)),'right');
+ assert.equal(pick(at(140,430),at(900,430)),'high','both corners taken');assert.equal(pick(at(140,430),at(900,430),at(140,60),at(140,90)),'high right');
+ assert.equal(pick(),'','nobody in shot');
+ // Any single spot a knight can stand in is left clear.
+ for(let x=0;x<1160;x+=80)for(let y=80;y<550;y+=60){
+  const k=at(x,y),side=pick(k),cx=side.includes('right')?1280-51-420:51,cy=side.includes('high')?108:720*(side.includes('right')?.81:.85)-110;
+  const over=Math.max(0,Math.min(cx+420,x+120)-Math.max(cx,x))*Math.max(0,Math.min(cy+110,y+170)-Math.max(cy,y));
+  assert.ok(over<120*170*.15,x+','+y+' '+side);
+ }
+});
+test('the page chooses the corner once and the hit does not wipe it',()=>{
+ const fs=require('node:fs'),path=require('node:path'),page=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8').replaceAll('\r',''),css=fs.readFileSync(path.join(__dirname,'../game/bonk.css'),'utf8');
+ const frame=page.slice(page.indexOf('function frameBonk('),page.indexOf('\n}\n',page.indexOf('function frameBonk(')));
+ assert.match(frame,/if\(b\.side===undefined\)\{b\.side=captionBonk\(b\)/);assert.equal(page.split('captionBonk(b)').length,3,'one definition and one call');
+ assert.doesNotMatch(page,/\$\('bonk'\)\.className='hit'/);assert.match(page,/\$\('bonk'\)\.classList\.add\('hit'\)/);
+ for(const side of ['right','high'])assert.match(css,new RegExp('#bonk\\.'+side+' #bonkCard\\{'));
+});

@@ -4463,7 +4463,7 @@ function stepBonk(dt){
    for(;b.fx<clip.effects.length&&clip.effects[b.fx].t<=b.t;b.fx++){const {name,args}=clip.effects[b.fx],fn=FXF[name];if(fn&&args[1]!=='warning')try{fn(...args);}catch{}}
    updateParts(d);G.shake*=Math.pow(.02,d);if(G.punch>0)G.punch-=d;
   });
-  if(b.t>=clip.t-.02&&!b.hit){b.hit=true;$('bonk').className='hit';}
+  if(b.t>=clip.t-.02&&!b.hit){b.hit=true;$('bonk').classList.add('hit');}
   if(b.t>=clip.end){
    const e=b.scene.ents.find(o=>o.id===clip.victimId),calm=!SET.shake||!SET.flash||quietScenery.matches;
    if(e&&!clip.bird&&!calm){b.phase='splat';b.ghost={...e,id:e.id+800,hero:1,human:0,x:0,y:0,vx:0,vy:0,dead:false,falling:0,face:Math.PI/2,swing:0,charge:0,dashT:0,stun:.6,flash:0,inv:0,protect:0,blocking:false,wpn:null,fx:{},lvl:{},hot:false,spot:0,pose:'plain'};}
@@ -4476,21 +4476,43 @@ function stepBonk(dt){
  b.scene.shake*=Math.pow(.02,dt);
  if(b.u>(b.phase==='splat'?1.75:.7))stopBonk();
 }
+// Look at the whole knockout once, before it plays, and put the caption where
+// neither knight will be. It stays there, so nobody has to chase the words.
+function captionBonk(b){
+ const {clip,scene}=b,ids=[clip.byId,clip.victimId].map(id=>scene.ents.findIndex(e=>e.id===id)),card=$('bonkCard'),boxes=[];
+ const row=(i,t)=>{const p=CKBonk.pair(clip,t),r=p.a.e[i];return r&&{x:r[0],y:r[1]};};
+ const sent=clip.effects.find(f=>f.name==='sendOff'&&Math.abs(f.t-clip.t)<.2),flight=sent&&CKSendOff.launch({x:sent.args[0],y:sent.args[1],vx:sent.args[2],vy:sent.args[3],kind:sent.args[5]});
+ let flown=clip.t;
+ for(let t=clip.t;t<=clip.end;t+=.1){
+  if(flight)for(;flown<t;flown+=1/60)CKSendOff.step(flight,1/60,{left:T,right:W-T,top:OY+T,bottom:H-T});
+  const lost=flight&&t>clip.t?{x:flight.x,y:flight.y-Math.min(flight.z,190)*.6}:row(ids[1],Math.min(t,clip.t)),by=ids[0]<0?null:row(ids[0],t);
+  const lens=lensBonk(aimBonk(b,t,by||lost,lost));
+  for(const k of [by,lost])if(k)boxes.push({x:lens.x+(k.x-31)*lens.scale,y:lens.y+(k.y-66)*lens.scale,w:62*lens.scale,h:92*lens.scale});
+ }
+ clip.at=0;
+ return CKBonk.caption(boxes,{w:card.offsetWidth,h:card.offsetHeight},{w:stW,h:stH});
+}
+function aimBonk(b,t,from,end){
+ const s=CKBonk.shot(t,b.clip,from,end),chase=clamp((t-b.clip.t)/.45,0,1)*.7;
+ return {x:s.x+(end.x-s.x)*chase,y:s.y+(end.y-s.y)*chase-24,zoom:SET.shake?s.zoom:1.3};
+}
+function lensBonk(v){
+ const k=Math.max(fitS,.62)*v.zoom,hold=(want,room,size)=>size<=room?(room-size)/2:clamp(want,room-size,0);
+ return {scale:k,x:hold(stW/2-k*v.x,stW,W*k),y:hold(stH*.52-k*v.y,stH,H*k)};
+}
 // Close in on the pair, then chase whoever left the ground.
 function frameBonk(){
  const b=bonkShow,at=id=>G.ents.find(e=>e.id===id),who=at(b.victimId),by=at(b.byId)||who,fly=G.parts.find(p=>p.sendOff&&p.ghost.id===b.victimId+400);
  const end=fly?{x:fly.x,y:fly.y-Math.min(fly.z,190)*.6}:b.mark||{x:who?.x??W/2,y:who?.y??H/2};if(who&&!who.dead)b.mark={x:who.x,y:who.y};else if(fly)b.mark=end;
- const s=CKBonk.shot(b.t,b.clip,by&&!by.dead?by:end,end),chase=clamp((b.t-b.clip.t)/.45,0,1)*.7;
- const x=s.x+(end.x-s.x)*chase,y=s.y+(end.y-s.y)*chase-24,zoom=SET.shake?s.zoom:1.3,v=b.view||(b.view={x,y,zoom});
+ if(b.side===undefined){b.side=captionBonk(b);if(b.side)$('bonk').classList.add(...b.side.split(' '));}
+ const {x,y,zoom}=aimBonk(b,b.t,by&&!by.dead?by:end,end),v=b.view||(b.view={x,y,zoom});
  v.x+=(x-v.x)*.14;v.y+=(y-v.y)*.14;v.zoom+=(zoom-v.zoom)*.14;
- const fit=Math.max(fitS,.62);scale=fit*v.zoom;
- const hold=(want,room,size)=>size<=room?(room-size)/2:clamp(want,room-size,0);
- offX=hold(stW/2-scale*v.x,stW,W*scale);offY=hold(stH*.52-scale*v.y,stH,H*scale);
+ const lens=lensBonk(v);scale=lens.scale;offX=lens.x;offY=lens.y;
 }
 // The victim comes back for the camera, sticks to the glass and slides off.
 function drawSplat(){
  const b=bonkShow;if(!b?.ghost)return;
- const u=b.u,hit=.17,near=clamp(u/hit,0,1),e=b.ghost,r=e.r,big=Math.min(stH,stW)*.0118*(.08+.92*near*near),cx=stW*(stW>stH?.62:.5),after=Math.max(0,u-hit);
+ const u=b.u,hit=.17,near=clamp(u/hit,0,1),e=b.ghost,r=e.r,big=Math.min(stH,stW)*.0118*(.08+.92*near*near),cx=stW*(stW<=stH?.5:/right/.test(b.side)?.38:.62),after=Math.max(0,u-hit);
  const give=after?Math.exp(-7*after)*Math.cos(after*26):0,slide=u>.62?Math.min(1,(u-.62)/1.1):0,drop=slide*slide*stH*1.05;
  ctx.setTransform(dpr,0,0,dpr,0,0);
  if(after){ctx.save();ctx.globalAlpha=1;
@@ -6389,7 +6411,7 @@ if(new URLSearchParams(location.search).has('qa')){
  portraitReady:()=>!portraitPending&&!!SPRH&&sprReady,
  scoreCue:()=>musicCue,practice:()=>practice?practice.lesson.state():null,arenaGeometry:()=>({size:G.arenaSize,W,H,T,COLS,ROWS,OY,WB,worldFit:{scale:fitS,x:fitX,y:fitY},hudFit:{scale:hudS,x:hudX,y:hudY},camera:{...cam,scale,offX,offY},backings:{bg:[bg.width,bg.height],wl:[wl.width,wl.height],darkness:[dk.width,dk.height],custard:[custCv.width,custCv.height]}}),mapThumb,validNetSetupShape,firstFight:()=>firstFight?Object.freeze({...firstFightFields(firstFight),config:Object.freeze({...firstFight.assignment.config})}):null,productReport:()=>productEvents?.report()||null,initArenaChaos,startRareEvent,endRareEvent,updateRareEvent,syncRareMusic,ko,startFall,setPause,spriteCacheEnabled:value=>{if(value!==undefined){sprFactionCacheEnabled=!!value;clearFactionSprites();}return sprFactionCacheEnabled;},spriteCompose: (e,i,open=false)=>sprCompose(e,i,open?SPR_OPEN.knight:SPR),spriteFrameCount:()=>SPR.per*5,spriteCache:spritePool.stats,clearFactionSprites,botInput,DIFFS,speedOf,MODES,massBattle:()=>massBattleUI,menuNav,menuActivate,combatBeat,bladeSweep,swingArc,sprFrame,headTop,applySnap,clientTick,clientSend,netFrame,presentationSettings:o=>{Object.assign(SET,o);setMusicVolume();syncWarningAudio();return {...SET};},collection:()=>COLLECTION,setCollection:saveCollection,awardCollection,campaignCollectionReward,reloadWardrobeSaves,drawCollectionPreview,openWardrobe,owned,cleanKit,collectionUI:()=>collectionUI,adventure:ADVENTURE,hurt,startSwing,hitCrate,clang,doHit,fire,draw,toMenu,cup:()=>CUP,startCup,cupReady,nextCupRound,cancelCup,musicState:()=>({cue:musicCue,wanted:musicWant,src:music.getAttribute('src'),saved:SET.music,base:musicBaseVolume,duck:warningDuck,warningFactor:warningDuck,volume:music.volume,muted}),cueMusic,showBanner,clearBanner,stepBanner,syncWarningAudio,audioStats:()=>({...sfxMixer?.stats(),max:MAX_AUDIO_VOICES,cueKeys:warningCueKeys.size}),sfx,hostOnline,joinOnline,leaveOnline,G:()=>G,PROG,NET,clientRecv,hostRecv,hostDrop,snapshot,humanInput,endMatch,netSetup,rematch,seats:()=>SEATS,setSeats:v=>{SEATS=v;partyGo=true;},cfg,keys,touch,update,newGame,start,loadProfile,saveProfile,drawKnight:e=>drawKnight(e),sprites:v=>{ SET.classic=!v; },spritesReady:()=>sprReady,sprLoadAll:()=>sprLoadSet(SPR),sprLoadVisors:loadOpenVisors,visorAssets:()=>({requested:!!SPR_OPEN.promise,knightReady:SPR_OPEN.knightReady,heroReady:SPR_OPEN.heroReady}),mkKnight:o=>mkKnight(o),withCtx:(c,fn)=>{ const k=ctx; ctx=c; try{ fn(); }finally{ ctx=k; } },startEvent,startMayhem,applyPU,giveWeapon,spawnPickup,MAYHEM,PU,MAPS,WEAPONS,
   controls:()=>CKControls.normalize(CONTROLS),controlLine,deviceRecovery:()=>({selected:recoverySeat,missing:missingDevices().map(x=>({seat:x.seat,dev:x.st.dev,idx:x.st.idx})),paused,menuOpen:NET.menuOpen}),partySeats:()=>PARTY.seats,partyJoin,partyLeave,openParty,cupLocalKeys,localSeatNumbers,reclaimDevice,inputAim:e=>{const a=localAim.get(e);return a?{source:a.source,angle:a.angle,padIndex:a.padIndex}:null;},arenaAimCue,pollPads,padState,
-  bonk:{show:()=>showBonk(),state:()=>bonkShow&&{t:bonkShow.t,phase:bonkShow.phase,u:bonkShow.u,wall:bonkShow.wall,verdict:bonkShow.clip.verdict,at:bonkShow.clip.t,frames:bonkShow.clip.frames.length},best:()=>BONK?.best?.verdict,stop:stopBonk},
+  bonk:{show:()=>showBonk(),state:()=>bonkShow&&{side:bonkShow.side,t:bonkShow.t,phase:bonkShow.phase,u:bonkShow.u,wall:bonkShow.wall,verdict:bonkShow.clip.verdict,at:bonkShow.clip.t,frames:bonkShow.clip.frames.length},best:()=>BONK?.best?.verdict,stop:stopBonk},
   adv:n=>{for(let i=0;i<n;i++)update(1/60)},freeze:v=>{paused=v;syncWarningAudio();},
   begin:(o={})=>{ Object.assign(cfg,o); if(o.humans!==undefined) cfg.players=o.humans; $('menu').hidden=true; audio(); menuMusic(false); newGame(false); paused=true; $('pauseBtn').hidden=true; clearBanner();initArenaChaos(); return G; },
   zoom:(s,gx,gy)=>{ const r=document.getElementById('stage').getBoundingClientRect(); fitS=s; fitX=r.width/2-gx*s; fitY=r.height/2-gy*s; scale=s; offX=fitX; offY=fitY; }};

@@ -77,5 +77,18 @@
   const near=clamp((t-clip.start)/Math.max(.2,clip.t-clip.start),0,1),ease=near*near*(3-2*near);
   return {zoom:1+1.05*ease,x:(from.x+to.x)/2,y:(from.y+to.y)/2,ease};
  }
- return {judge,create,pace,pair,shot,BEFORE,AFTER,GAP};
+ // Where the caption covers the least of the two knights. Bottom left is home.
+ // boxes, card and stage are in screen pixels, over the seconds it is showing.
+ function caption(boxes,card,stage){
+  const edge=stage.w*.04,spots=[['',0,0,0],['right',1,0,.01],['high',0,1,.05],['high right',1,1,.06]];
+  const whole=boxes.reduce((n,b)=>n+b.w*b.h,0)||1;let best='',least=Infinity;
+  for(const [name,right,high,dislike] of spots){
+   // The right one sits a little higher, clear of the Skip button.
+   const x=right?stage.w-edge-card.w:edge,y=high?stage.h*.15:stage.h*(right?.81:.85)-card.h;
+   const over=boxes.reduce((n,b)=>n+Math.max(0,Math.min(x+card.w,b.x+b.w)-Math.max(x,b.x))*Math.max(0,Math.min(y+card.h,b.y+b.h)-Math.max(y,b.y)),0)/whole+dislike;
+   if(over<least-1e-9){least=over;best=name}
+  }
+  return best;
+ }
+ return {judge,create,pace,pair,shot,caption,BEFORE,AFTER,GAP};
 });

@@ -4625,7 +4625,7 @@ function drawHUD(){
  }
  if(!G.campaign&&G.feed.length){
   // Keep the lower corners free when a local fighter moves through them.
-  const crowded=G.ents.some(e=>!e.dead&&isMine(e)&&offX+scale*e.x>hudX+hudS*842&&offY+scale*e.y>hudY+hudS*(HUD_H-122));
+  const crowded=INPUT!=='touch'&&G.ents.some(e=>!e.dead&&isMine(e)&&offX+scale*e.x>hudX+hudS*842&&offY+scale*e.y>hudY+hudS*(HUD_H-122));
   if(!crowded){
    const limit=G.tipT>0||G.clock<4?273:363;
    const recovery=G.ents.some(e=>e.dead&&e.lastKO&&isMine(e));
@@ -4634,12 +4634,14 @@ function drawHUD(){
    const own=available.find(f=>f.mine);
    if(own&&!selected.includes(own))selected[1]=own;
    // Thumb buttons cover the lower corner, so on a phone the news goes under the ribbon.
-   const thumbs=INPUT==='touch',under=thumbs&&G.banner?163:112;
+   const thumbs=INPUT==='touch',under=thumbs&&G.banner?SET.text==='large'?175:163:112;
    ctx.save();ctx.font=`900 ${hudPx(17)}px `+NUN;
    // A long tip reaches this corner, so the news sits on top of it.
    const wide=!thumbs&&G.tip&&G.tipT>0&&G.tipY>H/2&&640+ctx.measureText(G.tip).width/2+22>W-51-limit,foot=wide?H-60-[0,30,68][bottomBars()]-26:H-30;
    ctx.font=`900 ${thumbs?18:16}px `+NUN;ctx.textAlign='right';ctx.textBaseline='middle';
-   selected.forEach((f,i)=>{
+   // It gives way while you are up there yourself, label and life bar included.
+   const reach=Math.max(...selected.map(f=>Math.min(limit,ctx.measureText(f.text).width))),behind=o=>o.right>W-41-reach&&o.top<under+31*selected.length-16&&o.bottom>under-15;
+   if(!thumbs||!G.ents.some(e=>!e.dead&&isMine(e)&&behind(ownBox(e))))selected.forEach((f,i)=>{
     const y=thumbs?under+i*31:foot-i*26,tw=Math.min(limit,ctx.measureText(f.text).width);
     ctx.globalAlpha=Math.min(1,f.t)*(f.mine?1:.88);
     ctx.fillStyle='#190f21de';rr(ctx,W-41-tw,y-(thumbs?15:12),tw+20,thumbs?29:24,6);ctx.fill();
@@ -5072,7 +5074,7 @@ function draw(){
   for(const p of G.proj) circle(p.x,p.y,p.r,null,'rgba(255,90,78,.9)',2);
   otext('HITBOXES ON (press ` to hide)',640,H-14,14,CREAM); ctx.restore(); }
  const covers=G.horde?CKWatch.coverPlates(live,headTop,Math.max(0,-offX/scale),Math.min(W,(stW-offX)/scale),(hudY+hudS*(G.horde.show>0?118:82)-offY)/scale):null;
- const labels=ownTags=brawlLabels(live);
+ const labels=ownTags=brawlLabels(live);cam.tagLow=live.some(e=>isMine(e)&&labels?.get(e)?.under);
  for(const e of live)if(e.falling<=0&&!(G.replay&&e.id!==G.replay.byId&&e.id!==G.replay.victimId)){
   if(e.spot>0&&isMine(e))arrivalLight(e);
   const slot=labels?.get(e);
@@ -5408,6 +5410,8 @@ function updateCamera(){
   leanView(me);return;
  }
  cam.follow=null;cam.on=false;scale=fitS;offX=fitX;offY=fitY;
+ // The whole arena still slides aside when your knight would be standing under a button.
+ if(me)leanView(me);
 }
 // Thumbs cover both lower corners. These are the sizes in game/thumb-pad.css, in CSS pixels.
 const THUMBS={left:152,right:178,low:156,high:190};
@@ -5415,23 +5419,24 @@ function underThumb(x,y,room=0){return thumbsOn()&&(y>stH-THUMBS.high-room&&x>st
 // The one thing to reach next: a gate, a flag, a cook, the pudding under attack.
 function nextGoal(me){return !me||me.dead?null:G.campaign?ADVENTURE?.campaign.goal?.()||null:CKMatchRibbon.orders(G,me)[1]||null;}
 // One against one, the rival matters most. They must never start or fight under a button.
-function soleRival(me){return me&&!me.dead&&G.ents.length===2?G.ents.find(e=>e!==me&&!e.dead)||null:null;}
+function soleRival(me){return me&&!me.dead&&!G.horde&&G.ents.length===2?G.ents.find(e=>e!==me&&!e.dead)||null:null;}
 // Slide the view until you and your goal are both clear of the thumbs. When the
 // goal is too far away for that, the view stays put and edgeGuide points to it.
 function leanView(me){
  const goal=thumbsOn()?nextGoal(me)||soleRival(me):null,fresh=cam.leaning!==G.roundId,dt=fresh?0:clamp(G.clock-cam.leanAt,0,.1);
  if(fresh){cam.leaning=G.roundId;cam.lean={x:0,y:0};}
  cam.leanAt=G.clock;let want={x:0,y:0},best=Infinity;
- const px=offX+scale*me.x,py=offY+scale*me.y,buried=!me.dead&&underThumb(px,py,8);
+ // His shoulders count, not only his middle, and so does his label when a crowd has pushed it below his boots.
+ const px=offX+scale*me.x,py=offY+scale*(me.y+(cam.tagLow?48:0)),buried=!me.dead&&underThumb(px,py,20);
  // First clear you both. If that cannot be done, at least clear you.
  for(const aim of [goal,buried&&me]){
   if(!aim||best<Infinity)continue;
-  const {left,right,low,high}=THUMBS,gx=offX+scale*aim.x,gy=offY+scale*aim.y;
+  const {left,right,low,high}=THUMBS,gx=offX+scale*aim.x,gy=aim===me?py:offY+scale*aim.y;
   const west=Math.min(stW*.12,px),north=Math.min(100,py);
   // Each box is [left, top, right, bottom]: between the thumbs, or above them.
   const goals=[[left+42,104,stW-right-42,stH-74],[42,104,stW-42,stH-high-12],[42,104,stW-right-42,stH-low-12]];
   // Never show more bare table past a wall than a thumb covers.
-  const wall=[Math.min(0,stW-215-offX-scale*W),Math.min(0,stH-80-offY-scale*H),Math.max(0,160-offX),Math.max(0,60-offY)];
+  const wall=[Math.min(0,stW-215-offX-scale*W),Math.min(0,stH-80-offY-scale*H),Math.max(0,174-offX),Math.max(0,60-offY)];
   const mine=[...(buried?[]:[[px,py,px,py]]),[left+24,100,stW-right-24,stH-36],[west,north,Math.max(stW*.88,px),stH-high-8],[west,north,stW-right-24,stH-low-8]];
   for(const a of goals)for(const b of mine){
    const x0=Math.max(a[0]-gx,b[0]-px,wall[0]),x1=Math.min(a[2]-gx,b[2]-px,wall[2]),y0=Math.max(a[1]-gy,b[1]-py,wall[1]),y1=Math.min(a[3]-gy,b[3]-py,wall[3]);

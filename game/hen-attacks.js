@@ -431,7 +431,9 @@ function install(kit){
   }
   return null;
  }
- return {step,walk,struck,bat,helper,// Your own sword cannot reach your own hat, and it goes under a hen that is busy flouncing off.
+ // Gravy, or a dinner landing on her: whatever she was up to is off.
+ const tumble=b=>{if(b.act){b.act=null;b.calm=Math.max(b.calm||0,3)}};
+ return {step,walk,struck,bat,helper,tumble,// Your own sword cannot reach your own hat, and it goes under a hen that is busy flouncing off.
   spares:(b,e)=>doing(b,'pile','on')&&b.act.who===e.id||b.skid?.hop>0,hush:s=>s.fury?.teach>0};
 }
 // The most urgent thing the ribbon can tell a person: [title, answer, seat].

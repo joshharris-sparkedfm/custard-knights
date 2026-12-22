@@ -491,7 +491,7 @@ function install(api){
   for(const p of s.hens){
    if(p.hp<=0||near(p)>=LEAP.radius)continue;
    const a=Math.atan2(p.y-b.y,p.x-b.x);
-   hit(s,p,b.bounced?4:2,null,b.bounced?owner:null);
+   hit(s,p,b.bounced?4:2,null,b.bounced?owner:null);fury?.tumble(p);
    p.shove={x:Math.cos(a)*620,y:Math.sin(a)*620,age:0,owner:b.batter,bash:false};p.windTarget=null;p.stun=.6;
   }
   s.gravy=[...(s.gravy||[]),{x:b.x,y:b.y,r:LEAP.radius*.9,life:GRAVY.life,seed:Math.round(b.x*7+b.y*3)}].slice(-GRAVY.most);
@@ -704,9 +704,9 @@ function install(api){
    s.gravy=s.phase==='attack'?s.gravy.filter(p=>p.life>0):null;
    // Hens have no grip at all. One skid sends a bird spinning past its mark.
    if(s.gravy)for(const b of s.hens){
-    b.skid=Math.max(0,(b.skid||0)-dt);
-    if(b.skid||b.shove||b.stun>0||!greasy(g,b))continue;
-    b.skid=2.4;b.windTarget=null;b.stun=.75;
+    b.greased=Math.max(0,(b.greased||0)-dt);
+    if(b.greased||b.shove||b.stun>0||b.lift>8||!greasy(g,b))continue;
+    b.greased=2.4;b.windTarget=null;b.stun=.75;fury?.tumble(b);
     const a=b.face+(b.id%2?.7:-.7);b.shove={x:Math.cos(a)*430,y:Math.sin(a)*430,age:0,owner:null,bash:false};
    }
   }

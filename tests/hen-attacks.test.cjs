@@ -195,6 +195,18 @@ test('asked for less movement, the pictures hold still',()=>{
   t.g.clock=clock;F.floor(c2,t.g,motion?clock:0);for(const q of [b,c,d]){F.before(c2,t.g,q,motion);F.after(c2,t.g,q,motion)}F.air(c2,t.g,motion);return JSON.stringify(out)};
  a.equal(draw(1,false),draw(2.37,false));a.notEqual(draw(1,true),draw(2.37,true));
 });
+const roast=(heat,wave,seed)=>{const t=court({heat,wave,seed,quiet:false,at:[[640,440],[560,330],[560,550],[720,560]],humans:1}),s=t.s;for(let k=seed;;k++){s.menu={seed:k};if(H.guest(s,wave))break}s.completed=wave-1;s.time=.001;for(const p of s.sites)p.hp=0;t.run(DT*2);a.equal(s.boss.id,'roast');return t};
+test('the Sunday Roast and attacking hens share a kitchen: gravy, flops and all three attacks, and nobody goes missing',()=>{
+ const seen=new Set();let slid=0,flops=0;
+ for(const heat of [1,2])for(const wave of [5,10])for(const seed of [3,700]){
+  const t=roast(heat,wave,seed),s=t.s;s.oven.hp=s.oven.max=1e6;let n=0,air=false;
+  t.run(26,()=>{for(const e of t.g.ents){e.hp=3;e.dead=false}if(++n%20===0)t.swing(t.you);t.you.face=n*.07;t.you.vx=Math.cos(n*.02)*200;t.you.vy=Math.sin(n*.02)*150;t.you.x+=t.you.vx*DT;t.you.y+=t.you.vy*DT;if(s.boss)s.boss.hp=s.boss.max;
+   if(air&&s.boss?.state!=='air')flops++;air=s.boss?.state==='air';
+   for(const b of s.hens){a.ok(Number.isFinite(b.x+b.y+b.stun),'hen '+b.id+' is still somewhere');if(b.act)seen.add(b.act.kind);if(b.greased>2.3){slid++;a.ok(!b.act,'too slippery to attack')}}
+   return s.phase==='attack'});
+ }
+ a.ok(flops>12,flops+' flops');a.ok(slid>5,slid+' slid');a.deepEqual([...seen].sort(),['cross','egg','pile']);
+});
 test('the page loads the attacks before the watch that uses them',()=>{
  const html=read('index.html');const [h,f,w]=['horde','hen-attacks','oven-watch'].map(n=>html.indexOf('<script src="game/'+n+'.js"></script>'));a.ok(h>0&&f>h&&w>f);
  a.match(html,/note:logEv/);

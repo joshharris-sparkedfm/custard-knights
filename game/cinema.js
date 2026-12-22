@@ -22,6 +22,7 @@
    {title:'The doorstep',film:art.return,duration:5,music:'half-bun'},
    {title:'One more place · Ending spoiler',film:art.supper,duration:5,music:'credits'}
   ];
+  const picture=stories.createPicture(canvas,'banquet');
   const buttons=['cinemaTheft','cinemaBridge','cinemaReturn','cinemaSupper'];
   const titles=['The banquet','Pudding stands','Bran’s crossing','Biscuit range','The broken bridge','The tool cart','Steve’s escape','Marshal Rind'];
   Object.entries(stories.scenes).forEach(([id,phases],i)=>{
@@ -38,17 +39,19 @@
    if(currentMusic!==music)host.music(currentMusic=music);
    const progress=t/clip.duration;
    if(clip.film){
-    const c=canvas.getContext('2d');
-    c.save();c.scale(.96,540/560);
-    art.closeup(c,progress,clip.film,still);
-    c.restore();
+    picture.present(()=>{
+     const c=canvas.getContext('2d');
+     c.save();
+     try{c.scale(.96,540/560);return art.closeup(c,progress,clip.film,still);}
+     finally{c.restore();}
+    });
     line.textContent=clip.film===art.return?(t<2.5?'Pip  ·  You gave him a whole bun.':'Recruit  ·  He saved my half.'):clip.film===art.halfway?(t<2.5?'Bran  ·  She came halfway.':'Bran  ·  I kept the tray. Rind got half the bread.'):clip.film===art.supper?(t<2.5?'Pip  ·  Even the thief?':'Mabel  ·  Nobody eats under the table here.'):'Recruit  ·  The pudding skin stole the Golden Spoon!';
    }else{
-    stories.render(canvas,t,{id:clip.id,phase:clip.phase,drawKnight:art.drawKnight,drawSteve:art.drawSteve,reducedMotion:still});
+    picture.present(()=>stories.render(canvas,t,{id:clip.id,phase:clip.phase,drawKnight:art.drawKnight,drawSteve:art.drawSteve,reducedMotion:still}));
     const q=stories.captions(clip.id,clip.phase,Math.min(clip.duration-.001,t));
     line.textContent=q.speaker+'  ·  '+q.text;
    }
-   seek.value=t;node('cinemaTime').textContent=t.toFixed(1)+' / '+clip.duration+'s';
+   seek.value=t;node('cinemaTime').textContent=(canvas.dataset.picture==='still'?'Still · ':'')+t.toFixed(1)+' / '+clip.duration+'s';
    toggle.textContent=t>=clip.duration?'Replay':playing?'Pause':still?'Play motion':'Play';
   }
   function tick(stamp){
@@ -58,13 +61,12 @@
    last=stamp;playing=t<clip.duration;paint();
    if(playing)frame=requestAnimationFrame(tick);
   }
-  let missing=false;
-  function run(on){stop();playing=on;paint();if(on&&!missing)frame=requestAnimationFrame(tick);}
-  // Paused and reduced-motion frames have no animation tick to repaint them.
-  canvas.addEventListener('contextlost',()=>{missing=true;stop();});
+  function run(on){stop();playing=on;paint();if(on)frame=requestAnimationFrame(tick);}
+  // Keep subtitles and the playhead independent of the picture.
+  canvas.addEventListener('contextlost',()=>picture.lost());
   canvas.addEventListener('contextrestored',()=>{
-   missing=false;
-   if(ready&&!screen.hidden)run(playing);
+   picture.restored();
+   if(ready&&!screen.hidden)paint();
   });
   async function choose(index){
    const serial=++generation;stop();playing=false;ready=false;t=0;
@@ -72,7 +74,7 @@
    for(const [i,id] of buttons.entries())node(id).setAttribute('aria-pressed',String(i===index));
    seek.value=0;seek.max=clip.duration;seek.disabled=toggle.disabled=true;
    line.textContent='Preparing the scene…';node('cinemaTime').textContent='';
-   canvas.getContext('2d').clearRect(0,0,canvas.width,canvas.height);
+   picture.restart(clip.phase==='homecoming'?'banquet':clip.id||['banquet','bridge','guard','banquet'][index]);
    try{
     if(clip.film)await art.prepareFilm(clip.film);
     else{
@@ -81,9 +83,13 @@
       clip.id==='guard'&&clip.phase!=='intro'?art.halfway:clip.phase==='homecoming'?art.supper:null;
      await Promise.all([...pages.map(art.filmImage),film&&art.prepareFilm(film)]);
     }
+   }catch{
+    // Even a missing film page must leave the dialogue playable.
     if(serial!==generation)return;
-    ready=true;seek.disabled=toggle.disabled=false;currentMusic=undefined;run(!still);
-   }catch(e){if(serial===generation)line.textContent='The film could not load. Check the game files and try again.';}
+    picture.fallback();
+   }
+   if(serial!==generation)return;
+   ready=true;seek.disabled=toggle.disabled=false;currentMusic=undefined;run(!still);
   }
   function open(button){
    if(!screen.hidden)return;
@@ -98,7 +104,7 @@
   }
   buttons.forEach((id,i)=>{node(id).onclick=()=>choose(i)});
   select.onchange=()=>{if(select.selectedIndex)choose(select.selectedIndex+buttons.length-1);else select.selectedIndex=Math.max(0,clips.indexOf(clip)-buttons.length+1);};
-  toggle.onclick=()=>{if(!ready)return;if(t===clip.duration)t=0;still=false;run(!playing);};
+  toggle.onclick=()=>{if(!ready)return;if(t===clip.duration){t=0;picture.restart();}still=false;run(!playing);};
   seek.oninput=()=>{if(!ready)return;t=Number(seek.value);run(false);};
   node('cinemaBack').setAttribute('data-back','');node('cinemaBack').onclick=close;
   node('tCinema').onclick=e=>open(e.currentTarget);

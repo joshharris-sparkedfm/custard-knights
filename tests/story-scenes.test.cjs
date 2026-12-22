@@ -116,3 +116,52 @@ test('one set of keys passes between two aligned gloves, also on seeks and quiet
   }
  }
 });
+
+test('a single failed frame retries the same scene from a clean drawing stack',()=>{
+ const state={depth:0},c={reset(){state.depth=0;}};
+ const target={getContext:()=>c,dataset:{},style:{}};
+ const picture=S.createPicture(target,'banquet');
+ const entries=[];
+ assert(picture.present(()=>{
+  entries.push(state.depth);
+  if(entries.length===1){state.depth=4;throw Error('Frame lost');}
+  return true;
+ }));
+ assert.deepEqual(entries,[0,0]);
+ assert.equal(target.dataset.picture,'live');
+ assert.equal(target.dataset.pictureFaults,'1');
+});
+
+test('unavailable frames hold one illustration until an explicit recovery',()=>{
+ const target={getContext:()=>null,width:960,dataset:{},style:{}};
+ const picture=S.createPicture(target,'bridge');
+ let calls=0;
+ for(let i=0;i<1000;i++)assert.equal(picture.present(()=>{calls++;return false;}),false);
+ assert.equal(calls,2);
+ assert.match(target.style.backgroundImage,/chapter-bridge/);
+ assert.equal(target.dataset.picture,'still');
+ picture.lost();
+ picture.restart('banquet');
+ assert.match(target.style.backgroundImage,/chapter-banquet/);
+ assert.equal(picture.present(()=>{calls++;}),false);
+ assert.equal(calls,2);
+ picture.restored();
+ assert(picture.present(()=>{calls++;return true;}));
+ assert.equal(target.style.backgroundImage,'');
+ assert.equal(calls,3);
+});
+
+test('a failed reset or absent film cannot trap the playhead in a paint loop',()=>{
+ let clears=0;
+ const target={dataset:{},style:{},getContext(){throw Error('Unavailable context');},
+  set width(v){clears++;throw Error('Unusable bitmap');}};
+ const picture=S.createPicture(target,'guard');
+ picture.fallback();
+ let calls=0;
+ picture.present(()=>{calls++;});
+ assert.equal(calls,0);
+ picture.restart();
+ for(let i=0;i<20;i++)picture.present(()=>{calls++;throw Error('Broken');});
+ assert.equal(calls,2);assert.equal(clears,3);
+ assert.equal(target.dataset.picture,'still');
+});

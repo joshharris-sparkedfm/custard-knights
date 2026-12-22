@@ -193,23 +193,22 @@
    const captions=el('div',undefined,'campaign-captions'),speaker=el('strong'),subtitle=el('span');captions.setAttribute('aria-live','polite');captions.setAttribute('aria-atomic','true');captions.append(speaker,subtitle);story.p.appendChild(captions);
    const timeline=el('div',undefined,'campaign-timeline'),seek=el('input'),time=el('output');seek.type='range';seek.min='0';seek.max=String(total);seek.step='.1';seek.value='0';seek.setAttribute('aria-label','Scene time');timeline.append(seek,time);story.p.appendChild(timeline);
    const status=el('p',undefined,'campaign-scene-status'),row=el('div',undefined,'campaign-story-actions');story.p.appendChild(status);
+   const picture=scenes.createPicture(canvas,phase==='homecoming'?'banquet':id);
    const s={id,phase,time:0,paused:false,complete:false,last:null,raf:0,schedule:null};scene=s;
    const finish=button(endLabel,proceed),pause=button('Pause scene',()=>{if(scene!==s)return;s.paused=!s.paused;cancelSceneFrame();paint();if(!s.paused)s.schedule();});finish.disabled=true;
-   const replay=button('Replay scene',()=>{if(scene!==s)return;cancelSceneFrame();s.time=0;s.paused=false;s.complete=false;paint();s.schedule();});
+   const replay=button('Replay scene',()=>{if(scene!==s)return;cancelSceneFrame();picture.restart();s.time=0;s.paused=false;s.complete=false;paint();s.schedule();});
    row.append(pause,replay,button('Skip story',proceed),finish);story.p.appendChild(row);story.p.appendChild(button('Back to map',()=>open(selected),true));
    const clock=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
-   function paint(){if(scene!==s)return;score(s.time);scenes.render(canvas,s.time,{id,phase,vow,supper,biscuit,sharedBun:!!campaign.save.sharedBun,drawKnight:options.drawStoryKnight,drawSteve:options.drawSteve,reducedMotion:options.reducedMotion?.()});const cue=scenes.captions(id,phase,Math.min(s.time,total-.001),campaign.save.sharedBun,vow,supper,biscuit);if(cue&&(subtitle.textContent!==cue.text||speaker.textContent!==cue.speaker)){captions.dataset.voice=cue.speaker;speaker.textContent=cue.speaker;subtitle.textContent=cue.text;}s.complete=s.time>=total;seek.value=String(s.time);seek.setAttribute('aria-valuetext',clock(s.time)+' of '+clock(total));time.value=clock(s.time)+' / '+clock(total);
+   function paint(){if(scene!==s)return;score(s.time);const live=picture.present(()=>scenes.render(canvas,s.time,{id,phase,vow,supper,biscuit,sharedBun:!!campaign.save.sharedBun,drawKnight:options.drawStoryKnight,drawSteve:options.drawSteve,reducedMotion:options.reducedMotion?.()}));const cue=scenes.captions(id,phase,Math.min(s.time,total-.001),campaign.save.sharedBun,vow,supper,biscuit);if(cue&&(subtitle.textContent!==cue.text||speaker.textContent!==cue.speaker)){captions.dataset.voice=cue.speaker;speaker.textContent=cue.speaker;subtitle.textContent=cue.text;}s.complete=s.time>=total;seek.value=String(s.time);seek.setAttribute('aria-valuetext',clock(s.time)+' of '+clock(total));time.value=clock(s.time)+' / '+clock(total);
     seek.style?.setProperty?.('--played',(100*s.time/total).toFixed(2)+'%');canvas.dataset.time=s.time.toFixed(3);canvas.dataset.playback=s.complete?'complete':s.paused?'paused':'playing';finish.disabled=!s.complete;pause.disabled=s.complete;pause.textContent=s.paused?'Resume scene':'Pause scene';
     if(s.complete&&(doc.activeElement===pause||doc.activeElement===row.children?.[2]))finish.focus();
-    status.textContent=s.complete?'Scene complete. Choose '+endLabel.toLowerCase()+' when you are ready.':s.paused?'Scene paused.':'Animated story · subtitles on';}
+    status.textContent=s.complete?'Scene complete. Choose '+endLabel.toLowerCase()+' when you are ready.':s.paused?'Scene paused.':live?'Animated story · subtitles on':'Illustrated story · subtitles on';}
    function frame(stamp){s.raf=0;if(scene!==s||story.e.hidden||doc.hidden||s.paused||s.complete){s.last=null;return;}if(s.last!==null)s.time=Math.min(total,s.time+Math.max(0,Math.min(.1,(stamp-s.last)/1000)));s.last=stamp;paint();if(!s.complete)s.schedule();}
-   let missing=false;
-   s.schedule=()=>{if(scene===s&&!missing&&!s.raf&&!s.paused&&!s.complete&&!doc.hidden&&!story.e.hidden)s.raf=view.requestAnimationFrame(frame);};
-   canvas.oncontextlost=()=>{missing=true;if(scene===s)cancelSceneFrame();};
+   s.schedule=()=>{if(scene===s&&!s.raf&&!s.paused&&!s.complete&&!doc.hidden&&!story.e.hidden)s.raf=view.requestAnimationFrame(frame);};
+   canvas.oncontextlost=()=>{if(scene===s&&!story.e.hidden)picture.lost();};
    canvas.oncontextrestored=()=>{
-    missing=false;
     if(scene!==s||story.e.hidden)return;
-    paint();s.schedule();
+    picture.restored();paint();s.schedule();
    };
    seek.oninput=()=>{if(scene!==s)return;cancelSceneFrame();s.time=Math.max(0,Math.min(total,Number(seek.value)||0));paint();s.schedule();};
    show(story);paint();s.schedule();

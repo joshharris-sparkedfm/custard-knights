@@ -4006,7 +4006,7 @@ function drawHUD(){
  drawBanter();
  if(G.banner&&!(G.campaign&&document.querySelector('#campaignHUD[data-heading]:not([hidden])')))drawNotice(G.banner);
  const shout=heraldStage.live;
- if(shout&&!G.replay&&!G.demo){shout.y??=G.banner?212:158;CKHerald.paint(ctx,shout,{x:640,y:shout.y,big:LIL,small:NUN,still:!SET.shake,phone:INPUT==='touch'});}
+ if(shout&&!G.replay&&!G.demo){shout.y??=G.banner?212:158;const thumbs=INPUT==='touch';CKHerald.paint(ctx,shout,{x:thumbs?560:640,width:thumbs?600:900,y:shout.y,big:LIL,small:NUN,still:!SET.shake,phone:thumbs});}
 }
 // bottom-centre cards: the control card at the start, the death card while you wait, and one-off tips
 const hudPx=n=>INPUT==='touch'?Math.max(18,n):n;

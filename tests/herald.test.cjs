@@ -101,6 +101,15 @@ test('switching the Herald off silences it everywhere, and the choice is kept',(
  a.equal(P.settings({herald:false}).herald,false);a.equal(P.settings({herald:'no'}).herald,true);a.equal(P.settings(null).herald,true);
  a.match(page,/id="cHerald"/);a.match(front,/options\.herald/);a.match(page,/offer:x=>SET\.herald!==false&&heraldStage\.offer/);
 });
+test('the medals are fetched when a match begins, so the first call already has its picture',()=>{
+ const asked=[];globalThis.Image=class{set src(v){asked.push(v)}};
+ try{H.stage().clear();a.deepEqual(asked,['game/herald-medals.webp']);}finally{delete globalThis.Image;}
+ a.match(page,/function newGame\(demo,setup\)\{ heraldStage\.clear\(\);/);
+});
+test('on a phone the caption never reaches the knockout list',()=>{
+ const m=page.match(/CKHerald\.paint\(ctx,shout,\{x:thumbs\?(\d+):640,width:thumbs\?(\d+):900/),limit=page.match(/G\.clock<4\?273:(\d+)/);
+ a.ok(m&&limit);a.ok(+m[1]+m[2]/2+10<1280-41-limit[1],'caption ends before the longest line in the list starts');
+});
 test('counting never changes a score or a knight',()=>{
  const g=listener(),before=JSON.stringify(g.c.G.ents);for(let i=0;i<9;i++)g.hit(1,3);a.equal(JSON.stringify(g.c.G.ents),before);
 });

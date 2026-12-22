@@ -87,7 +87,7 @@
     if(!live){wait=wait.filter(o=>clock-o.at<=stale(o.call));if(wait.length)open(wait.shift());}
     return live;
    },
-   clear(){if(live?.said)hush();live=null;wait=[];},
+   clear(){medal();if(live?.said)hush();live=null;wait=[];}, // and have the pictures ready before the first call
    // The whistle takes the caption away, but the last word is still heard.
    rest(){if(live&&!live.said)speak(live.call,live);live=null;wait=[];},
    get live(){return live},

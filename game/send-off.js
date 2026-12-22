@@ -4,7 +4,7 @@
  'use strict';
  const GRAVITY=1250,LAND=.42,SKY=1.15;
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
- const BIG=new Set(['heavy','bombs','bomb','mine','cannon','blob','catapult','meteor','steve','hotpie']);
+ const BIG=new Set(['heavy','bombs','bomb','mine','cannon','blob','catapult','meteor','steve','hotpie','flop']);
  // Big hits usually go over the horizon. A plain sword manages it now and then.
  function kind(src,power,roll){
   if(BIG.has(src))return roll<.55?'sky':'tumble';

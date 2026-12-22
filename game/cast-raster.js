@@ -6,7 +6,7 @@
 const {min,max,abs,cos,sin,sqrt,floor,ceil}=Math;
 const clamp=x=>max(0,min(1,x));
 function ease(x){x=clamp(x);return x*x*(3-2*x);}
-const colours=['d43d40','adb9d4','6e82a6','444861','632e20','ffab21','ffe6ad','f29424','e81f19','b05c28','f29c47','1c9ebd','ffedcc','d9212e','0f091b','fff5d3','0f0319','542429','f55954','21617a','c26e2f','fff8e8','4d375e','784e7d','ffbd29','0c081b','372346'];
+const colours=['d43d40','adb9d4','6e82a6','444861','632e20','ffab21','ffe6ad','f29424','e81f19','b05c28','f29c47','1c9ebd','ffedcc','d9212e','0f091b','fff5d3','0f0319','542429','f55954','21617a','c26e2f','fff8e8','4d375e','784e7d','ffbd29','0c081b','372346','ea701a','732b12','f7bf54','457d2e','ada145','e6b880'];
 const parse=s=>parseInt(String(s||'ebad42').replace('#',''),16);
 // Narrow figures occupy only a few dozen pixels. Cluster vertices within
 // each material and bone, keeping the rig and full-resolution contact data.
@@ -149,6 +149,18 @@ function create(fetchMesh){
   }
   points[k+3]=shoulder(red);points[k+4]=shoulder(green);points[k+5]=shoulder(blue);
  }
+ // Where the crackling caught the heat. Broader than the shader's, to survive a colour
+ // per corner. It never moves, so work it out once.
+ function scorch(m){
+  if(m.burnt)return m.burnt;
+  const {v,b}=m,out=m.burnt=new Float32Array(b.length/12);
+  for(let i=0,k=0;i<b.length;i+=12,k+=6){
+   const x=v[k]/4096,y=v[k+1]/4096,z=v[k+2]/4096;
+   const hot=sin(x*7.3+1.6*sin(y*5.1))*sin(y*7.3+1.6*sin(z*5.1+2.1))*sin(z*7.3+1.6*sin(x*5.1+4.2));
+   out[i/12]=min(.9,(b[i+11]&255)/176+.85*ease((hot-.03)/.36));
+  }
+  return out;
+ }
  function project(m){
   const {v,b}=m,mat=joints,angle=skin.t,move=skin.speed,out=points;
   // These vary by fighter, never by vertex. Keep the order of operations
@@ -212,6 +224,11 @@ function create(fetchMesh){
     const s2=spec*spec,s4=s2*s2,s8=s4*s4,s16=s8*s8,g2=glint*glint,g4=g2*g2;
     shine=190*s16*s16*s8+87*g4*g4*g4*g2+35*max(0,1-abs(-2*nz*ny-.08)*3.1)+(link===6&&material!==7?50:0);
    }
+   // Crackling and gravy keep their wet highlight on the software path too.
+   if(material===27||material===28){
+    const spec=max(0,-.302*nx+.428*ny-.852*nz),s4=spec*spec*spec*spec,s8=s4*s4;
+    shine=(material===27?150:120)*s8*s8*s8*s8+(material===27?40:24)*s8;
+   }
    if(metal&&link===7&&house){
     const band=ease((cos(z*38)-.975)/.023);
     shine+=35*band;
@@ -227,6 +244,13 @@ function create(fetchMesh){
    out[k+3]=lit?colour>>16:fill*((colour>>16)*visor*(.379+.80*f)+shine+down*46+warm*111+top*149+edge*edgeR+lightR*light+sun);
    out[k+4]=lit?(colour>>8)&255:fill*(((colour>>8)&255)*visor*(.372+.69*f)+shine*.9+down*23+warm*51+top*94+edge*edgeG+lightG*light+sun*.78);
    out[k+5]=lit?colour&255:fill*((colour&255)*visor*(.54+.42*f)+shine*.83+down*13+warm*19+top*59+edge*edgeB+lightB*light+sun*.41);
+   // The same mahogany to gold as the shader, once per vertex.
+   if(material===27){
+    const low=ease(f/.52),high=ease((f-.5)/.5),burnt=scorch(m)[i/12],keep=1-.12*rim;
+    out[k+3]=keep*(1-.34*burnt)*(128+117*low+10*high)+shine;
+    out[k+4]=keep*(1-.62*burnt)*(43+79*low+64*high)+shine*.86;
+    out[k+5]=keep*(1-.78*burnt)*(14+15*low+45*high)+shine*.58;
+   }
    // Match the house enamel and dyed cloth on the live arena models.
    // Sample folds at the undeformed vertex, so the weave moves with it.
    if(field&&enamel){

@@ -1943,7 +1943,7 @@ let PADS=[]; const padPrev={},knownPads=new Map(),recoveryArmed=new Set();let re
 function pollPads(){ try{ PADS=navigator.getGamepads?Array.from(navigator.getGamepads()).filter(Boolean):[]; }catch(e){ PADS=[]; }
  reconcileDevices();
  for(const gp of PADS){ if(gp.buttons.some(b=>b&&b.pressed)||gp.axes.some(v=>Math.abs(v)>.5)){ setInput('pad'); break; } }
- if(PADS.length!==pollPads.n){ pollPads.n=PADS.length; const el=document.getElementById('partyPads'); if(el) el.textContent=PADS.length>=2?PADS.length+' controllers ready':'2 to 4 players on one screen'; if(typeof partyOpen==='function'&&partyOpen()) renderParty(); } }
+ if(PADS.length!==pollPads.n){ pollPads.n=PADS.length; const el=document.getElementById('partyPads'); if(el) el.textContent=PADS.length>=2?PADS.length+' controllers ready':'2 to 4 players on one screen'; if(typeof partyOpen==='function'&&partyOpen()) renderParty(); if(!$('setup').hidden)refreshSetup(); } }
 function padState(i){ const gp=PADS[i]; if(!gp) return null; const dz=v=>Math.abs(v)<.22?0:v, b=j=>!!(gp.buttons[j]&&gp.buttons[j].pressed), ax=dz(gp.axes[0]||0), ay=dz(gp.axes[1]||0), right=CKInputAim.stick(gp.axes[2],gp.axes[3]);
  return {buttons:gp.buttons.map(x=>!!x?.pressed),index:gp.index,mx:ax+(b(15)?1:0)-(b(14)?1:0),my:ay+(b(13)?1:0)-(b(12)?1:0),atk:b(0)||b(7),dash:b(1)||b(4),block:b(2)||b(5)||b(6),ride:rideBindings.button!==null&&b(rideBindings.button),shout:b(3),pause:b(9),up:b(12)||ay<-.5,down:b(13)||ay>.5,left:b(14)||ax<-.5,right:b(15)||ax>.5,a:b(0),back:b(1),aim:right?right.angle:null,aimX:gp.axes[2]||0,aimY:gp.axes[3]||0}; }
 const anyPad=()=>PADS.length>0;
@@ -3839,6 +3839,9 @@ function drawBanter(){
  ctx.fillText(e.name,x+13,y-20,192);ctx.fillStyle=CREAM;ctx.font='800 '+hudPx(16)+'px '+NUN;
  ctx.fillText(text,x+13,y+2,338);ctx.restore();
 }
+let noticeHalf=345;
+// Would the notice at the top, RACE! for one, hide something here? (Story has its own panel.)
+function underNotice(x,y,room=0){const k=SET.text==='large'?BIG_TEXT:1;return !!G.banner&&!G.campaign&&Math.abs(x-640)<noticeHalf*k+room&&y>81-room&&y<81+60*k+room;}
 function drawNotice(b){
  const alert=b.kind==='hazard'||b.kind==='lastlife';
  const accent=alert?'#ffab84':b.kind==='objective'?'#ffdd9b':CREAM;
@@ -3850,7 +3853,7 @@ function drawNotice(b){
  ctx.font=title;let width=ctx.measureText(b.title).width;
  ctx.font=detail;if(b.sub)width=Math.max(width,ctx.measureText(b.sub).width);
  const w=clamp(width+54,248,690),h=b.sub?60:38;
- const x=640-w/2;
+ const x=640-w/2;noticeHalf=w/2;
  ctx.fillStyle=lgrad(ctx,0,y,0,y+h,[alert?'#632a2df7':'#482238f7','#1b1023f7']);
  ctx.beginPath();ctx.roundRect(x,y,w,h,7);ctx.fill();
  ctx.lineWidth=1.2;ctx.strokeStyle=alert?'#ff8d60':'#aa7952';ctx.stroke();
@@ -4345,12 +4348,12 @@ function plaque(x,y,w,h,r,gold){
 function edgeGuide(target){
  if(!target)return;
  const sx=offX+target.x*scale,sy=offY+target.y*scale,x=(sx-hudX)/hudS,y=(sy-hudY)/hudS;
- if(!Number.isFinite(x+y)||x>=12&&x<=1268&&y>=79&&y<=HUD_H-18&&!underThumb(sx,sy))return;
+ if(!Number.isFinite(x+y)||x>=12&&x<=1268&&y>=79&&y<=HUD_H-18&&!underThumb(sx,sy)&&!underNotice(x,y))return;
  const dx=x-640,dy=y-HUD_H/2;let t=Math.min(1,600/Math.abs(dx),(HUD_H/2-110)/Math.abs(dy));
  if(!Number.isFinite(t))return;
- // A thumb must not cover the pointer either. Walk it in until it is clear.
+ // Neither a thumb nor a notice may cover the pointer. Walk it in until it is clear.
  const step=8/Math.hypot(dx,dy);
- while(t>.1&&underThumb(hudX+(640+dx*t)*hudS,hudY+(HUD_H/2+dy*t)*hudS,20))t-=step;
+ while(t>.1&&(underThumb(hudX+(640+dx*t)*hudS,hudY+(HUD_H/2+dy*t)*hudS,20)||underNotice(640+dx*t,HUD_H/2+dy*t,18)))t-=step;
  ctx.save();ctx.translate(640+dx*t,HUD_H/2+dy*t);ctx.rotate(Math.atan2(dy,dx));
  ctx.beginPath();ctx.moveTo(19,0);ctx.lineTo(-12,-13);ctx.lineTo(-6,0);ctx.lineTo(-12,13);ctx.closePath();
  ctx.strokeStyle='#251429';ctx.lineWidth=6;ctx.lineJoin='round';ctx.stroke();ctx.fillStyle='#ffdc73';ctx.fill();
@@ -5379,6 +5382,12 @@ function roomPlan(){
  const guests=NET.role==='host'?NET.players.length-1:0;
  return CKRoster.plan({humans:cfg.players+guests,mode:cfg.mode,teams:isTeams(cfg.mode),split:cfg.teamSplit,bots:oldRoomGuest()?'full':cfg.bots});
 }
+// Who plays with what on a screen with no keyboard. Player 1 has the screen until everyone has a controller.
+function touchSetup(n,pads){
+ if(n===1)return INPUT==='pad'?`Controller · ${CKControls.describe(CONTROLS.pads[0],true)}.`:'Left thumb moves. Right thumb swings, blocks and dashes.';
+ if(pads>=n)return 'Every player has a controller.';
+ return `P1: this screen. ${listOf(Array.from({length:n-1},(_,i)=>'P'+(i+2)))}: ${n>2?'controllers':'a controller'}${pads===n-1?', connected':n>2?` (${pads} of ${n-1} connected)`:'. Press any button on it to connect'}.`;
+}
 function refreshSetup(){
  if(!$('modeCards')) return; syncSegs();
  $('modeDetail').textContent=modeLine(cfg.mode);
@@ -5391,9 +5400,10 @@ function refreshSetup(){
  document.querySelector('#setup [data-k="arenaSize"]').closest('.field').hidden=cast.small;
  const n=cfg.players, pads=PADS.length; let t='';
  if(SEATS&&SEATS.filter(Boolean).length===n)t=SEATS.flatMap((d,i)=>d?[`P${i+1}: ${devLabel(d,i+1)}.`]:[]).join(' ');
+ else if(INPUT==='touch'||!keyboardSeen)t=touchSetup(n,pads);
  else {t=Array.from({length:Math.min(n,2)},(_,i)=>`P${i+1}: ${CKControls.describe(CKControls.keyboard(CONTROLS,i===1?'kb2':n===1?'solo':'kb1',n>1))}.`).join(' ');if(n>=3)t+=' P3 and P4 need controllers.';}
  const pad=CONTROLS.pads[0];
- t+=' P1 controller · Swing: '+CKControls.names(pad,'atk')+' · Dash: '+CKControls.names(pad,'dash')+' · Block: '+CKControls.names(pad,'block')+'. Each seat uses its player settings. Mouse aims / click swings or fires / right-click blocks for solo or keyboard half 1. '+swordChargeHelp('Swing / left click')+' Start opens the match menu. Remap in Settings. Factions uses your solo keys and first controller.'; t+=pads?` ${pads} pad${pads>1?'s':''} connected.`:' No pad connected yet; press any button on one.';
+ if(INPUT!=='touch'&&keyboardSeen)t+=' P1 controller · Swing: '+CKControls.names(pad,'atk')+' · Dash: '+CKControls.names(pad,'dash')+' · Block: '+CKControls.names(pad,'block')+'. Each seat uses its player settings. Mouse aims / click swings or fires / right-click blocks for solo or keyboard half 1. '+swordChargeHelp('Swing / left click')+' Start opens the match menu. Remap in Settings. Factions uses your solo keys and first controller.'+(pads?` ${pads} pad${pads>1?'s':''} connected.`:' No pad connected yet; press any button on one.');
  $('setupControls').textContent=t;
  $('startBtn').textContent=NET.role==='host'?'Back to the lobby with these settings':'Start the brawl';
 }

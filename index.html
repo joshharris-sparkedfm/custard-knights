@@ -4821,7 +4821,17 @@ function refreshHome(){
   $('storyPath').style.setProperty('--earned',100*completed/nodes.length+'%');
   $('tAdventure').setAttribute('aria-label',[$('homeStoryTitle').textContent,$('homeStorySummary').textContent,completed+' of '+nodes.length+' encounters won'].join('. '));
  }
- refreshQuick();
+ refreshQuick();refreshPlate();
+}
+// The hall painting can wait for artwork. Coins and tiers must be right the moment the menu opens.
+function refreshPlate(){
+ let n='';try{n=localStorage.getItem('ck-name')||'';}catch(e){}
+ const tr=tierOf(),next=tr<TRACK.length?(PROG.earned-tr*TIER_COST)/TIER_COST:1,aim=PROG.matches&&CKCollection.items.find(i=>i.id===CKCollection.aim(COLLECTION).pinned);
+ $('plateName').textContent=n||'Your knight';
+ $('plateTier').textContent=`Tier ${tr} of ${TRACK.length} · ${PROG.earned} Custard Coins`;
+ $('plateBar').style.width=Math.round(next*100)+'%';
+ $('plateGoal').hidden=!aim;
+ if(aim){const left=aim.goal-COLLECTION.progress[aim.id];$('plateGoal').textContent='Next: '+aim.name+' in '+left+(left===1?' round':' rounds');}
 }
 function openQuit(){rememberMenuFocus();$('menu').inert=true;$('quitDialog').hidden=false;$('quitCancel').focus();}
 function closeQuit(){$('quitDialog').hidden=true;$('menu').inert=false;focusScreen($('menu'));}
@@ -5478,7 +5488,7 @@ function drawHero(){ const c=$('heroCv'); if(!c||$('menu').hidden||!G) return; c
   }
   presentHall(c,px);
  }finally{ctx=keep;}
- if(heroFrame++%30===0){ let n=''; try{ n=localStorage.getItem('ck-name')||''; }catch(e){} $('plateName').textContent=n||'Your knight'; const tr=tierOf(), nxt=tr<TRACK.length?(PROG.earned-tr*TIER_COST)/TIER_COST:1; $('plateTier').textContent=`Tier ${tr} of ${TRACK.length} · ${PROG.earned} Custard Coins`; $('plateBar').style.width=Math.round(nxt*100)+'%';const aim=PROG.matches&&CKCollection.items.find(i=>i.id===CKCollection.aim(COLLECTION).pinned);$('plateGoal').hidden=!aim;if(aim){const left=aim.goal-COLLECTION.progress[aim.id];$('plateGoal').textContent='Next: '+aim.name+' in '+left+(left===1?' round':' rounds');} } }
+ if(heroFrame++%30===0)refreshPlate(); }
 // Continue the window light and gilded plinth into the fitting room and party seats.
 function stageBg(px,w,h,floorY=.8){
  px.save();px.setTransform(1,0,0,1,0,0);

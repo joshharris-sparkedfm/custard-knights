@@ -5851,6 +5851,8 @@ function padEdges(){
   const rose=k=>{ const r=pd[k]&&!pv[k]; pv[k]=pd[k]; return r; };
   if(rose('ride')&&playing&&i===0&&mousePlayable()&&!blockedArenaPads.get(gp.index)?.size&&!missingDevices().length)setRide(!ridingHorse);
   const pause=rose('pause'), sh=rose('shout'), up=rose('up'), down=rose('down'), left=rose('left'), right=rose('right'), a=rose('a'), back=rose('back');
+  // Each pad votes for its own knight, so two may press in the same frame.
+  if(cupVoting()&&cupPad(gp.index,{up,down,left,right,a,back,pause})){menuUsed=true;return;}
   // Sample every edge, including those from the second pad. Dispatch
   // only one menu command so a newly opened screen cannot receive it.
   if(menuUsed)return;
@@ -5915,6 +5917,7 @@ addEventListener('keydown',ev=>{
  const typing=ev.target?.matches('input,select,textarea');
  if(ev.code==='Tab'){const controls=menuControls(sc);if(!controls.length)return;const index=controls.indexOf(document.activeElement);if(index<0||ev.shiftKey&&index===0||!ev.shiftKey&&index===controls.length-1){ev.preventDefault();controls[ev.shiftKey?controls.length-1:0].focus();}return;}
  if(typing)return;
+ if(cupVoting()&&cupType(ev)){ev.preventDefault();ev.stopImmediatePropagation();return;}
  const arrows={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]};
  if(arrows[ev.code]){ev.preventDefault();ev.stopImmediatePropagation();menuNav(...arrows[ev.code]);return;}
  if(ev.code==='Enter'||ev.code==='Space'){ev.preventDefault();ev.stopImmediatePropagation();if(!ev.repeat)menuActivate();}
@@ -6299,8 +6302,11 @@ let CUP=null,cupStarting=false,partyCupRequested=false,cupRules=null;
 const cupKey=e=>e.netId?'peer:'+e.netId:'local:'+e.human;
 const cupLocalKeys=()=>NET.role==='client'?['peer:'+NET.peer.id]:(CUP?CUP.players.filter(p=>!p.peer&&p.connected&&localSeatNumbers().includes(p.seat)).map(p=>p.key):[]);
 function cupAllowsPeer(id){return !CUP||CUP.players.some(p=>p.peer===id&&p.connected);}
-const cupUI=CKCupUI.mount({root:$('stage'),localKeys:cupLocalKeys,isHost:()=>NET.role!=='client',canLeave:()=>!!SEATS,canReplay:()=>localSeatNumbers(true).length+(NET.role==='host'?NET.players.length-1:0)>0,onLeave:key=>partyLeave(Number(key.split(':')[1])-1),onReady:cupReady,onNext:nextCupRound,onReplay:()=>{if(G)productEvent('rematch_selected',{roundId:G.roundId,source:'results'});partyGo=!!SEATS;startCup(CUP?.solo===true);},onExit:toMenu,mapName:k=>MAPS[k].name,mapThumb});
-function showCup(){if(!CUP||CUP.status==='playing')return;$('end').hidden=true;const resultCue=musicCue;showScreen('cupResults');cueMusic(CUP.status==='complete'?(CKCup.winners(CUP).some(k=>cupLocalKeys().includes(k))?'victory':'defeat'):resultCue);cupUI.render(CUP);
+const cupUI=CKCupUI.mount({root:$('stage'),localKeys:cupLocalKeys,isHost:()=>NET.role!=='client',canLeave:()=>!!SEATS,canReplay:()=>localSeatNumbers(true).length+(NET.role==='host'?NET.players.length-1:0)>0,onLeave:key=>partyLeave(Number(key.split(':')[1])-1),keysFor:cupKeysFor,onReady:cupReady,onNext:nextCupRound,onReplay:()=>{if(G)productEvent('rematch_selected',{roundId:G.roundId,source:'results'});partyGo=!!SEATS;startCup(CUP?.solo===true);},onExit:toMenu,mapName:k=>MAPS[k].name,mapThumb});
+function showCup(){if(!CUP||CUP.status==='playing')return;
+ // The last swing of a round must not ready anybody up for the next one.
+ if($('cupResults').hidden){cupRover=null;cupCalm=performance.now()+1200;}
+ $('end').hidden=true;const resultCue=musicCue;showScreen('cupResults');cueMusic(CUP.status==='complete'?(CKCup.winners(CUP).some(k=>cupLocalKeys().includes(k))?'victory':'defeat'):resultCue);cupUI.render(CUP);
  if(CUP.status==='complete'){
   const winners=CKCup.winners(CUP),locals=cupLocalKeys();
   $('cupResults').classList.toggle('lit',winners.some(k=>locals.includes(k)));
@@ -6341,6 +6347,58 @@ function finishCupRound(){
 }
 function cupReady(key,choice,ready){if(!CUP)return;if(NET.role==='client'){if(NET.conn&&NET.conn.open)NET.conn.send({t:'cup-ready',cupId:CUP.id,round:CUP.round,choice,ready});}else{CKCup.ready(CUP,key,choice,ready);syncCup();}}
 function nextCupRound(){if(missingDevices().length){renderDeviceRecovery();return;}if(NET.role!=='client'&&CUP&&CKCup.advance(CUP))runCupRound();}
+// Everyone votes and readies up with the controls they fight with.
+const cupVoting=()=>CUP?.status==='between'&&visibleScreen()?.id==='cupResults'&&$('deviceRecovery').hidden;
+const cupAtVotes=()=>{const el=document.activeElement;return !$('cupResults').contains(el)||/-(vote-\d|ready)$/.test(el.dataset.cupFocus||'');};
+let cupRover=null,cupCalm=0; // the pad that walked the highlight away, and when a press counts again
+function cupSeats(){
+ if(!CUP)return [];
+ const keys=cupLocalKeys().filter(key=>CUP.players.some(p=>p.key===key&&p.connected)),guest=NET.role==='client',shared=keys.length>1;
+ const seats=keys.map(key=>{const n=guest?1:Number(key.split(':')[1]);return {key,n,shared,st:(guest?null:SEATS?.[n-1])||classicDevices.get(n)||null};});
+ const second=seats.some(s=>s.st?.dev==='kb2'||!s.st&&s.n===2);
+ for(const s of seats){
+  if(s.st?.missing)continue;
+  s.pad=s.st?.dev==='pad'?s.st.idx:null;
+  const typed=s.st?.dev==='pad'?!SEATS&&s.n<3:s.st?.dev==='touch'?!shared:s.n<3||!!s.st;
+  if(typed)s.keys=CKControls.keyboard(CONTROLS,keyboardProfile(s.st?.dev==='pad'?null:s.st,s.n,shared),second);
+ }
+ return seats;
+}
+function cupKeysFor(key){
+ const s=cupSeats().find(s=>s.key===key);if(!s?.shared)return null;
+ if(s.pad!=null)return ['◀','▶','A'];
+ const name=code=>({ArrowLeft:'◀',ArrowRight:'▶'}[code]||CKControls.label(code));
+ return s.keys?[s.keys.left[0],s.keys.right[0],s.keys.atk[0]].map(name):null;
+}
+function cupPress(seat,act){
+ if(performance.now()<cupCalm)return;
+ const vote=CUP.votes[seat.key]||0,ready=!!CUP.ready[seat.key];
+ if(act==='back'){if(ready)cupReady(seat.key,vote,false);return;}
+ if(act!=='atk'){const next=act==='right'?1:0;if(next!==vote)cupReady(seat.key,next,false);return;}
+ // A second swing never takes Ready back. Once everyone is in, it starts the round.
+ if(ready){if(NET.role!=='client')nextCupRound();return;}
+ cupReady(seat.key,vote,true);if(CKCup.canAdvance(CUP))cupCalm=performance.now()+500;
+}
+// Arrows and Space still work the menu for one person, and for anybody away from the votes.
+function cupType(ev){
+ const menu=/^Arrow|^Space$/.test(ev.code),votes=cupAtVotes();
+ for(const seat of cupSeats()){
+  const act=seat.keys&&['left','right','atk'].find(k=>seat.keys[k].includes(ev.code));
+  if(!act||menu&&(!seat.shared||!votes))continue;
+  if(!ev.repeat)cupPress(seat,act);return true;
+ }
+ return false;
+}
+function cupPad(index,e){
+ const seat=cupSeats().find(s=>s.pad===index);if(!seat)return false;
+ if(performance.now()<cupCalm)return true;
+ if(!seat.shared)return false;
+ if(e.up||e.down){cupRover=index;return false;}
+ if(!cupAtVotes()&&cupRover===index&&!e.pause){if(!e.back)return false;cupRover=null;document.querySelector('#cupResults [data-cup-focus$="-ready"]')?.focus();return true;}
+ if(e.back&&!CUP.ready[seat.key]){cupRover=index;document.querySelector('#cupResults [data-back]').focus();return true;}
+ const act=e.left?'left':e.right?'right':e.a||e.pause?'atk':e.back?'back':null;
+ if(act)cupPress(seat,act);return !!act;
+}
 function restoreCupRules(){if(cupRules){Object.assign(cfg,cupRules);cupRules=null;syncSegs();}}
 function cancelCup(){restoreCupRules();if(!CUP)return;CUP=null;cupUI.hide();if(NET.role==='host')broadcast({t:'cup',state:null});}
 $('tCup').onclick=()=>{cfg.players=1;SEATS=null;startCup(true);};

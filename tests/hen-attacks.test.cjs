@@ -291,6 +291,10 @@ test('a lesson about wood is never talked over by a lesson about hens',()=>{
  t.run(1);t.s.hens=[];t.hen(676,440,'heavy',{cd:1e9});t.swing(t.you);a.match(t.s.message,/cross/,'its turn comes later');
  p.hp=p.max;t.s.wood=5;Object.assign(t.you,{x:p.x+40,y:p.y,swingKind:'bash'});t.swing(t.you);a.equal(t.s.wood,4);a.match(t.s.message,/hot shots|sticky pies|Hot iron/,'and what the wood bought always gets through');
 });
+test('the menu says that hotter hens fight back',()=>{
+ const lines=read('index.html').match(/const HEAT_LINES=\[(.*?)\];/)[1].split("','");a.equal(lines.length,3);
+ a.doesNotMatch(lines[0],/fight/);for(const i of [1,2]){a.match(lines[i],/fight (back|dirty)/);a.ok(lines[i].length<=34,'one line on the menu');a.ok(lines[i].includes(Math.round((H.SPICES[i].pay-1)*100)+'% more coins'))}
+});
 test('the page loads the attacks before the watch that uses them',()=>{
  const html=read('index.html');const [h,f,w]=['horde','hen-attacks','oven-watch'].map(n=>html.indexOf('<script src="game/'+n+'.js"></script>'));a.ok(h>0&&f>h&&w>f);
  a.match(html,/note:logEv/);

@@ -4913,7 +4913,7 @@ function refreshSetup(){
 }
 $('tQuick').onclick=()=>{refreshQuick();showScreen('quickRoute');};
 $('quickStart').onclick=()=>{ cfg.players=1; let played=0; try{ played=+localStorage.getItem('ck-played')||0; }catch(e){} if(played<2){ cfg.diff='easy'; } if(!MODES[cfg.mode]||cfg.mode!=='ffa'&&cfg.mode!=='teams'){ cfg.mode='ffa'; } saveCfg(); start(); };
-const HEAT_LINES=['A gentle flock','More hens, sooner · 25% more coins','Hens everywhere · 50% more coins'];
+const HEAT_LINES=['A gentle flock','Hens fight back · 25% more coins','Hens fight dirty · 50% more coins'];
 const watchMark=(players,spice)=>CKWatchRecords.rows(CKWatchRecords.read(localStorage),spice)[Math.min(4,Math.max(1,players))-1].wave;
 function watchBest(players){
  const best=watchMark(players,cfg.spice);

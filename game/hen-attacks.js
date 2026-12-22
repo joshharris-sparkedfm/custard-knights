@@ -12,9 +12,9 @@ const cream='#ffefdb',gold='#ffdc88',rose='#ff9583';
 const HEAT=Object.freeze([
  null,
  Object.freeze({puff:.6,run:200,chase:3.2,wind:.55,leap:560,fly:.37,each:2,all:3,goes:1,ally:3,mate:2,born:5,spite:0,gap:.5,rest:.9,
-  wiggle:.9,lay:.42,arc:1.05,again:2.7,air:1,bored:10,ready:.72,jump:.44,crew:2,hold:1,lull:10}),
+  wiggle:.9,lay:.42,arc:1.05,again:2.7,air:1,bored:10,ready:.72,jump:.44,crew:2,hold:1.8,lull:7}),
  Object.freeze({puff:.5,run:228,chase:4.2,wind:.44,leap:600,fly:.36,each:3,all:5,goes:2,ally:2,mate:1,born:3,spite:1,gap:.25,rest:.4,
-  wiggle:.65,lay:.34,arc:.92,again:1.7,air:2,bored:12,ready:.56,jump:.4,crew:3,hold:1.1,lull:6})
+  wiggle:.65,lay:.34,arc:.92,again:1.7,air:2,bored:12,ready:.56,jump:.4,crew:3,hold:1.6,lull:5})
 ]);
 const LINES=Object.freeze({
  cross:'That hen is cross! Dodge its flying peck, then bonk it.',
@@ -25,6 +25,11 @@ const heat=s=>s.phase==='attack'?HEAT[s.spice]:null;
 const own=s=>s.fury??={serial:0,lull:3,rest:[],dry:[],feet:[],hearts:[],egged:[],barged:[],hats:[],eggs:[],yolk:[],taught:{},teach:0};
 const doing=(b,kind,...steps)=>b.act?.kind===kind&&(!steps.length||steps.includes(b.act.step));
 const YOLK=46,HELMET=[[-18,51],[18,53],[0,72]];
+// How wide a pile-on lands, and how long they are up there before anything can shift them.
+const LAND=62,GRIP=.6;
+// A flying peck starts from between NEAR and FAR. Any closer and its arrow comes out of your own feet.
+const NEAR=112,FAR=205,HOPS=3,HOP=.36;
+const clear=(b,e)=>distance(b,e)>=NEAR&&!(b.y<e.y&&Math.abs(b.x-e.x)<44&&e.y-b.y<150); // Straight behind a crest she needs a bit more.
 
 function install(kit){
  const {api,hit,strike,message,exposed}=kit,{alive}=api;
@@ -40,7 +45,7 @@ function install(kit){
  const book=(s,e,n)=>{const f=own(s);f.rest[e.id]=Math.max(f.rest[e.id]||0,n)};
  const begin=(s,b,kind,step,t,e,more)=>{b.act={kind,step,t,who:e.id,n:++own(s).serial,age:0,...more};b.windTarget=null};
  function teach(s,kind){
-  const f=own(s);if(f.taught[kind])return;
+  const f=own(s);if(f.taught[kind]||s.show>0&&/wood|stoke/.test(s.message))return; // How to spend wood comes first. This one can wait.
   f.taught[kind]=1;f.teach=0;message(s,LINES[kind],3.6);f.teach=2.2;
  }
  const landed=(kind,e,age)=>{api.note?.('hen-hit',{kind,id:e.id,human:e.human||0,warn:age})}
@@ -75,6 +80,15 @@ function install(kit){
   const wall=s.sites.find(q=>q.kind==='wall'&&q.hp>0&&distance(q,b)<52); // Over the top, not through it.
   if(wall)b.lift=Math.max(b.lift||0,34*Math.sin(Math.PI/2*(1-distance(wall,b)/52)));
  }
+ // Somewhere to take a run-up from, as near as possible to the side she is already on. Over your head if need be.
+ function perch(b,e){
+  const at=Math.atan2(b.y-e.y,b.x-e.x);
+  for(const turn of [0,.5,-.5,1,-1,1.6,-1.6,2.3,-2.3,Math.PI]){
+   const q={x:e.x+Math.cos(at+turn)*158,y:e.y+Math.sin(at+turn)*158};
+   if(q.x>90&&q.x<1140&&q.y>172&&q.y<718&&clear(q,e))return q;
+  }
+  return null;
+ }
  function crossStep(g,b,dt,p){
   const s=g.horde,a=b.act,e=knight(g,a.who);
   if(a.step==='oven'){ // If she cannot have you she will have the oven instead.
@@ -87,17 +101,31 @@ function install(kit){
    b.vx=b.vy=0;b.face=Math.atan2(e.y-b.y,e.x-b.x);b.flutter=.55;
    if((a.t-=dt)<=0){a.step='run';a.t=p.chase}
   }else if(a.step==='run'){
-   const d=distance(b,e)||1,ready=d<205;
+   const d=distance(b,e)||1,turn=open(s,e);
    b.face=Math.atan2(e.y-b.y,e.x-b.x);b.flutter=.35;
-   if(ready&&open(s,e)){
+   if(turn&&d<FAR&&clear(b,e)){
     a.step='wind';a.t=p.wind;a.age=0;b.vx=b.vy=0;book(s,e,p.wind+p.fly+p.gap);api.sound('charge');return;
    }
    if((a.t-=dt)<=0){b.act=null;b.calm=5;return}
+   if(turn&&d<FAR){ // Her go, and no room to take it. Hop back, or lose her nerve if you keep coming.
+    const to=(a.hops=(a.hops??HOPS)-1)<0?null:perch(b,e);
+    if(!to){b.act=null;b.calm=3;return}
+    Object.assign(a,{step:'hop',left:a.t,h:HOP,sx:b.x,sy:b.y,tx:to.x,ty:to.y});api.sound('spring');return;
+   }
    // Waiting its turn: strut round the knight instead of standing on their toes.
-   const hold=d<150;run(s,b,b.face+(hold?(b.id%2?1.7:-1.7):0),hold?95:p.run,dt);
+   const hold=d<150;run(s,b,b.face+(hold?(b.id%2?1.7:-1.7)*(d<NEAR?1.5:1):0),hold?95:p.run,dt);
+  }else if(a.step==='hop'){
+   const u=cap(1-(a.h-=dt)/HOP,0,1);
+   b.vx=b.vy=0;b.x=a.sx+(a.tx-a.sx)*u;b.y=a.sy+(a.ty-a.sy)*u;b.lift=38*Math.sin(Math.PI*u);b.flutter=1;
+   b.face=Math.atan2(e.y-b.y,e.x-b.x);if(u===1){a.step='run';a.t=a.left}
   }else if(a.step==='wind'){
    b.vx=b.vy=0;a.t-=dt;b.peckWind=cap(1-a.t/p.wind,0,1);b.flutter=.7;
-   if(a.t>.2)b.face=Math.atan2(e.y-b.y,e.x-b.x); // The aim is settled for the last fifth of a second.
+   if(a.t>.2){ // The aim is settled for the last fifth of a second.
+    b.face=Math.atan2(e.y-b.y,e.x-b.x);
+    const d=distance(b,e);
+    if(d<84){a.step='run';a.t=Math.max(p.chase*.5,1);return} // Rushed at. That puts her right off.
+    if(d<NEAR+8){b.x=cap(b.x-Math.cos(b.face)*230*dt,80,1190);b.y=cap(b.y-Math.sin(b.face)*230*dt,165,725)} // Shuffles back while she aims.
+   }
    if(a.t<=0&&!steady(s,e)){a.t=.1;return} // Too easy. Even a hen has standards.
    if(a.t<=0){a.step='leap';a.t=p.fly;a.met=[];api.sound('spring')}
   }else{
@@ -130,11 +158,13 @@ function install(kit){
  const mark=(g,b,reach)=>g.ents.filter(e=>alive(e)&&distance(e,b)<reach).sort((a,c)=>distance(a,b)-(a.human?170:0)-(distance(c,b)-(c.human?170:0)))[0];
  function eggStep(g,b,dt,p){
   const s=g.horde,f=own(s),a=b.act;
+  // Nobody left to hide behind. Three seconds of that and she comes down to join in.
+  b.alone=!s.pending&&!s.boss&&!s.brood&&s.hens.filter(h=>h.hp>0&&!(h.eggs>0)).length<3?(b.alone||0)+dt:0;
   if(!a){
    const post=900+b.id%4*21;
    if(b.x>post||g.ents.some(e=>alive(e)&&distance(e,b)<76))return false; // Walks out, and pecks like the rest up close.
    b.bored=(b.bored||0)+dt;
-   if(b.bored>p.bored){b.eggs=0;return false}
+   if(b.bored>p.bored||b.alone>3){b.eggs=0;if(b.alone>3)float(b.x,b.y-44,'Bored now.');return false}
    b.vx=b.vy=0;b.wait=Math.max(0,(b.wait||0)-dt);
    const e=mark(g,b,700);
    if(e)b.face=Math.atan2(e.y-b.y,e.x-b.x);
@@ -154,7 +184,10 @@ function install(kit){
   }else if(a.step==='lay'){
    b.face=at+Math.PI*cap(a.t/p.lay*2-.6,0,1);b.peckWind=cap(1-a.t/p.lay,0,1);
    if((a.t-=dt)>0)return true;
-   if(!open(s,e)&&a.age<4){a.t=.05;return true} // Somebody else has their attention. Wait for it.
+   if(!open(s,e)){ // Somebody else has their attention. Wait for it, and in the end sit back down.
+    if(a.age<4)a.t=.05;else{b.act=null;b.wait=.5}
+    return true;
+   }
    const lead=.32;
    f.eggs.push({id:++f.serial,from:b.id,who:e.id,sx:b.x+Math.cos(at)*20,sy:b.y+Math.sin(at)*20,x:b.x,y:b.y,z:0,t:0,fl:p.arc,back:null,
     tx:cap(e.x+cap((e.vx||0)*lead,-80,80),70,1120),ty:cap(e.y+cap((e.vy||0)*lead,-80,80),166,730)});
@@ -220,11 +253,11 @@ function install(kit){
   // People first. An ally only gets one when nobody has had a turn for a while.
   const party=g.ents.filter(e=>open(s,e)&&(e.human||f.lull<-4)).sort((a,b)=>!!b.human-!!a.human||(a.id+f.serial)%4-(b.id+f.serial)%4);
   for(const e of party){
-   const crew=s.hens.filter(b=>b.hp>0&&b.type!=='heavy'&&!b.act&&!b.eggs&&!(b.calm>0)&&!(b.stun>0)&&distance(b,e)<176&&distance(b,e)>40)
+   const crew=s.hens.filter(b=>b.hp>0&&b.type!=='heavy'&&!b.act&&!b.eggs&&!(b.calm>0)&&!(b.stun>0)&&distance(b,e)<215&&distance(b,e)>40)
     .sort((a,b)=>distance(a,e)-distance(b,e)).slice(0,p.crew);
    if(crew.length<2)continue;
    f.lull=p.lull;book(s,e,p.ready+p.jump+.2);
-   crew.forEach((b,slot)=>begin(s,b,'pile','ready',p.ready,e,{slot}));
+   const pack=f.serial+1;crew.forEach((b,slot)=>begin(s,b,'pile','ready',p.ready,e,{slot,pack}));
    api.sound('crow');float((crew[0].x+crew[1].x)/2,Math.min(crew[0].y,crew[1].y)-46,'Pile on!',rose);
    api.note?.('hen-pile',{human:e.human||0});if(e.human)teach(s,'pile');
    return;
@@ -238,8 +271,9 @@ function install(kit){
   if(a.step==='ready'){
    b.face=Math.atan2(e.y-b.y,e.x-b.x);b.peckWind=cap(1-a.t/p.ready,0,1);b.flutter=.3;
    if(a.t<=0){
-    const d=distance(e,b)||1,far=Math.min(d,215);
-    Object.assign(a,{step:'jump',t:p.jump,sx:b.x,sy:b.y,tx:b.x+(e.x-b.x)/d*far,ty:b.y+(e.y-b.y)/d*far});
+    // They jump at where you are heading, a bit. The ring on the floor says where, and it stays put.
+    const x=e.x+cap((e.vx||0)*.2,-46,46),y=e.y+cap((e.vy||0)*.2,-46,46),d=Math.hypot(x-b.x,y-b.y)||1,far=Math.min(d,240);
+    Object.assign(a,{step:'jump',t:p.jump,sx:b.x,sy:b.y,tx:b.x+(x-b.x)/d*far,ty:b.y+(y-b.y)/d*far});
     api.sound('spring');
    }
    return;
@@ -247,7 +281,7 @@ function install(kit){
   const u=cap(1-a.t/p.jump,0,1);
   b.x=a.sx+(a.tx-a.sx)*u;b.y=a.sy+(a.ty-a.sy)*u;b.lift=62*Math.sin(Math.PI*.72*u);b.flutter=1;
   if(a.t>0)return;
-  if(distance(e,{x:a.tx,y:a.ty})>42||!exposed(e)){
+  if(distance(e,{x:a.tx,y:a.ty})>LAND||!exposed(e)){
    spill(b,b.face,230,1.05);pluck(b.x,b.y,7,b.face);api.sound('slip');
    if(!a.slot)float(b.x,b.y-44,'Missed!');
    api.note?.('hen-missed',{kind:'pile',human:e.human||0});return;
@@ -258,7 +292,7 @@ function install(kit){
    strike(g,b,e,1,false);if(b.hp>0)spill(b,back,260,1);return;
   }
   a.step='on';
-  const hat=f.hats[e.id]??={t:p.hold,cut:e.strikeId||0,age:a.age};
+  const hat=f.hats[e.id]??={t:p.hold,cut:e.strikeId||0,age:a.age,on:0,id:a.pack};
   hat.n=(hat.n||0)+1;if(hat.n===1){api.sound('bawk');api.note?.('hen-hat',{human:e.human||0})}
  }
  function shake(g,e,why){
@@ -280,8 +314,10 @@ function install(kit){
    const hat=f.hats[e.id];if(!hat)continue;
    const riders=s.hens.filter(b=>b.hp>0&&doing(b,'pile','on')&&b.act.who===e.id);
    if(!alive(e)||!riders.length){if(riders.length)shake(g,e,'tired');f.hats[e.id]=null;continue}
-   hat.t-=dt;hat.age+=dt;
-   if(e.dashT>0||e.swing>0&&(e.strikeId||0)!==hat.cut){shake(g,e,'shaken');continue}
+   hat.t-=dt;hat.age+=dt;hat.on+=dt;
+   // A dash or a new swing always shifts them. An early one is remembered until everybody has had a look.
+   if(e.dashT>0||e.swing>0&&(e.strikeId||0)!==hat.cut)hat.off=true;
+   if(hat.off&&hat.on>=GRIP){shake(g,e,'shaken');continue}
    if(hat.t<=0){
     const before=e.hp;
     if(exposed(e))api.damage(e,null,1,{dx:Math.cos(e.face||0),dy:Math.sin(e.face||0),kb:90,src:'peck',how:'was worn out by hats'});
@@ -316,7 +352,7 @@ function install(kit){
    return;
   }
   if(!a){if(damage>0)anger(s,b,e)}
-  else if(doing(b,'cross','leap')||doing(b,'pile')){spill(b,away,320,.95);float(b.x,b.y-48,'Swatted!',gold);api.note?.('hen-swatted',{human:e.human||0})}
+  else if(doing(b,'cross','leap','hop')||doing(b,'pile')){spill(b,away,320,.95);float(b.x,b.y-48,'Swatted!',gold);api.note?.('hen-swatted',{human:e.human||0})}
   else if(damage<=0)spill(b,away,60,.5); // A shield in the chops takes the temper out of it.
   else if(doing(b,'cross','oven')){b.act=null;anger(s,b,e)}
   else if(doing(b,'cross','wind')){a.step='run';a.t=Math.max(a.t,.9)}
@@ -390,9 +426,9 @@ function install(kit){
     b.woke=1;const e=b.id%p.born===1&&mark(g,b,900);
     if(e)anger(s,b,e,true);
    }
-   if(b.stun>0&&b.act&&(doing(b,'cross','leap')||doing(b,'pile','ready','jump'))){b.act=null;b.calm=Math.max(b.calm,3)}
+   if(b.stun>0&&b.act&&(doing(b,'cross','leap','hop')||doing(b,'pile','ready','jump'))){b.act=null;b.calm=Math.max(b.calm,3)}
    if(!(b.stun>0))b.nose=0;
-   if(b.lift>0&&!doing(b,'cross','leap')&&!doing(b,'pile','jump','on'))b.lift=Math.max(0,b.lift-dt*250);
+   if(b.lift>0&&!doing(b,'cross','leap','hop')&&!doing(b,'pile','jump','on'))b.lift=Math.max(0,b.lift-dt*250);
    if(b.grudge&&!b.act&&!(b.stun>0)&&b.hp>0){
     const e=knight(g,b.grudge.who);
     if(b.grudge.goes<1)begin(s,b,'cross','oven',5,{id:-1});
@@ -409,6 +445,7 @@ function install(kit){
   puddles(g,dt);settle(g,dt,p);
   if(rules.trick(s,'cross'))barge(g,p);
   if(rules.trick(s,'pile'))pileUp(g,p);
+  const q=lesson(g);if(q){const had=(f.told??={})[q.kind]??={n:0};if(had.key!==q.key){had.key=q.key;had.n++}}
  }
  // True when the hen is busy with something of its own and should not walk the ordinary line.
  function walk(g,b,dt){
@@ -431,20 +468,37 @@ function install(kit){
   }
   return null;
  }
+ const fresh=(b,more=0)=>(stage?.horde.fury?.hats[b.act.who]?.on??0)<GRIP+more;
  // Gravy, or a dinner landing on her: whatever she was up to is off.
  const tumble=b=>{if(b.act){b.act=null;b.calm=Math.max(b.calm||0,3)}};
- return {step,walk,struck,bat,helper,tumble,// Your own sword cannot reach your own hat, and it goes under a hen that is busy flouncing off.
-  spares:(b,e)=>doing(b,'pile','on')&&b.act.who===e.id||b.skid?.hop>0,hush:s=>s.fury?.teach>0};
+ return {step,walk,struck,bat,helper,tumble,
+  // Your own sword cannot reach your own hat, and it goes under a crew in the air or a hen that is busy flouncing off.
+  spares:(b,e)=>doing(b,'pile','jump')||doing(b,'pile','on')&&(b.act.who===e.id||fresh(b))||b.skid?.hop>0,
+  // Helpers let a crouching crew have its go, and wait a moment before they knock hats off for you.
+  leave:b=>doing(b,'pile','ready','jump')||doing(b,'pile','on')&&fresh(b,.4),
+  // Wearing two hens is bad enough. Nobody else pecks you until they are off.
+  worn:(s,e)=>!!s.fury?.hats?.[e.id],hush:s=>s.fury?.teach>0};
 }
-// The most urgent thing the ribbon can tell a person: [title, answer, seat].
-function advice(g){
+// The most urgent thing the ribbon can tell a person: [title, answer, seat]. Each answer is offered for the first
+// few attacks of a watch and then left alone, so the ribbon goes back to earning and spending wood.
+const TOLD=3;
+function lesson(g){
  const s=g.horde,f=s.fury;if(!f||!heat(s))return null;
- const me=id=>g.ents.find(e=>e.id===id&&e.human&&!e.dead);let e;
- for(const [id,hat] of f.hats.entries())if(hat&&(e=me(id)))return ['Dash or Swing','Shake the hens off',e.human];
- for(const b of s.hens)if(doing(b,'pile','ready','jump')&&(e=me(b.act.who)))return ['Pile-on!','Get out from under it',e.human];
- for(const q of f.eggs)if(q.back==null&&(e=me(q.who)))return ['Swing at the egg','Or step off the mark',e.human];
- for(const b of s.hens)if(doing(b,'cross')&&(e=me(b.act.who)))return ['Cross hen!','Dodge or block the leap',e.human];
+ const me=id=>g.ents.find(e=>e.id===id&&e.human&&!e.dead),told=f.told||{};let e;
+ const say=(kind,key,...line)=>!told[kind]||told[kind].key===key||told[kind].n<TOLD?{kind,key,line:[...line,e.human]}:null;
+ let q;
+ for(const [id,hat] of f.hats.entries())if(hat&&(e=me(id))&&(q=say('hat',hat.id,'Dash or Swing','Shake the hens off')))return q;
+ for(const b of s.hens)if(doing(b,'pile','ready','jump')&&(e=me(b.act.who))&&(q=say('pile',b.act.pack,'Pile-on!','Get out from under it')))return q;
+ for(const o of f.eggs)if(o.back==null&&(e=me(o.who))&&(q=say('egg',o.id,'Swing at the egg','Or step off the mark')))return q;
+ for(const b of s.hens)if(doing(b,'cross')&&(e=me(b.act.who))&&(q=say('cross',b.act.n,'Cross hen!','Dodge or block the leap')))return q;
  return null;
+}
+const advice=g=>lesson(g)?.line||null;
+// How much taller a knight is with hens on top, so names and hearts can sit above them.
+function crown(g,e){
+ const f=g.horde.fury,hat=f?.hats?.[e.id];if(!hat)return 0;
+ const top=g.horde.hens.reduce((n,b)=>doing(b,'pile','on')&&b.act.who===e.id?Math.max(n,HELMET[b.act.slot]?.[1]||0):n,0);
+ return top?Math.max(0,top-22)*Math.min(1,hat.on/.1):0;
 }
 // ---- Drawing. Everything here goes on top of, or under, the hen that is already there. ----
 const TAU=Math.PI*2,ink='#2a0f1c',yolk='#ffb526',white='#fff8ea';
@@ -552,8 +606,8 @@ function floor(c,g,t){
    const p=HEAT[s.spice],u=cap(1-a.t/p.wind,0,1),far=Math.min(p.leap*p.fly,215);
    arrow(c,b.x,b.y,b.face,far,u,a.t<=.2);
   }else if(doing(b,'pile','ready')){
-   const e=g.ents.find(e=>e.id===a.who);if(e&&!e.dead)target(c,e.x,e.y+3,42,cap(b.peckWind||0,0,1),t,rose);
-  }else if(doing(b,'pile','jump'))target(c,a.tx,a.ty,42,1,0,rose);
+   const e=g.ents.find(e=>e.id===a.who);if(e&&!e.dead)target(c,e.x,e.y+3,LAND,cap(b.peckWind||0,0,1),t,rose);
+  }else if(doing(b,'pile','jump'))target(c,a.tx,a.ty,LAND,1,0,rose);
  }
  for(const q of f.eggs)target(c,q.tx,q.ty,YOLK,cap(q.t/q.fl,0,1),t,q.back==null?rose:gold);
 }
@@ -591,5 +645,5 @@ function air(c,g,motion){
 }
 // One egg each, on the gate boards.
 const boardEgg=(c,x,y)=>egg(c,x,y,8,.12);
-root.CKHenAttacks={install,advice,before,after,floor,air,boardEgg,HEAT,LINES,doing};
+root.CKHenAttacks={install,advice,crown,before,after,floor,air,boardEgg,HEAT,LINES,doing};
 })(globalThis);

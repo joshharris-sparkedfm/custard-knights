@@ -151,7 +151,7 @@ const LEAP=Object.freeze({wind:.8,air:.85,height:178,radius:112,rest:1.9});
 const GRAVY=Object.freeze({life:9,most:4});
 const greasy=(g,e)=>!!g.horde?.gravy?.some(p=>Math.hypot(p.x-e.x,(p.y-e.y)*1.35)<p.r*Math.min(1,p.life/1.2));
 function install(api){
- function message(s,txt,t=2){if(fury?.hush(s))return;s.message=txt;s.show=t}
+ function message(s,txt,t=2,must){if(!must&&fury?.hush(s))return;s.message=txt;s.show=t}
  function spawn(s){
   const w=rules.now(s);
   if(s.boss){
@@ -251,7 +251,7 @@ function install(api){
     e.work=(e.work||0)+1;
     e.hitLanded=true;api.sound('clang');api.spark(p.x,p.y);
     api.float(p.x,p.y-53,'−1 wood',colour);
-    message(s,{wall:'Hot iron burns the next '+p.fuel+' attackers',trap:p.fuel+' sticky pies slow the flock',cannon:p.fuel+' hot shots burst on impact'}[p.kind]);
+    message(s,{wall:'Hot iron burns the next '+p.fuel+' attackers',trap:p.fuel+' sticky pies slow the flock',cannon:p.fuel+' hot shots burst on impact'}[p.kind],2,true);
     return;
    }
   }
@@ -341,7 +341,7 @@ function install(api){
   // Keep distant birds in the next lane from pulling every helper
   // off post. Close threats, a charge and stragglers past the wall
   // still need immediate attention.
-  threat??=waveTargets(s).filter(b=>b.hp>0&&b.x<762&&(
+  threat??=waveTargets(s).filter(b=>b.hp>0&&b.x<762&&!fury?.leave(b)&&(
    post===undefined||b.lane===lane||b===s.boss||b.x<510||distance(e,b)<94
   )).sort((a,b)=>pressure(a)-pressure(b))[0];
   const goal=threat||home,dx=goal.x-e.x,dy=goal.y-e.y,d=Math.hypot(dx,dy)||1;
@@ -423,7 +423,7 @@ function install(api){
    if(target===s.oven){s.heat=.28;if(!['tell','air'].includes(s.boss?.state))message(s,'Hens at the oven!',1.1)}
    return;
   }
-  if(!exposed(target))return;
+  if(!exposed(target)||!boss&&fury?.worn(s,target))return;
   if(api.blocks(target,b.x,b.y)){
    const t=boss?.36:1,parry=api.parry(target);
    if(!parry)target.guard=Math.max(0,target.guard-.28);
@@ -1242,7 +1242,8 @@ watch.hud=function(c,g){
   const runner=!candidate&&!rescue&&s.hens.find(b=>b.bundle);
   const dry=s.kindling==='dry'&&s.sites.some(p=>p.hp>0&&p.stoked!==s.wave);
   const who=candidate&&g.ents.filter(e=>e.human).length>1?'P'+candidate.human+'   ':'';
-  const trouble=root.CKHenAttacks?.advice(g),pair=g.ents.filter(e=>e.human).length>1;
+  // Wood first, both ways round. Attack tips only fill the gaps, and only the first few times.
+  const trouble=candidate||runner||dry?null:root.CKHenAttacks?.advice(g),pair=g.ents.filter(e=>e.human).length>1;
   const title=trouble?(pair?'P'+trouble[2]+'   ':'')+trouble[0]:candidate||rescue?who+'Block + Swing':runner?'Hit the wood runner':dry?'Dry wood ready':'Watch the beak';
   const tip=trouble?trouble[1]:candidate?(dry?'1 wood · +1 charge':'Stoke for 1 wood'):rescue?'Bash hens into each other':
    runner?['Top gate','Middle gate','Bottom gate'][runner.lane]+' · 1 wood early':dry?'Next stoke +1 charge':'Block as it lifts';

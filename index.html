@@ -3417,7 +3417,8 @@ function drawBakeryActor(target,p){
 }
 const sprTop=r=>r*.72-(SPR?(SPR.anchorY-SPR.topY)*sprScale(r):r*3);
 function heart(x,y,s,fill){ ctx.beginPath(); ctx.moveTo(x,y+s*.9); ctx.bezierCurveTo(x-s*1.5,y-s*.1,x-s*.7,y-s*1.2,x,y-s*.35); ctx.bezierCurveTo(x+s*.7,y-s*1.2,x+s*1.5,y-s*.1,x,y+s*.9); ctx.closePath(); ctx.fillStyle=fill; ctx.fill(); ctx.lineWidth=2; ctx.strokeStyle=INK; ctx.stroke(); }
-const headTop=e=>{const r=e.r*sizeMul(e),helm=e.kit&&e.kit.helm;let top;
+const headTop=e=>headBare(e)-(G?.horde&&globalThis.CKHenAttacks?.crown(G,e)||0);
+const headBare=e=>{const r=e.r*sizeMul(e),helm=e.kit&&e.kit.helm;let top;
  if(useSprites()&&!isChicken(e))top=sprTop(r)-(helm==='roosterCrown'?r*.87:helm==='riceGuard'?r*.12:0)-(isBoss(e)?r*.3:0)-(e.fx.steve?r*1.55:0)-8;
  else top=-r*(isChicken(e)?2.1:helm==='roosterCrown'?3.35:3.05)-(isBoss(e)?r*.35:0)-(e.fx.steve?r*1.55:0);
  if(liveCast()&&CKArmour.has(e)&&!isChicken(e)){

@@ -4,6 +4,12 @@ Start in the hall. The red book opens Story. The projector opens Films, where yo
 
 ![The current Windows hall](../docs/hall-111.webp)
 
+## Keep watching after a failed frame
+
+In The Uninvited Guest, compare Mabel’s line at 15 seconds with the recruit’s reaction at 16 seconds. The playhead and captions should continue even if the picture fails. If only the chapter illustration is available, you can still pause, seek, replay or skip. Wait for the last line to start the encounter normally. In Films, select the clip again to reload its art.
+
+![The same failed draw in the old build on the left and the recovered frame in the middle. A persistent fault on the right still leads to Start encounter.](../docs/scene-rescue.webp)
+
 ## Catch and dash
 
 Find a Returning Croissant in Quick Brawl. Start in a clear lane and throw. Dash towards it once. Listen for a short rising note and look for a trail of flakes as it turns back. Face it and tap Block just before it meets your shield. When **DASH RESET** appears, dash back out of trouble. Try the same sequence while holding Block early. The pastry still comes home, but your dash takes its usual time to recover.

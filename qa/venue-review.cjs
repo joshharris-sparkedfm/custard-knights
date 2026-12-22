@@ -686,6 +686,9 @@ let ws;chrome.stderr?.on('data',d=>diagnostics+=d);process.on('exit',()=>chrome.
   if(!packaged||!process.argv.includes('--context-loss'))throw Error('Use --packaged --context-loss');
   await require('./cast-retry.cjs')({OUT,run,errors});ws.close();chrome.kill();return;
  }
+ if(process.argv.includes('--story-fault')){
+  await require('./story-fault.cjs')({OUT,run,snap,errors});ws.close();chrome.kill();return;
+ }
  if(process.argv.includes('--restore-stage')){
   if(!packaged||!process.argv.includes('--context-loss'))throw Error('Use --packaged --context-loss');
   await require('./restore-stage.cjs')({OUT,run,errors});ws.close();chrome.kill();return;

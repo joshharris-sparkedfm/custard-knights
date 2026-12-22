@@ -1,13 +1,13 @@
 # Custard Knights • Windows production and launch brief
 
-22 December 2026 | Sparked FM Ltd | 0.3.0-beta.140 | PRIVATE PLAYTEST · STEAM HOLD
+22 December 2026 | Sparked FM Ltd | 0.3.0-beta.141 | PRIVATE PLAYTEST · STEAM HOLD
 This is the working record. The October beta.5 handoff describes an earlier export.
 
 ## Continue the current build
 
 [Resume on another PC](CONTINUE.md) · [Playtest tour and before and after pictures](PLAYTEST.md) · [Fitting room preview](../docs/fitting-room.webp)
 
-[Overnight priorities](OVERNIGHT.md) · [Latest local Windows build](../build/night/Beta140/Custard%20Knights.exe) · [Timed return comparison](../docs/timed-return.webp)
+[Overnight priorities](OVERNIGHT.md) · [Latest local Windows build](../build/night/Beta141/Custard%20Knights.exe) · [Timed return comparison](../docs/timed-return.webp)
 
 The following archives are the previous Beta 111 baseline. On the review PC, [play the verified Windows build](../build/Steam-Gatehouse/extracted/Custard%20Knights-win32-x64/Custard%20Knights.exe), [copy the portable ZIP](../build/Steam-Gatehouse/Custard-Knights-0.3.0-beta.111-Windows.zip), [compare outfits](../build/Steam-Gatehouse/FittingRoom/index.html) or watch [Oven Watch](../build/Steam-Gatehouse/Oven-Watch-111.mp4) and [Faction Front](../build/Steam-Gatehouse/Faction-Front-111.mp4). These large local files stay outside GitHub. Extract the entire ZIP before playing.
 
@@ -2804,3 +2804,13 @@ The first three probes include model preparation and drawing. The last isolates 
 - **Before and after.** With the same courtyard inputs, the pastry came back on tick 50 while stationary and tick 36 after dashing towards it. Beta 139 still had 517 ms to wait. The new catch let the knight dash back three ticks later. The pictures show ticks 30, 40 and 55 in each build. During development a shield held through stun incorrectly counted as a fresh press. Tracking the original input before applying stun fixed that.
 - **Checks.** Ran 21 scripted cases per renderer in the Windows package. A guard 117 ms before arrival worked, 133 ms did not. Checked the wrong direction, wall, lost owner, late press, holding through dash or stun, reflection, two simultaneous catches, the last throw, swaps, three tiers, keyboard, synthetic pad and guest. A delayed guest saw the return and one set of crumbs, sound and label after duplicate and out-of-order frames. The local Faction Front suite, landing thrusts, bomb returns and practice also passed. Human balance and independent networks are still open.
 - **Windows.** 703 source tests passed. Verified 237 packaged files, 23 tracks, isolated restart, simulated hang recovery and 73 preserved files. Archive SHA-256 `78c1e9f3004ea743d6b9fcc76ec15b9d08cd54d01e0336981c6721a6c088a625`. Next test whether one failed cutscene draw can stall Story. The intermittent crash, hardware, rights, signing and Steam approval remain open.
+
+## Loop 375 - Recover a stopped cutscene
+
+[Play Beta 141](../build/night/Beta141/Custard%20Knights.exe) · [Frozen, recovered and illustrated frames](../docs/scene-rescue.webp) · [Playtest steps](PLAYTEST.md#keep-watching-after-a-failed-frame)
+
+- **Reproduction.** In packaged Beta 140, one simulated InvalidStateError from drawImage left Banquet at 15.8 seconds and Halfway at 2.3 seconds. After 850 ms both still claimed to be playing, with the same captions and no next frame. The gallery also retained a scaled drawing context. This explains one reproducible freeze. It does not establish the cause of the reported intermittent Windows crash.
+- **Recovery.** Reset the drawing stack and retry the same timestamp once. A second failure shows the chapter illustration and allows the existing subtitles, score and controls to continue. Replay or graphics recovery can restore motion. A failed gallery load now preserves playback. A late failure from a previously selected film cannot cover the new one.
+- **Fault checks.** Under the same injected error the clocks advanced to 16.63 and 3.15 seconds and both captions changed. Both renderers recovered all 27 gallery selections after simulated context loss. Checked paused and completed scenes, persistent failure, Replay, Back, Skip, a stale button, no save changes and a single completion callback. The real WebGL loss and restoration exercise also passed through a 100-slot Siege.
+- **Story and multiplayer.** The packaged keyboard pilot completed all eight encounters with 17 scenes playing to the end, including the finale and homecoming, and returned to Angel Delight in Brawl. The alternate software route skipped Biscuit, played the flour keys choice and restored Rice Pudding. Both reported zero runtime exceptions. Both delayed local peer suites passed.
+- **Windows.** 706 tests passed. Verified 237 packaged files, 23 tracks, isolated save and relaunch, simulated stall recovery and all 73 preserved files. Archive SHA-256 `c48841ead35215d1e3f9b4b5cb35dee7efcaac4dabab0a7125ffe5a3c112fd2c`. A separate hour of mixed play started at 00:44 UK and remains in progress. Next test Oven Watch gate forecasts against boss calls. Human testing, cross-network play, rights, signing and Steam approvals remain open.

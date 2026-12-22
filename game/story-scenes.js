@@ -1128,5 +1128,53 @@
   // with the accessible subtitle track in the host UI.
   const vignette=c.createLinearGradient(0,0,1000,0);vignette.addColorStop(0,'rgba(30,17,33,.3)');vignette.addColorStop(.12,'rgba(30,17,33,0)');vignette.addColorStop(.88,'rgba(30,17,33,0)');vignette.addColorStop(1,'rgba(30,17,33,.3)');c.fillStyle=vignette;c.fillRect(0,0,1000,560);c.fillStyle='rgba(30,17,33,.15)';c.fillRect(0,0,1000,9);c.restore();return true;
  }
- return Object.freeze({scenes,duration,captions,insert,render});
+ // Catch only the painting step, never narration, controls or progression.
+ // A failed draw can leave several nested saves, transforms and clips.
+ // Retry once from a clean surface at the original time. A second failure
+ // holds the chapter art until replay, a different clip or context recovery.
+ function createPicture(canvas,id){
+  let lost=false,failed=false,poster=id;
+  function cover(){
+   if(canvas.dataset.picture==='still')return;
+   canvas.dataset.picture='still';
+   canvas.style.backgroundImage='url("game/chapter-'+poster+'.webp")';
+   canvas.style.backgroundSize='contain';
+   canvas.style.backgroundPosition='center';
+   canvas.style.backgroundRepeat='no-repeat';
+  }
+  function clear(){
+   try{
+    const c=canvas.getContext('2d');
+    if(c?.reset){c.reset();return;}
+   }catch{}
+   try{canvas.width=canvas.width;}catch{}
+  }
+  function restart(next=poster){
+   poster=next;failed=false;
+   canvas.dataset.picture='pending';
+   canvas.style.backgroundImage='';
+   clear();
+   if(lost)cover();
+  }
+  function fallback(){failed=true;cover();}
+  function present(draw){
+   if(lost||failed)return false;
+   for(let attempt=0;attempt<2;attempt++){
+    try{
+     if(draw()!==false){
+      if(canvas.dataset.picture!=='live')canvas.dataset.picture='live';
+      return true;
+     }
+    }catch{}
+    canvas.dataset.pictureFaults=String((Number(canvas.dataset.pictureFaults)||0)+1);
+    clear();
+   }
+   fallback();return false;
+  }
+  return {present,restart,fallback,
+   lost(){lost=true;cover();},
+   restored(){lost=false;restart();}
+  };
+ }
+ return Object.freeze({scenes,duration,captions,insert,render,createPicture});
 });

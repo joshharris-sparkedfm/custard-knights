@@ -13,7 +13,7 @@ const HEAT=Object.freeze([
  null,
  Object.freeze({puff:.6,run:200,chase:3.2,wind:.55,leap:560,fly:.37,each:2,all:3,goes:1,ally:3,mate:2,born:5,spite:0,gap:.5,rest:.9,
   wiggle:.9,lay:.42,arc:1.05,again:2.7,air:1,bored:10,ready:.72,jump:.44,crew:2,hold:1,lull:10}),
- Object.freeze({puff:.5,run:228,chase:4.2,wind:.44,leap:600,fly:.36,each:3,all:4,goes:2,ally:2,mate:2,born:4,spite:1,gap:.25,rest:.6,
+ Object.freeze({puff:.5,run:228,chase:4.2,wind:.44,leap:600,fly:.36,each:3,all:5,goes:2,ally:2,mate:1,born:3,spite:1,gap:.25,rest:.4,
   wiggle:.65,lay:.34,arc:.92,again:1.7,air:2,bored:12,ready:.56,jump:.4,crew:3,hold:1.1,lull:6})
 ]);
 const LINES=Object.freeze({

@@ -472,15 +472,15 @@ function outfit(e,mount,inspect,flock){
  if(mount==='bird'||mount==='steve'){
   if(mount==='bird')arr.length=0;
   else arr.push('rooster_saddle');
-  const k=mount==='steve'?'rooster':e.chickSkin;
-  arr.push('bird_base',...(e.broodQueen?[]:[k==='rooster'?'bird_rtail':'bird_tail']),k==='knight'?'bird_helm':k==='rooster'?'bird_crest':'bird_comb');
+  const k=mount==='steve'?'steve':e.chickSkin,cock=k==='rooster'||k==='steve';
+  arr.push('bird_base',...(e.broodQueen?[]:[cock?'bird_rtail':'bird_tail']),k==='knight'?'bird_helm':cock?'bird_crest':'bird_comb');
   if(mount==='bird'&&k==='knight')arr.push('bird_plate');
-  if(mount==='bird'&&e.kit)arr.push('bird_scarf');
+  if(mount==='bird'&&e.kit&&k!=='steve')arr.push('bird_scarf');
   if(k==='custard')arr.push('bird_custard');
   if(e.broodQueen)arr.push('bird_mother');
   if(mount==='bird'&&e.bundle)arr.push('bird_kindling');
   // The face goes last. The contour pass stops before it.
-  arr.push(mount==='steve'?'bird_stare':'bird_face');
+  arr.push(k==='steve'?'bird_stare':'bird_face');
   if(flock)return packed(arr.map(k=>kit.parts[k.replace('bird_','lite_')]?k.replace('bird_','lite_'):k));
  }
  if(inspect)inspect(arr);
@@ -571,9 +571,10 @@ const skin={ride:0,bird:0,pull:-1,t:0,speed:0,sway:0,cloth:0,tight:false,coat:nu
 // Half the width of a cell and the height of its centre, in model units. A hen
 // is barely half as wide as a knight with his sword out, so she gets a closer view.
 function lens(s){return s.tight?[1.56,1.16]:[2.56+.67*(s.wide?1:s.ride),.91+.67*s.ride];}
-// Every breed keeps her own coat and trim, on both renderers.
-const breeds={hen:['#fff3dd','#eab676'],rooster:['#ea6f2c','#ffb941'],knight:['#ecbd6c','#8a5430'],custard:['#fff3dd','#ffcf3a'],rubber:['#ffd933','#ff9a2c'],golden:['#fa941c','#ffd75e'],queen:['#fff1dc','#c9652c']};
-const breed=(e,mount)=>mount==='steve'?breeds.hen:breeds[e.broodQueen?'queen':e.chickSkin]||breeds.hen;
+// Every breed keeps her own coat and trim, on both renderers. Steve is his own
+// bird: white, whatever colour the runners are this week.
+const breeds={hen:['#fff3dd','#eab676'],steve:['#fff6e6','#edc281'],rooster:['#ea6f2c','#ffb941'],knight:['#ecbd6c','#8a5430'],custard:['#fff3dd','#ffcf3a'],rubber:['#ffd933','#ff9a2c'],golden:['#fa941c','#ffd75e'],queen:['#fff1dc','#c9652c']};
+const breed=(e,mount)=>mount==='steve'?breeds.steve:breeds[e.broodQueen?'queen':e.chickSkin]||breeds.hen;
 function sendRig(t,speed,sway,cloth){
  skin.t=t;skin.speed=speed;skin.sway=sway;skin.cloth=cloth;
  if(offline)return;

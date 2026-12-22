@@ -72,6 +72,14 @@ function feather(coat,tone,shape){
  const c=out.getContext('2d');c.globalAlpha=.72;c.drawImage(line,0,0);c.globalAlpha=1;c.drawImage(plain,0,0);
  art.set(key,out);return out;
 }
+// A busy floor holds two hundred of these. One sheet lets the browser draw them all in one go.
+let sheet=null;const slots=new Map(),ROW=8;
+function slot(coat,tone,shape){
+ const tones=COATS[coat]||COATS.hen,key=coat+tone%tones.length+shape;let at=slots.get(key);if(at)return at;
+ if(!sheet){sheet=document.createElement('canvas');sheet.width=ROW*(SW+2);sheet.height=Math.ceil(Object.values(COATS).reduce((n,t)=>n+t.length,1)*SHAPES.length/ROW)*(SH+2);}
+ const n=slots.size;at=[n%ROW*(SW+2)+1,Math.floor(n/ROW)*(SH+2)+1];
+ sheet.getContext('2d').drawImage(feather(coat,tone,shape),...at);slots.set(key,at);return at;
+}
 function shed({x,y,n,dir=null,coat='hen',random=Math.random}){
  const list=[],rand=(a,b)=>a+(b-a)*random();
  for(let i=0;i<n;i++){
@@ -100,7 +108,7 @@ function drawFeather(c,p){
  // Foreshorten along the floor, not along the quill, once it is lying down.
  if(p.rest)c.scale(1,turn);
  c.rotate(p.rot);c.scale(s,s*p.flip*(p.rest?1:turn));
- c.drawImage(feather(p.coat,p.tone,p.shape),-SW/2,-SH/2);c.restore();
+ const [u,v]=slot(COATS[p.coat]?p.coat:'hen',p.tone,p.shape);c.drawImage(sheet,u,v,SW,SH,-SW/2,-SH/2,SW,SH);c.restore();
 }
 /* ---------- the comic star ---------- */
 const WORDS=['BONK!','DOINK!','CLONK!','BOINK!'];

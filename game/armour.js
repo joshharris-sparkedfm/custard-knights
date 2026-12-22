@@ -1523,9 +1523,9 @@ function prepare(actors,clock,detail,options){
    if(skin.tight)gl.enable(gl.CULL_FACE);
    gl.drawElements(gl.TRIANGLES,entry.count,gl.UNSIGNED_INT,0);
    if(skin.tight){
-    gl.disable(gl.CULL_FACE);
     // A pale hen on pale stone needs an edge. The line keeps its weight at every size.
-    gl.uniform1f(locations.ink,2*1.35*coop.sharp.get(e)/size);gl.drawElements(gl.TRIANGLES,entry.rim,gl.UNSIGNED_INT,0);gl.uniform1f(locations.ink,0);
+    gl.depthMask(false);gl.uniform1f(locations.ink,2*1.35*coop.sharp.get(e)/size);gl.drawElements(gl.TRIANGLES,entry.rim,gl.UNSIGNED_INT,0);gl.uniform1f(locations.ink,0);
+    gl.depthMask(true);gl.disable(gl.CULL_FACE);
    }
    frames.set(e,{x,y,side:size,ride:mount==='pony'||mount==='steve',wide:skin.wide,tight:skin.tight});draws++;
   }

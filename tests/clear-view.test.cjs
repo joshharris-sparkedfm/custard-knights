@@ -60,6 +60,39 @@ test('the RACE! notice hangs under the gate you are running to, and never drops 
  assert.ok(moved>300&&start>300,moved+' moved, '+start+' starts');
  const v=view({mode:'ffa'});assert.equal(vm.runInContext('noticeTop()',v.c),81,'other games keep it at the top');
 });
+// The real drawHUD, frame by frame, stopped after its first lines by the practice card. Runs straight at gate 1 while RACE! is up.
+test('RACE! is placed again on every frame, and goes when you run up to the gate instead of sliding back over it',()=>{
+ const cps=[{x:640,y:140},{x:1220,y:420},{x:640,y:740},{x:60,y:420}];let hung=0,left=0;
+ for(const text of ['normal','large'])for(const [w,h] of [[844,390],[667,375],[568,320]])for(const [x,y] of [[134,315],[163,476],[195,175],[337,448],[376,455],[244,486],[306,531],[300,146]]){
+  const banner={title:'RACE!',key:'match:start',max:2,t:2},me={x,y,cp:0},v=view({w,h,me,extra:{cps,banner,practice:true}}),name=[text,w,'from',x,y].join(' ');
+  Object.assign(v.c,{plaque(){},otext(){},CREAM:'',G:Object.assign(v.c.G,{roundId:name})});v.c.SET.text=text;v.settle();vm.runInContext(cut('function placeNotice(')+cut('function drawHUD(){')+'noticeHalf=190',v.c);
+  const k=text==='large'?1.2:1,over=(p,up,down,half,at)=>{const [a,b]=v.at(p),s=v.c.scale/v.c.hudS,X=(a-v.c.hudX)/v.c.hudS,Y=(b-v.c.hudY)/v.c.hudS;return Math.abs(X-640)<190*k+half*s?Math.min(Y+down*s-at,at+60*k-(Y-up*s)):0;};
+  let gate=0,you=0,gone=false,at=81,low=false;
+  for(let i=0;i<115;i++){
+   const far=Math.hypot(640-me.x,140-me.y),step=Math.min(far,3.6);if(far>1){me.x+=(640-me.x)/far*step;me.y+=(140-me.y)/far*step;}if(far<40)me.cp=1;
+   v.c.G.clock+=1/60;banner.t-=1/60;const show=vm.runInContext('updateCamera();drawHUD();noticeShow',v.c);at=vm.runInContext('noticeAt',v.c);
+   if(at>95)low=true;if(gone)assert.ok(show<=gone,'it comes back: '+name);if(show<1){gone=show;left++;}
+   if(low)assert.ok(at>85||show<1,'it slides back up: '+name);
+   // The words get two thirds of a second before they mind you.
+   if(show>.35){if(i>18)gate+=over(cps[0],72,34,60,at)>6;if(i>40)you+=over(me,66,14,24,at)>6;}
+  }
+  if(low)hung++;assert.ok(gate<=20,`over gate 1 for ${gate} frames: ${name}`);assert.ok(you<=10,`over you for ${you} frames: ${name}`);
+ }
+ assert.ok(hung>10&&left>100,hung+' hung under the gate, '+left+' frames on the way out');
+});
+test('the next notice is seen whole, in the same match and in the next one, and other games are not touched',()=>{
+ const v=view({me:{x:640,y:170},extra:{roundId:'a',cps:[{x:640,y:140}]}}),show=b=>{v.c.G.banner=b;return vm.runInContext('placeNotice();[noticeAt,noticeShow]',v.c);};vm.runInContext(cut('function placeNotice('),v.c);v.settle();
+ const key='match:start',run=(title,first,key='match:start')=>{let r;for(let t=first;t<1.4;t+=.05)r=show({title,key,max:2,t:2-t});return r;};
+ assert.equal(run('RACE!',.09)[1],0,'read, and you stand at the gate');assert.equal(show({title:'LAP 2',key:'race:lap:1',max:2,t:1.91})[1],1);
+ run('RACE!',.09);assert.equal(show({title:'RACE!',key,max:2,t:1.92})[1],1,'the same words again');
+ assert.deepEqual([...run('METEOR SHOWER',.09,'meteors')],[81,1],'a warning is never taken away early');
+ run('RACE!',.09);v.c.G.roundId='b';assert.equal(show({title:'RACE!',key,max:2,t:.7})[1],1,'a new match');
+ v.c.G.mode='ffa';assert.deepEqual([...run('FIGHT!',.09)],[81,1]);
+ // And how much of it is left is how much of it is drawn.
+ const drawn=n=>{let alpha=0;const ctx=new Proxy({},{get:(o,k)=>k==='measureText'?()=>({width:90}):()=>{},set:(o,k,x)=>{if(k==='globalAlpha')alpha=x;return true;}});
+  return new Function('ctx','noticeShow','b','const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lgrad=()=>0,enlarge=()=>1,hudPx=n=>n,NUN="",CREAM="";let noticeAt=81,noticeHalf=0;'+cut('function drawNotice(')+'drawNotice(b)')(ctx,n,{title:'RACE!',sub:'',t:1,max:2}),alpha;};
+ assert.deepEqual([1,.4,0].map(drawn),[1,.4,0]);
+});
 test('the view never drifts for a mouse, a keyboard, or a goal already in the clear',()=>{
  for(const input of ['kbm','pad']){const me={x:900,y:170,cp:1},v=view({input,me});v.settle();assert.deepEqual({...v.c.cam.lean},{x:0,y:0});}
  const me={x:640,y:200,cp:0},v=view({me});v.settle();assert.deepEqual({...v.c.cam.lean},{x:0,y:0});

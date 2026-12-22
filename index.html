@@ -7025,7 +7025,7 @@ if(new URLSearchParams(location.search).has('qa')){
  window.CK={
   // Release art export. Capture the complete empty arena in canonical coordinates.
   arenaPlate:async()=>{
-   await Promise.all([grounds[G.map.theme],CKTrifle.sheet,surfaces,press,joinery].map(i=>i.decode()));
+   await Promise.all([grounds[G.map.theme],CKTrifle.sheet,surfaces,press,joinery,fittings].map(i=>i.decode()));
    drawBg();
    const tile=document.createElement('canvas');tile.width=640;tile.height=400;
    const c=tile.getContext('2d'),keep=ctx;ctx=c;

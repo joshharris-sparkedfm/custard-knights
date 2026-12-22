@@ -75,3 +75,22 @@ test('a tap between two server ticks survives once and uses the latest movement'
   assert.equal(consume(inputs).a[key],false);
  }
 });
+
+test('a stun during a bash never turns one held press into a second cut or arrow',()=>{
+ for(const role of ['support','engineer','vanguard','ranger']){
+  const blade=controls.swordInput(),player={alive:true,role};
+  const sample=(now,attack,guard=false,stun=0)=>blade.sample({attack,guard},now,{...player,stun});
+  assert.ok(sample(0,true,true).attack);
+  for(const cmd of [sample(.1,true,false,.1),sample(.24,true),sample(1,true),sample(1.5,true,true),sample(2,false)]){
+   assert.ok(!cmd.attack&&!cmd.charging&&!cmd.heavy);
+  }
+  assert.ok(sample(2.05,true).attack);
+ }
+});
+test('letting go during a stun clears a blocked attack without losing the next press',()=>{
+ const blade=controls.swordInput(),player={alive:true,role:'vanguard',stun:.2};
+ assert.ok(!blade.sample({attack:true,guard:true},0,player).attack);
+ blade.sample({attack:false},.1,player);
+ player.stun=0;
+ assert.ok(blade.sample({attack:true},.25,player).attack);
+});

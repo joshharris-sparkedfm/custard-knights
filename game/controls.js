@@ -60,6 +60,12 @@
   function reset(){down=armed=cancelled=false;since=0;}
   function sample(command,now,player){
    const pressed=!!command.attack;
+   // A stun can outlast the shield. Keep the spent trigger until the
+   // player releases it, even if they lower guard while still stunned.
+   if(player?.alive&&player.stun>0&&pressed&&(cancelled||command.guard)){
+    down=cancelled=true;armed=false;
+    return {...command,attack:false,charging:false,heavy:false};
+   }
    if(!player?.alive||player.stun>0){
     reset();return command;
    }

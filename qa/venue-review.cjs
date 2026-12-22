@@ -1636,6 +1636,9 @@ let ws;chrome.stderr?.on('data',d=>diagnostics+=d);process.on('exit',()=>chrome.
  if(process.argv.includes('--guard-line')){
   await require('./guard-line.cjs')({OUT,errors,run,send,snap,sleep});ws.close();chrome.kill();return;
  }
+ if(process.argv.includes('--guard-hold')){
+  await require('./guard-hold.cjs')({OUT,errors,run,send,snap,sleep});ws.close();chrome.kill();return;
+ }
  if(process.argv.includes('--field-controls')){
   await require('./field-controls.cjs')({OUT,errors,run,send,snap,sleep});ws.close();chrome.kill();return;
  }

@@ -52,6 +52,9 @@ test('the caption goes to the corner the knights are not in',()=>{
  assert.equal(pick(at(900,430)),'','bottom left is home');assert.equal(pick(at(140,430)),'right');
  assert.equal(pick(at(140,430),at(900,430)),'high','both corners taken');assert.equal(pick(at(140,430),at(900,430),at(140,60),at(140,90)),'high right');
  assert.equal(pick(),'','nobody in shot');
+ // Somebody who has left the picture has no say in it.
+ assert.equal(pick(at(140,430),at(900,430),...Array(6).fill(at(140,-900))),pick(at(140,430),at(900,430)));
+ assert.equal(pick(...Array(3).fill(at(100,430)),at(900,430),...Array(40).fill(at(-600,430))),'high');
  // Any single spot a knight can stand in is left clear.
  for(let x=0;x<1160;x+=80)for(let y=80;y<550;y+=60){
   const k=at(x,y),side=pick(k),cx=side.includes('right')?1280-51-420:51,cy=side.includes('high')?108:720*(side.includes('right')?.81:.85)-110;
@@ -65,4 +68,30 @@ test('the page chooses the corner once and the hit does not wipe it',()=>{
  assert.match(frame,/if\(b\.side===undefined\)\{b\.side=captionBonk\(b\)/);assert.equal(page.split('captionBonk(b)').length,3,'one definition and one call');
  assert.doesNotMatch(page,/\$\('bonk'\)\.className='hit'/);assert.match(page,/\$\('bonk'\)\.classList\.add\('hit'\)/);
  for(const side of ['right','high'])assert.match(css,new RegExp('#bonk\\.'+side+' #bonkCard\\{'));
+});
+// The page's own look ahead, run on a real knockout: a phone held sideways, a
+// knight standing left of centre and a friend cartwheeling off to the right.
+test('the page keeps the caption off both knights and off their names',()=>{
+ const fs=require('node:fs'),path=require('node:path'),S=require('../game/send-off.js'),page=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8').replaceAll('\r','');
+ const cut=n=>page.slice(page.indexOf('function '+n+'('),page.indexOf('\n}',page.indexOf('function '+n+'('))+2);
+ const look=(stW,stH,card,me,him,kind='tumble',flash=true,shake=true)=>{
+  let seen;const spy={...B,caption:(...a)=>{seen=a;return B.caption(...a)}},W=1280,H=800;
+  const run=new Function('CKBonk','CKSendOff','$','SET','quietScenery','clamp','T','OY','W','H','fitS','stW','stH',cut('captionBonk')+cut('aimBonk')+cut('lensBonk')+';return captionBonk')(spy,S,()=>({offsetWidth:card[0],offsetHeight:card[1]}),{shake,flash},{matches:false},(v,a,b)=>Math.max(a,Math.min(b,v)),40,80,W,H,Math.min(stW/W,stH/H),stW,stH);
+  const frame=cl=>({cl,e:[me,him]}),clip={byId:1,victimId:2,start:2,t:3.5,end:4.8,frames:[frame(2),frame(3.5),frame(4.8)],effects:[{name:'sendOff',t:3.5,args:[...him,700,0,2,kind]}]};
+  return {side:run({clip,scene:{ents:[{id:1},{id:2}]}}),boxes:seen[0]};
+ };
+ // Every length of name, from Earl Grey to Sir Cumference.
+ for(const wide of [286,323,341,371])assert.equal(look(812,374,[wide,73],[600,440],[660,440]).side,'right',wide+' wide');
+ const {boxes}=look(812,374,[341,73],[600,440],[660,440]),k=boxes[0].w/62;
+ assert.ok(boxes[0].h>=130*k,'the name and hearts are part of the knight');
+ // A knight over the horizon is drawn up there, though the camera stays behind.
+ assert.ok(look(812,374,[341,73],[600,440],[660,440],'sky').boxes.some(b=>b.y+b.h<0));
+ // Slow motion is watched for longest, so it is looked at most.
+ assert.ok(boxes.length>2*(4.8-3.5)/.1*1.4,'sampled by time on screen: '+boxes.length);
+ // With or without motion, no knight is ever more than a quarter hidden.
+ for(const [flash,shake] of [[true,true],[false,true],[true,false],[false,false]])for(const wide of [286,341,371])for(const [me,him] of [[[600,440],[660,440]],[[230,690],[290,690]],[[1000,690],[940,690]],[[200,200],[260,200]]]){
+  const {side,boxes}=look(812,374,[wide,73],me,him,'tumble',flash,shake),x=side.includes('right')?812*.96-wide:812*.04,y=side.includes('high')?374*.15:374*(side.includes('right')?.81:.85)-73;
+  for(const b of boxes){const hid=Math.max(0,Math.min(x+wide,b.x+b.w)-Math.max(x,b.x))*Math.max(0,Math.min(y+73,b.y+b.h)-Math.max(y,b.y))/(b.w*b.h);assert.ok(hid<.25,[flash,shake,wide,me,side||'home',hid.toFixed(2)].join(' '));}
+ }
+ assert.equal(look(1280,720,[420,110],[230,690],[290,690]).side,'right','bottom left on a desktop');
 });

@@ -4485,13 +4485,18 @@ function stepBonk(dt){
 function captionBonk(b){
  const {clip,scene}=b,ids=[clip.byId,clip.victimId].map(id=>scene.ents.findIndex(e=>e.id===id)),card=$('bonkCard'),boxes=[];
  const row=(i,t)=>{const p=CKBonk.pair(clip,t),r=p.a.e[i];return r&&{x:r[0],y:r[1]};};
- const sent=clip.effects.find(f=>f.name==='sendOff'&&Math.abs(f.t-clip.t)<.2),flight=sent&&CKSendOff.launch({x:sent.args[0],y:sent.args[1],vx:sent.args[2],vy:sent.args[3],kind:sent.args[5]});
- let flown=clip.t;
- for(let t=clip.t;t<=clip.end;t+=.1){
-  if(flight)for(;flown<t;flown+=1/60)CKSendOff.step(flight,1/60,{left:T,right:W-T,top:OY+T,bottom:H-T});
+ const sent=clip.effects.find(f=>f.name==='sendOff'&&Math.abs(f.t-clip.t)<.2),flight=sent&&CKSendOff.launch({x:sent.args[0],y:sent.args[1],vx:sent.args[2],vy:sent.args[3],kind:sent.args[5],calm:!SET.shake||!SET.flash||quietScenery.matches});
+ let flown=clip.t,view;const r=16;
+ // Ten looks a second as it is watched, so the slow moment of impact counts most.
+ for(let t=clip.t;t<=clip.end;t+=.1*CKBonk.pace(t,clip.t)){
+  if(flight)for(;flown<t;flown+=1/60)CKSendOff.step(flight,1/60,{left:T+r,right:W-T-r,top:OY+T+r,bottom:H-T-r});
   const lost=flight&&t>clip.t?{x:flight.x,y:flight.y-Math.min(flight.z,190)*.6}:row(ids[1],Math.min(t,clip.t)),by=ids[0]<0?null:row(ids[0],t);
-  const lens=lensBonk(aimBonk(b,t,by||lost,lost));
-  for(const k of [by,lost])if(k)boxes.push({x:lens.x+(k.x-31)*lens.scale,y:lens.y+(k.y-66)*lens.scale,w:62*lens.scale,h:92*lens.scale});
+  const aim=aimBonk(b,t,by||lost,lost);view??=aim;for(const k in aim)view[k]+=(aim[k]-view[k])*.6;
+  const lens=lensBonk(view);
+  // Each knight, with the name and hearts that float above the helm. The
+  // camera only follows a flight so far, so use the height it is drawn at.
+  if(flight&&t>clip.t)lost.y=flight.y-flight.z;
+  for(const k of [by,lost])if(k)boxes.push({x:lens.x+(k.x-31)*lens.scale,y:lens.y+(k.y-112)*lens.scale,w:62*lens.scale,h:138*lens.scale});
  }
  clip.at=0;
  return CKBonk.caption(boxes,{w:card.offsetWidth,h:card.offsetHeight},{w:stW,h:stH});

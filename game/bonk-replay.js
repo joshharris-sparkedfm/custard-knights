@@ -80,12 +80,14 @@
  // Where the caption covers the least of the two knights. Bottom left is home.
  // boxes, card and stage are in screen pixels, over the seconds it is showing.
  function caption(boxes,card,stage){
-  const edge=stage.w*.04,spots=[['',0,0,0],['right',1,0,.01],['high',0,1,.05],['high right',1,1,.06]];
-  const whole=boxes.reduce((n,b)=>n+b.w*b.h,0)||1;let best='',least=Infinity;
+  const edge=stage.w*.04,spots=[['',0,0,0],['right',1,0,.01],['high',0,1,.07],['high right',1,1,.08]];
+  const shared=(b,x,y,w,h)=>Math.max(0,Math.min(x+w,b.x+b.w)-Math.max(x,b.x))*Math.max(0,Math.min(y+h,b.y+b.h)-Math.max(y,b.y));
+  // Only what is in shot counts. A knight who has left cannot be covered.
+  const whole=boxes.reduce((n,b)=>n+shared(b,0,0,stage.w,stage.h),0)||1;let best='',least=Infinity;
   for(const [name,right,high,dislike] of spots){
    // The right one sits a little higher, clear of the Skip button.
    const x=right?stage.w-edge-card.w:edge,y=high?stage.h*.15:stage.h*(right?.81:.85)-card.h;
-   const over=boxes.reduce((n,b)=>n+Math.max(0,Math.min(x+card.w,b.x+b.w)-Math.max(x,b.x))*Math.max(0,Math.min(y+card.h,b.y+b.h)-Math.max(y,b.y)),0)/whole+dislike;
+   const over=boxes.reduce((n,b)=>n+shared(b,x,y,card.w,card.h),0)/whole+dislike;
    if(over<least-1e-9){least=over;best=name}
   }
   return best;

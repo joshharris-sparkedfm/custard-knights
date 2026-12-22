@@ -39,9 +39,20 @@ const has=(s,id)=>Object.values(s.picks).includes(id);
 const SPICES=Object.freeze([
  {name:'Mild',birds:0,pace:1,crowd:0,pay:1},
  {name:'Hot',birds:5,pace:.8,crowd:2,pay:1.25},
- {name:'Extra hot',birds:10,pace:.6,crowd:5,pay:1.5}
+ {name:'Extra hot',birds:16,pace:.5,crowd:7,pay:1.5,lean:Object.freeze({every:30,break:2})}
 ]);
 const spice=s=>SPICES[s.spice]||SPICES[0];
+// Extra hot runs a leaner kitchen, or a bigger flock simply pays for a bigger wall. Only until the Long Night.
+const lean=s=>s.wave<=LAST?spice(s).lean:null;
+// Hotter flocks fight back. Hot gives each trick a wave to itself before the next one turns up.
+// Extra hot hurries them. Mild has none, ever, so it stays the watch everybody already knows.
+// The seeded hatch decides who carries eggs, so the gate boards can count them.
+const TRICKS=Object.freeze([
+ null,
+ Object.freeze({cross:2,eggs:4,pile:6,shells:2,every:6}),
+ Object.freeze({cross:1,eggs:2,pile:3,shells:3,every:5})
+]);
+const trick=(s,k)=>{const t=TRICKS[s.spice];return !!t&&s.wave>=t[k]};
 // The Long Night. Wave 15 is a complete win and always pays first. A crew that
 // stays keeps its kitchen and faces waves without end, so every night is lost
 // eventually and the score is how long the oven stayed lit.
@@ -240,7 +251,9 @@ function peek(s,order=s.hatched||0,seed=s.seed,lanes=3){
   kind==='iron'?(order%5===4||order%5===1?'heavy':order%3===2?'runner':'hen'):
   kind==='feathers'?(order%12===11?'heavy':order%4===2?'runner':'hen'):
   s.wave>=4&&order%5===4?'heavy':s.wave>=3&&order%3===2?'runner':'hen';
- return {lane,type,seed,bundle:s.wave%5===4&&order===5&&type==='runner'};
+ const row={lane,type,seed,bundle:s.wave%5===4&&order===5&&type==='runner'};
+ if(type==='hen'&&trick(s,'eggs')&&order%TRICKS[s.spice].every===1)row.eggs=TRICKS[s.spice].shells;
+ return row;
 }
 // The boss calls from both side doors independently of the wave seed.
 const calls=Object.freeze({
@@ -259,6 +272,7 @@ function forecast(s){
   const next=peek(s,(build?0:s.hatched||0)+j,seed);
   seed=next.seed;
   if(next.bundle)rows[next.lane].bundle=true;
+  if(next.eggs)rows[next.lane].throwers=(rows[next.lane].throwers||0)+1;
   rows[next.lane].total++;rows[next.lane][next.type]++;
  }
  return rows;
@@ -296,13 +310,14 @@ function sideHatch(s){
 function hatch(s,lanes=3){
  if(s.phase!=='attack'||s.spawnIn>0||!s.pending||s.hens.length>=now(s).cap)return null;
  const w=now(s),order=s.hatched||0;
- const {seed,lane,type,bundle}=peek(s,order,s.seed,lanes);
+ const {seed,lane,type,bundle,eggs}=peek(s,order,s.seed,lanes);
  s.seed=seed;s.hatched=order+1;
  // Mild waits until wave 4 before the hens arrive in threes. Hotter watches do it from the first bell.
  const bunch=s.wave>=4||s.spice>0;
  s.pending--;s.spawnIn=bunch&&order%3!==2?.21:w.interval*(s.wave>=10?1.92:bunch?1.55:1);
  const b=bird(s,lane,type);
  if(bundle)b.bundle=true;
+ if(eggs)b.eggs=eggs;
  return b;
 }
 function bird(s,lane,type){
@@ -330,12 +345,12 @@ function tick(s,dt){
  s.completed=s.wave;s.shots.length=0;
  for(const p of s.sites)p.fuel=0;
  if(s.wave===(s.night?NIGHT_LAST:LAST)){s.phase='won';return 'won'}
- const payout=(s.wave%5===0?10:5)+(has(s,'crumbs')?3:0);
+ const payout=(s.wave%5===0?10:lean(s)?lean(s).break:5)+(has(s,'crumbs')?3:0);
  pay(s,payout-(s.kindling?1:0));s.kindling=null;s.wave++;
  if(has(s,'leftovers'))s.oven.hp=Math.min(s.oven.max,s.oven.hp+3);
  s.phase='build';s.time=recipes(s).length?30:20;
  return 'build';
 }
-const api={SPICES,spice,LAST,NIGHT_LAST,MOODS,ROAST,guest,mood,menu,stay,now,has,LAST_ORDERS,WOOD_LIMIT,intercept,BOSSES,TYPES,RECIPES,recipes,choose,earnings,wave,create,quote,build,stokeTarget,stoke,start,peek,forecast,hatch,rally,firstPair,holdCall,callHold,sideHatch,tick};
+const api={SPICES,spice,lean,TRICKS,trick,LAST,NIGHT_LAST,MOODS,ROAST,guest,mood,menu,stay,now,has,LAST_ORDERS,WOOD_LIMIT,intercept,BOSSES,TYPES,RECIPES,recipes,choose,earnings,wave,create,quote,build,stokeTarget,stoke,start,peek,forecast,hatch,rally,firstPair,holdCall,callHold,sideHatch,tick};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.CKHorde=api;
 })(globalThis);

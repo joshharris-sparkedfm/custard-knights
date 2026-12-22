@@ -151,7 +151,7 @@ const LEAP=Object.freeze({wind:.8,air:.85,height:178,radius:112,rest:1.9});
 const GRAVY=Object.freeze({life:9,most:4});
 const greasy=(g,e)=>!!g.horde?.gravy?.some(p=>Math.hypot(p.x-e.x,(p.y-e.y)*1.35)<p.r*Math.min(1,p.life/1.2));
 function install(api){
- function message(s,txt,t=2){s.message=txt;s.show=t}
+ function message(s,txt,t=2){if(fury?.hush(s))return;s.message=txt;s.show=t}
  function spawn(s){
   const w=rules.now(s);
   if(s.boss){
@@ -183,6 +183,7 @@ function install(api){
    if(api.cut(player))api.sound(player.cutStep===3?'finish':'hit',player.cutStep-1);
    if(b.hp<=0)api.sound('bawk');
   }else api.sound(b.hp<=0?'bawk':hp?'hit':'clang');
+  if(player)fury?.struck(s,b,player,hp);
   if(b.hp<=0){
    if(b.id==='roast'&&b===s.boss){
     // Beaten, basted and on a silver platter. Hungry knights get a heart each.
@@ -192,7 +193,7 @@ function install(api){
    else api.pluck?.(b.x,b.y,b===s.boss?46:b.type==='heavy'?20:13,player?Math.atan2(b.y-player.y,b.x-player.x):null);
    s.kills++;if(credit){credit.score++;api.felled?.(credit);}
    if(b===s.boss){s.boss=null;message(s,b.name+(b.id==='roast'?' is served!':' retreats!'),2.5)}
-   else if(s.kills%9===0&&s.wood<rules.WOOD_LIMIT){s.wood++;api.float(b.x,b.y-35,'+1 wood',colour)}
+   else if(s.kills%(rules.lean(s)?.every||9)===0&&s.wood<rules.WOOD_LIMIT){s.wood++;api.float(b.x,b.y-35,'+1 wood',colour)}
   }
   return true;
  }
@@ -254,11 +255,12 @@ function install(api){
     return;
    }
   }
+  fury?.bat(s,e,range);
   const targets=waveTargets(s);
   const order=e.riposte>0?targets.slice().sort((a,b)=>distance(e,a)-distance(e,b)||(a.id>b.id?1:a.id<b.id?-1:0)):targets;
   for(const b of order){
    const d=distance(e,b);
-   if(b.state==='air'||d>range+b.r||e.hitSet.includes(b.id))continue;
+   if(b.state==='air'||d>range+b.r||e.hitSet.includes(b.id)||fury?.spares(b,e))continue;
    const angle=api.angle(Math.atan2(b.y-e.y,b.x-e.x),a0),pad=Math.asin(Math.min(1,b.r/Math.max(1,d)));
    if(!(angle>=-pad&&angle<=a1-a0+pad)&&(d>b.r+e.r+6||e.swingKind==='stab'||e.swingKind==='bash'))continue;
    if(hit(s,b,dmg,e,e,true)){
@@ -317,7 +319,8 @@ function install(api){
  }
  function bot(g,e){
   const run=scatter(g.horde,e);if(run)return run;
-  const s=g.horde,post=assignments.get(s)?.get(e.id);
+  const s=g.horde,post=assignments.get(s)?.get(e.id),duck=fury?.helper(g,e);
+   if(duck)return duck;
   const lane=post??(e.id+2)%3,home={x:470+e.id*32,y:lanes[lane]};
   if(s.phase==='build'){
    home.x=622;
@@ -406,7 +409,7 @@ function install(api){
    return;
   }
  }
- function strike(g,b,target,amount,boss){
+ function strike(g,b,target,amount,boss,how){
   const s=g.horde;
   // Late flocks are big enough to empty the oven in one breath. At night only
   // so many beaks fit round it, which leaves the crew time to fight back.
@@ -434,7 +437,7 @@ function install(api){
    }
    return;
   }
-  api.damage(target,null,amount,{dx:target.x-b.x,dy:target.y-b.y,kb:boss?455:245,src:'peck',how:boss?'was flattened by '+b.name:'was chased out by hens'});
+  api.damage(target,null,amount,{dx:target.x-b.x,dy:target.y-b.y,kb:boss?455:245,src:'peck',how:how||(boss?'was flattened by '+b.name:'was chased out by hens')});
  }
  // It wants the oven, but it will not sit on it. Land beside the bricks.
  function landing(s,x,y){
@@ -495,6 +498,8 @@ function install(api){
   b.stun=b.stunFor=b.bounced?2.7:LEAP.rest;b.bounced=false;b.batter=null;b.lost=0;
   message(s,'Legs in the air! Carve it!',1.5);
  }
+ // Hot and Extra hot hens have ideas of their own. See hen-attacks.js.
+ const fury=root.CKHenAttacks?.install({api,hit,strike,message,exposed});
  function walk(g,b,dt){
   const s=g.horde,boss=s.boss===b,ram=boss&&b.id==='coop',warning=ram?.4:.22;
   if(ram)b.signal=Math.max(0,(b.signal||0)-dt/.92);
@@ -505,6 +510,7 @@ function install(api){
   b.flutter=b.state==='tell'?.95:b.state==='rush'?.6:Math.min(1,(b.peck||0)*3);
   if(b.hp<=0||b.stun>0){b.vx=b.vy=0;b.windTarget=null;b.peckStrike=b.peck=0;return}
   b.flop=false;
+   if(fury?.walk(g,b,dt))return;
   if(boss&&b.id==='roast'){
    if(b.state==='tell'){
     b.timer-=dt;
@@ -603,6 +609,7 @@ function install(api){
   const s=g.horde;
   for(const p of s.sites)mechanics(p).age+=dt;
   s.show=Math.max(0,s.show-dt);s.heat=Math.max(0,(s.heat||0)-dt);
+  fury?.step(g,dt);
   if(s.phase==='attack'){
    if(!assignments.has(s))deploy(g);
    hen(s,rules.sideHatch(s),1158);
@@ -667,7 +674,7 @@ function install(api){
     const b=s.hens[i];
     for(let j=0;j<i;j++){
      const a=s.hens[j],d=distance(a,b),r=a.r+b.r;
-     if(d<r){const force=(r-d)*.42/(d||1),dx=(a.x-b.x)*force,dy=(a.y-b.y)*force;
+     if(d<r&&!(a.lift>8||b.lift>8)){const force=(r-d)*.42/(d||1),dx=(a.x-b.x)*force,dy=(a.y-b.y)*force;
       a.x+=dx;b.x-=dx;a.y+=dy;b.y-=dy}
     }
     b.x=cap(b.x,64,1216);b.y=cap(b.y,151,738);
@@ -839,6 +846,8 @@ function hutch(c,s,t){
    else plaque(c,xx-79,mid-(tall?42:30),158,tall?84:60);
    label(c,xx,mid+shift-(special||call?10:0),line,hot?gold:cream,22);
    if(special)label(c,xx,mid+12+shift,special,cream,16);
+   // An egg for every hen that means to throw some.
+   for(let j=0;j<(r.throwers||0);j++)root.CKHenAttacks?.boardEgg(c,xx+(j-(r.throwers-1)/2)*21,mid+(tall?47:35));
    if(call)label(c,xx,mid+(tall?23:12),call,gold,18);
   }
   c.restore();
@@ -846,6 +855,7 @@ function hutch(c,s,t){
 }
 // The hearth casts light on the floor and gutters as the oven takes damage.
 watch.light=function(c,g,t){
+ root.CKHenAttacks?.floor(c,g,t);
  hutch(c,g.horde,t);
  const {oven}=g.horde,fire=oven.hp/oven.max;
  c.save();
@@ -1117,10 +1127,13 @@ function platter(c,b,t,motion){
  c.fillStyle='#fffaf0';c.strokeStyle='#5d3a20';c.lineWidth=2;c.lineJoin='round';c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+13,y-5*wave-3,x+26,y+3+4*wave);c.quadraticCurveTo(x+22,y+11,x+27,y+20+4*wave);c.quadraticCurveTo(x+13,y+13-5*wave,x-1,y+19);c.closePath();c.fill();c.stroke();
  c.restore();
 }
+const riders=[];
 watch.paintEnemy=function(c,g,b,fallback,motion=true){
- const boss=g.horde.boss===b,high=lift(b);
+ const boss=g.horde.boss===b,high=lift(b),extra=!boss&&g.horde.spice>0&&g.horde.feast!==b?root.CKHenAttacks:null;
  if(g.horde.feast===b){platter(c,b,g.clock,motion);return;}
- c.save();shadow(c,b.x,b.y,b.r*(1.66-.7*high/LEAP.height));c.translate(b.x,b.y);
+ // Your own knight is drawn over the crowd. Hens on a helmet have to wait until after that.
+ if(extra?.doing(b,'pile','on')&&riders.last!==b){riders.push([b,fallback]);return}
+ c.save();shadow(c,b.x,b.y,b.r*(1.66-.7*high/LEAP.height)*(1-Math.min(.5,(b.lift||0)/130)));c.translate(b.x,b.y);if(extra){c.save();extra.before(c,g,b,motion)}
   if(b.flop&&b.stun>0)c.rotate(-1.25*Math.min(1,b.stun*6)); // Flat on its beak until it finds its feet.
  if(b.id==='roast'){
   if(root.CKArmour.has(b)){
@@ -1157,7 +1170,8 @@ watch.paintEnemy=function(c,g,b,fallback,motion=true){
  }
  else if(root.CKArmour.has(b))root.CKArmour.draw(c,b,b.r*1.17,true);
  else{c.save();c.scale(b.r/10,b.r/10);fallback({x:0,y:-6,p:b.walk||0,vx:b.vx});c.restore()}
- if(!boss&&b.max>1&&b.hp<b.max)meter(c,-20,-60,40,b.hp/b.max,rose);
+ if(extra){extra.after(c,g,b,motion);c.restore()}
+ if(!boss&&b.max>1&&b.hp<b.max)meter(c,-20,-60-(b.lift||0),40,b.hp/b.max,rose);
  c.restore();
 };
 // When defenders stand shoulder to shoulder the front player's number
@@ -1228,8 +1242,9 @@ watch.hud=function(c,g){
   const runner=!candidate&&!rescue&&s.hens.find(b=>b.bundle);
   const dry=s.kindling==='dry'&&s.sites.some(p=>p.hp>0&&p.stoked!==s.wave);
   const who=candidate&&g.ents.filter(e=>e.human).length>1?'P'+candidate.human+'   ':'';
-  const title=candidate||rescue?who+'Block + Swing':runner?'Hit the wood runner':dry?'Dry wood ready':'Watch the beak';
-  const tip=candidate?(dry?'1 wood · +1 charge':'Stoke for 1 wood'):rescue?'Bash hens into each other':
+  const trouble=root.CKHenAttacks?.advice(g),pair=g.ents.filter(e=>e.human).length>1;
+  const title=trouble?(pair?'P'+trouble[2]+'   ':'')+trouble[0]:candidate||rescue?who+'Block + Swing':runner?'Hit the wood runner':dry?'Dry wood ready':'Watch the beak';
+  const tip=trouble?trouble[1]:candidate?(dry?'1 wood · +1 charge':'Stoke for 1 wood'):rescue?'Bash hens into each other':
    runner?['Top gate','Middle gate','Bottom gate'][runner.lane]+' · 1 wood early':dry?'Next stoke +1 charge':'Block as it lifts';
   centre(728,25,title,20,243,gold);
   centre(728,51,tip,18,243);
@@ -1246,6 +1261,8 @@ watch.hud=function(c,g){
  c.restore();
 };
 watch.paintShots=function(c,g,motion=true){
+ for(const [b,fallback] of riders.splice(0)){riders.last=b;watch.paintEnemy(c,g,b,fallback,motion);riders.last=null}
+ root.CKHenAttacks?.air(c,g,motion);
  for(const b of g.horde.shots){
   let x=b.x,y=b.y;
   const launch=watch.mechanism(b);

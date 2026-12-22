@@ -37,6 +37,33 @@ test('all story difficulties preserve health, objectives, checkpoints and legacy
  }
  assert.equal(C.normalize({difficulty:'__proto__'}).difficulty,'medium');
 });
+// One thumb swings, blocks and dashes, so a phone lost the Shield wall far more often than a keyboard did.
+test('by touch the shield wall guards take turns and warn for longer, and keys and pads are as they were',()=>{
+ const wall=byTouch=>{
+  const h=harness('rind');h.api.byTouch=()=>byTouch;h.c.run.boss.hp=4;h.tick(.01);
+  const guards=h.g.ents.filter(e=>e.campaignRole==='shield'),out={most:0,cuts:[],tell:[],sweep:0};
+  const since={};guards.forEach((e,i)=>Object.assign(e,{x:h.p.x+(i?90:-90),y:h.p.y,protect:0}));
+  for(let i=0;i<60*24;i++){
+   h.c.run.elapsed+=1/60;
+   for(const e of guards){const was=e.campaignTell,cut=h.c.input(e,1/60).atk;if(!was&&e.campaignTell)since[e.id]=i;if(cut){out.cuts.push([i/60,e.id]);out.tell.push((i+1-since[e.id])/60);}}
+   out.most=Math.max(out.most,guards.filter(e=>e.campaignTell).length);
+  }
+  h.p.x=100;h.p.y=100;h.tick(2.5);out.sweep=h.c.run.boss.timer;return out;
+ };
+ const keys=wall(false),touch=wall(true),near=(a,b)=>assert.ok(Math.abs(a-b)<.03,a+' and '+b);
+ assert.equal(keys.most,2,'both at once, as before');keys.tell.forEach(t=>near(t,.65));near(keys.sweep,1.15);
+ assert.equal(touch.most,1,'one at a time');assert.ok(touch.cuts.length>3);touch.tell.forEach(t=>near(t,.8));near(touch.sweep,1.4);
+ for(let i=1;i<touch.cuts.length;i++)assert.ok(touch.cuts[i][0]-touch.cuts[i-1][0]>1.3,'time to get back to Block');
+ // A guard used to swing while Rind's warning was up: one to block and one to dash, with one thumb.
+ for(const byTouch of [false,true]){
+  const h=harness('rind');h.api.byTouch=()=>byTouch;h.c.run.boss.hp=4;h.tick(.01);
+  const e=h.g.ents.find(e=>e.campaignRole==='shield'),b=h.c.run.boss;Object.assign(e,{x:h.p.x+90,y:h.p.y,protect:0});
+  const lifts=(step,timer)=>{Object.assign(b,{step,timer});Object.assign(e,{campaignTell:false,windLock:0});h.c.run.elapsed=2.4-e.id*.35;h.c.input(e,1/60);return !!e.campaignTell;};
+  assert.deepEqual([lifts('stalk',2),lifts('stalk',.6),lifts('warn',1),lifts('exhausted',2)],byTouch?[true,false,false,true]:[true,true,true,true]);
+ }
+ // Only this round changes. The first one is as it was on every device.
+ const first=harness('rind');first.api.byTouch=()=>true;first.tick(2.5);near(first.c.run.boss.timer,1.15);
+});
 test('story STEVE keeps readable fixed boss tells and punish windows; Easy gives longer windows',()=>{
  const windows=[];
  for(const difficulty of ['easy','medium','hard','steve']){

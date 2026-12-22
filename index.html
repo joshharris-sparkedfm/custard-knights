@@ -6767,7 +6767,14 @@ for(const t of ['pointerup','pointercancel','lostpointercapture'])joyZone.addEve
 function moveJoy(ev){ const r=joyEl.getBoundingClientRect(); let dx=ev.clientX-(r.left+r.width/2), dy=ev.clientY-(r.top+r.height/2); const d=Math.hypot(dx,dy),m=48; if(d>m){dx=dx/d*m;dy=dy/d*m} joy.mx=dx/m; joy.my=dy/m; knob.style.transform=`translate(${dx}px,${dy}px)`; }
 // A quick tap can start and end between two frames on a slow phone. It is
 // remembered until the next tick, as keys, the mouse and pads already are.
-function hold(el,key){ el.addEventListener('pointerdown',ev=>{ev.preventDefault();touch[key]=true;if(mousePlayable())arenaTaps.add('Touch:'+key);audio()}); ['pointerup','pointercancel','pointerleave'].forEach(t=>el.addEventListener(t,()=>touch[key]=false)); }
+// One thumb works all three buttons, and it can roll from one to the next without lifting:
+// the button under it now is the one that counts, not the one it came down on.
+function hold(el,key){ let on=null,lit=null;
+ const press=(k,b)=>{if(on===k)return;if(on){touch[on]=false;lit.classList?.remove('down');}on=k;lit=b;if(!k)return;touch[k]=true;b.classList?.add('down');if(mousePlayable())arenaTaps.add('Touch:'+k);};
+ el.addEventListener('pointerdown',ev=>{ev.preventDefault();press(key,el);audio()});
+ el.addEventListener('pointermove',ev=>{if(!on)return;const under=document.elementFromPoint(ev.clientX,ev.clientY)?.closest?.('#bSwing,#bDash,#bBlock');if(under)press({bSwing:'atk',bDash:'dash',bBlock:'block'}[under.id],under);});
+ ['pointerup','pointercancel','pointerleave'].forEach(t=>el.addEventListener(t,()=>press(null)));
+}
 hold($('bSwing'),'atk'); hold($('bDash'),'dash'); hold($('bBlock'),'block');
 // Phones: fast taps on the touch controls must never zoom the page (iOS ignores touch-action on quick double taps).
 // The controls are driven by pointer events, so cancelling the browser's own touch gestures on them is safe.
@@ -7317,7 +7324,7 @@ ADVENTURE=CKCampaignIntegration.connect({
  boot:map=>{firstFightFinish('abandoned');collectionUnlocks=[];cancelCup();SEATS=null;partyGo=false;clearArenaInput();const saved={...cfg};Object.assign(cfg,{players:1,map,mode:'ffa',diff:'chill',length:360,chaosPlus:false,chaosSpeed:'normal',arenaSize:'classic',bots:'full'});audio();menuMusic(false);newGame(false);for(const e of G.ents)if(e.human)e.house='custardia';Object.assign(cfg,saved);return G;},
  isPaused:()=>paused,
  interactLabel:()=>{if(INPUT==='touch')return 'Interact';const seat=SEATS?.[0]||classicDevices.get(1);return storyKey('atk')+(INPUT==='pad'||seat?.dev==='kb2'?'':' / left click');},
- controlLabel:storyKey,
+ controlLabel:storyKey,byTouch:()=>INPUT==='touch',
  sceneStarted:()=>{calmCard();clearArenaInput();if(G)G.over=true;paused=false;$('pauseBtn').hidden=true;showTouch(false);showScreen(null);},
  sceneMusic:(id,phase,t)=>cueMusic(CKCinema.storyMusic(id,phase,t)),
  phaseMusic:matchMusic,

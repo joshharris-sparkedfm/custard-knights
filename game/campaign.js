@@ -104,6 +104,15 @@
   }
   function difficulty(value){save.difficulty=Object.hasOwn(difficulties,value)?value:'medium';persist();}
   function pace(){return difficulties[run.difficulty].pace;}
+  // On a touch screen one thumb swings, blocks and dashes. It cannot block a guard and dash away from
+  // Rind in the same moment. So by touch his guards take turns, they wait while he lifts the big
+  // spoon, and every warning lasts a little longer.
+  function oneThumb(){return run.node.id==='rind'&&run.phase===1&&!!engine.byTouch?.();}
+  function mustWait(e,windup){
+   const b=run.boss;
+   return b.step==='warn'||b.step==='stalk'&&b.timer<windup+.05||
+    run.g.ents.some(o=>o!==e&&o.campaignRole==='shield'&&living(o)&&(o.campaignTell||run.elapsed-o.windRelease<.6));
+  }
   function checkpoint(phase){save.checkpoint={id:run.node.id,phase};
    if(run.node.id==='stirling'&&phase===2&&run.persuaded)save.checkpoint.persuaded=true;
    persist();}
@@ -577,7 +586,7 @@
     const gate=run.gates[run.route];if(gate&&distance(p,gate)<gate.r){run.checkpoint={x:gate.x,y:gate.y};(run.crossed??=[])[run.route]=run.elapsed;run.route++;banner('CHECKPOINT '+run.route,run.route<3?'On to the next gold landing.':'Stay here for three seconds.');}if(run.route>=3){run.hold=distance(p,run.zone)<run.zone.r?run.hold+dt:0;if(run.hold>=3)finish(true);}if(p.dashT>0&&p.y>=260&&p.y<=680){for(const c of [8,16,24]){const left=c*40,right=left+40;if(!run.dashGap&&Math.abs(p.x-(left+20))<65&&(p.x<left||p.x>right))run.dashGap={c,side:p.x<left?-1:1};if(run.dashGap&&run.dashGap.c===c&&((run.dashGap.side<0&&p.x>right)||(run.dashGap.side>0&&p.x<left)))run.gapDash=true;}}else run.dashGap=null;}
    if(id==='stirling')supportTick(dt,enemies);
    if(id==='steve'&&run.eggOpened!==undefined)rideTick(dt);
-   if(id==='rind'&&run.phase<2){const b=run.boss;if(run.phase===1&&!b.dead)aidTick();if(b.dead){rescue();}else if(run.phase===0&&b.hp<=4)bossPhase(1);else{b.timer-=dt;if(b.timer<=0){if(b.step==='stalk'){b.step='warn';b.target={x:p.x,y:p.y};b.timer=(save.assist?1.5:1.15)/pace();b.warnMax=b.timer;banner(run.phase?'SPOON SWEEP':'SPOON SLAM','',{kind:'hazard',key:'boss-tell',duration:b.timer});}else if(b.step==='warn'){clearWarning('boss-tell');attackCircle(b.target.x,b.target.y,run.phase?170:105,b,run.phase===1);run.effects.push({...b.target,r:run.phase?170:105,t:.65,max:.65,kind:'slam'});b.step='exhausted';b.timer=(save.assist?3.8:2.8)/pace();b.recoveryMax=b.timer;b.blocking=false;b.guardLock=3;banner('SPOON STUCK','');}else{b.step='stalk';b.timer=2.4/pace();b.guardLock=0;b.guard=1.5;}}}}
+   if(id==='rind'&&run.phase<2){const b=run.boss;if(run.phase===1&&!b.dead)aidTick();if(b.dead){rescue();}else if(run.phase===0&&b.hp<=4)bossPhase(1);else{b.timer-=dt;if(b.timer<=0){if(b.step==='stalk'){b.step='warn';b.target={x:p.x,y:p.y};b.timer=((save.assist?1.5:1.15)+(oneThumb()?.25:0))/pace();b.warnMax=b.timer;banner(run.phase?'SPOON SWEEP':'SPOON SLAM','',{kind:'hazard',key:'boss-tell',duration:b.timer});}else if(b.step==='warn'){clearWarning('boss-tell');attackCircle(b.target.x,b.target.y,run.phase?170:105,b,run.phase===1);run.effects.push({...b.target,r:run.phase?170:105,t:.65,max:.65,kind:'slam'});b.step='exhausted';b.timer=(save.assist?3.8:2.8)/pace();b.recoveryMax=b.timer;b.blocking=false;b.guardLock=3;banner('SPOON STUCK','');}else{b.step='stalk';b.timer=2.4/pace();b.guardLock=0;b.guard=1.5;}}}}
    else if(id==='rind'&&run.phase===2)rescueTick(dt);
    else if(id==='rind'&&run.phase===3)finaleTick(dt);
   }
@@ -652,7 +661,8 @@
    // the spoon, or the next swing falls short and a good block counts for nothing.
    const duel=e===run.guard||e===run.whisk;
    const spacing=defend?70:shield?duel&&e.campaignTell?62:85:68;if(d>spacing){const v=engine.steer(e,p.x,p.y);out.mx=v.x*(shield?.65:.8);out.my=v.y*(shield?.65:.8);}
-   readyCut(e,out,dt,defend?cycle>.85&&cycle<1.5:cycle>2.15&&cycle<2.8,d<105,.65/(defend?1:pace()));
+   const thumb=shield&&oneThumb(),windup=(thumb?.8:.65)/(defend?1:pace());
+   readyCut(e,out,dt,(defend?cycle>.85&&cycle<1.5:cycle>2.15&&cycle<2.8)&&!(thumb&&mustWait(e,windup)),d<105,windup);
    return out;
   }
   function event(k,data={}){if(!run||run.status!=='playing'||run.prelude)return;const p=run.player,g=run.g,id=run.node.id;

@@ -7,7 +7,7 @@
  -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;
  background:radial-gradient(circle at 38% 28%,var(--lit),var(--face) 62%,var(--deep));
  box-shadow:0 0 0 2px #2a1620,0 4px 0 2px #2a1620,inset 0 0 0 2px #2a162066,inset 0 2px 5px #ffffff40}
-.tb:active,.ck-battle .ck-thumbs .ck-thumb.down{transform:translateY(3px);opacity:1;box-shadow:0 0 0 2px #2a1620,0 1px 0 2px #2a1620,inset 0 0 14px #ffe7a066}
+#bShout:active,.tb.down,.ck-battle .ck-thumbs .ck-thumb.down{transform:translateY(3px);opacity:1;box-shadow:0 0 0 2px #2a1620,0 1px 0 2px #2a1620,inset 0 0 14px #ffe7a066}
 #bSwing,.ck-battle .ck-thumbs .ck-thumb-atk{--lit:#e0604f;--face:#a92b2c;--deep:#6d1524;width:94px;height:94px;right:14px;bottom:20px;font-size:20px}
 #bDash,.ck-battle .ck-thumbs .ck-thumb-dash{--lit:#4fb8ae;--face:#1f7a78;--deep:#134a50;width:68px;height:68px;right:118px;bottom:12px}
 #bBlock,.ck-battle .ck-thumbs .ck-thumb-block{--lit:#7c93d6;--face:#40569e;--deep:#27346b;width:66px;height:66px;right:104px;bottom:92px}

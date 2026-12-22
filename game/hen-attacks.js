@@ -527,24 +527,44 @@ function head(b){
  const u=b.r,co=Math.cos(b.face||0),si=Math.sin(b.face||0),peck=b.peckStrike||0; // A peck stretches her neck right out.
  return {x:co*u*(.4+.62*peck),y:si*u*(.42+.4*peck)-u*(1.06+.1*(b.peckWind||0)-.4*peck),co,si,u};
 }
-const temper=b=>!doing(b,'cross')?0:b.act.step==='puff'?ease(cap(b.act.age/.18,0,1)):1;
-function egg(c,x,y,r,a=0){
- c.save();c.translate(x,y);c.rotate(a);
- const shell=()=>{c.beginPath();c.moveTo(0,-r*1.32);c.bezierCurveTo(r*.86,-r*1.2,r*1.32,r*.98,0,r);c.bezierCurveTo(-r*1.32,r*.98,-r*.86,-r*1.2,0,-r*1.32)};
- shell();c.fillStyle='#e8bfa2';c.fill();
- c.save();c.clip();oval(c,-r*.24,-r*.3,r*.98,r*1.22,white,0,.25);c.restore();
- shell();c.lineWidth=Math.max(1.4,r*.2);c.strokeStyle=ink;c.stroke();
- oval(c,-r*.32,-r*.52,r*.2,r*.3,'#fff',0,.4);c.restore();
+// Shapes that never change are worked out once and stamped after that. Small phones notice.
+const shapes=new Map();
+function shape(c,key,trace,fill,width,line){
+ let p=shapes.get(key);
+ if(!p&&root.Path2D){trace(p=new root.Path2D());shapes.set(key,p)}
+ if(!p){c.beginPath();trace(c)}
+ c.fillStyle=fill;c.lineWidth=width;c.strokeStyle=line;
+ if(p){c.fill(p);c.stroke(p)}else{c.fill();c.stroke()}
 }
-// Ruffled right up. A ragged ring of feathers sits behind her and swells with her temper.
-function ruff(c,b,w,t){
- const h=head(b),n=11,cx=-h.co*h.u*.1,cy=-h.u*.34,r=h.u*(1.06+.34*w);
- c.save();c.translate(cx,cy);c.beginPath();
- for(let i=0;i<=n*2;i++){
-  const a=i/(n*2)*TAU,k=i%2?.80:1.08+.09*Math.sin(i*2.7+b.id)+(t?.05*Math.sin(t*31+i*2):0);
-  c.lineTo(Math.cos(a)*r*k*1.08,Math.sin(a)*r*k*.94);
+let stamp=null; // One good egg, drawn big.
+function egg(c,x,y,r,a=0){
+ if(!stamp&&root.document?.createElement){
+  const v=root.document.createElement('canvas');v.width=v.height=112;const q=v.getContext?.('2d');
+  if(q){q.translate(56,56);shell(q,40);stamp=v}
  }
- c.closePath();c.lineJoin='round';c.fillStyle='#fff0df';c.fill();c.lineWidth=2;c.strokeStyle=ink;c.stroke();
+ c.save();c.translate(x,y);c.rotate(a);
+ if(stamp)c.drawImage(stamp,-1.4*r,-1.4*r,2.8*r,2.8*r);else shell(c,r);
+ c.restore();
+}
+const temper=b=>!doing(b,'cross')?0:b.act.step==='puff'?ease(cap(b.act.age/.18,0,1)):1;
+function shell(c,r){
+ const edge=()=>{c.beginPath();c.moveTo(0,-r*1.32);c.bezierCurveTo(r*.86,-r*1.2,r*1.32,r*.98,0,r);c.bezierCurveTo(-r*1.32,r*.98,-r*.86,-r*1.2,0,-r*1.32)};
+ edge();c.fillStyle='#e8bfa2';c.fill();
+ c.save();c.clip();oval(c,-r*.24,-r*.3,r*.98,r*1.22,white,0,.25);c.restore();
+ edge();c.lineWidth=r*.2;c.strokeStyle=ink;c.stroke();
+ oval(c,-r*.32,-r*.52,r*.2,r*.3,'#fff',0,.4);
+}
+// Ruffled right up. A ragged ring of feathers sits behind her and swells with her temper. Four hens, six shivers.
+function ruff(c,b,w,t){
+ const h=head(b),n=11,r=h.u*(1.06+.34*w),who=b.id%4,at=t?1+Math.floor(t*30)%6:0;
+ c.save();c.translate(-h.co*h.u*.1,-h.u*.34);c.scale(r,r);c.lineJoin='round';
+ shape(c,'ruff'+who+at,p=>{
+  for(let i=0;i<=n*2;i++){
+   const a=i/(n*2)*TAU,k=i%2?.80:1.08+.09*Math.sin(i*2.7+who)+(at?.05*Math.sin(at*TAU/6+i*2):0);
+   p[i?'lineTo':'moveTo'](Math.cos(a)*k*1.08,Math.sin(a)*k*.94);
+  }
+  p.closePath();
+ },'#fff0df',2/r,ink);
  c.restore();
 }
 function scowl(c,b,w,t){
@@ -556,8 +576,8 @@ function scowl(c,b,w,t){
   c.globalAlpha=w;c.fillStyle=glow;c.fillRect(-r,-r,2*r,2*r);c.globalAlpha=1;
  }else{ // The comb goes scarlet and stands on end.
   c.save();c.translate(-co*1.5*k,-6.5*k);c.scale(k*w,k*w);c.rotate(co*.16);
-  c.beginPath();c.moveTo(-5.5,2);c.quadraticCurveTo(-8.5,-5,-4,-6);c.quadraticCurveTo(-2.5,-11,.8,-7.5);c.quadraticCurveTo(4.5,-11,5,-5);c.quadraticCurveTo(9,-4.5,5.5,2);c.quadraticCurveTo(0,4,-5.5,2);c.closePath();
-  c.fillStyle='#ff2f26';c.fill();c.lineWidth=1.6;c.strokeStyle=ink;c.stroke();c.restore();
+  shape(c,'comb',p=>{p.moveTo(-5.5,2);p.quadraticCurveTo(-8.5,-5,-4,-6);p.quadraticCurveTo(-2.5,-11,.8,-7.5);p.quadraticCurveTo(4.5,-11,5,-5);p.quadraticCurveTo(9,-4.5,5.5,2);p.quadraticCurveTo(0,4,-5.5,2);p.closePath()},'#ff2f26',1.6,ink);
+  c.restore();
  }
  // One brow over each eye we can see, both pointing at the beak.
  const bx=co*r*.78,by=si*r*.4;
@@ -601,14 +621,15 @@ function after(c,g,b,motion){
 function floor(c,g,t){
  const s=g.horde,f=s.fury;if(!f)return;
  for(const q of f.yolk){
-  const grow=Math.min(1,(q.max-q.t)/.16),fade=cap(q.t/.9,0,1),seed=q.id*2.3;
-  c.save();c.translate(q.x,q.y);c.scale(1,.62);c.globalAlpha=fade;
-  c.beginPath();
-  for(let i=0;i<=14;i++){
-   const a=i/14*TAU,r=q.r*ease(grow)*(.94+.13*Math.sin(a*3+seed)+.07*Math.sin(a*5+seed*2));
-   if(i)c.quadraticCurveTo(Math.cos(a-TAU/28)*r*1.12,Math.sin(a-TAU/28)*r*1.12,Math.cos(a)*r,Math.sin(a)*r);else c.moveTo(r,0);
-  }
-  c.closePath();c.fillStyle='#fff6e2';c.fill();c.lineWidth=2.6;c.strokeStyle='#a5672f99';c.stroke();
+  const grow=Math.min(1,(q.max-q.t)/.16),fade=cap(q.t/.9,0,1),seed=q.id%8*2.3,big=Math.max(.05,ease(grow));
+  c.save();c.translate(q.x,q.y);c.scale(big,.62*big);c.globalAlpha=fade;
+  shape(c,'yolk'+q.id%8+'/'+q.r,p=>{
+   for(let i=0;i<=14;i++){
+    const a=i/14*TAU,r=q.r*(.94+.13*Math.sin(a*3+seed)+.07*Math.sin(a*5+seed*2));
+    if(i)p.quadraticCurveTo(Math.cos(a-TAU/28)*r*1.12,Math.sin(a-TAU/28)*r*1.12,Math.cos(a)*r,Math.sin(a)*r);else p.moveTo(r,0);
+   }
+   p.closePath();
+  },'#fff6e2',2.6/big,'#a5672f99');
   c.restore();c.save();c.globalAlpha=fade;
   const yx=q.x+6*Math.sin(seed),yy=q.y+2*Math.cos(seed),yr=17*grow;
   oval(c,yx,yy+2,yr*1.04,yr*.74,'#c46a12');oval(c,yx,yy,yr,yr*.7,yolk);oval(c,yx-yr*.34,yy-yr*.26,yr*.28,yr*.15,'#fff3c4',0,-.4);

@@ -1114,6 +1114,9 @@ cfg.arenaSize='classic';
 try{ const saved=JSON.parse(localStorage.getItem('ck-cfg')||'{}');Object.assign(cfg,CKPreferences.config(saved,Object.keys(MODES),Object.keys(MAPS)));cfg.arenaSize=arenaSize(saved?.arenaSize); }catch(e){} // A Duel lends its rules to the setup screen. The player's own stay saved until they choose others.
 let lent=null;
 function saveCfg(){ try{ localStorage.setItem('ck-cfg',JSON.stringify({...cfg,...lent})); }catch(e){} }
+// The rules still on loan go with the match, so Rematch and Change setup can show the same ones again.
+const loan=()=>lent&&Object.fromEntries(Object.keys(lent).map(k=>[k,cfg[k]]));
+function lend(rules){if(lent)return;lent=Object.fromEntries(Object.keys(rules).map(k=>[k,cfg[k]]));Object.assign(cfg,rules);}
 function returnRules(){if(lent){Object.assign(cfg,lent);lent=null;saveCfg();}}
 let CONTROLS=CKControls.fresh();try{CONTROLS=CKControls.normalize(JSON.parse(localStorage.getItem(CKControls.KEY)||'null'));}catch(_){}
 let rideBindings=CKControls.rideBindings(CONTROLS);
@@ -5797,9 +5800,9 @@ $('tHowto').onclick=()=>showScreen('howto');$('tLedger').onclick=openLedger;
 $('tSettings').onclick=()=>{ syncSettings(); showScreen('settings'); };
 $('setupBtn').onclick=()=>{ if(NET.role==='client') return;
  if(G?.horde){toMenu();openParty(true);return;}
- const duel=G?.duel?{...DUEL,diff:Object.keys(DIFFS).find(k=>DIFFS[k]===G.diff)||cfg.diff}:null;
+ const duel=G?.duel?{...DUEL,diff:Object.keys(DIFFS).find(k=>DIFFS[k]===G.diff)||cfg.diff}:G?.loan;
  // A couch party picks its next match where it picked the last one.
- if(SEATS?.filter(Boolean).length>1&&!NET.role){toMenu();openParty();return;} if(ADVENTURE)ADVENTURE.stop();cancelCup();newGame(true); paused=false; $('pauseBtn').hidden=true; showTouch(false); menuMusic(true); if(duel&&!lent){lent={mode:cfg.mode,bots:cfg.bots,diff:cfg.diff};Object.assign(cfg,duel);} buildSetup(); showScreen('setup'); };
+ if(SEATS?.filter(Boolean).length>1&&!NET.role){toMenu();openParty();return;} if(ADVENTURE)ADVENTURE.stop();cancelCup();newGame(true); paused=false; $('pauseBtn').hidden=true; showTouch(false); menuMusic(true); if(duel)lend(duel); buildSetup(); showScreen('setup'); };
 /* ---------- settings ---------- */
 let controlsDraft=null;
 function controlProfile(){const name=$('controlsProfile').value;return {name,pad:name.startsWith('pad'),value:name.startsWith('pad')?controlsDraft.pads[+name.slice(3)-1]:controlsDraft.keyboard[name]};}
@@ -6354,7 +6357,7 @@ function start(watch=false,checkpoint=null,replaceId=null,spice=cfg.spice){ cons
   const saved={mode:cfg.mode,bots:cfg.bots,diff:cfg.diff};
   try{Object.assign(cfg,DUEL,!lent&&quickRules().first?{diff:'easy'}:null);newGame(false);}finally{Object.assign(cfg,saved);}
   G.duel=true;matchMusic();
- }else{newGame(false);matchMusic();}
+ }else{newGame(false);G.loan=loan();matchMusic();}
  showScreen(null); paused=false; $('pauseBtn').hidden=false; showTouch(true); try{ if(!G.firstFight)localStorage.setItem('ck-played',String((+localStorage.getItem('ck-played')||0)+1)); }catch(e){}
  if(!G.horde)initArenaChaos();firstFightAccepted();productArenaStart();
  if(!G.horde)showBanner({title:CUP?'CUP ROUND '+(CUP.round+1)+' OF 3':G.mode==='race'?'RACE!':G.ents.length===2?'DUEL!':'FIGHT!',sub:G.map.name+'. '+(MODES[G.mode]?MODES[G.mode].name:'')+(G.mode==='ffa'&&G.ents.length>2?'. Every knight for themselves.':'.'),col:CUST,t:2,max:2},'objective','match:start','event');
@@ -6602,13 +6605,14 @@ function rematch(){
  if(G&&!G.demo&&G.over&&NET.role!=='client')productEvent('rematch_selected',{roundId:G.roundId,source:'results'});partyGo=!!SEATS;
  // Restart keeps the heat just played. A resumed save never changes the setting in the menu.
  if(G?.duel){start('duel');return;}
+ if(G?.loan)lend(G.loan);
  start(!!G?.horde,null,null,G?.horde?.spice);}
 // A match on this PC can be dealt again, or rebuilt, without a trip through the hall.
 function localMatch(){return !!G&&!G.demo&&!G.over&&!NET.role&&!CUP&&!practice&&!G.campaign&&!G.horde&&!G.firstFight;}
 $('pauseRestart').onclick=()=>{if(localMatch())rematch();};
 $('pauseSetup').onclick=()=>{if(localMatch())$('setupBtn').onclick();};
-// Start straight from a Duel's setup is another Duel. Any other choice there is the player's own, so it is kept.
-$('startBtn').onclick=()=>{if(NET.role==='host'){showLobby();sendLobby();return;}const duel=!!lent&&'mode'in lent&&'bots'in lent&&cfg.players===1;if(lent&&!duel){lent=null;saveCfg();}start(duel&&'duel');}; $('againBtn').onclick=rematch; $('menuBtn').onclick=toMenu; $('quitBtn').onclick=()=>NET.role?leaveOnline():toMenu();
+// Start straight from a Duel's setup is another Duel. A rule changed there is kept, and the rest go back after the match.
+$('startBtn').onclick=()=>{if(NET.role==='host'){showLobby();sendLobby();return;}const duel=!!lent&&'mode'in lent&&'bots'in lent&&cfg.players===1;start(duel&&'duel');}; $('againBtn').onclick=rematch; $('menuBtn').onclick=toMenu; $('quitBtn').onclick=()=>NET.role?leaveOnline():toMenu();
 $('resumeBtn').onclick=()=>setPause(false); $('pauseBtn').onclick=()=>setPause(!(paused||NET.menuOpen));$('matchOptions').onclick=()=>{syncSettings();showScreen('settings');};
 $('mixMute').onclick=()=>$('muteBtn').click();
 $('muteBtn').onclick=()=>{ muted=!muted;

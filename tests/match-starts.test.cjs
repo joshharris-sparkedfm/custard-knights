@@ -61,7 +61,17 @@ test('Start straight from that setup is another duel, and keeps nothing',()=>{
 test('a rule the player changes there is theirs, and is kept',()=>{
  const c=page();c.$('quickDuel').onclick();c.$('setupBtn').onclick();c.segs[0].press('full');
  assert.equal(c.disk().bots,'full');assert.equal(c.disk().mode,'heist','a rule they did not touch is still their own');
- c.$('startBtn').onclick();assert.equal(c.G.duel,undefined);assert.equal(c.dealt[1].mode,'lks');assert.equal(c.dealt[1].bots,'full');assert.equal(c.disk().mode,'lks');assert.equal(c.cfg.mode,'lks');
+ c.$('startBtn').onclick();assert.equal(c.G.duel,undefined);assert.equal(c.dealt[1].mode,'lks','the match is the one on the screen');assert.equal(c.dealt[1].bots,'full');
+ // Start used to save the whole screen, so one change cost the player every rule the Duel had lent.
+ assert.deepEqual(c.disk(),{...own,bots:'full'},'only what they changed');assert.deepEqual({...c.cfg},{...own,bots:'full'});
+});
+test('after that match Rematch and Change setup still show it, and still keep only what was changed',()=>{
+ const c=page();c.$('quickDuel').onclick();c.$('setupBtn').onclick();c.segs[0].press('few');c.$('startBtn').onclick();const kept={...own,bots:'few'};
+ for(let i=0;i<2;i++){c.rematch();assert.equal(c.dealt.at(-1).mode,'lks','the same match again');assert.equal(c.dealt.at(-1).bots,'few');assert.equal(c.G.duel,undefined);assert.deepEqual(c.disk(),kept);}
+ c.$('setupBtn').onclick();assert.deepEqual([c.cfg.mode,c.cfg.bots],['lks','few'],'the setup shows the match just played');assert.deepEqual(c.disk(),kept);
+ c.segs[1].press('steve');c.$('startBtn').onclick();assert.equal(c.dealt.at(-1).diff,'steve');assert.equal(c.dealt.at(-1).mode,'lks');assert.deepEqual(c.disk(),{...kept,diff:'steve'});
+ c.$('setupBtn').onclick();c.showScreen('menu');assert.deepEqual({...c.cfg},{...kept,diff:'steve'},'and going back gives the rest back');assert.equal(c.lent,null);
+ const plain=page();plain.start();plain.$('setupBtn').onclick();assert.equal(plain.lent,null,'nothing is on loan after an ordinary match');plain.rematch();assert.deepEqual(plain.disk(),own);
 });
 test('a friend says which version they have, so the host may leave seats empty',()=>{
  const said=[],guest=page(),conn={peer:'pal',send:m=>said.push(m),on:(name,f)=>{if(name==='open')f();}};

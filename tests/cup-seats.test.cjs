@@ -82,7 +82,7 @@ test('an online guest sends the same vote message as before',()=>{
  s.key('KeyD');s.key('KeyF');assert.deepEqual(s.log.map(m=>({...m})),[{t:'cup-ready',cupId:'c',round:0,choice:1,ready:false},{t:'cup-ready',cupId:'c',round:0,choice:0,ready:true}]);
 });
 test('the last swing of a round is not a vote for the next one',()=>{
- const show=slice('function showCup(){','\n $(\'end\')');assert.match(show,/if\(\$\('cupResults'\)\.hidden\)\{cupRover=null;cupCalm=performance\.now\(\)\+1200;\}/);
+ const show=slice('function showCup(){','\n $(\'end\')');assert.match(show,/if\(\$\('cupResults'\)\.hidden\)\{cupRover=null;cupCalm=performance\.now\(\)\+1200;cupHeat\.clear\(\);\}/);
  const s=sofa([{dev:'kb1'},{dev:'pad',idx:0}]);vm.runInContext('cupCalm=performance.now()+1200',s.c);
  s.key('KeyF');assert.equal(s.pad(0,{back:true}),true);assert.notEqual(s.c.document.activeElement,s.back);assert.equal(s.ready(1),false);
  s.wait(1300);s.key('KeyF');assert.equal(s.ready(1),true);

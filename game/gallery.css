@@ -247,7 +247,9 @@ body[data-text=large] #cupResults th{overflow-wrap:normal;padding-inline:4px}
 #joinKeys kbd{border:1px solid #f0bb75;border-radius:3px;background:#2a131c;color:#ffe4a6;box-shadow:0 2px 0 #9e5534;padding:2px 8px;font:900 15px Nunito,sans-serif}
 #cupResults .field>b{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 12px}
 #cupResults .cupKeys{display:inline-flex;align-items:center;gap:6px;color:#ffe3bd;font:800 14px/1.2 Nunito,sans-serif;white-space:pre}
-#cupResults .cupKeys kbd{border:1px solid #f0bb75;border-radius:3px;background:#2a131c;color:#ffe4a6;box-shadow:0 2px 0 #9e5534;padding:1px 7px;font:900 13px/1.4 Nunito,sans-serif}
+#cupResults .podiumActions kbd{display:none;margin-left:.7em;vertical-align:middle}
+body[data-input=kbm] #cupResults .podiumActions kbd[data-in=kbm],body[data-input=pad] #cupResults .podiumActions kbd[data-in=pad]{display:inline-block}
+#cupResults :is(.cupKeys,.podiumActions) kbd{border:1px solid #f0bb75;border-radius:3px;background:#2a131c;color:#ffe4a6;box-shadow:0 2px 0 #9e5534;padding:1px 7px;font:900 13px/1.4 Nunito,sans-serif}
 #cupResults .field.shared .row{grid-template-columns:repeat(3,minmax(0,1fr))}
 #cupResults .field.shared .row button.cupReady:last-child{grid-column:auto}
 #cupResults .field .row button.cupReady[aria-pressed=true]:last-child{background:#1f6b57;border-color:#ffd18d;color:#fff1c9;box-shadow:none}

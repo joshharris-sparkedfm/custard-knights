@@ -6408,7 +6408,7 @@ addEventListener('keydown',ev=>{
  const typing=ev.target?.matches('input,select,textarea');
  if(ev.code==='Tab'){const controls=menuControls(sc);if(!controls.length)return;const index=controls.indexOf(document.activeElement);if(index<0||ev.shiftKey&&index===0||!ev.shiftKey&&index===controls.length-1){ev.preventDefault();controls[ev.shiftKey?controls.length-1:0].focus();}return;}
  if(typing)return;
- if(cupVoting()&&cupType(ev)){ev.preventDefault();ev.stopImmediatePropagation();return;}
+ if(cupVoting()&&(cupType(ev)||/^(Numpad)?Enter$|^Space$/.test(ev.code)&&(ev.repeat||cupGo(document.activeElement)))){ev.preventDefault();ev.stopImmediatePropagation();return;}
  const arrows={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]};
  if(arrows[ev.code]){ev.preventDefault();ev.stopImmediatePropagation();menuNav(...arrows[ev.code]);return;}
  if(ev.code==='Enter'||ev.code==='Space'){ev.preventDefault();ev.stopImmediatePropagation();if(!ev.repeat)menuActivate();}
@@ -6795,10 +6795,10 @@ let CUP=null,cupStarting=false,partyCupRequested=false,cupRules=null;
 const cupKey=e=>e.netId?'peer:'+e.netId:'local:'+e.human;
 const cupLocalKeys=()=>NET.role==='client'?['peer:'+NET.peer.id]:(CUP?CUP.players.filter(p=>!p.peer&&p.connected&&localSeatNumbers().includes(p.seat)).map(p=>p.key):[]);
 function cupAllowsPeer(id){return !CUP||CUP.players.some(p=>p.peer===id&&p.connected);}
-const cupUI=CKCupUI.mount({root:$('stage'),localKeys:cupLocalKeys,isHost:()=>NET.role!=='client',canLeave:()=>!!SEATS,canReplay:()=>localSeatNumbers(true).length+(NET.role==='host'?NET.players.length-1:0)>0,onLeave:key=>partyLeave(Number(key.split(':')[1])-1),keysFor:cupKeysFor,onReady:cupReady,onNext:nextCupRound,onReplay:()=>{if(G)productEvent('rematch_selected',{roundId:G.roundId,source:'results'});partyGo=!!SEATS;startCup(CUP?.solo===true);},onExit:toMenu,mapName:k=>MAPS[k].name,mapThumb});
+const cupUI=CKCupUI.mount({root:$('stage'),localKeys:cupLocalKeys,isHost:()=>NET.role!=='client',canLeave:()=>!!SEATS,canReplay:()=>localSeatNumbers(true).length+(NET.role==='host'?NET.players.length-1:0)>0,onLeave:key=>partyLeave(Number(key.split(':')[1])-1),keysFor:cupKeysFor,onReady:cupReady,onNext:nextCupRound,onReplay:()=>{if(G)productEvent('rematch_selected',{roundId:G.roundId,source:'results'});partyGo=!!SEATS;startCup(CUP?.solo===true);},onExit:()=>{if(CUP?.status!=='between'||performance.now()>=cupCalm)toMenu();},mapName:k=>MAPS[k].name,mapThumb});
 function showCup(){if(!CUP||CUP.status==='playing')return;
  // The last swing of a round must not ready anybody up for the next one.
- if($('cupResults').hidden){cupRover=null;cupCalm=performance.now()+1200;}
+ if($('cupResults').hidden){cupRover=null;cupCalm=performance.now()+1200;cupHeat.clear();}
  $('end').hidden=true;const resultCue=musicCue;showScreen('cupResults');cueMusic(CUP.status==='complete'?(CKCup.winners(CUP).some(k=>cupLocalKeys().includes(k))?'victory':'defeat'):resultCue);cupUI.render(CUP);
  if(CUP.status==='complete'){
   if(sofaTally&&cupLocalKeys().length>1){const p=document.createElement('p');p.className='sofaLine';p.textContent=CKSofaTally.line(sofaTally);$('cupResults').querySelector('.cupLead')?.after(p);}
@@ -6839,12 +6839,28 @@ function finishCupRound(){
  const rows=G.ents.filter(e=>e.human||CUP.solo).map(e=>({key:e.human?cupKey(e):'rival:'+e.id,score:e.score,deaths:e.deaths,lives:e.lives,chick:e.chick,out:e.outAt||0,parries:e.parries||0,ringouts:G.log.filter(l=>l.k==='ko'&&l.src==='pit'&&l.a===e.id).length,pickups:G.log.filter(l=>l.k==='pickup'&&l.id===e.id).length}));
  if(CKCup.finish(CUP,G.roundId,rows)){if(CUP.status==='complete')productEvent('cup_completed',{roundId:G.roundId,eventId:'cup:'+CUP.id,format:'cup'});syncCup();}
 }
-function cupReady(key,choice,ready){if(!CUP)return;if(NET.role==='client'){if(NET.conn&&NET.conn.open)NET.conn.send({t:'cup-ready',cupId:CUP.id,round:CUP.round,choice,ready});}else{CKCup.ready(CUP,key,choice,ready);syncCup();}}
-function nextCupRound(){if(missingDevices().length){renderDeviceRecovery();return;}if(NET.role!=='client'&&CUP&&CKCup.advance(CUP))runCupRound();}
+function cupReady(key,choice,ready){if(!CUP)return;if(NET.role==='client'){if(NET.conn&&NET.conn.open)NET.conn.send({t:'cup-ready',cupId:CUP.id,round:CUP.round,choice,ready});}else{CKCup.ready(CUP,key,choice,ready);if(ready&&CKCup.canAdvance(CUP)){const now=performance.now();cupCalm=now+500;for(const k of cupHeat.keys())cupHeat.set(k,now);}syncCup();}}
+function nextCupRound(){if(missingDevices().length){askForSeat(nextCupRound);return;}if(NET.role!=='client'&&CUP&&CKCup.advance(CUP))runCupRound();}
 // Everyone votes and readies up with the controls they fight with.
 const cupVoting=()=>CUP?.status==='between'&&visibleScreen()?.id==='cupResults'&&$('deviceRecovery').hidden;
-const cupAtVotes=()=>{const el=document.activeElement;return !$('cupResults').contains(el)||/-(vote-\d|ready)$/.test(el.dataset.cupFocus||'');};
+const cupAtVotes=()=>{const el=document.activeElement;return !$('cupResults').contains(el)||el.dataset.led!==undefined||/-(vote-\d|ready)$/.test(el.dataset.cupFocus||'');};
 let cupRover=null,cupCalm=0; // the pad that walked the highlight away, and when a press counts again
+// When each seat last swung, until it has settled (0). Swings left over from the round, or from
+// getting ready, say nothing here until their owner has stopped for a moment.
+const cupHeat=new Map();
+function cupSettled(key){
+ const now=performance.now(),last=cupHeat.get(key);
+ if(last!==0&&(now<cupCalm||now-last<600)){cupHeat.set(key,now);return false;}
+ cupHeat.set(key,0);return now>=cupCalm;
+}
+// Enter, Space or A on the menu. With everyone in it starts the round, and it never takes a vote or Ready back.
+function cupGo(el){
+ const at=el?.dataset?.cupFocus||'',key=at.replace(/-(vote-\d|ready)$/,'');
+ if(!cupAtVotes()&&at!=='next')return false;
+ if(performance.now()<cupCalm)return true;
+ if(NET.role!=='client'&&CKCup.canAdvance(CUP)){nextCupRound();return true;}
+ return !!CUP.ready[key]&&(cupLocalKeys().length>1||!/-vote-/.test(at)||el.getAttribute('aria-pressed')==='true');
+}
 function cupSeats(){
  if(!CUP)return [];
  const keys=cupLocalKeys().filter(key=>CUP.players.some(p=>p.key===key&&p.connected)),guest=NET.role==='client',shared=keys.length>1;
@@ -6865,13 +6881,17 @@ function cupKeysFor(key){
  return s.keys?[s.keys.left[0],s.keys.right[0],s.keys.atk[0]].map(name):null;
 }
 function cupPress(seat,act){
- if(performance.now()<cupCalm)return;
+ if(act==='atk'&&!cupSettled(seat.key)||performance.now()<cupCalm)return;
  const vote=CUP.votes[seat.key]||0,ready=!!CUP.ready[seat.key];
  if(act==='back'){if(ready)cupReady(seat.key,vote,false);return;}
- if(act!=='atk'){const next=act==='right'?1:0;if(next!==vote)cupReady(seat.key,next,false);return;}
+ if(act!=='atk'){const next=act==='right'?1:0;if(next!==vote){
+  cupReady(seat.key,next,false);
+  // The highlight goes with the vote, so Enter can only ever confirm it.
+  if(document.activeElement?.dataset?.cupFocus===seat.key+'-vote-'+vote)document.querySelector('#cupResults [data-cup-focus="'+seat.key+'-vote-'+next+'"]')?.focus();
+ }return;}
  // A second swing never takes Ready back. Once everyone is in, it starts the round.
  if(ready){if(NET.role!=='client')nextCupRound();return;}
- cupReady(seat.key,vote,true);if(CKCup.canAdvance(CUP))cupCalm=performance.now()+500;
+ cupReady(seat.key,vote,true);
 }
 // Arrows and Space still work the menu for one person, and for anybody away from the votes.
 function cupType(ev){
@@ -6885,8 +6905,8 @@ function cupType(ev){
 }
 function cupPad(index,e){
  const seat=cupSeats().find(s=>s.pad===index);if(!seat)return false;
- if(performance.now()<cupCalm)return true;
- if(!seat.shared)return false;
+ if((e.a||e.pause||e.back)&&!cupSettled(seat.key)||performance.now()<cupCalm)return true;
+ if(!seat.shared)return !!e.a&&cupGo(document.activeElement);
  if(e.up||e.down){cupRover=index;return false;}
  if(!cupAtVotes()&&cupRover===index&&!e.pause){if(!e.back)return false;cupRover=null;document.querySelector('#cupResults [data-cup-focus$="-ready"]')?.focus();return true;}
  if(e.back&&!CUP.ready[seat.key]){cupRover=index;document.querySelector('#cupResults [data-back]').focus();return true;}

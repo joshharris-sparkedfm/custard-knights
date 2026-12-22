@@ -5249,7 +5249,7 @@ function prepareHonours(result){
  const place=s?(s.night?'The Long Night · Wave '+s.wave:'Wave '+s.wave+' of 15'):G.map?.name;
  $(result?'endPlace':'pausePlace').textContent=[mode,place].filter(Boolean).join(' · ');
  if(!result){
-  const status=people.map(e=>G.mode==='race'?e.laps+' laps':LIVES_MODES.has(G.mode)?e.lives+' lives':e.score).join(' / ');
+  const status=people.map(e=>G.mode==='race'?CKLedger.count(e.laps,'lap'):LIVES_MODES.has(G.mode)?CKLedger.count(e.lives,'life','lives'):e.score).join(' / ');
   const score=G.mode==='race'||LIVES_MODES.has(G.mode)?status:(people.length>1?'Local scores ':'Score ')+status;
   $('pauseContext').textContent=s?(s.phase==='build'?'Prepare the defences':'Hold the line')+' · Oven '+s.oven.hp+' / '+s.oven.max+
     CKHorde.RECIPES.filter(r=>Object.values(s.picks).includes(r.id)).map(r=>' · '+r.name).join('')+
@@ -5339,9 +5339,9 @@ function drawHonours(){
   else{const keep=ctx;ctx=px;try{drawKnight(e)}finally{ctx=keep}}
   px.restore();
   if(e.sulk)CKPodium.cloud(px,...over(i),t,quiet,sulkCloud);
-  // The arrow points up at the boots, clear of the armour.
-  if(e.tag){px.save();px.translate(x,y+sc*10+62);px.scale(1.9,1.9);CKTournamentArt.marker(px,0,0,e.tag,e.color,true);px.restore();}
  }
+ // The arrow points up at the boots. They go on last, so no shield hides a name.
+ honoursCast.forEach((e,i)=>{if(e.tag){const {x,y,size:sc}=spots[i];px.save();px.translate(x,y+sc*10+62);px.scale(1.9,1.9);CKTournamentArt.marker(px,0,0,e.tag,e.color,true);px.restore();}});
 }
 function drawCollectionPodiums(){for(const c of document.querySelectorAll('.collectionPodium'))if(c.getClientRects().length)drawCollectionPreview(c,loadProfile(1),{time:quietHall()?2.1:performance.now()/1000,pose:true});}
 
@@ -5585,7 +5585,7 @@ function writeLedger(roster){
  $('ledgerLine').hidden=true;
  if(G.horde||G.campaign||G.practice)return;
  const deeds=G.deeds||[],titles=CKAwards.award(G.ents.map(e=>({id:e.id,name:e.name,human:isMine(e),score:e.score,parries:e.parries,walk:e.walk})),deeds);
- [...$('board').children].forEach((li,i)=>{const t=titles.get(roster[i].id),s=document.createElement('small');n=document.createElement('i');s.className='silly';n.textContent=t.name;n.title=t.why;s.append(n);li.children[2].append(s);if(isMine(roster[i])){const why=document.createElement('em');why.textContent=t.why;s.append(why);}});
+ [...$('board').children].forEach((li,i)=>{const t=titles.get(roster[i].id),s=document.createElement('small'),n=document.createElement('i');s.className='silly';n.textContent=t.name;n.title=t.why;s.append(n);li.children[2].append(s);if(isMine(roster[i])){const why=document.createElement('em');why.textContent=t.why;s.append(why);}});
  const mine=G.ents.filter(isMine);if(!mine.length)return;
  const bot=id=>{const e=G.ents[id];return e&&!e.human&&NAMES.includes(e.name)?e.name:null;},met=[];
  for(const d of deeds){if(d.self||d.byId<0)continue;const by=G.ents[d.byId],who=G.ents[d.victimId];if(isMine(who)&&bot(d.byId))met.push({you:false,name:by.name});else if(isMine(by)&&bot(d.victimId))met.push({you:true,name:who.name});}
@@ -5673,7 +5673,7 @@ function grantMatch(award){
  if(pinned||next>=0&&!got.length){
   const bar=$('nextUnlock').querySelector('progress'),towards=PROG.earned-tierOf()*TIER_COST;
   bar.max=pinned?pinned.goal:(next+1-tierOf())*TIER_COST;bar.value=pinned?COLLECTION.progress[pinned.id]||0:towards;
-  $('nextUnlock').querySelector('span').textContent=pinned?pinned.name+' · '+bar.value+' of '+bar.max+' rounds':(bar.max-towards)+' coins to '+nm2(TRACK[next]);
+  $('nextUnlock').querySelector('span').textContent=pinned?pinned.name+' · '+bar.value+' of '+bar.max+' rounds':CKLedger.count(bar.max-towards,'coin')+' to '+nm2(TRACK[next]);
   $('nextUnlock').hidden=false;
  }
  $('endReward').hidden=false; if(got.length){ const keep=G.demo; G.demo=false; try{ sfx('unlock'); }catch(e){} G.demo=keep; }
@@ -5687,11 +5687,11 @@ function endMatch(remoteResults){
  $('setupBtn').textContent=G.horde?'Change players':'Change setup';
  $('againBtn').hidden=$('setupBtn').hidden=NET.role==='client';$('againBtn').textContent='Rematch'; $('menuBtn').textContent=NET.role==='host'?'Back to lobby':NET.role==='client'?'Leave':'Menu';
  const m=G.mode, sorted=G.ents.slice().sort((a,b)=>LIVES_MODES.has(m)?((b.chick?0:1)-(a.chick?0:1)||b.lives-a.lives||b.score-a.score||a.deaths-b.deaths):m==='race'?raceRank(a,b):b.score-a.score||a.deaths-b.deaths);
- let title,sub; const me=G.ents.find(isMine), myTeam=me?me.team:null;
+ let title,sub; const me=G.ents.find(isMine);
  // On a shared screen "you" could be anybody, so the winner is named.
  const solo=G.ents.filter(isMine).length<2,yours=e=>solo&&isMine(e);
  if(isTeams(m)){ let rs=0,bs=0; G.ents.forEach(e=>e.team==='red'?rs+=e.score:bs+=e.score); G.winners=rs===bs?[]:G.ents.filter(e=>e.team===(rs>bs?'red':'blue')); } else G.winners=[sorted[0]];
- if(isTeams(m)){ let rs=0,bs=0; G.ents.forEach(e=>e.team==='red'?rs+=e.score:bs+=e.score); const unit=m==='heist'?'pies':m==='flags'?'points':'KOs'; title=rs===bs?'Dead heat!':(rs>bs?'Red team wins!':'Blue team wins!'); const won=(rs>bs?'red':rs<bs?'blue':null); sub=`Red ${rs}, Blue ${bs} ${unit} on ${G.map.name}.`+(won&&myTeam?(won===myTeam?' Your side takes the pie.':' Not your side this time.'):''); }
+ if(isTeams(m)){ let rs=0,bs=0; G.ents.forEach(e=>e.team==='red'?rs+=e.score:bs+=e.score); const unit=m==='heist'?'pie':m==='flags'?'point':'KO'; title=rs===bs?'Dead heat!':(rs>bs?'Red team wins!':'Blue team wins!'); sub=`Red ${rs}, Blue ${CKLedger.count(bs,unit)} on ${G.map.name}.`+CKPodium.sides(G.ents.filter(isMine),G.winners); }
  else { const w=sorted[0]; title=yours(w)?'You win!':w.name+' wins!'; if(LIVES_MODES.has(m)) title=yours(w)?(m==='hotpie'?'You dodged the hot pie!':'You are the last knight standing!'):w.name+(m==='hotpie'?' survived the hot pie!':' is the last knight standing!'); if(m==='race') title=yours(w)?'You win the race!':w.name+' wins the race!';
   const n=CKLedger.plural,who=solo?'You':me?.name;sub=me?(LIVES_MODES.has(m)?`${who} finished #${sorted.indexOf(me)+1} with ${me.score} ${n(me.score,'KO')}.`:m==='kotp'?`${who} finished #${sorted.indexOf(me)+1} with ${me.score} ${n(me.score,'point')} on the pie.`:m==='race'?`${who} finished #${sorted.indexOf(me)+1}, ${me.finished?'over the line':me.laps+' '+n(me.laps,'lap')+' done'}.`:`${who} finished #${sorted.indexOf(me)+1} with ${me.score} ${n(me.score,'KO')} on ${G.map.name}.`):''; }
  if(G.horde){
@@ -5700,7 +5700,7 @@ function endMatch(remoteResults){
   s.record=CKWatchRecords.apply(CKWatchRecords.read(localStorage),{id:G.roundId,players:G.ents.filter(e=>e.human).length,wave:s.completed,foes:s.kills,night:!!s.night,spice:s.spice});
   if(s.record.applied)CKWatchRecords.write(localStorage,s.record.table);
   title=s.night?(s.record.beaten?'Your longest night!':'The oven burned to wave '+s.wave):won?'The oven stands!':'The oven went cold';
-  sub=(s.night?s.completed+' waves held · ':s.completed+' of 15 waves held · ')+s.kills+' foes turned back · '+s.builds+' defences · '+s.repairs+' repairs';
+  const n=CKLedger.count;sub=(s.night?n(s.completed,'wave')+' held · ':s.completed+' of 15 waves held · ')+n(s.kills,'foe')+' turned back · '+n(s.builds,'defence')+' · '+n(s.repairs,'repair');
   $('againBtn').textContent='Restart Horde';
  }
  offerNight(false);
@@ -5718,12 +5718,12 @@ function endMatch(remoteResults){
  const ol=$('board'); ol.innerHTML='';
  const roster=G.horde?G.ents:sorted;
  roster.forEach((e,i)=>{ const li=document.createElement('li'); if(isMine(e))li.className='me';
-  const big=LIVES_MODES.has(G.mode)?(e.chick?'out':e.lives+'♥'):G.mode==='race'?(e.finished?'done':e.laps+' laps'):String(e.score), small=G.mode==='heist'?`${e.score} pies`:G.mode==='race'?'':`${e.deaths} bonked`;
+  const big=LIVES_MODES.has(G.mode)?(e.chick?'out':e.lives+'♥'):G.mode==='race'?(e.finished?'done':CKLedger.count(e.laps,'lap')):String(e.score), small=G.mode==='heist'?CKLedger.count(e.score,'pie'):G.mode==='race'?'':`${e.deaths} bonked`;
   li.innerHTML=`<span class="ko">${i+1}</span><span class="dot" style="background:${e.color}"></span><span></span><span class="ko">${big}</span><span class="dd">${small}</span>`;
   if(G.horde){
    li.children[0].textContent=e.human?'P'+e.human:'AI';
-   li.children[3].textContent=e.score+' KOs';
-   li.children[4].textContent=e.human?(e.work||0)+' jobs':'';
+   li.children[3].textContent=CKLedger.count(e.score,'KO');
+   li.children[4].textContent=e.human?CKLedger.count(e.work||0,'job'):'';
   }
   li.children[2].textContent=e.name; ol.appendChild(li); });
  writeLedger(roster);

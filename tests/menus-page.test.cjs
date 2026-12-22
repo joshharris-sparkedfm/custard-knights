@@ -30,3 +30,88 @@ test('on a wide phone the arrows and a pad reach everything in Custom setup, Roo
   const under=+boxes.match(/=start \d+ (\d+)/)[1];a.equal(k.press('4','R',under),'easy',size);
  }
 });
+
+// Just enough of a page to build rows in.
+class Node{
+ constructor(tag){Object.assign(this,{tag,children:[],own:'',className:'',attr:{},hidden:false,title:'',css:{}});this.style={setProperty:(k,v)=>{this.css[k]=v}};const n=this;this.classList={add(c){n.className=(n.className+' '+c).trim()},toggle(){},remove(){},contains:c=>n.className.split(' ').includes(c)}}
+ get textContent(){return this.own+this.children.map(c=>c.textContent).join('')} set textContent(v){this.own=String(v);this.children=[]}
+ set innerHTML(html){this.own='';this.children=[...html.matchAll(/<(\w+)([^>]*)>([^<]*)<\/\1>/g)].map(([,tag,attr,text])=>{const n=new Node(tag);n.own=text;n.className=(attr.match(/class="([^"]*)"/)||[])[1]||'';return n})}
+ append(...list){for(const n of list)this.children.push(typeof n==='string'?Object.assign(new Node('#text'),{own:n}):n)} appendChild(n){this.append(n);return n}
+ replaceChildren(...list){this.own='';this.children=[];this.append(...list)} setAttribute(k,v){this.attr[k]=v} getAttribute(k){return this.attr[k]??null}
+ all(tag){return this.children.flatMap(c=>[...(c.tag===tag?[c]:[]),...c.all(tag)])}
+}
+function desk(){const nodes={};return {$:id=>nodes[id]??=new Node(id),document:{createElement:t=>new Node(t)},nodes}}
+const L=require('../game/ledger.js'),A=require('../game/silly-awards.js'),P=require('../game/podium.js');
+test('one of anything in the results table is one, in every mode',()=>{
+ const code=between(' const roster=G.horde?G.ents:sorted;','\n writeLedger(roster);');
+ const rows=(mode,ents,horde=null)=>{const d=desk(),c={...d,G:{mode,horde,ents},sorted:ents,ol:d.$('board'),isMine:e=>!!e.human,LIVES_MODES:new Set(['lks','hotpie']),CKLedger:L};vm.createContext(c);vm.runInContext(code,c);return d.$('board').children.map(li=>li.children[3].textContent+' / '+li.children[4].textContent)};
+ const e=(o={})=>({name:'x',score:0,deaths:0,laps:0,lives:0,color:'#fff',...o});
+ a.deepEqual(rows('race',[e({laps:1}),e({laps:2}),e({finished:61,laps:3}),e()]),['1 lap / ','2 laps / ','done / ','0 laps / ']);
+ a.deepEqual(rows('heist',[e({score:1}),e({score:2}),e()]),['1 / 1 pie','2 / 2 pies','0 / 0 pies']);
+ a.deepEqual(rows('ffa',[e({score:1,deaths:1})],{}),['1 KO / ']);a.deepEqual(rows('ffa',[e({human:1,score:2,work:1}),e({human:2,score:1})],{}),['2 KOs / 1 job','1 KO / 0 jobs']);
+ // The pause menu counts the same way, and so does the plate beside the match.
+ const status=page.match(/const status=people\.map\((.*?)\)\.join/)[1],say=(mode,e)=>new Function('G','CKLedger','LIVES_MODES','return '+status)({mode},L,new Set(['lks','hotpie']))(e);
+ a.equal(say('race',{laps:1}),'1 lap');a.equal(say('lks',{lives:1}),'1 life');a.equal(say('lks',{lives:2}),'2 lives');a.equal(say('ffa',{score:1}),1);
+ for(const f of ['index.html','game/match-ribbon.js','game/podium.js','game/ledger.js'])for(const [i,l] of read(f).split('\n').entries())a.doesNotMatch(l,/\.lives\+' lives'|\.laps\+' laps'|\.score\+' (KOs|pies)'/,f+' line '+(i+1));
+});
+test('your own row says why you got the silly title, and nobody else is explained',()=>{
+ const d=desk(),ents=[{id:0,name:'You',human:1,score:4,walk:200},{id:1,name:'Sir Loin',score:2,walk:90},{id:2,name:'Earl Grey',score:0,walk:20}],saved={};
+ for(const e of ents){const li=d.$('board').appendChild(new Node('li'));li.innerHTML='<span>1</span><span></span><span></span><span></span><span></span>';li.children[2].textContent=e.name}
+ const c={...d,G:{ents,mode:'ffa',mapKey:'courtyard',map:{name:'Castle Courtyard'},winners:[ents[0]],roundId:'r1',deeds:[{t:1,byId:1,victimId:0,src:'sword'}]},isMine:e=>!!e.human,cfg:{length:180},NAMES:['Sir Loin','Earl Grey'],CKLedger:L,CKAwards:A,localStorage:{getItem:k=>saved[k]??null,setItem:(k,v)=>{saved[k]=v}}};
+ vm.createContext(c);const before=new Set(Object.keys(c));vm.runInContext(between('function writeLedger(','\n// A court portrait'),c);c.writeLedger(ents);
+ const rows=d.$('board').children,won=A.award(ents,c.G.deeds);
+ for(const [i,li] of rows.entries()){const t=won.get(ents[i].id);a.equal(li.all('i')[0].textContent,t.name);a.deepEqual(li.all('em').map(n=>n.textContent),i?[]:[t.why],ents[i].name)}
+ a.ok(won.get(0).why);a.equal(d.$('ledgerLine').textContent.startsWith('First mark in the ledger: 4 KOs'),true);
+ a.deepEqual(Object.keys(c).filter(k=>!before.has(k)),['writeLedger'],'nothing may leak out of the function');
+});
+test('the ledger seals won titles in wax with their names, and paints every rival',()=>{
+ const d=desk(),won=[A.TITLES[1],A.TITLES[9]],table=L.normalize({v:1,rounds:1,wins:{ffa:1},titles:{[won[0].id]:1,[won[1].id]:3},rivals:{'Earl Grey':{you:1,them:4},'Sir Loin':{you:3,them:1}}}),faces=[];
+ const c={...d,localStorage:{getItem:()=>JSON.stringify(table)},CKLedger:L,CKAwards:A,CKWatchRecords:{read:()=>({}),rows:()=>[{wave:0}]},CKHorde:{SPICES:[{name:'Mild'},{name:'Hot'},{name:'Extra Hot'}]},MAPS:{courtyard:{},frost:{}},MODES:{ffa:{name:'Free-for-all'}},showScreen(){},rivalFace:names=>n=>{const f=new Node('canvas');f.of=n;faces.push(n);return f}};
+ vm.createContext(c);vm.runInContext(between('function openLedger(','\nfunction finalResults('),c);c.openLedger();
+ const sealed=d.$('ledgerTitles').children,bare=d.$('ledgerBare').children;
+ a.deepEqual(sealed.map(li=>li.textContent),[won[0].name,won[1].name+' ×3']);a.equal(bare.length,A.TITLES.length-2);a.ok(bare.every(li=>!li.textContent),'a locked title keeps its name to itself');
+ a.ok(sealed.every(li=>li.children[0].css['--y']<3),'wax');a.ok(bare.every(li=>li.children[0].css['--y']>=3),'only pressed into the paper');
+ const rivals=d.$('ledgerRivals').children;a.deepEqual(rivals.map(li=>[li.children[0].tag,li.children[0].of]),[['canvas','Earl Grey'],['canvas','Sir Loin']]);a.match(rivals[0].textContent,/Earl Grey1 : 4/);a.equal(rivals[0].className,'owed');
+});
+
+// Draw the results stage once and write down what went where.
+function drawStage(list,{t=9000,quiet=false}={}){
+ const log=[],spots=P.places(list),nodes={end:{hidden:false},cupResults:{hidden:true},firstLaunch:{hidden:true},pause:{hidden:true}},at=[[0,0]];
+ const px=new Proxy({},{get:(o,k)=>k==='save'?()=>at.push(at.at(-1).slice()):k==='restore'?()=>at.pop():k==='translate'?(x,y)=>{at.at(-1)[0]+=x;at.at(-1)[1]+=y}:k==='drawImage'?(img=>log.push({what:'cloud',img})):()=>({addColorStop(){}}),set:()=>true});
+ nodes.endCast={width:800,height:600,getContext:()=>px};
+ const cast=list.map((m,i)=>({r:16,seat:i,sulk:!m.won,honour:m.won,tag:m.tag||'',color:'#fff',place:spots[i]}));
+ const c={$:id=>nodes[id],honoursCast:cast,honoursStart:0,honoursFrame:0,performance:{now:()=>t},quietHall:()=>quiet,G:{},CKPodium:{...P,cloud:(...v)=>{log.push({what:'cloud',x:v[1],y:v[2]})}},liveCast:()=>false,CKArmour:{},combatBeat:0,sulkCloud:{},carpetShadow(){},KV:1,ctx:null,
+  drawKnight:e=>log.push({what:'knight',seat:e.seat,x:Math.round(at.at(-1)[0]),bow:e.bowRespect||0,glance:e.glance||0}),CKTournamentArt:{marker:(...v)=>log.push({what:'tag',text:v[3],x:at.at(-1)[0]})}};
+ vm.createContext(c);vm.runInContext(between('function drawHonours(','\nfunction drawCollectionPodiums'),c);c.drawHonours();return {log,spots};
+}
+test('the loser hangs their head under a cloud of their own, with their name at their feet',()=>{
+ const {log,spots}=drawStage([{won:true},{won:false,tag:'YOU'}]),of=w=>log.filter(e=>e.what===w);
+ a.deepEqual(of('knight').map(k=>k.x).sort((x,y)=>x-y),spots.map(s=>s.x).sort((x,y)=>x-y),'everybody in their own place');
+ const [winner,loser]=[0,1].map(i=>of('knight').find(k=>k.seat===i));a.ok(loser.bow>.6,'head down');a.equal(winner.bow,0);
+ a.equal(of('cloud').length,1);a.ok(Math.abs(of('cloud')[0].x-spots[1].x)<1);a.ok(of('cloud')[0].y<spots[1].y-spots[1].size*70,'over the head');
+ a.deepEqual(of('tag').map(t=>[t.text,t.x]),[['YOU',spots[1].x]]);
+ a.equal(drawStage([{won:true}]).log.filter(e=>e.what!=='knight').length,0,'no cloud and no arrow for a win');
+});
+test('with four sulking friends every name is drawn on top of every knight',()=>{
+ const {log}=drawStage([{won:true},...['P1','P2','P3','P4'].map(tag=>({won:false,tag}))]);
+ a.equal(log.filter(e=>e.what==='tag').length,4);a.ok(log.findIndex(e=>e.what==='tag')>log.findLastIndex(e=>e.what==='knight'),'a shield must not hide a name');
+});
+
+// Which rules a screen of this size really gets, in the order the page loads them.
+function rulesAt(css,w,h){
+ const out=[],ask=q=>q.split(',').some(p=>p.split(' and ').every(c=>{const m=c.match(/(min|max)-(width|height): ?([\d.]+)px/),o=c.match(/orientation: ?(\w+)/);return m?(m[1]==='min'?(m[2]==='width'?w:h)>=+m[3]:(m[2]==='width'?w:h)<=+m[3]):o?(o[1]==='landscape')===(w>h):false}));
+ const walk=s=>{for(let i=0;i<s.length;){const open=s.indexOf('{',i);if(open<0)return;let n=1,j=open+1;while(n&&j<s.length){if(s[j]==='{')n++;if(s[j]==='}')n--;j++}
+  const head=s.slice(i,open).trim(),body=s.slice(open+1,j-1);if(head.startsWith('@media')){if(ask(head.slice(6)))walk(body)}else if(!head.startsWith('@'))out.push([head,body]);i=j}};
+ walk(css.replace(/\/\*[^]*?\*\//g,''));return out;
+}
+const STYLES=[...page.matchAll(/<style[^>]*>([^]*?)<\/style>|<link rel="stylesheet" href="(game\/[^"]+)">/g)].map(m=>m[1]??read(m[2])).join('\n');
+const styled=(w,h)=>{const rules=rulesAt(STYLES,w,h);return (who,what)=>{let v;for(const [head,body] of rules)if(head.split(/,(?![^(]*\))/).some(s=>s.trim()===who))for(const d of body.split(';')){const i=d.indexOf(':');if(i>0&&d.slice(0,i).trim()===what)v=d.slice(i+1).trim()}return v}};
+test('a phone shows the modes and arenas in rows, with each picture beside its name',()=>{
+ const across=v=>+(v?.match(/^repeat\((\d+),/)||[0,1])[1];
+ for(const [w,h,modes,arenas] of [[844,390,4,7],[932,430,4,7],[568,320,4,3],[390,844,2,3],[360,640,2,3]]){
+  const get=styled(w,h),say=w+' x '+h;
+  a.equal(across(get('#setup #modeCards','grid-template-columns')),modes,say+' modes');a.equal(across(get('#setup #arenaCards','grid-template-columns')),arenas,say+' arenas');
+  a.equal(get('#setup #modeCards .card','display'),'grid',say);a.match(get('#setup #modeCards .card','grid-template-columns')||'',/^min\(46%,86px\) /,say+' picture beside the name');
+  a.equal(get('#setup #modeCards .card','min-height'),'50px',say+' eight modes have to fit above the arenas');
+ }
+});

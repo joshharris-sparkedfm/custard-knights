@@ -15,10 +15,19 @@
   const rank=won.slice().sort((a,b)=>b.score-a.score||a.deaths-b.deaths);
   return [...rank.slice(0,lost.length>2?1:3).map(e=>({e,won:true,here:false})),...lost];
  }
- // Places on the 800 x 600 stage. The dais runs from 140 to 660.
+ // Who took it, in words. On a shared screen both sides may be sitting here,
+ // so the ones on the step are named and nobody is told the wrong result.
+ function sides(here,won){
+  const took=here.filter(e=>won.includes(e));
+  if(!here.length||!won.length)return '';
+  if(took.length===here.length)return ' Your side takes the pie.';
+  return took.length?' '+took.map(e=>e.name).join(' and ')+(took.length>1?' take':' takes')+' the pie.':' Not your side this time.';
+ }
+ // Places on the 800 x 600 stage. The carpet in vigil.webp is an oval around
+ // 400, 485, 262 out to each side and 84 to the front and back. Boots stay on it.
  const EVEN=[[],[[400,478,3.85]],[[274,478,3.02],[526,478,3.02]],[[192,478,2.65],[400,506,2.65],[608,478,2.65]],[[319,513,2.13],[481,513,2.13],[205,440,1.917],[595,440,1.917]]];
- const FRONT=[[],[[400,470,3.5]],[[318,470,2.85],[482,470,2.85]],[[400,486,3.02],[262,446,2.4],[528,446,2.4]]];
- const SIDE=[[],[[670,490,2.3]],[[664,490,2.2],[136,490,2.2]],[[676,478,2.05],[124,478,2.05],[560,500,1.9]],[[688,464,1.9],[112,464,1.9],[572,500,1.85],[228,500,1.85]]];
+ const FRONT=[[],[[400,470,3.5]],[[318,470,2.85],[482,470,2.85]],[[400,486,3.02],[280,446,2.4],[520,446,2.4]]];
+ const SIDE=[[],[[624,500,2.3]],[[626,494,2.2],[174,494,2.2]],[[628,468,2],[172,468,2],[542,513,1.85]],[[616,456,1.85],[184,456,1.85],[530,513,1.75],[270,513,1.75]]];
  function places(list){
   const won=list.filter(m=>m.won).length,lost=list.length-won;
   if(!won||!lost)return EVEN[list.length].map(([x,y,size])=>({x,y,size}));
@@ -54,5 +63,5 @@
   c.globalAlpha=1;if(art?.naturalWidth)c.drawImage(art,-48,-34,96,62);
   c.restore();
  }
- return {cast,places,sulk,gloom,cloud};
+ return {cast,sides,places,sulk,gloom,cloud};
 });

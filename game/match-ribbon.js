@@ -134,7 +134,7 @@ function paint(c,g,api){
    }
    const label=mine(p)?(me?'YOU':'P'+p.human)+(p.name==='You'?'':'   '+p.name):p.name;
    text((ranked.indexOf(p)+1)+'. '+label,894,y,18,tint,'left',166,true);
-   text(lives?(p.chick?'OUT':p.lives+' lives'):race?(p.finished?'Done':'Lap '+Math.min(4,p.laps+1)):String(p.score),1128,y,18,tint,'right',64);
+   text(lives?(p.chick?'OUT':p.lives+(p.lives===1?' life':' lives')):race?(p.finished?'Done':'Lap '+Math.min(4,p.laps+1)):String(p.score),1128,y,18,tint,'right',64);
   });
  }
  c.restore();return target;

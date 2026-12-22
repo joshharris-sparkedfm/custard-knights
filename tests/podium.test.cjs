@@ -29,7 +29,9 @@ test('everybody fits on the stage, winners always larger and always nearest the 
   if(won+lost>5||lost&&won>3)continue;if(!lost&&won>4)continue;
   const list=[...Array(won).fill({won:true}),...Array(lost).fill({won:false})],spots=P.places(list);
   a.equal(spots.length,list.length);
-  for(const s of spots){a.ok(s.x-s.size*40>=20&&s.x+s.size*40<=780,won+'/'+lost+' sideways '+s.x);a.ok(s.y-s.size*110>0,won+'/'+lost+' cloud above the top');a.ok(s.y+s.size*10<540,won+'/'+lost+' below the step '+s.y)}
+  for(const s of spots){a.ok(s.x-s.size*40>=20&&s.x+s.size*40<=780,won+'/'+lost+' sideways '+s.x);a.ok(s.y-s.size*110>0,won+'/'+lost+' cloud above the top');a.ok(s.y+s.size*10<540,won+'/'+lost+' below the step '+s.y);
+   // Both boots on the carpet, not out among the candles.
+   for(const boot of [-13,13])a.ok(Math.hypot((s.x+boot*s.size-400)/262,(s.y-485)/84)<1,won+'/'+lost+' boot off the dais at '+s.x+','+s.y)}
   const mid=i=>Math.abs(spots[i].x-400),W=list.map((m,i)=>i).filter(i=>list[i].won),L=list.map((m,i)=>i).filter(i=>!list[i].won);
   for(const i of L)for(const j of W)a.ok(spots[i].size<spots[j].size&&mid(i)>mid(j)-1,won+'/'+lost);
  }
@@ -69,6 +71,18 @@ test('the pause menu and the Horde never bring in a stranger',()=>{
 });
 test('a costume chosen on the results dresses your knight, never the winner',()=>{
  a.match(slice("if(panel.id==='endPrizes')adapters.onChange","CKCollectionUI.reward("),/honoursCast\.find\(k=>k\.seat===1\)/);
+});
+test('a sofa split across both teams is told whose knight won, to match the picture',()=>{
+ const [p1,p2,p3]=['Player 1','Player 2','Player 3'].map(n=>knight(n)),bot=knight('Sir Prize');
+ a.equal(P.sides([p1,p2],[p2,bot]),' Player 2 takes the pie.');a.equal(P.sides([p1,p2,p3],[p1,p3]),' Player 1 and Player 3 take the pie.');
+ a.equal(P.sides([p1,p2],[p1,p2,bot]),' Your side takes the pie.');a.equal(P.sides([p1],[bot]),' Not your side this time.');a.equal(P.sides([p1,p2],[]),'');
+ // Whoever the words name is whoever stands on the step.
+ for(const won of [[p2,bot],[p1,p3],[p1]]){const step=P.cast([p1,p2,p3],won).filter(m=>m.won).map(m=>m.e.name);for(const n of step)a.ok(P.sides([p1,p2,p3],won).includes(n));}
+ const line=page.split('\n').find(l=>l.startsWith(' if(isTeams(m)){ let rs=0,bs=0;')&&l.includes('sub='));
+ const say=(ents,m='teams')=>{const c={isTeams:()=>true,m,G:{ents,winners:ents.filter(e=>e.team==='red'),map:{name:'Frosty Keep'}},isMine:e=>!!e.human,CKPodium:P,CKLedger:require('../game/ledger.js'),title:'',sub:''};vm.createContext(c);vm.runInContext(line+'\nelse 0;',c);return c.sub};
+ a.equal(say([{...p1,human:1,team:'blue',score:0},{...p2,human:2,team:'red',score:2}]),'Red 2, Blue 0 KOs on Frosty Keep. Player 2 takes the pie.');
+ a.equal(say([{...p1,human:1,team:'blue',score:1},{...bot,team:'red',score:2}]),'Red 2, Blue 1 KO on Frosty Keep. Not your side this time.');
+ a.equal(say([{...p1,human:1,team:'blue',score:1},{...bot,team:'red',score:2}],'heist'),'Red 2, Blue 1 pie on Frosty Keep. Not your side this time.');
 });
 test('two people on one sofa are told who won by name',()=>{
  const code=slice(' const solo=G.ents','if(LIVES_MODES.has(m)) title=');

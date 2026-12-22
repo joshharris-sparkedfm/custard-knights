@@ -724,7 +724,7 @@ select{font:inherit;font-weight:800;border:3px solid var(--ink);border-radius:12
           <p><strong>Swing</strong> fires your pickup. Hold Block and tap Swing to bash without spending ammo.</p>
           <p>Grab the same weapon to improve it up to level III. You keep its level until you fall.</p>
           <p>Face your target and <strong>Block</strong> just before impact to aim a return. Hold Block to bounce shots straight back.</p>
-          <details><summary>Gear and hazards</summary>Weapon pads hand out a <strong>Bow</strong>, <strong>Bomb Bag</strong>, <strong>Custard Cannon</strong>, <strong>Crossbow</strong> or <strong>Returning Croissant</strong>. Crossbow bolts pierce a line of knights but reload slowly; croissants fly back toward their wielder and hit each enemy once per throw. A timed block also redirects arrows and cannon shots. Bullets always bounce straight back. Bash a landed bomb away with Block + Swing. The fuse keeps burning, so dash clear if you’re late. Tap Swing just before a reload ends to queue a shot. Grab the same weapon again to level it up, up to level III. Levels last until defeat, even when ammo runs out or you swap weapons. Long Sword pickups also stack to III and last until defeat. Crates can hide power-ups. Watch for pits, spike traps, ice, conveyors, lava, mud, springs and portals.</details></div>
+          <details><summary>Gear and hazards</summary>Weapon pads hand out a <strong>Bow</strong>, <strong>Bomb Bag</strong>, <strong>Custard Cannon</strong>, <strong>Crossbow</strong> or <strong>Returning Croissant</strong>. Crossbow bolts pierce a line of knights but reload slowly; croissants fly back toward their wielder and hit each enemy once per throw. After a dash, face the returning pastry and tap Block just as it arrives to dash again. A reflection sends it home to the defender. A timed block also redirects arrows and cannon shots. Bullets always bounce straight back. Bash a landed bomb away with Block + Swing. The fuse keeps burning, so dash clear if you’re late. Tap Swing just before a reload ends to queue a shot. Grab the same weapon again to level it up, up to level III. Levels last until defeat, even when ammo runs out or you swap weapons. Long Sword pickups also stack to III and last until defeat. Crates can hide power-ups. Watch for pits, spike traps, ice, conveyors, lava, mud, springs and portals.</details></div>
         <div class="how"><b>Surviving chaos</b>
           <p>Knockouts fill the <strong>Chaos Meter</strong>. Break crates for useful surprises.</p>
           <p>Every thirty seconds, check the arena. A chicken stampede can turn a duel around.</p>
@@ -1097,6 +1097,8 @@ function sfx(k){ netfx('sfx',arguments); if(!AC||muted||!G||G.demo)return; sfxMi
  else if(k==='whiff')noise(.12,.05,900,'bandpass');
  else if(k==='landBomb'){tone(196,.08,'triangle',.14,104);tone(1060,.14,'sine',.075,820);noise(.05,.07,1200)}
  else if(k==='volley'){tone(480,.1,'square',.06,290);tone(1280,.22,'triangle',.1,1920,.018);noise(.055,.06,2800)}
+ else if(k==='turnCrust'){tone(525,.14,'triangle',.052,795);tone(1040,.13,'sine',.024,1550,.025)}
+ else if(k==='catchCrust'){tone(354,.072,'triangle',.13,205);tone(1060,.13,'sine',.103,1060,.02);tone(1590,.21,'sine',.08,1586,.066)}
  else if(k==='riposte'){tone(780,.11,'triangle',.12,1560);tone(1560,.19,'sine',.085,2130,.045)}
  else if(k==='parry'){tone(1800,.18,'square',.09,1200);tone(2600,.14,'triangle',.06,2000,.03);noise(.08,.06,3000)}
  else if(k==='bash'){tone(140,.16,'square',.12,60);noise(.1,.1,500,'lowpass')}
@@ -1507,6 +1509,18 @@ function shieldFx(kind,x,y,seed){
 function shieldTouch(b,kind){
  const r=b.r*sizeMul(b),mount=b.fx.steve||onHorse(b);
  shieldFx(kind,b.x+Math.cos(b.face)*r*.88,b.y+Math.sin(b.face)*r*.88-r*(mount?1.52:.96),b.id+Math.floor(G.clock*60));
+}
+// Resolve only on the host or in local play. A reflector now owns the
+// pastry. Their shield timing matters, regardless of the current weapon.
+function catchCrust(e,p){
+ if(!e.catchGuard||!e.blocking||!parryOk(e)||e.guardLock>0||e.dashT>0||e.stun>0)return;
+ const offset=p.x!==e.x||p.y!==e.y;
+ if(!blockedFrom(e,offset?p.x:e.x-p.vx,offset?p.y:e.y-p.vy))return;
+ e.catchGuard=false;
+ const spent=e.dashCd>0;
+ if(spent)e.dashCd=0;
+ shieldTouch(e,'catch');sfx('catchCrust');
+ if(spent)pickupLabel(e,'DASH RESET','#ffe397',.74);
 }
 function lowerGuard(b,broken){
  b.guardLock=COMBAT.guardLock;b.guard=0;b.blocking=false;
@@ -1938,11 +1952,14 @@ function update(dt){
   let inp=e.human?humanInput(e.human,e):G.horde?watchGame.bot(G,e):botInput(e,dt);if(e.human&&G.campaign&&ADVENTURE)inp=ADVENTURE.playerInput(inp);if(e.human&&isMine(e)&&!G.quietStory)productControls(e,inp);
   let {mx,my}=inp;
   if(mirror&&G.ev.owner!==e){mx=-mx;my=-my}
-  const physicalTrigger=!!inp.atk;
+  const physicalTrigger=!!inp.atk,physicalGuard=!!inp.block;
   if(e.stun>0){ mx=my=0; inp.atk=false; inp.dash=false; inp.block=false; }
   let len=Math.hypot(mx,my); if(len>1){mx/=len;my/=len;len=1}
   // blocking drains a guard meter; a brand-new block is a parry window
   let wantBlock=!!inp.block&&!isChicken(e)&&e.swing<=0&&e.slip<=0&&e.dashT<=0&&e.guardLock<=0&&e.charge<=0;
+  // Holding Block through a dash, stumble or bash does not time a catch.
+  if(!wantBlock||!e.blocking)e.catchGuard=wantBlock&&!e.hadBlockInput;
+  e.hadBlockInput=physicalGuard;
   if(wantBlock){ if(!e.blocking) e.blockAge=0; else e.blockAge+=dt; e.guard-=dt; if(e.guard<=0){ lowerGuard(e,false); wantBlock=false; } }
   else { e.blockAge=99; e.guard=Math.min(1.5,e.guard+dt); }
   e.blocking=wantBlock;
@@ -2047,7 +2064,9 @@ function update(dt){
  G.flock=G.flock.filter(c=>c.t>0);
  // projectiles
  for(const p of G.proj){
-  if(!CKWeapons.updateProjectile(p,dt))continue;
+  const outbound=p.k==='croissant'&&(!p.returning||p.owner!==p.returnOwner);
+  if(!CKWeapons.updateProjectile(p,dt,catchCrust))continue;
+  if(outbound&&p.returning&&p.owner.human)sfx('turnCrust');
   p.life-=dt; p.x+=p.vx*dt; p.y+=p.vy*dt;
   const c=tcol(p.x),r=trow(p.y);
   if(solid(c,r)){ p.life=0; hitCrate(c,r,1); if(p.k==='blob'){ G.decals.push({k:'splat',x:p.x-p.vx*.02,y:p.y-p.vy*.02,r:p.r*1.6,t:8}); burst(p.x,p.y,12,[CUST,CREAM],200);} else burst(p.x,p.y,5,[CREAM],120); continue; }
@@ -2062,6 +2081,7 @@ function update(dt){
      p.vx=Math.cos(b.face)*speed;p.vy=Math.sin(b.face)*speed;
     }else{p.vx=-p.vx;p.vy=-p.vy;}
     p.owner=b;
+    if(p.k==='croissant')p.returning=false;
     if(G.campaign&&ADVENTURE)ADVENTURE.event("reflect",{id:b.id});
     p.life=Math.max(p.life,.8); p.x+=p.vx*.03; p.y+=p.vy*.03;
     clang(b,p.x,p.y,aimed);
@@ -3600,6 +3620,22 @@ function emberLight(c,x,y,k,clock,falling=false){
 }
 // Blend away the initial grip offset without moving the ground contact,
 // changing collision positions, or attaching the shot to a moving rider.
+// Cut flakes from the lit pastry itself. They only stream on the way
+// home, so facing the crumbs also tells you which side to guard.
+function crustFlakes(c,age,still,impact){
+ if(joinery.naturalWidth!==1152)return;
+ const t=still?(impact?.083:.03):age;
+ for(let i=0;i<(impact?11:7);i++){
+  const side=i%2?1:-1,k=1.97*i;
+  const f=impact?t*3.34:(t*7.2+i/7)%1;
+  const x=impact?side*(16+i*4)*f:-12-65*f;
+  const y=impact?-(56+34*Math.sin(k))*f+81*f*f:side*(4+8*Math.cos(k))*f;
+  const r=(impact?10:7)*(1-.46*f);
+  c.save();c.translate(x,y);c.rotate(k+side*f*4);
+  c.globalAlpha*=Math.max(0,1-(impact?age*3.34:f));
+  c.drawImage(joinery,768+77,1344+36,38,40,-r/2,-r/2,r,.84*r);c.restore();
+ }
+}
 function fromHand(p,bomb){
  if(!p.cast)return p;
  const age=clamp((G.clock-p.cast.start)/(bomb?.18:.10),0,1);
@@ -3901,6 +3937,10 @@ function drawParts(){
    ctx.stroke();ctx.restore();
   }
   else if(p.kind==='flash'){ ctx.save(); ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=lf; const R=p.size*(.7+.3*(1-lf)), fg=ctx.createRadialGradient(p.x,p.y,1,p.x,p.y,R); fg.addColorStop(0,'rgba(255,250,220,1)'); fg.addColorStop(.35,'rgba(255,200,110,.7)'); fg.addColorStop(1,'rgba(255,120,60,0)'); ctx.fillStyle=fg; ctx.fillRect(p.x-R,p.y-R,R*2,R*2); ctx.restore(); }
+  else if(p.kind==='shieldContact'&&p.contact==='catch'){
+   ctx.save();ctx.translate(p.x,p.y);
+   crustFlakes(ctx,p.max-p.life,!SET.flash||quietScenery.matches,true);ctx.restore();
+  }
   else if(p.kind==='shieldContact'){CKArmour.shieldSparks(ctx,p.contact,p.x,p.y,p.max-p.life,p.seed,!SET.flash||quietScenery.matches);}
   else if(p.kind==='star'){ctx.globalAlpha=SET.flash?lf*.57:0;ctx.drawImage(impactDust.flour,p.x-p.size,p.y-p.size,p.size*2,p.size*2)}
   else if(p.kind==='smoke'||p.kind==='puff'){
@@ -4036,6 +4076,12 @@ function draw(){
    ctx.fillRect(-48,-1.5,40,3);
    regalia(tracer?2:bolt?1:0,5,0,0,tracer?24:bolt?40:45);
   }else if(p.k==='croissant'&&joinery.naturalWidth===1152){
+   if(p.returning){
+    const still=!SET.flash||quietScenery.matches;
+    ctx.fillStyle=lgrad(ctx,-71,0,-5,0,['rgba(255,166,59,0)','#ffca607d']);
+    ctx.fillRect(-71,-1.2,60,2.4);
+    crustFlakes(ctx,G.clock,still,false);
+   }
    ctx.rotate(G.clock*13);courtModel(ctx,4,7,0,0,46);
   }else if(p.k==='blob'&&silk.naturalWidth===1152){
    regalia(5,5,0,0,p.r*3.2,p.r*2.75);
@@ -4276,7 +4322,7 @@ function advanceFrame(now){
 /* ---------- UI ---------- */
 const $=id=>document.getElementById(id);
 /* Local observations contain only bounded enums and opaque local tokens. */
-const gameVersion='0.3.0-beta.139';
+const gameVersion='0.3.0-beta.140';
 let productEvents=null,productJoin=null;
 try{productEvents=window.CKProductEvents?.create({build:gameVersion,qa:new URLSearchParams(location.search).has('qa')});}catch(_){}
 const productRounds=new Map(),productIds=new Map();
@@ -5452,6 +5498,7 @@ function netFrame(){
  return {...snapshot(),seq:G.frameNumber};
 }
 function wireCast(p){
+ if(p.k==='croissant'&&p.returning)return ['back'];
  if(!p.cast||G.clock-p.cast.start>=.18)return [];
  return [r1(p.cast.x),r1(p.cast.y),Math.round((G.clock-p.cast.start)*1000)];
 }
@@ -5582,7 +5629,7 @@ function applySnap(s){
  if(s.md&&s.md.hill&&G.hill){ const h=s.md.hill; G.hill.x=h[0]; G.hill.y=h[1]; G.hill.r=h[2]; G.hill.t=h[3]; G.hill.contested=!!h[4]; G.hill.king=h[5]>=0?G.ents[h[5]]:null; }
  if(s.md&&s.md.pies&&G.pies){ s.md.pies.forEach((q,i)=>{ const pie=G.pies[i]; if(!pie) return; pie.x=q[1]; pie.y=q[2]; pie.home=!!q[3]; pie.carrier=q[4]>=0?G.ents[q[4]]:null; }); }
  G.pickups=(s.pk||[]).map(p=>({x:p[0],y:p[1],kind:p[2],tier:p[3],t:p[4]}));
- G.proj=(s.pr||[]).map(p=>({x:p[0],y:p[1],vx:p[2],vy:p[3],k:p[4],r:p[5],cast:p[4]==='croissant'?readCast(p,6):null}));
+ G.proj=(s.pr||[]).map(p=>({x:p[0],y:p[1],vx:p[2],vy:p[3],k:p[4],r:p[5],returning:p[4]==='croissant'&&p[6]==='back',cast:p[4]==='croissant'?readCast(p,6):null}));
  G.bombs=(s.bo||[]).map(b=>({x:b[0],y:b[1],z:b[2],t:b[3],fl:b[4],fuse:b[5],lvl:b[6],meteor:b[7],tx:b[8],ty:b[9],
   cast:readCast(b,12),hop:Number.isFinite(b[10])&&Number.isFinite(b[11])&&b[11]>0&&b[11]<=.341?{start:b[10],duration:b[11]}:null}));
  G.mines=(s.mi||[]).map(m=>({x:m[0],y:m[1],t:m[2],arm:0})); G.bees=(s.be||[]).map(b=>({x:b[0],y:b[1],t:b[2]})); G.flock=(s.fk||[]).map(c=>({x:c[0],y:c[1],vx:c[2]*380,vy:0,t:1,p:c[3]}));

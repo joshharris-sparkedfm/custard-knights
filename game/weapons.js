@@ -9,7 +9,7 @@
   const MAX_BULLET_LIFE = 0.65;
   const definitions = Object.freeze({
     crossbow: Object.freeze({ name: 'Crossbow', ammo: 4, tip: 'Crossbow: one fast bolt pierces a line of knights. Aim carefully: the reload is slower than a bow. Blocks reflect it.' }),
-    croissant: Object.freeze({ name: 'Returning Croissant', ammo: 3, tip: 'Croissant: throw, then reposition as it returns. One hit per enemy. Walls stop it; blocks reflect it.' })
+    croissant: Object.freeze({ name: 'Returning Croissant', ammo: 3, tip: 'Croissant: dash, then face the return and tap Block to ready another dash. Hits each foe once. Walls stop it.' })
   });
   // Kept separate so ordinary pads and supply drops never offer event weapons.
   const eventDefinitions = Object.freeze({
@@ -63,13 +63,14 @@
 
   // Call before the arena's normal position update. The total age never resets,
   // even if its normal reflection handler extends p.life or changes p.owner.
-  function updateProjectile(projectile, dt) {
+  function updateProjectile(projectile, dt, onCatch) {
     if (projectile && projectile.k === 'bullet') {
       if (!finite(dt) || dt < 0 || ![projectile.x, projectile.y, projectile.vx, projectile.vy].every(finite)) return expire(projectile);
       projectile.bulletAge = (finite(projectile.bulletAge) ? projectile.bulletAge : 0) + dt;
       return projectile.bulletAge >= MAX_BULLET_LIFE ? expire(projectile) : true;
     }
     if (!projectile || projectile.k !== 'croissant') return true;
+    if (projectile.life <= 0) return false;
     if (!finite(dt) || dt < 0 || ![projectile.x, projectile.y, projectile.vx, projectile.vy].every(finite)) return expire(projectile);
     const owner = projectile.owner;
     if (!owner || owner.dead || owner.falling > 0 || ![owner.x, owner.y].every(finite)) return expire(projectile);
@@ -89,7 +90,13 @@
       const dx = owner.x - projectile.x, dy = owner.y - projectile.y;
       const distance = Math.hypot(dx, dy);
       const speed = 700;
-      if (distance <= Math.max(22, speed * dt)) return expire(projectile);
+      if (distance <= Math.max(22, speed * dt)) {
+        // Only a physical arrival counts. Mark it spent before the arena
+        // observes the catch, even if a callback re-enters the simulation.
+        expire(projectile);
+        if (onCatch) onCatch(owner, projectile);
+        return false;
+      }
       projectile.vx = dx / distance * speed;
       projectile.vy = dy / distance * speed;
     }

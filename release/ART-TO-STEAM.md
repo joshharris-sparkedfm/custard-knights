@@ -1,13 +1,13 @@
 # Custard Knights • Windows production and launch brief
 
-22 December 2026 | Sparked FM Ltd | 0.3.0-beta.139 | PRIVATE PLAYTEST · STEAM HOLD
+22 December 2026 | Sparked FM Ltd | 0.3.0-beta.140 | PRIVATE PLAYTEST · STEAM HOLD
 This is the working record. The October beta.5 handoff describes an earlier export.
 
 ## Continue the current build
 
 [Resume on another PC](CONTINUE.md) · [Playtest tour and before and after pictures](PLAYTEST.md) · [Fitting room preview](../docs/fitting-room.webp)
 
-[Overnight priorities](OVERNIGHT.md) · [Latest local Windows build](../build/night/Beta139/Custard%20Knights.exe) · [Timed return comparison](../docs/timed-return.webp)
+[Overnight priorities](OVERNIGHT.md) · [Latest local Windows build](../build/night/Beta140/Custard%20Knights.exe) · [Timed return comparison](../docs/timed-return.webp)
 
 The following archives are the previous Beta 111 baseline. On the review PC, [play the verified Windows build](../build/Steam-Gatehouse/extracted/Custard%20Knights-win32-x64/Custard%20Knights.exe), [copy the portable ZIP](../build/Steam-Gatehouse/Custard-Knights-0.3.0-beta.111-Windows.zip), [compare outfits](../build/Steam-Gatehouse/FittingRoom/index.html) or watch [Oven Watch](../build/Steam-Gatehouse/Oven-Watch-111.mp4) and [Faction Front](../build/Steam-Gatehouse/Faction-Front-111.mp4). These large local files stay outside GitHub. Extract the entire ZIP before playing.
 
@@ -2795,3 +2795,12 @@ The first three probes include model preparation and drawing. The last isolates 
 - **Blender.** Rebuilt the iron shell with a brass socket and bent wick, and replaced the pastry beads with a continuous crescent of seven folds. Only the two held meshes changed in the exported kit. The launch drawing follows the palm into the existing projectile path without moving collision tests, fuses or ammo consumption. The Engineer also uses the new throwing pose. Guest frames carry the release offset and shot time.
 - **Checks.** Verified projected glove alignment to within 0.12 pixel in 216 sampled poses at radius 26. Reviewed 24 poses on each renderer, including the pony and Steve. Tested swaps, guards, thrusts, both ammunition cases, the Bomb volley lesson and 100-slot inputs. Both local peer suites passed with delayed frames. The guest kept an empty hand on duplicate snapshots. The scripted keyboard story route reached Homecoming and restored Angel Delight for Brawl.
 - **Windows.** All 700 source tests passed. Verified 237 packaged files, 23 tracks, isolated save and relaunch, simulated hang recovery and all 73 preserved files. Archive SHA-256 `a7053d2baf9270cff2bceb83b54eee6897d4945c3307351e210c334f340bb607`. The original crash, hardware and cross-network playtests, rights, signing and Steam approval remain open. Next measure the timing and readability of catching the Returning Croissant.
+
+## Loop 374 - Catch and dash
+
+[Play Beta 140](../build/night/Beta140/Custard%20Knights.exe) · [Before and after](../docs/catch.webp) · [Try the courtyard route](PLAYTEST.md#catch-and-dash)
+
+- **The move.** Throw a Returning Croissant and dash towards it. The rising note and trail of flakes mark the turn. Face the pastry and tap Block as it arrives. Catching inside the existing 120 ms parry window resets a spent dash once per guard. A reflection transfers the chance to the defender. Normal returns remain automatic. No extra ammo, damage, riposte or stored dash. The move works with a new pickup or an empty hand.
+- **Before and after.** With the same courtyard inputs, the pastry came back on tick 50 while stationary and tick 36 after dashing towards it. Beta 139 still had 517 ms to wait. The new catch let the knight dash back three ticks later. The pictures show ticks 30, 40 and 55 in each build. During development a shield held through stun incorrectly counted as a fresh press. Tracking the original input before applying stun fixed that.
+- **Checks.** Ran 21 scripted cases per renderer in the Windows package. A guard 117 ms before arrival worked, 133 ms did not. Checked the wrong direction, wall, lost owner, late press, holding through dash or stun, reflection, two simultaneous catches, the last throw, swaps, three tiers, keyboard, synthetic pad and guest. A delayed guest saw the return and one set of crumbs, sound and label after duplicate and out-of-order frames. The local Faction Front suite, landing thrusts, bomb returns and practice also passed. Human balance and independent networks are still open.
+- **Windows.** 703 source tests passed. Verified 237 packaged files, 23 tracks, isolated restart, simulated hang recovery and 73 preserved files. Archive SHA-256 `78c1e9f3004ea743d6b9fcc76ec15b9d08cd54d01e0336981c6721a6c088a625`. Next test whether one failed cutscene draw can stall Story. The intermittent crash, hardware, rights, signing and Steam approval remain open.

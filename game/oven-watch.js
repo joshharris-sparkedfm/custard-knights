@@ -50,15 +50,14 @@ function pack(g){
 }
 // Gate boards count runners twice and armoured hens three times for
 // planning. Helpers see only what the crew saw at the break.
-const gateWeight=r=>r.total+r.runner+2*r.heavy;
+const gateWeight=r=>r.total+r.runner+2*r.heavy+(r.perCall||0);
 // Read the same unopened gates as the painted boards. A saved break
 // and a live one must give the crew the same advice without a new draw.
 function briefing(s){
  const boss=rules.wave(s.wave).boss;
- if(boss?.id==='peck')return 'Lure Sergeant Peck into a barricade, then strike.';
- if(boss?.id==='coop')return 'The Siege Coop opens both side gates. Parry its ram.';
- if(boss?.id==='mother')return 'Dodge Motherclukka. Leave guards at both side gates.';
  const rows=rules.forecast(s),names=['top','middle','bottom'];
+ if(boss?.id==='peck')return 'Lure Sergeant Peck into a barricade, then strike.';
+ if(rows[0].perCall)return boss.name+' calls '+rows[0].perCall+' hens per side. '+(boss.id==='coop'?'Parry its ram.':'Dodge her charge.');
  const bundle=rows.findIndex(r=>r.bundle);
  if(bundle>=0&&s.wood<rules.WOOD_LIMIT)return 'Catch the wood runner at the '+names[bundle]+' gate.';
  const repair=rules.quote(s,s.oven);
@@ -227,6 +226,10 @@ function install(api){
     if(rules.intercept(s,b,e)){
      api.float(b.x,b.y-66,'+1 wood early',colour);
      api.sound('unlock');
+    }
+    if(e.human&&e.swingKind==='bash'&&rules.holdCall(s,b)){
+     api.sound('gateBell',2);
+     message(s,(b.state==='tell'?'Dodge now!  ':'')+'Both side gates delayed  +'+rules.callHold+'s',1.15);
     }
     const counter=api.counter?.(e);
     if(b.hp>0&&b!==s.boss&&kb>0){
@@ -537,8 +540,12 @@ function install(api){
   for(let i=0;i<3;i++){
    const d=s.doors[i];
    d.hold=Math.max(0,d.hold-dt);
-   const open=s.phase==='attack'&&(d.hold>0||i===next||!!s.brood&&i!==1);
-   d.lift=cap(d.lift+dt*(open?5.6:-3.6),0,1);
+   // The bar holds back only the summoned flock. Never show a shut
+   // door in front of a regular hatch or a bird still on its ramp.
+   const call=i!==1&&s.brood,bar=call?.held&&rules.firstPair(call)&&call.delay>.36;
+   const open=s.phase==='attack'&&(d.hold>0||i===next||call&&!bar);
+   d.lift=cap(d.lift+dt*(open?5.6:bar?-6.5:-3.6),0,1);
+   d.brace=bar&&!open&&!d.lift?Math.min((d.brace||0)+dt*7,1,(call.delay-.36)*7):0;
   }
   const event=rules.tick(s,dt);
   if(event==='start'){spawn(s);deploy(g);}
@@ -626,14 +633,16 @@ function model(c,i,x,y,w){
 const books=new Image();books.src='game/recipes.webp';
 const kits=new Image();kits.src='game/joinery.webp';
 const hatches=new Image();hatches.src='game/hatches.webp';
+const braces=new Image();braces.src='game/hatch-brace.webp';
 function hutch(c,s,t){
  const build=s.phase==='build',rows=build?rules.forecast(s):null;
  const peak=build?Math.max(...rows.map(r=>r.total)):0;
  for(let i=0;i<3;i++){
   const x=1180,y=watch.lanes[i],d=s.doors[i],opening=d.lift;
-  const frame=t?Math.round(opening*7):opening>.45?7:0;
+  const held=d.brace>0&&braces.naturalWidth===1536;
+  const frame=held?(t?Math.round(d.brace*7):7):t?Math.round(opening*7):opening>.45?7:0;
   c.save();shadow(c,x,y-9,104);
-  if(hatches.naturalWidth)c.drawImage(hatches,384*(frame%4),384*Math.floor(frame/4),384,384,x-114,y-148,228,228);
+  if(hatches.naturalWidth)c.drawImage(held?braces:hatches,384*(frame%4),384*Math.floor(frame/4),384,384,x-114,y-148,228,228);
   if(opening){
    c.save();c.globalCompositeOperation='screen';
    c.translate(x-22,y);c.scale(1,.48);
@@ -643,21 +652,36 @@ function hutch(c,s,t){
    c.fillStyle=pool;c.fillRect(-161,-125,291,250);c.restore();
   }
   if(s.brood&&i!==1){
-   // These lamps belong to the doors, so a successful parry cannot
-   // extinguish the warning for reinforcements already called.
-   for(const dir of [-1,1])model(c,58+Math.floor(t*11)%4,x-24+dir*42,y-55,74);
+   // Light the brass crest and the exposed lantern in the baked view.
+   // The far lantern is hidden by the open left leaf. The signal lasts
+   // through a parry because the flock is already on its way.
+   c.save();c.globalCompositeOperation='screen';
+   const intensity=t?.90+.10*Math.sin(t*7):.9;
+   c.globalAlpha=intensity;
+   for(const [u,v,r] of [[156,159,32],[225,229,24]]){
+    const a=x-114+u*228/384,b=y-148+v*228/384;
+    const light=c.createRadialGradient(a,b,0,a,b,r);
+    light.addColorStop(0,held?'#b3ecff':'#fff6a2');
+    light.addColorStop(.37,held?'#388dfb86':'#ff701098');
+    light.addColorStop(1,held?'#388dfb00':'#ff701000');
+    c.fillStyle=light;c.fillRect(a-r,b-r,r*2,r*2);
+   }
+   c.restore();
   }
   if(build){
    const r=rows[i],hot=r.total===peak||r.boss||r.bundle;
    const special=[r.runner&&r.runner+' fast',r.heavy&&r.heavy+' heavy'].filter(Boolean).join(' · ');
    const xx=x-(rules.recipes(s).length?77:136);
-   const line=r.boss?'Boss + '+r.total:r.total===0?'Clear':(r.bundle?'Wood · ':'')+r.total+' '+(r.total===1?'hen':'hens');
-   const mid=y-29;
+   const call=r.perCall?'+'+r.perCall+(s.wave===10?' per bell':' per call'):'';
+   const line=r.boss?'Boss + '+r.total:r.total===0?(call?'0 scheduled':'Clear'):(r.bundle?'Wood · ':'')+r.total+' '+(r.total===1?'hen':'hens');
+   const tall=call&&special,mid=y-29,shift=tall?-10:0;
    c.fillStyle='#30151d';c.fillRect(xx-45,mid,7,45);c.fillRect(xx+38,mid,7,45);
-   if(kits.naturalWidth)c.drawImage(kits,512,512,512,512,xx-87,mid-87,174,174);
-   else plaque(c,xx-79,mid-30,158,60);
-   label(c,xx,mid-(special?10:0),line,hot?gold:cream,22);
-   if(special)label(c,xx,mid+12,special,cream,16);
+   const h=tall?246:174;
+   if(kits.naturalWidth)c.drawImage(kits,512,512,512,512,xx-87,mid-h/2,174,h);
+   else plaque(c,xx-79,mid-(tall?42:30),158,tall?84:60);
+   label(c,xx,mid+shift-(special||call?10:0),line,hot?gold:cream,22);
+   if(special)label(c,xx,mid+12+shift,special,cream,16);
+   if(call)label(c,xx,mid+(tall?23:12),call,gold,18);
   }
   c.restore();
  }
@@ -871,12 +895,13 @@ watch.hud=function(c,g){
  const s=g.horde,w=rules.wave(s.wave),build=s.phase==='build';
  c.save();root.CKMatchRibbon.band(c);
  const offer=build&&rules.recipes(s).length;
+ const callLesson=build&&['coop','mother'].includes(w.boss?.id);
  const candidate=!build&&!s.boss&&g.ents.find(e=>e.human&&rules.stokeTarget(s,e));
  // Keep the counter window clear of player names in a crowded melee.
  const counter=s.boss?.stun>0;
  const warning=watch.warning(g);
  const action=counter?'Strike now · '+(Math.ceil(s.boss.stun*10)/10).toFixed(1)+'s':
-  warning|| (offer?'Choose a recipe':build?'Build or repair':s.boss?'Protect the oven':candidate?'Stoke a defence':'Keep the flock out');
+  warning|| (offer?'Choose a recipe':callLesson?'On the call, bash the boss':build?'Build or repair':s.boss?'Protect the oven':candidate?'Stoke a defence':'Keep the flock out');
  const centre=(x,y,t,px,w,tint=cream)=>{
   c.textAlign='center';c.textBaseline='middle';c.fillStyle=tint;
   c.font=px+'px "Lilita One",sans-serif';c.fillText(t,x,y,w);
@@ -890,7 +915,7 @@ watch.hud=function(c,g){
   meter(c,614,47,228,s.boss.hp/s.boss.max,rose);
  }else if(build){
   centre(728,25,offer?'Swing to choose':w.boss?'Next up    '+w.boss.name:'Ring the bell',20,250);
-  centre(728,51,offer?'Skip for 3 extra wood':'Swing at a plot to build',17,250,gold);
+  centre(728,51,offer?'Skip for 3 extra wood':callLesson?'Block + Swing delays hens':'Swing at a plot to build',17,250,gold);
  }else{
   const rescue=!candidate&&s.hens.length>1&&s.hens.some(b=>watch.atOven(s,b));
   const runner=!candidate&&!rescue&&s.hens.find(b=>b.bundle);

@@ -4,6 +4,14 @@ Start in the hall. The red book opens Story. The projector opens Films, where yo
 
 ![The current Windows hall](../docs/hall-111.webp)
 
+## Hold the side gates
+
+In Oven Watch the Siege Coop rings its bell on wave 10. Motherclukka calls a flock on wave 15. Each side gate lists the regular wave first. The last line tells you how many extra birds to expect each time the boss calls. Two per side means four in all. Motherclukka sends eight.
+
+If you are close to the boss when it calls, hold Block and tap Swing towards it before the first pair arrives. Look for the crossbars and blue lamps. Your partners have another 0.8 seconds to reach the sides. Regular hens keep their schedule. A second bash cannot extend the same delay. Get clear of Motherclukka's charge or be ready to defend against the ram.
+
+![Wave 15 before and after, with the same seed and inputs. The top gate has no regular hens. It can still admit four per call. On the right, the bash delayed both gates while Motherclukka kept her aim.](../docs/boss-calls.webp)
+
 ## Keep watching after a failed frame
 
 In The Uninvited Guest, compare Mabel’s line at 15 seconds with the recruit’s reaction at 16 seconds. The playhead and captions should continue even if the picture fails. If only the chapter illustration is available, you can still pause, seek, replay or skip. Wait for the last line to start the encounter normally. In Films, select the clip again to reload its art.

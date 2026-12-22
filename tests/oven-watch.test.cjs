@@ -712,3 +712,36 @@ test('the next break clears assignments and a returning crew picks its own gates
  assert.ok(checkpoint.state.changedCrew);
  assert.deepEqual(away.posts(),[2]);
 });
+
+test('a spare covers a side door with no regular flock if a boss can call through it',()=>{
+ for(const [wave,seed] of [[10,17352],[15,206681]]){
+  for(const ring of [false,true]){
+   const {posts,s}=gateCrew([ring?-1:2,1,2],{wave,seed,ring});
+   assert.equal(rules.forecast(s)[0].total,0);
+   assert.deepEqual(posts(),[0]);
+   assert.deepEqual(gateCrew([1],{wave,seed}).posts(),[0,1,2]);
+  }
+ }
+});
+
+test('a scheduled hatch opens its own bar while the summoned pair waits',()=>{
+ const {s,b,advance}=ramTrial(0);
+ b.special=0;advance(1);
+ assert(rules.holdCall(s,b));advance(25);
+ assert.equal(s.doors[0].brace,1);
+ assert.equal(s.doors[2].brace,1);
+ while(rules.peek(s).lane!==2)s.seed++;
+ s.spawnIn=.3;advance(18);
+ assert.equal(s.doors[0].brace,1);assert.equal(s.doors[0].lift,0);
+ assert.equal(s.doors[2].brace,0);assert.equal(s.doors[2].lift,1);
+ advance(2);assert.equal(s.hens.length,1);assert.equal(s.hens[0].lane,2);
+ assert.equal(s.brood.left,4);
+});
+test('a boss defeated before calling has no pending flock or bars',()=>{
+ const {s,advance}=ramTrial(0);
+ s.boss=null;s.pending=0;
+ assert.equal(rules.rally(s),false);
+ advance(1);
+ assert.equal(s.phase,'build');assert.equal(s.wave,11);
+ assert(s.doors.every(d=>!d.brace));assert(!s.brood);
+});

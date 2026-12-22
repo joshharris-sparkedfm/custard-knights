@@ -1179,6 +1179,10 @@ let ws;chrome.stderr?.on('data',d=>diagnostics+=d);process.on('exit',()=>chrome.
  if(process.argv.includes('--workshop')){
   await require('./workshop.cjs')({OUT,errors,run});ws.close();chrome.kill();return;
  }
+ if(process.argv.includes('--side-gates')){
+  await require('./side-gates.cjs')({errors,run,snap,software});
+  ws.close();chrome.kill();return;
+ }
  if(process.argv.includes('--guard-gates')){
   await require('./guard-gates.cjs')({errors,run,snap,software});
   ws.close();chrome.kill();return;

@@ -118,9 +118,17 @@ function peek(s,order=s.hatched||0,seed=s.seed,lanes=3){
  const type=s.wave>=4&&order%5===4?'heavy':s.wave>=3&&order%3===2?'runner':'hen';
  return {lane,type,seed,bundle:s.wave%5===4&&order===5&&type==='runner'};
 }
+// The boss calls from both side doors independently of the wave seed.
+const calls=Object.freeze({
+ coop:Object.freeze({perGate:2,limit:4}),
+ mother:Object.freeze({perGate:4,limit:5})
+});
+const callHold=.8;
 function forecast(s){
  const build=s.phase==='build',w=wave(s.wave);
  const rows=Array.from({length:3},(_,i)=>({total:0,hen:0,heavy:0,runner:0,boss:i===1&&build?w.boss?.name||null:null}));
+ const call=calls[(build?w.boss:s.boss)?.id];
+ if(call)rows[0].perCall=rows[2].perCall=call.perGate;
  const count=build?w.total:s.pending;
  let seed=s.seed;
  for(let j=0;j<count;j++){
@@ -132,12 +140,24 @@ function forecast(s){
  return rows;
 }
 function rally(s){
- const boss=s.boss;
- if(s.phase!=='attack'||!boss||s.brood||!['mother','coop'].includes(boss.id))return false;
- const queen=boss.id==='mother',batch=boss.batch||0;
- if(batch>=(queen?5:4))return false;
+ const boss=s.boss,call=calls[boss?.id];
+ if(s.phase!=='attack'||!call||s.brood)return false;
+ const batch=boss.batch||0;
+ if(batch>=call.limit)return false;
  boss.batch=batch+1;
- s.brood={left:queen?8:4,delay:1.15,queen};
+ s.brood={left:call.perGate*2,delay:1.15,queen:boss.id==='mother'};
+ return true;
+}
+function firstPair(q){
+ return q&&q.left===calls[q.queen?'mother':'coop'].perGate*2;
+}
+function holdCall(s,boss){
+ // Only the first live contact inside the warning can buy time. Once
+ // the hatch is ready, even a crowded court cannot reopen this window.
+ const q=s.brood;
+ if(s.phase!=='attack'||!boss||boss!==s.boss||!(boss.hp>0)||
+    !firstPair(q)||q.held||!(q.delay>0))return false;
+ q.delay+=callHold;q.held=true;
  return true;
 }
 function sideHatch(s){
@@ -172,7 +192,11 @@ function tick(s,dt){
   return;
  }
  s.time+=dt;s.spawnIn=Math.max(0,s.spawnIn-dt);
- if(s.brood)s.brood.delay=Math.max(0,s.brood.delay-dt);
+ if(s.brood){
+  // Do not leave a fractional remainder that costs a whole extra tick.
+  const next=s.brood.delay-dt;
+  s.brood.delay=next<1e-9?0:next;
+ }
  if(s.pending||s.hens.length||s.boss||s.brood)return;
  s.completed=s.wave;s.shots.length=0;
  for(const p of s.sites)p.fuel=0;
@@ -182,6 +206,6 @@ function tick(s,dt){
  s.phase='build';s.time=recipes(s).length?30:20;
  return 'build';
 }
-const api={LAST,WOOD_LIMIT,intercept,BOSSES,TYPES,RECIPES,recipes,choose,earnings,wave,create,quote,build,stokeTarget,stoke,start,peek,forecast,hatch,rally,sideHatch,tick};
+const api={LAST,WOOD_LIMIT,intercept,BOSSES,TYPES,RECIPES,recipes,choose,earnings,wave,create,quote,build,stokeTarget,stoke,start,peek,forecast,hatch,rally,firstPair,holdCall,callHold,sideHatch,tick};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.CKHorde=api;
 })(globalThis);

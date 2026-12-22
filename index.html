@@ -3990,7 +3990,13 @@ function buildCustardLayer(){
  // Twice the size while it is out. drawCustardFlood hands the memory back.
  if(custCv.width!==W*2){custCv.width=W*2;custCv.height=H*2;}
  const c=custCv.getContext('2d');c.setTransform(2,0,0,2,0,0);c.clearRect(0,0,W,H);
- if(!CKTrifle.pour(c,floodable,{cols:COLS,rows:ROWS,T,OY})){c.fillStyle=CU.body;for(let r=0;r<ROWS;r++)for(let q=0;q<COLS;q++)if(floodable(q,r))c.fillRect(q*T,OY+r*T,T,T);}
+ // It runs right up to a plinth or the well and laps round it, so a round thing has a round hole.
+ const tile=(q,r)=>G.grid[r]?.[q],wet=(q,r)=>floodable(q,r)||fittings.naturalWidth===1152&&(tile(q,r)==='W'||tile(q,r)==='w');
+ if(CKTrifle.pour(c,wet,{cols:COLS,rows:ROWS,T,OY})){for(let r=0;r<ROWS;r++)for(let q=0;q<COLS;q++)if(wet(q,r)&&!floodable(q,r)){
+  if(tile(q,r)==='W')CKTrifle.lap(c,(q+.5)*T,OY+(r+.5)*T,T);
+  else if(tile(q-1,r)!=='w'&&tile(q,r-1)!=='w')CKTrifle.lap(c,(q+1)*T,OY+(r+1)*T-2,T*1.92);
+ }}
+ else{c.fillStyle=CU.body;for(let r=0;r<ROWS;r++)for(let q=0;q<COLS;q++)if(floodable(q,r))c.fillRect(q*T,OY+r*T,T,T);}
  custBuilt=G.clock;custKey=floodKey();
 }
 function drawCustardFlood(ev){ const a=Math.min(1,(ev.max-ev.t)*1.6,ev.t*2), still=stillNow(), t=still?0:G.clock;
@@ -4002,11 +4008,11 @@ function drawCustardFlood(ev){ const a=Math.min(1,(ev.max-ev.t)*1.6,ev.t*2), sti
  ctx.drawImage(custCv,0,0,W,H);
  if(lip)for(const [tint,wide] of [['rgba(255,236,160,.55)',30],['rgba(240,166,44,.6)',17],['#c9771c',7]]){ctx.strokeStyle=tint;ctx.lineWidth=wide;ctx.stroke(lip);}
  CKTrifle.simmer(ctx,floodable,t,ctx.globalAlpha,{T,OY,W,H});
- if(!still)for(const e of G.ents){ if(!alive(e)||e===ev.owner) continue; const sp=Math.hypot(e.vx,e.vy); if(sp>40) CKTrifle.wake(ctx,e.x,e.y+9,e.vx,e.vy,sp); }
+ if(!still)for(const e of G.ents){ if(!alive(e)||e===ev.owner||e.fx.ghost) continue; const sp=Math.hypot(e.vx,e.vy); if(sp>40) CKTrifle.wake(ctx,e.x,e.y+9,e.vx,e.vy,sp); }
  ctx.restore(); }
 // Boots go in up to the ankle: in the flood, and in the pools of the Custard Bog.
 function drawInCustard(e){
- if(!alive(e)||e.falling>0||e.dashT>0||onHorse(e)||e.fx.steve)return;
+ if(!alive(e)||e.falling>0||e.dashT>0||e.fx.ghost||onHorse(e)||e.fx.steve)return;
  const flood=G.ev?.kind==='custard'&&e!==G.ev.owner&&floodable(tcol(e.x),trow(e.y+4)),bog=!G.campaign&&G.map.theme==='bog'&&tileAt(e.x,e.y+4)==='m';
  if(!flood&&!bog)return;
  const r=e.r*sizeMul(e)*brawlScale(e);ctx.save();if(flood)ctx.globalAlpha=clamp(Math.min(G.ev.max-G.ev.t-.3,G.ev.t)*3,0,1);
@@ -4640,7 +4646,7 @@ function draw(){
  if(ev==='custard') drawCustardFlood(G.ev);
  else if(custCv.width>W){custCv.width=W;custCv.height=H;custBuilt=-9;custKey='';}
  // Lights, weather and curses. Colour goes under the cast, edges go over it.
- const party={ev:G.ev,mayhem:G.mayhem,t:G.clock,still:stillNow(),W,H,OY,T,ents:G.ents,view:{x:Math.max(0,-offX/scale),y:Math.max(0,-offY/scale),w:0,h:0,top:0}};
+ const party={ev:G.ev,mayhem:G.mayhem,t:G.clock,still:stillNow(),W,H,OY,T,ents:G.ents,loot:[...G.pickups,...G.pads.filter(p=>p.item)],view:{x:Math.max(0,-offX/scale),y:Math.max(0,-offY/scale),w:0,h:0,top:0},screen:{x:-offX/scale,y:-offY/scale,w:stW/scale,h:stH/scale}};
  party.view.w=Math.min(W,(stW-offX)/scale)-party.view.x;party.view.h=Math.min(H,(stH-offY)/scale)-party.view.y;
  party.view.top=clamp((hudY+hudS*74-offY)/scale-party.view.y,0,party.view.h*.4);
  darkCorners(); // In the scenery pass, so corner spawns retain their colours.
@@ -4683,7 +4689,7 @@ function draw(){
  const bakedInterior=fieldState&&['bridge','stirling'].includes(fieldState.active);
  const rows=Array.from({length:ROWS},()=>[]);
  const showDepth=liveCast()&&!G.demo&&!G.over&&!G.quietStory&&!G.campaignInterlude;
- if(G.mayhem?.kind==='slowmo'&&!stillNow())for(const e of cast)if(e.fx&&alive(e)&&!e.kind&&!e.chick)slowTrail(e);
+ if(G.mayhem?.kind==='slowmo'&&!stillNow())for(const e of cast)if(e.fx&&alive(e)&&!e.kind&&!e.chick&&!e.fx.ghost)slowTrail(e); // A Ghost leaves no trail to follow.
  if(showDepth)CKArmour.beginFight(ctx,G.ents.filter(e=>isMine(e)&&!e.dead&&!isChicken(e)&&!e.rescue));
  for(const e of G.ents) if(!e.dead) rows[clamp(trow(e.y),0,ROWS-1)].push(e);
  if(G.horde)for(const b of [...kitchen,...flock,...benches])if(b.kind!=='trap')rows[clamp(trow(b.y),0,ROWS-1)].push(b);
@@ -4835,6 +4841,7 @@ function draw(){
   if(e.blocking||e.guard<1.5)CKTournamentArt.health(ctx,x,y+11,36,e.guard/1.5,e.guardLock>0?TOM:TEAL);
  }
  ctx.restore();
+ ctx.save();ctx.setTransform(dpr*scale,0,0,dpr*scale,dpr*offX,dpr*offY);CKTrifle.surround(ctx,party);ctx.restore();
  if(G.replay){drawSplat();return;}
  ctx.setTransform(dpr*hudS,0,0,dpr*hudS,dpr*hudX,dpr*hudY); // HUD uses its own fixed 1280 x 800 layout.
  drawHUD();

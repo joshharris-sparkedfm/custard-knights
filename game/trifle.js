@@ -23,15 +23,33 @@ const pools=[[0,0,624,416,308,200,205],[624,0,400,208,209,97,111],[624,208,400,2
 const landed=new Map();
 function landing(x,y,clock){
  const key=Math.round(x)+'|'+Math.round(y);let at=landed.get(key);
- if(at===undefined||clock<at||clock-at>14){at=clock;if(landed.size>80)landed.clear();landed.set(key,at);}
+ if(at===undefined||clock<at||clock-at>14){
+  at=clock;if(landed.size>80)for(const [k,v] of landed)if(clock<v||clock-v>14)landed.delete(k); // Only forget the dry ones.
+  landed.set(key,at);
+ }
  return clock-at;
 }
+// A small splat is only a thumbnail in play, so it gets a dark rim, a shaded belly and
+// a wet highlight. Turned over first and lit afterwards: the lamp never changes sides.
+const EDGE=12;
+const splat=(i,flip)=>paint('splat'+i+flip,(pools[i][2]+EDGE*2)*.75,(pools[i][3]+EDGE*2)*.75,c=>{
+ const p=pools[i],w=p[2]+EDGE*2,h=p[3]+EDGE*2,x=flip?w-EDGE-p[4]:EDGE+p[4],y=EDGE+p[5],R=p[6];
+ const lay=(a,b)=>{c.save();if(flip){c.translate(w,0);c.scale(-1,1);}blit(c,[p[0]+3,p[1]+3,p[2]-6,p[3]-6],EDGE+3+(flip?-a:a),EDGE+3+b,p[2]-6,p[3]-6);c.restore();}; // Trimmed, or the next splat along bleeds in.
+ const glow=(a,b,rx,ry,tint)=>{c.save();c.translate(x+a*R,y+b*R);c.rotate(-.3);c.scale(rx*R,ry*R);const g=c.createRadialGradient(0,0,0,0,0,1);g.addColorStop(0,tint);g.addColorStop(.55,tint);g.addColorStop(1,tint.slice(0,7)+'00');c.fillStyle=g;c.fillRect(-1,-1,2,2);c.restore();};
+ c.scale(.75,.75);for(let k=0;k<14;k++)lay(7.5*cos(k*TAU/14),7.5*sin(k*TAU/14));
+ c.globalCompositeOperation='source-in';c.fillStyle='#6d330b';c.fillRect(0,0,w,h);c.globalCompositeOperation='source-over';lay(0,0);
+ c.globalCompositeOperation='source-atop';const g=c.createLinearGradient(x-R*.25,y-R*.5,x+R*.25,y+R*.6);
+ g.addColorStop(0,'#fff3a800');g.addColorStop(.52,'#f0a02c00');g.addColorStop(1,'#d97a12b8');c.fillStyle=g;c.fillRect(0,0,w,h);
+ glow(-.3,-.24,.52,.25,'#fff6c0a6');glow(-.4,-.29,.26,.085,'#fffef4ff');glow(-.02,-.36,.07,.05,'#fffef4f0');
+});
 function puddle(c,x,y,r,seed,age=9,large=false){
  if(!ready())return false;
- const p=pools[large?0:1+floor(hash(seed)*5)],k=r*1.14/p[6],u=clamp(age/.34);
+ const i=large?0:1+floor(hash(seed)*5),p=pools[i],k=r*1.14/p[6],u=clamp(age/.34),flip=!large&&hash(seed+4)>=.5;
  const spread=u<1?.3+.7*(1-(1-u)**3)+.16*sin(u*Math.PI):1,squash=u<1?1-.12*sin(u*TAU):1;
- c.save();c.translate(x,y);c.scale(k*spread*(large||hash(seed+4)<.5?1:-1),k*spread*squash);
- blit(c,p,-p[4],-p[5],p[2],p[3]);c.restore();return true;
+ c.save();c.translate(x,y);c.scale(k*spread,k*spread*squash);
+ if(large)blit(c,p,-p[4],-p[5],p[2],p[3]);
+ else c.drawImage(splat(i,+flip),(flip?p[4]-p[2]:-p[4])-EDGE,-p[5]-EDGE,p[2]+EDGE*2,p[3]+EDGE*2);
+ c.restore();return true;
 }
 // Rims are laid in half cells: straight runs, outer corners and inner corners.
 // Any shape of pool closes up with a round lip. Returns sheet x and y.
@@ -79,6 +97,12 @@ function pour(c,ok,{cols,rows,T,OY}){
  c.clearRect(-over,OY-over,cols*T+over*2,over);c.clearRect(-over,OY-over,over,rows*T+over*2);
  for(const [e,a,b] of lips)c.drawImage(sheet,e[0],e[1],40,40,a,b,h,h);
  return true;
+}
+// Cut a round hole for a plinth, with a dip at the brass and a bright lip outside it.
+function lap(c,x,y,T){
+ const ring=(k,w,col)=>{c.beginPath();c.ellipse(x,y+T*.03,T*.6*k,T*.5*k,0,0,TAU);if(!w)return c.fill();c.lineWidth=T*w;c.strokeStyle=col;c.stroke();};
+ c.save();c.globalCompositeOperation='destination-out';ring(1,0);c.globalCompositeOperation='source-atop';
+ ring(1.13,.12,'#e09a2c80');ring(1.05,.1,'#a8621cc0');ring(1.16,.035,'#fff0b4d0');c.restore();
 }
 // The Custard Bog has four deep pools, all one shape turned over. Each is a single
 // casting laid over its slow tiles. Any other plan is poured a tile at a time.
@@ -147,11 +171,18 @@ function belt(c,r,y,turn,front){
  const i=(floor(turn*6)%6+6)%6+(front?6:0),w=r*3.3,k=w/172;
  blit(c,[320+i%4*172,1152+floor(i/4)*56,172,56],-w*.5,y-(front?14:46)*k,w,56*k);return true;
 }
+// A peel is yellow, and so is the custard it lies in, so it carries a dark edge.
+const peelInk=i=>paint('peel'+i,152,112,c=>{
+ const cell=[480+i*136,1320,136,96];
+ for(let k=0;k<16;k++)blit(c,cell,8+5.6*cos(k*TAU/16),8+5.6*sin(k*TAU/16),136,96);
+ c.globalCompositeOperation='source-in';c.fillStyle='#3a1409';c.fillRect(0,0,152,112);
+ c.globalCompositeOperation='source-over';blit(c,cell,8,8,136,96);
+});
 function peel(c,x,y,a,left=9){
  if(!ready())return false;
  c.save();c.globalAlpha*=min(1,left);
- c.fillStyle='rgba(24,10,26,.3)';c.beginPath();c.ellipse(x+1,y+4,17,7,0,0,7);c.fill();
- blit(c,[480+floor(a/TAU*8+8)%4*136,1320,136,96],x-21,y-20,42,29.6);c.restore();return true;
+ c.fillStyle='rgba(58,20,9,.42)';c.beginPath();c.ellipse(x+1.5,y+4,19,8.5,0,0,7);c.fill();
+ c.drawImage(peelInk(floor(a/TAU*8+8)%4),x-23.5,y-22.5,47,34.6);c.restore();return true;
 }
 function bees(c,x,y,t,still=false){
  if(!ready())return false;
@@ -200,12 +231,40 @@ const gust=()=>paint('gust',256,24,c=>{
   g.addColorStop(0,'#fff6e000');g.addColorStop(.72,'#fff6e0'+hex(a*.5));g.addColorStop(.95,'#ffffff'+hex(a*.95));g.addColorStop(1,'#ffffff00');c.fillStyle=g;c.fillRect(0,y,256,1);
  }
 });
+// A gale that is not allowed to move still has to say which way it shoves.
+const arrow=()=>paint('arrow',192,72,c=>{
+ const shape=()=>{c.beginPath();c.moveTo(8,36);c.lineTo(112,25);c.lineTo(112,8);c.lineTo(182,36);c.lineTo(112,64);c.lineTo(112,47);c.closePath();};
+ c.lineJoin='round';shape();c.strokeStyle='#1c0b26b0';c.lineWidth=9;c.stroke();
+ const g=c.createLinearGradient(8,0,182,0);g.addColorStop(0,'#fff6e000');g.addColorStop(.45,'#fff6e0b8');g.addColorStop(1,'#fffdf2');
+ c.globalCompositeOperation='destination-out';c.fillStyle='#000';c.fill();c.globalCompositeOperation='source-over';c.fillStyle=g;c.fill();
+});
+// Two tricks and a pudding tint the whole picture: flat colour, then the edges.
+// They reach the edge of the screen, not the edge of the arena, so there is no seam.
+const washes={
+ mirror:{flat:['#4a1fb0',.2],low:[['#5b1fd0',.52,.95],['#a45bff',.8,.42,.08]],high:[['#7a35f0',.86,.4]]},
+ slowmo:{flat:['#0b3f9c',.16],low:[['#0f5fd8',.5,.95],['#5fc4ff',.82,.4]],high:[['#2f86ee',.86,.42]]},
+ jelly:{flat:['#ff2f74',.24],low:[],high:[['#ff3f86',.8,.4]]}};
+const washing=s=>[[s.ev?.kind,s.ev,3],[s.mayhem?.kind,s.mayhem,4]].filter(([k])=>washes[k]).map(([k,o,quick])=>[washes[k],fade(o,quick)]);
+function tint(c,s,w,a,layer){
+ const v=s.screen||s.view,t=s.still?0:s.t;c.save();
+ if(layer==='low'&&w.flat){c.globalAlpha=a*w.flat[1];c.fillStyle=w.flat[0];c.fillRect(v.x,v.y,v.w,v.h);}
+ w[layer].forEach(([hue,start,deep,beat=0],i)=>{if(i)c.globalCompositeOperation='lighter';c.globalAlpha=a*(deep+beat*sin(t*2.2));c.drawImage(edge(hue,start),v.x,v.y,v.w,v.h);});
+ c.restore();
+}
+// The frame beside the arena takes the same colour.
+function surround(c,s){
+ const on=washing(s),v=s.screen;if(!on.length||v.x>=0&&v.y>=0&&v.x+v.w<=s.W&&v.y+v.h<=s.H)return;
+ c.save();c.beginPath();c.rect(v.x,v.y,v.w,v.h);c.rect(0,0,s.W,s.H);c.clip('evenodd');
+ for(const [w,a] of on)for(const layer of ['low','high'])tint(c,s,w,a,layer);
+ c.restore();
+}
 const lights=['#ff3f6e','#21d8c6','#8f5bff','#ffc02e','#ff5fd0','#3f9bff'];
 const fade=(e,quick=3)=>clamp(min((e.max-e.t)*quick,e.t*quick));
 // s: {ev,mayhem,t,still,W,H,OY,T,view:{x,y,w,h},ents}. The clock stands still
 // whenever flashing or shaking has been turned off, so nothing here can move.
 function under(c,s){
- const t=s.still?0:s.t,{W,H,OY,view:v}=s,ev=s.ev,m=s.mayhem;
+ const t=s.still?0:s.t,{W,H,OY}=s,ev=s.ev,m=s.mayhem;
+ for(const [w,a] of washing(s))tint(c,s,w,a,'low');
  if(ev?.kind==='disco'){
   const a=fade(ev);c.save();c.globalAlpha=a*.36;c.fillStyle='#180a38';c.fillRect(0,OY,W,H-OY);
   c.globalCompositeOperation='lighter';
@@ -221,7 +280,7 @@ function under(c,s){
   }
   c.restore();
  }else if(ev?.kind==='jelly'){
-  const a=fade(ev);c.save();c.globalAlpha=a*.24;c.fillStyle='#ff2f74';c.fillRect(0,OY,W,H-OY);
+  const a=fade(ev);c.save();
   // The sheen on a turned out jelly, sliding as the plate tips.
   c.globalCompositeOperation='lighter';
   for(let i=0;i<5;i++){
@@ -230,17 +289,8 @@ function under(c,s){
    c.globalAlpha=a*.3;c.drawImage(pool('#ffe9f2'),x-w*.62,y-w*.2,w*.8,w*.17);
   }
   c.restore();
- }else if(ev?.kind==='mirror'){
-  const a=fade(ev);c.save();c.globalAlpha=a*.2;c.fillStyle='#4a1fb0';c.fillRect(0,OY,W,H-OY);
-  c.globalAlpha=a*.95;c.drawImage(edge('#5b1fd0',.52),v.x,v.y,v.w,v.h);
-  c.globalCompositeOperation='lighter';c.globalAlpha=a*(.42+.08*sin(t*2.2));c.drawImage(edge('#a45bff',.8),v.x,v.y,v.w,v.h);c.restore();
  }
  if(m?.kind==='gust')blow(c,s,t,0);
- if(m?.kind==='slowmo'){
-  const a=fade(m,4);c.save();c.globalAlpha=a*.16;c.fillStyle='#0b3f9c';c.fillRect(0,OY,W,H-OY);
-  c.globalAlpha=a*.95;c.drawImage(edge('#0f5fd8',.5),v.x,v.y,v.w,v.h);
-  c.globalCompositeOperation='lighter';c.globalAlpha=a*.4;c.drawImage(edge('#5fc4ff',.82),v.x,v.y,v.w,v.h);c.restore();
- }
 }
 const span=s=>s.H-s.OY+240;
 // Low flour and long gusts go by the boots. Leaves and napkins go over the top.
@@ -253,6 +303,9 @@ function blow(c,s,t,high){
  // A phone sees part of the hall at a time, so it gets more of everything.
  const v=s.view,close=v.w<W*.8?1.9:1,seen=(x,y,pad)=>x>v.x-pad&&x<v.x+v.w+pad&&y>v.y-pad&&y<v.y+v.h+pad;
  c.save();
+ if(!high&&!t)for(let i=0,y=OY+70;y<H-30;i++,y+=112)for(let x=70+i%2*105;x<W-40;x+=210){
+  if(!seen(x,y,60))continue;c.globalAlpha=a*.9;c.save();c.translate(x,y);c.rotate(turn);c.drawImage(arrow(),-46,-17.25,92,34.5);c.restore();
+ }
  if(!high){
   for(let i=0;i<11*close;i++){
    const [x,y]=at(i+60,430+90*hash(i)),w=62+52*hash(i+8);if(!seen(x,y,w*2))continue;
@@ -276,23 +329,22 @@ function blow(c,s,t,high){
 function over(c,s){
  const t=s.still?0:s.t,{W,OY,H,view:v}=s,ev=s.ev,m=s.mayhem;
  if(ev?.kind==='disco'){
-  // The ball drops in under the scoreboard and thins out if a knight is behind it.
+  // The ball drops in under the scoreboard. It thins out for a knight behind it, and more for a prize.
   const a=fade(ev),x=clamp(W*.5,v.x+60,v.x+v.w-60),drop=1-(1-clamp((ev.max-ev.t)*1.4))**3,y=max(OY,v.y+v.top)+(s.still?26:-50+76*drop);
-  const near=s.ents?.some(e=>!e.dead&&Math.abs(e.x-x)<54&&e.y>y-34&&e.y<y+100);
+  const behind=(list,low)=>list?.some(e=>!e.dead&&Math.abs(e.x-x)<54&&e.y>y-34&&e.y<y+low),near=behind(s.loot,80)?.2:behind(s.ents,100)?.45:1;
   c.save();c.globalCompositeOperation='lighter';
   const long=max(v.h,520)*1.02;
   for(let i=0;i<6;i++){
    const way=(i-2.5)*.4+.24*sin(t*(.9+.13*i)+i*2.1);
-   c.globalAlpha=a*.27;c.save();c.translate(x,y);c.rotate(-way);c.drawImage(beam(lights[i]),-long*.15,0,long*.3,long);c.restore();
+   c.globalAlpha=a*(near<1?.12:.27);c.save();c.translate(x,y);c.rotate(-way);c.drawImage(beam(lights[i]),-long*.15,0,long*.3,long);c.restore();
   }
   c.restore();
   if(ready()){
-   c.save();c.globalAlpha=a*(near?.45:1);c.strokeStyle='#2b1a2c';c.lineWidth=2.2;c.beginPath();c.moveTo(x,y-90);c.lineTo(x,y-26);c.stroke();
+   c.save();c.globalAlpha=a*near;c.strokeStyle='#2b1a2c';c.lineWidth=2.2;c.beginPath();c.moveTo(x,y-90);c.lineTo(x,y-26);c.stroke();
    blit(c,[floor(t*7)%4*116,1472,116,132],x-27,y-34,54,61.4);c.restore();
   }
  }else if(ev?.kind==='mirror'){
   const a=fade(ev);c.save();
-  c.globalAlpha=a*.4;c.drawImage(edge('#7a35f0',.86),v.x,v.y,v.w,v.h);
   // Splinters hang round the frame and turn. The middle is left clear.
   if(ready())for(let i=0;i<22;i++){
    const p=(i/22+t*.006*(i%2?1:-1)+1)%1*4,q=floor(p),u=p-q,inset=16+40*hash(i+2)+5*sin(t*.9+i),k=v.w/v.h;
@@ -303,13 +355,9 @@ function over(c,s){
    if(glint>.05){c.globalAlpha=a*glint;c.fillStyle='#fff';c.fillRect(v.x+x-5,v.y+y-.6,10,1.2);c.fillRect(v.x+x-.6,v.y+y-5,1.2,10);}
   }
   c.restore();
- }else if(ev?.kind==='jelly'){
-  const a=fade(ev);c.save();c.globalAlpha=a*.4;c.drawImage(edge('#ff3f86',.8),v.x,v.y,v.w,v.h);c.restore();
  }
  if(m?.kind==='gust')blow(c,s,t,1);
- if(m?.kind==='slowmo'){
-  c.save();c.globalAlpha=fade(m,4)*.42;c.drawImage(edge('#2f86ee',.86),v.x,v.y,v.w,v.h);c.restore();
- }
+ for(const [w,a] of washing(s))tint(c,s,w,a,'high');
 }
 // Set a crate or a hedge in raspberry jelly. The model is tinted once, then
 // leans from the foot. draw(c) must paint it into a 192 pixel square.
@@ -337,5 +385,5 @@ function trail(c,e,r,draw){
  if(draw(q))for(const n of [3,2,1]){c.globalAlpha=.44-.1*n;c.drawImage(scrap,0,0,192,high,e.x-u*n*r*.62-half,e.y-v*n*r*.62-up,half*2,tall);}
  c.restore();
 }
-return {trail,sheet,ready,landing,puddle,rim,pourCell,pour,bogPools,drawBog,simmer,wake,collar,dollop,crown,belt,peel,bees,under,over,jelly,fade,pools};
+return {trail,sheet,ready,landing,puddle,rim,pourCell,pour,lap,bogPools,drawBog,simmer,wake,collar,dollop,crown,belt,peel,bees,under,over,surround,jelly,fade,pools};
 })();

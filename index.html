@@ -5377,7 +5377,15 @@ function updateCamera(){
   // One range for both widths, or the view snaps sideways as it closes in.
   offX=stW/2-scale*clamp(cam.x,Math.min(hw,W/2),Math.max(W-hw,W/2)+thumbs*1.75*low);
   offY=stH/2-scale*(hh*2>=H?H/2:clamp(cam.y,hh,H-hh+thumbs));
-  leanView(me);return;
+  leanView(me);
+  // A portal or a comeback puts you somewhere else at once. The view travels
+  // there in under half a second, so nobody has to look for themselves again.
+  const jumped=!fresh&&Math.hypot(me.x-cam.stood.x,me.y-cam.stood.y)>70;
+  if(fresh)cam.slide=null;else if(jumped)cam.slide={x:cam.mid.x-offX-scale*W/2,y:cam.mid.y-offY-scale*H/2,left:1};
+  else if(cam.slide)cam.slide.left-=dt/.36;
+  if(cam.slide?.left>0){const u=cam.slide.left,k=u*u*(3-2*u);offX+=cam.slide.x*k;offY+=cam.slide.y*k;}
+  cam.stood={x:me.x,y:me.y};cam.mid={x:offX+scale*W/2,y:offY+scale*H/2};
+  return;
  }
  cam.follow=null;cam.on=false;scale=fitS;offX=fitX;offY=fitY;
 }

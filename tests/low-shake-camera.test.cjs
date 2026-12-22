@@ -44,6 +44,24 @@ test('a phone view does not snap sideways as it closes in after a knockout',()=>
   a.ok(jolt<16,'moved '+jolt.toFixed(0)+' pixels in one frame at '+shake);
  }
 });
+// The page's own lean is in this one, because it has the last word on where the view goes.
+const lean=['function thumbsOn(){','const THUMBS=','function underThumb(','function nextGoal(','function soleRival('].map(s=>page.slice(page.indexOf(s),page.indexOf('\n',page.indexOf(s))+1)).join('')+page.slice(page.indexOf('function leanView('),page.indexOf('\n}\n',page.indexOf('function leanView('))+3);
+function portal(shake,stW,stH,from,to,away=0){
+ const me={x:from[0],y:from[1],dead:false},fitS=Math.min(stW/W,stH/H),c=camera(shake,'phone',me,{stW,stH,fitS,fitX:(stW-W*fitS)/2,fitY:(stH-H*fitS)/2,scale:fitS,SEATS:null,touchWanted:true,touchSeat:()=>1,CKMatchRibbon:{orders:()=>[]}});
+ c.G.ents=[me,{},{}];vm.runInContext(lean,c);for(let i=0;i<240;i++)c.step();
+ if(away){me.dead=true;for(let i=0;i<away;i++)c.step();me.dead=false;}
+ [me.x,me.y]=to;let most=0,lost=0,at=0;
+ for(let i=0;i<120;i++){const d=c.step(),x=c.offX+c.scale*me.x,y=c.offY+c.scale*(me.y-24);if(d>most)most=d;if(x<0||x>stW||y<0||y>stH)lost++;at=i<90?at:Math.max(at,d);}
+ return {most,lost,at};
+}
+test('the view travels to you after a portal or a comeback, and never cuts',()=>{
+ for(const [w,h] of [[844,390],[667,375],[390,844]])for(const shake of [1,.5,.25,.1])for(const [from,to] of [[[118,251],[1140,620]],[[585,314],[1140,620]],[[1222,186],[66,621]],[[1072,220],[817,741]]])for(const away of [0,20,108]){
+  const v=portal(shake,w,h,from,to,away),name=[w,h,'shake',shake,'from',from,'to',to,'away',away].join(' ');
+  a.ok(v.most<16+36*Math.sqrt(shake),name+' moved '+v.most.toFixed(0)+' pixels in one frame');
+  a.ok(v.lost<=18,name+' left you out of the picture for '+v.lost+' frames');
+  a.ok(v.at<1,name+' was still drifting after a second and a half');
+ }
+});
 test('turning shake down to a tenth never puts your knight under a phone button',()=>{
  const buttons=[['swing',783,323,47],['dash',692,344,34],['block',707,265,33],['shout',791,240,31],['stick',96,300,29]];
  for(const shake of [.75,.5,.25,.1])for(let x=60;x<=1240;x+=118)for(let y=130;y<=720;y+=59){

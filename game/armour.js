@@ -1269,20 +1269,20 @@ function roastPose(e,t,motion,pitch){
  const air=e.state==='air'?clamp(1-(e.timer||0)/(e.airFor||.85)):0,flying=e.state==='air';
  const star=ease(air/.26),dive=ease((air-.66)/.34),spin=e.bounced&&flying?air:0;
  const wind=down?0:ease(e.peckWind||0),strike=down?0:ease(e.peckStrike||0);
- const walk=down||flying||tell?0:1,phase=(e.walk||0)*1.7,step=walk*sin(phase),bob=walk*Math.abs(cos(phase));
+ const walk=down||flying?0:1-tell,away=flying||down?1:tell,phase=(e.walk||0)*1.7,step=walk*sin(phase),bob=walk*Math.abs(cos(phase));
  // Splat on its front, over onto its back, and up again in the last third of a second.
  const up=down&&!beaten?1-ease(clamp(e.stun/.34)):0,rolled=ease((lain-.34)/.26);
  const flat=down&&e.flopped?(1-rolled)*(1-up):0,over=down?(e.flopped||beaten?rolled:ease(lain/.2))*(1-up):0;
  // Dinner wobbles. A big one after a landing and a small one for every slice.
- const quake=still*(down&&e.flopped?Math.exp(-4.6*lain)*cos(lain*31):0),slice=still*clamp((e.flash||0)*7)*sin(t*58);
+ const quake=-still*(down&&e.flopped?Math.exp(-4.4*lain)*cos(lain*31):0),slice=still*clamp((e.flash||0)*7)*sin(t*58);
  const wobble=.20*quake+.055*slice+.022*still*over*sin(t*9);
- const tall=1-.27*tell+.36*spring+.05*walk*cos(2*phase)+(flying?.20*(1-star)+.05*dive:0)-.40*flat*Math.exp(-7*lain)-.10*flat+wobble-.07*strike;
+ const tall=1-.27*tell+.36*spring+.05*walk*cos(2*phase)+(flying?.20*(1-star)+.05*dive:0)-.30*flat*Math.exp(-7*lain)-.08*flat+wobble-.07*strike;
  const wide=1/Math.sqrt(Math.max(.4,tall)),jelly=wobble*.8,shiver=still*tell*(1-spring)*.028*sin(t*47);
  const base=[ROAST*wide*(1+jelly),0,0,0,0,ROAST*wide*(1-jelly),0,0,ROAST*(.05*step+shiver+.10*slice),0,ROAST*tall,0,0,0,0,1];
  // Half turned to the camera at all times. It is a show-off.
- const yaw=.98*dx*(walk+up*(1-walk)+(1-walk)*(1-up)*(.42-.16*over));
+ const yaw=.98*dx*(1-away*(1-up)*(.58+.16*over));
  let lean=-.16*tell+.10*spring+(flying?-.10+.42*star+.86*dive:0)+1.18*flat-(beaten?1.02:.98)*over;
- if(spin)lean=.1;
+ if(spin)lean=.1+1.08*dive;
  const drive=.42*strike-.30*wind,bank=.12*step+shiver+(flying&&!spin?side*(.10+.26*star-.22*dive):0)+spin*side*PI*2+(beaten?-.10:0);
  const height=.62+.82*(flying||down?1:0);
  const sink=-.30*tell*(1-spring)+.07*bob*still+(flying?-.62*dive:0)-.62*flat-.60*over;
@@ -1292,7 +1292,7 @@ function roastPose(e,t,motion,pitch){
  // Teeth gritted until it leaps, then a roar all the way down.
  const dizzy=down&&(beaten||lain<span-.42||e.stun>.42)?1:0;
  const jaw=clamp(.10*bob+wind+.9*spring+(flying?1:0)+.55*flat+dizzy*(.55+.2*still*sin(t*7))-strike);
- const scared=spin?1:0,brow=scared*.15+.03*still*sin(t*5)*walk-.035*tell+.06*dizzy,frown=.10*tell+.12*wind+.10*(flying?1:0)-.75*scared-.38*dizzy;
+ const scared=spin?1:0,brow=scared*.17+.03*still*sin(t*5)*walk-.035*tell+.08*dizzy,frown=.10*tell+.12*wind+.10*(flying?1:0)-1.15*scared-.85*dizzy;
  const head=times(body,lookOut(turn,pitch,1.2));
  joints.set(head,96);
  joints.set(pivot(head,0,0,1.44,.34*jaw,0,0),112);
@@ -1303,9 +1303,9 @@ function roastPose(e,t,motion,pitch){
  for(const s of [-1,1]){
   // Drumsticks. Stamping, folded, spread like a star, then waving for help.
   const kick=still*over*sin(t*(beaten?3.2:15)+s*1.5)*(beaten?.08:.30),paddle=still*star*(1-dive)*.16*sin(t*24+s);
-  const swing=-s*.66*step*still-.62*tell*(1-spring)+.20*star+.35*dive-.30*flat-(beaten?1.95:2.10)*over+kick+paddle;
-  const spread=.05+.34*tell+.62*star-.14*dive+.62*flat+.16*over;
-  let hip=pivot(body,s*.45,.05,1.12,swing,-s*spread,s*(beaten?.86:.74)*over);
+  const swing=-s*.66*step*still-.62*tell*(1-spring)+.20*star+.35*dive+.42*flat-(beaten?1.80:1.86)*over+kick+paddle;
+  const spread=.05+.34*tell*(1-spring)+.62*star-.14*dive+.62*flat+.10*over;
+  let hip=pivot(body,s*.45,.05,1.12,swing,-s*spread,s*(beaten?.98:.94)*over);
   if(walk||tell)hip=times(hip,pose(0,0,.15*Math.max(0,s*step)*still+.30*tell*(1-spring)));
   joints.set(hip,s<0?176:192);
   // Arms pump, wind up behind, reach for the rafters, then go out wide.

@@ -1022,9 +1022,12 @@ function trimmings(c,b,t,front,motion){
  if(!front){
   // A comic burst, then the plume it leaves in the air on the way down.
   if(fresh&&lain<.16){
-   const k=lain/.16;c.globalAlpha=.9*(1-k*k);c.fillStyle='#fff0c8';c.beginPath();
-   for(let i=0;i<30;i++){const a=i/30*Math.PI*2,d=(i%2?1.5:2.3+.3*Math.sin(i*2.7))*r*(.8+.4*k);c[i?'lineTo':'moveTo'](Math.cos(a)*d,-.5*r+Math.sin(a)*d*.72)}
-   c.closePath();c.fill();
+   const k=lain/.16;c.globalAlpha=.92*(1-k*k);
+   for(const [size,col] of [[1.13,'#f0913a'],[1,'#fff0c8']]){
+    c.fillStyle=col;c.beginPath();
+    for(let i=0;i<30;i++){const a=i/30*Math.PI*2,d=(i%2?1.5:2.3+.3*Math.sin(i*2.7))*size*r*(.8+.4*k);c[i?'lineTo':'moveTo'](Math.cos(a)*d,-.5*r+Math.sin(a)*d*.72)}
+    c.closePath();c.fill();
+   }
   }
   if(b.state==='air'&&motion&&b.from&&b.mark){
    const u=1-b.timer/LEAP.air;c.lineCap='round';c.strokeStyle='#ffe3b4';
@@ -1036,7 +1039,7 @@ function trimmings(c,b,t,front,motion){
  if(fresh&&lain<.78)for(let i=0;i<22;i++){
   const a=i/22*Math.PI*2+.3*Math.sin(i*5.1),away=Math.sin(a)<0;if(away===front)continue;
   const v=150+(i*61)%130,up=250+(i*97)%210,z=up*lain-560*lain*lain;if(z<4)continue;
-  const d=r*1.2+v*lain;blob(c,Math.cos(a)*d,Math.sin(a)*d*.6-z,(3.2+(i*7)%4)*(1-.45*lain),Math.cos(a)*v,-(up-1120*lain));
+  const d=r*1.4+v*lain;blob(c,Math.cos(a)*d,Math.sin(a)*d*.6-z,(3.2+(i*7)%4)*(1-.45*lain),Math.cos(a)*v,-(up-1120*lain));
  }
  if(front&&b.state==='air'&&motion&&b.from&&b.mark){
   // The boat slops all the way across the kitchen.

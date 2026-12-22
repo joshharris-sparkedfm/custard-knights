@@ -74,11 +74,9 @@ def carcass(d):
  for p in v:
   z=CORE.z+ROUND*p.z;w=girth(z);out.append(Vector((p.x*ROUND*w,p.y*ROUND*w*(1.04 if p.y>0 else 1),z)))
  d.add(out,f,'roast',BODY_)
- # The parson's nose, pointing up in disgust.
- ball(d,(0,.80,1.02),(.17,.22,.15),'roast',BODY_,10,7,(.75,0,0));ball(d,(0,.94,1.16),(.09,.11,.09),'crisp',BODY_,8,6,(.75,0,0))
  # Butcher's string and a bow, off centre.
  r=[.80*math.sqrt(1-((.90-CORE.z)/ROUND)**2)*girth(.90)]
- pipe(d,[(math.cos(a)*r[0],math.sin(a)*r[0],.90,.036) for a in (math.tau*k/24 for k in range(24))],'twine',BODY_,5,1,loop=True)
+ pipe(d,[(math.cos(a)*(r[0]+.022),math.sin(a)*(r[0]+.022),.90,.040) for a in (math.tau*k/32 for k in range(32))],'twine',BODY_,5,1,loop=True)
  a=-math.pi/2+1.02;at=Vector((math.cos(a)*(r[0]+.05),math.sin(a)*(r[0]+.05),.90));side=Vector((-math.sin(a),math.cos(a),0));out=Vector((math.cos(a),math.sin(a),0))
  ball(d,at,(.07,.06,.06),'twine',BODY_,8,6)
  for s in (-1,1):

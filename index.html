@@ -520,7 +520,7 @@ select{font:inherit;font-weight:800;border:3px solid var(--ink);border-radius:12
       <div class="field"><span class="lab">Mode</span><div class="mchips wrap" id="partyModes"></div></div>
       <div class="field"><span class="lab">Arena</span><div class="seg wrap" data-p="map" id="partyMaps"></div></div>
       <div class="field"><span class="lab">Arena size</span><div class="seg" data-k="arenaSize"><button type="button" data-v="classic">Classic</button><button type="button" data-v="roomier">Roomier · 21% more floor</button></div></div>
-      <div class="partygo"><span class="note" id="partyMsg" role="status"></span><button class="btn big" id="partyGo" type="button">Start the brawl</button><div class="heat"><div class="seg" data-k="spice" role="group" aria-label="How hot"><button type="button" data-v="0">Mild</button><button type="button" data-v="1">Hot</button><button type="button" data-v="2">Extra hot</button></div></div><button id="partyHorde" type="button" class="btn">Horde · Oven Watch</button></div>
+      <div class="partygo"><span class="note" id="partyMsg" role="status"></span><button class="btn big" id="partyGo" type="button">Start the brawl</button><div class="heat"><span class="heatSays"></span><div class="seg" data-k="spice" role="group" aria-label="How hot"><button type="button" data-v="0">Mild</button><button type="button" data-v="1">Hot</button><button type="button" data-v="2">Extra hot</button></div></div><button id="partyHorde" type="button" class="btn">Horde · Oven Watch</button></div>
     </div>
   </div>
 
@@ -585,7 +585,7 @@ select{font:inherit;font-weight:800;border:3px solid var(--ink);border-radius:12
       <button class="mbtn primary" id="quickStart" type="button"><span><b>Start quick brawl</b><small>One match against seven bots</small></span></button>
       <button class="mbtn" id="quickDuel" type="button"><span><b>Duel</b><small>You against one bot · Three lives each</small></span></button>
       <button class="mbtn" id="quickHorde" type="button"><span><b>Horde · Oven Watch</b><small>Defend the oven with three bots · Boss every fifth wave</small></span></button>
-      <div class="heat"><span>Horde heat</span><div class="seg" data-k="spice" role="group" aria-label="How hot"><button type="button" data-v="0">Mild</button><button type="button" data-v="1">Hot</button><button type="button" data-v="2">Extra hot</button></div></div>
+      <div class="heat"><span class="heatName">Horde heat</span><span class="heatSays"></span><div class="seg" data-k="spice" role="group" aria-label="How hot"><button type="button" data-v="0">Mild</button><button type="button" data-v="1">Hot</button><button type="button" data-v="2">Extra hot</button></div></div>
       <button class="mbtn" id="tCustom" type="button"><span><b>Custom brawl</b><small>All 8 modes, 6 arenas, difficulty, chaos and local players</small></span></button>
       <button class="mbtn" id="tCup" type="button"><span><b>Solo Custard Cup</b><small>Seven rivals · Three rounds · Most points wins</small></span></button>
       <details><summary>Browse all modes</summary><div class="mchips wrap" id="modeChips"></div></details>
@@ -5574,7 +5574,7 @@ for(const g of document.querySelectorAll('[data-house-picker]'))g.addEventListen
  saveProfile(n,{...loadProfile(n),house:key});if(g.dataset.housePicker==='wardrobe'){inspectKit();syncWardrobe()}else refreshHouses();
 });
 function refreshQuick(){
- const checkpoint=CKWatch.read(PROG.receipts);
+ const checkpoint=CKWatch.read(PROG.receipts);sayHeat();
  $('quickHorde').querySelector('small').textContent=checkpoint?'Saved at wave '+checkpoint.state.wave+' · Continue or start again':watchBest(1);
  refreshHouses();const r=quickRules(),arena=cfg.map==='random'?'Random arena':MAPS[cfg.map]?.name||'Random arena';$('quickSummary').textContent=`${MODES[r.mode].name} · ${r.diff==='steve'?'STEVE':r.diff[0].toUpperCase()+r.diff.slice(1)} bots · ${arena} · ${arenaSize(cfg.arenaSize)==='roomier'?'Roomier':'Classic'} · ${cfg.length} seconds · ${cfg.chaosSpeed[0].toUpperCase()+cfg.chaosSpeed.slice(1)} chaos${cfg.chaosPlus?' + Mirror Curse / Swap Party':''}.`+(r.first?' Your first two quick brawls use Easy bots.':' Remembered arena rules.');}
 function homeStory(){if(!ADVENTURE)return null;const c=ADVENTURE.campaign,s=c.save,id=s.checkpoint?.id||(c.next()||CKCampaign.byId[s.selected]).id;return {id,node:CKCampaign.byId[id],started:!!s.checkpoint||Object.values(s.results).some(r=>r.attempts>0),checkpoint:s.checkpoint};}
@@ -5742,6 +5742,11 @@ $('quickStart').onclick=()=>{ cfg.players=1; SEATS=null; let played=0; try{ play
 const DUEL={mode:'lks',bots:'none'};
 $('quickDuel').onclick=()=>{SEATS=null;cfg.players=1;saveCfg();start('duel');};
 const HEAT_LINES=['A gentle flock','Hens fight back · 25% more coins','Hens fight dirty · 50% more coins'];
+// Short screens have no room for the line under the button, so the words sit beside the three heats instead.
+function sayHeat(){
+ const [what,coins='']=HEAT_LINES[cfg.spice].split(' · ');
+ for(const q of document.querySelectorAll('.heatSays')){q.textContent=what;if(coins){const more=document.createElement('small');more.textContent=coins;q.append(more);}}
+}
 const watchMark=(players,spice)=>CKWatchRecords.rows(CKWatchRecords.read(localStorage),spice)[Math.min(4,Math.max(1,players))-1].wave;
 function watchBest(players){
  const best=watchMark(players,cfg.spice);
@@ -5841,7 +5846,7 @@ function joinHint(taken,tap){
 }
 function renderParty(){
  const focused=document.activeElement,modeFocus=focused?.closest('#partyModes')?focused.title:null,seatFocus=focused?.matches('#seats .leave')?[...$('seats').querySelectorAll('.leave')].indexOf(focused):-1;
- syncSegs();
+ syncSegs();sayHeat();
  const box=$('seats'); box.innerHTML='';
  for(let i=0;i<4;i++){ const d=PARTY.seats[i], el=document.createElement('div'); el.className='seat'+(d?' on':'');
   if(d){

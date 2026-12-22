@@ -399,6 +399,17 @@ test('the menu says that hotter hens fight back',()=>{
  const lines=read('index.html').match(/const HEAT_LINES=\[(.*?)\];/)[1].split("','");a.equal(lines.length,3);
  a.doesNotMatch(lines[0],/fight/);for(const i of [1,2]){a.match(lines[i],/fight (back|dirty)/);a.ok(lines[i].length<=34,'one line on the menu');a.ok(lines[i].includes(Math.round((H.SPICES[i].pay-1)*100)+'% more coins'))}
 });
+test('a phone on its side says it too, beside the three heats and always for the heat you are on',()=>{
+ const html=read('index.html').replaceAll('\r',''),css=read('game/great-hall.css').replaceAll('\r',''),spots=[0,1].map(()=>({kids:[],set textContent(v){this.what=v;this.kids=[]},append(n){this.kids.push(n)}}));
+ const c={cfg:{},HEAT_LINES:html.match(/const HEAT_LINES=\[(.*?)\];/)[1].slice(1,-1).split("','"),document:{querySelectorAll:q=>q==='.heatSays'?spots:[],createElement:tag=>({tag})}};
+ vm.runInNewContext(html.match(/^function sayHeat\(\)\{[\s\S]*?^\}/m)[0],c);
+ const says=spice=>{c.cfg.spice=spice;c.sayHeat();return spots.map(q=>[q.what,...q.kids.map(k=>k.textContent)].join('|'))};
+ a.deepEqual(says(1),Array(2).fill('Hens fight back|25% more coins'));a.deepEqual(says(2),Array(2).fill('Hens fight dirty|50% more coins'));a.deepEqual(says(0),Array(2).fill('A gentle flock'));
+ a.equal(html.match(/<div class="heat">(<span class="heatName">Horde heat<\/span>)?<span class="heatSays"><\/span><div class="seg" data-k="spice"/g).length,2,'both places a watch starts');
+ for(const fn of ['refreshQuick','renderParty']){const at=html.indexOf('\nfunction '+fn+'(');a.ok(html.slice(at,html.indexOf('\nfunction ',at+9)).includes('sayHeat()'),fn)}
+ const side=css.slice(css.indexOf('@media(max-height:500px) and (orientation:landscape){\n #quickRoute .route-panel{grid-template-columns:repeat(2'));
+ a.match(css,/^\.heat \.heatSays\{display:none\}/m);a.match(side.slice(0,side.indexOf('\n}')),/\.heat \.heatSays,#quickRoute \.heat \.heatSays\{display:block/);
+});
 test('the page loads the attacks before the watch that uses them',()=>{
  const html=read('index.html');const [h,f,w]=['horde','hen-attacks','oven-watch'].map(n=>html.indexOf('<script src="game/'+n+'.js"></script>'));a.ok(h>0&&f>h&&w>f);
  a.match(html,/note:logEv/);

@@ -195,6 +195,9 @@
 #joinKeys button{padding:7px 12px;border-radius:4px;background:#411e28;border:1px solid #b58351;cursor:pointer}
 #joinKeys button:hover:enabled{background:#842438;border-color:#ffdb8c}
 #joinKeys button:disabled{opacity:.58;cursor:default}
+#joinKeys button[hidden]{display:none}
+#joinKeys b{color:#ffce89}
+#party .seat .joinTap{flex:none;width:auto;min-height:48px;padding:8px 18px;font-size:clamp(18px,2.6vh,26px)}
 #joinKeys span{margin-left:auto}
 #joinKeys kbd{border:1px solid #f0bb75;border-radius:3px;background:#2a131c;color:#ffe4a6;box-shadow:0 2px 0 #9e5534;padding:2px 8px;font:900 15px Nunito,sans-serif}
 #party .seats{gap:clamp(6px,1vw,14px);margin:0}

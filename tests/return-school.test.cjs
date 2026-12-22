@@ -49,3 +49,62 @@ test('Moss responds to an early guard before it runs out, only on the first less
   assert.equal(lesson.state().phase,'ready');assert.equal(lesson.state().stage,'turn');
  }
 });
+
+function volley(){
+ const g={ents:[{human:1},{ai:{}},{ai:{}}],proj:[],bombs:[],grid:Array.from({length:18},()=>Array(32).fill('#'))};
+ const [me,moss,rose]=g.ents,sounds=[];
+ const lesson=drill.create(g,{bombs:true,fire:e=>g.bombs.push({owner:e,t:0,fl:.55,fuse:.6}),sound:k=>sounds.push(k)});
+ const tick=(dt=1/60)=>{lesson.tick(dt);return lesson.state();};
+ const serve=()=>{
+  me.face=lesson.state().stage==='rose'?Math.PI:0;me.blocking=true;
+  assert.equal(tick().phase,'incoming');
+  return g.bombs[0];
+ };
+ return {me,moss,rose,g,sounds,lesson,tick,serve};
+}
+
+test('bomb practice waits for the shield, correct facing and enough guard before either serve',()=>{
+ const {me,moss,g,tick,serve}=volley();
+ assert.equal(tick(60).attempts,0);
+ me.x=440;me.blocking=true;
+ assert.equal(tick().phase,'centre');
+ me.x=640;me.guard=.3;assert.equal(tick().phase,'rest');
+ me.guard=1.5;me.atkWas=true;assert.equal(tick().phase,'rest');
+ me.atkWas=false;me.face=Math.PI;assert.equal(tick().phase,'turn');assert.equal(g.bombs.length,0);
+ const b=serve();assert.equal(b.owner,moss);
+ assert.equal(moss.wpn.kind,'bombs');assert.equal(moss.ai.aimX,682);
+ b.t=b.fl;assert.equal(tick().phase,'landed');
+ b.done=true;assert.equal(tick().phase,'retry');
+});
+
+test('air swings, unsafe late hits and dodges retry without old bombs, score or cooldowns',()=>{
+ const {me,g,sounds,lesson,tick,serve}=volley();
+ for(const error of ['early','late','dodge']){
+  const b=serve();
+  if(error==='early'){me.bashCd=1.2;tick();}
+  if(error==='late'){Object.assign(b,{owner:me,returned:true});assert.equal(tick().phase,'return');}
+  b.done=true;
+  if(error!=='dodge')lesson.blast(me);
+  const s=tick();assert.equal(s.phase,'retry');
+  assert.match(s.feedback,error==='early'?/early/:error==='late'?/late/:/Block/);
+  assert.equal(tick(2.1).stage,'moss');assert.equal(g.bombs.length,0);assert.equal(me.bashCd,0);
+ }
+ assert.deepEqual(sounds,[]);
+});
+
+test('the second serve needs a real return to Rose and no self hit',()=>{
+ const {me,rose,lesson,sounds,tick,serve}=volley();
+ const complete=(...hits)=>{
+  const b=serve();
+  Object.assign(b,{owner:me,returned:true});
+  lesson.blast(rose);
+  b.done=true;hits.forEach(p=>lesson.blast(p));
+  return tick().phase;
+ };
+ assert.equal(complete(),'clear');assert.equal(tick(2.1).stage,'rose');
+ assert.equal(complete(),'retry');assert.equal(rose.ai.aimX,598);
+ tick(2.1);assert.equal(complete(rose,me),'retry');
+ tick(2.1);assert.equal(complete(rose),'clear');
+ assert(tick(2.1).completed);assert(tick(50).completed);
+ assert.deepEqual(sounds,['unlock','unlock']);
+});

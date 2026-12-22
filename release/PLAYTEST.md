@@ -4,6 +4,14 @@ Start in the hall. The red book opens Story. The projector opens Films, where yo
 
 ![The current Windows hall](../docs/hall-111.webp)
 
+## Learn Bomb volley
+
+Open **How to play → Bomb volley**. Moss waits on the right until you face him and hold Block. Keep holding it. Tap Swing when the bomb touches down. Listen for a clink or watch for the prompt. Once you're clear, turn left and try to catch Rose in her own blast.
+
+Try swinging early, then waiting until the fuse is almost gone. You can retry both throws without losing hearts. Pause to restart the drill or leave.
+
+![Beta 136 above and Beta 137 in the middle. Light and loose embers replace the dotted rings under bombs and falling pies. Below, a return towards Rose in the new lesson.](../docs/volley-school.webp)
+
 ## Send a bomb back
 
 Try a two-player Courtyard brawl. Stand down the carpet from each other with a clear path between you. Have the second knight lob a bomb just short of the first. Face it, hold Block and tap Swing as it lands. Listen for the metal knock and follow the shadow. The fuse keeps burning. Bash late or into the fountain and you may still catch the blast.

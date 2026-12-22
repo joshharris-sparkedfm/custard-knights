@@ -50,6 +50,12 @@ function impact(){
 module.exports=async({run,snap,errors,software})=>{
  const record=process.argv.includes('--record-only'),visual=!process.argv.includes('--no-stills');
  const call=(fn,arg)=>run('('+fn+')('+JSON.stringify(arg)+')');
+ if(visual){
+  await call(pitch,'guard');await snap('wick');
+  await run("CK.presentationSettings({flash:false,shake:0});CK.draw();0");await snap('wick-still');
+  await run("CK.presentationSettings({flash:true,shake:1});0");
+  await call(pitch,'early');await run("Object.assign(CK.G().bombs[0],{meteor:1,fuse:0});CK.draw();0");await snap('pie');
+ }
  const p=await call(pitch,'bash');
  if(visual)await snap('contact');
  const air=await call(fly,7);

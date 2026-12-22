@@ -1132,7 +1132,7 @@
     CKTournamentArt.marker(ctx,pos.x,labelBelow?pos.y+63:pos.y+myTop-23,flag?(Core.escorted(snap,me)?'ESCORTED':'FLAG'):'YOU',honours?career.badge(honours).trim:TEAM[me.team].color,labelBelow);
    }
    for(const p of snap.projectiles||[]){
-    if(options.renderProjectile?.(ctx,p,TEAM[p.team].color))continue;
+    if(options.renderProjectile?.(ctx,p,TEAM[p.team].color,snap.elapsed))continue;
     ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.angle||0);if(p.kind==='bomb'){circle(ctx,0,0,7,'#202336',TEAM[p.team].color,2);}else{ctx.strokeStyle=TEAM[p.team].color;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-12,0);ctx.lineTo(10,0);ctx.lineTo(4,-4);ctx.moveTo(10,0);ctx.lineTo(4,4);ctx.stroke();}ctx.restore();}if(snap.delivery){
     const u=1-snap.delivery.left/2,dir=snap.delivery.team==='custardia'?-1:1;
     const x=1600-dir*1340*u;

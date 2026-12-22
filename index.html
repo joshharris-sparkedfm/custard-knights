@@ -1311,6 +1311,10 @@ function feed(text,mine){ G.feed.unshift({text,t:5,mine:!!mine}); G.feed.length=
 // A warning about the next second goes to the front of the queue.
 function tip(key,text,now=key==='bounty'||key==='hotpie'){ if(G.demo||G.practice||G.horde||NET.role==='client'&&false) return; if(TAUGHT.has(key)) return; taught(key); if(now){G.tips.unshift(text);G.tipT=G.tipGap=0;}else G.tips.push(text); }
 const nm=(e,mid)=>e.name==='You'&&mid?'you':e.name;
+// A solo knight is called You, so "Rose was chased out" becomes "You were chased out".
+const did=(who,how)=>who+' '+(who==='You'?how.replace(/^(was|is|has|takes|commands)\b/,v=>({was:'were',is:'are',has:'have',takes:'take',commands:'command'}[v]))
+ .replace(/\bthemselves\b/,'yourself').replace(/\bThey can\b/,'You can'):how);
+const some=(n,thing)=>n+' '+thing+(n===1?'':'s');
 function logEv(k,d){ if(G.campaign&&ADVENTURE)ADVENTURE.event(k,d); if(G.demo||G.log.length>=20000) return; if(k==='pickup')productAction(G.ents.find(e=>e.id===d.id),'pickup');d.k=k; d.t=Math.round(G.clock*100)/100; G.log.push(d); }
 const hb=e=>e.human?'h':'b';
 function burst(x,y,n,cols,spd=260,kind='conf'){ netfx('burst',arguments); if(kind==='conf'){n=Math.min(9,Math.ceil(n/3));spd*=.54} for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,s=rand(.3,1)*spd; G.parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:rand(.5,1.1),max:1.1,col:pick(cols),size:rand(4,8),kind,rot:Math.random()*6,vr:rand(-12,12)})} }
@@ -1432,7 +1436,7 @@ function startRareEvent(event){
  const def=CKChaos.rare[event.kind];G.rareUsed=true;G.rarePlan={...G.rarePlan,done:true};
  G.rareEvent={...def,ownerId:owner.id,startedAt:G.clock,endsAt:G.clock+def.duration,nextAt:G.clock+(def.interval||0),strikes:0};
  if(def.weapon){owner.wpn={kind:def.weapon,lvl:1,ammo:def.ammo};owner.fireCd=0;}
- showBanner({title:def.title,sub:owner.name+(def.weapon?' has 30 shots and 12 seconds. Swing to fire!':' commands lightning for 10 seconds. Face them and block!'),col:'#9DDCFF',t:3,max:3},'hazard','rare:'+event.kind,'alarm');
+ showBanner({title:def.title,sub:did(owner.name,def.weapon?'has 30 shots and 12 seconds. Swing to fire!':'commands lightning for 10 seconds. Face them and block!'),col:'#9DDCFF',t:3,max:3},'hazard','rare:'+event.kind,'alarm');
  feed(def.title+' · '+owner.name);logEv('rare',{kind:def.kind,id:owner.id});syncRareMusic();return true;
 }
 function fxLightning(x,y,tx,ty){netfx('fxLightning',arguments);G.parts.push({kind:'lightning',x,y,tx,ty,vx:0,vy:0,life:.22,max:.22});}
@@ -1593,7 +1597,7 @@ function ko(b,a,how){
  const bounty=!!(G.mayhem&&G.mayhem.kind==='bounty'&&G.mayhem.who===b&&a&&!isAlly(a,b)); let pts=(isBoss(b)||bounty)?3:1; if(G.mode==='heist'||G.mode==='race'||G.mode==='flags') pts=0; b.deaths++; b.dead=true; b.respawn=G.horde?G.horde.respawn:1.8; b.falling=0; b.wpn=null;b.weaponLevels={};if(b.lvl)delete b.lvl.big;delete b.fx.big; b.stun=0; b.charge=0;
  if(b.carry) dropPie(b,how==='fell in a pit');
  if(b.hot&&G.hot){ b.hot=false; G.hot.holder=null; G.hot.wait=1.5; }
- if(LIVES_MODES.has(G.mode)&&!b.chick){ b.lives=Math.max(0,b.lives-1);if(b.lives===1&&b.human)showBanner({title:'LAST LIFE',sub:b.name+' has one life left. Stay clear of hazards.',col:TOM,t:2.4,max:2.4},'lastlife','lastlife:'+b.id,'alarm'); if(b.lives<=0){clearBanner('lastlife:'+b.id);b.chick=true; b.outAt=G.clock; feed(`${b.name} is out. Cluck cluck.`,isMine(b)); if(b.human) showBanner({title:'OUT OF LIVES',sub:b.name+' is a chicken. They can still peck people.',col:PINK,t:2.4,max:2.4},'lastlife','out:'+b.id); } }
+ if(LIVES_MODES.has(G.mode)&&!b.chick){ b.lives=Math.max(0,b.lives-1);if(b.lives===1&&b.human)showBanner({title:'LAST LIFE',sub:did(b.name,'has one life left. Stay clear of hazards.'),col:TOM,t:2.4,max:2.4},'lastlife','lastlife:'+b.id,'alarm'); if(b.lives<=0){clearBanner('lastlife:'+b.id);b.chick=true; b.outAt=G.clock; feed(did(b.name,'is out. Cluck cluck.'),isMine(b)); if(b.human) showBanner({title:'OUT OF LIVES',sub:did(b.name,'is a chicken. They can still peck people.'),col:PINK,t:2.4,max:2.4},'lastlife','out:'+b.id); } }
  G.chaos=G.chaosPolicy?CKChaos.progress(G.chaos,0,G.chaosPolicy,1):Math.min(1,G.chaos+.025); G.shake=Math.max(G.shake,12); sfx('ko');
  if((a&&isMine(a))||isMine(b)||G.ents.some(h=>isMine(h)&&Math.hypot(h.x-b.x,h.y-b.y)<300)){ G.punch=.28; G.px=b.x; G.py=b.y; }
  const revenge=!!a&&a!==b&&a.lastKO?.by===b.name;
@@ -1611,9 +1615,9 @@ function ko(b,a,how){
   fxRing(b.x,b.y,70,b.color); fxFlash(b.x,b.y-14,60,.2);
  }
  if(a&&!isAlly(a,b)){ a.score+=pts; if(pts) floater(b.x,b.y-40,pts>1?(bounty?'+3 BOUNTY!':'+3 BOSS!'):'+1',CUST);
-  if(bounty){ endMayhem();showBanner({title:'BOUNTY CLAIMED',sub:`${a.name} collected the bounty on ${b.name}`,col:TOM,t:2,max:2},'reward','bounty:claimed'); } feed(how==='fell in a pit'?`${a.name} knocked ${nm(b,1)} into a pit`:`${a.name} ${pick(VERBS)} ${nm(b,1)}`,isMine(a)||isMine(b)); if(!a.human&&Math.random()<.45) say(a,pick(KO_LINES),1.6); }
- else feed(`${b.name} ${how}`,isMine(b));
- if(G.ev&&G.ev.kind==='boss'&&G.ev.owner===b){ endEvent();showBanner({title:'BOSS DOWN',sub:(a?a.name:'The arena')+' takes the crown',col:TOM,t:2,max:2},'reward','boss:down'); }
+  if(bounty){ endMayhem();showBanner({title:'BOUNTY CLAIMED',sub:`${a.name} collected the bounty on ${nm(b,1)}`,col:TOM,t:2,max:2},'reward','bounty:claimed'); } feed(how==='fell in a pit'?`${a.name} knocked ${nm(b,1)} into a pit`:`${a.name} ${pick(VERBS)} ${nm(b,1)}`,isMine(a)||isMine(b)); if(!a.human&&Math.random()<.45) say(a,pick(KO_LINES),1.6); }
+ else feed(did(b.name,how),isMine(b));
+ if(G.ev&&G.ev.kind==='boss'&&G.ev.owner===b){ endEvent();showBanner({title:'BOSS DOWN',sub:did(a?a.name:'The arena','takes the crown'),col:TOM,t:2,max:2},'reward','boss:down'); }
  G.bubbles=G.bubbles.filter(x=>x.e!==b);
 }
 function blockedFrom(b,sx,sy){ return b.blocking&&Math.abs(angDiff(Math.atan2(sy-b.y,sx-b.x),b.face))<COMBAT.shield; }
@@ -4014,7 +4018,7 @@ function drawHUD(){
  drawCards();
  if(G.ev){ const P=PU[G.ev.kind]; const w=200, x=640-w/2, y=H-26; ctx.fillStyle=INK; rr(ctx,x-4,y-4,w+8,20,10); ctx.fill(); ctx.fillStyle=lgrad(ctx,0,y,0,y+12,['#FFF1B0',CUST,'#D99A1E']); rr(ctx,x,y,Math.max(1,w*G.ev.t/G.ev.max),12,6); ctx.fill(); otext(P.name,640,y-14,17,CUST); }
  if(G.mayhem&&G.mayhem.kind!=='supply'){ const M=MAYHEM[G.mayhem.kind]; const w=200, x=640-w/2, y=G.ev?H-64:H-26; ctx.fillStyle=INK; rr(ctx,x-4,y-4,w+8,20,10); ctx.fill(); ctx.fillStyle=lgrad(ctx,0,y,0,y+12,['#FF9F94',TOM,'#B8322A']); rr(ctx,x,y,Math.max(1,w*G.mayhem.t/G.mayhem.max),12,6); ctx.fill(); otext(M.title,640,y-14,17,TOM); }
- if(G.rareEvent){const r=G.rareEvent,owner=G.ents.find(e=>e.id===r.ownerId);otext(`${r.title} · ${owner?.name||'Knight'} · ${Math.max(0,Math.ceil(r.endsAt-G.clock))}s${r.kind==='nae'?' · '+(owner?.wpn?.ammo||0)+' shots':''}`,640,H-38,18,'#9DDCFF');}
+ if(G.rareEvent){const r=G.rareEvent,owner=G.ents.find(e=>e.id===r.ownerId);otext(`${r.title} · ${owner?.name||'Knight'} · ${Math.max(0,Math.ceil(r.endsAt-G.clock))}s${r.kind==='nae'?' · '+some(owner?.wpn?.ammo||0,'shot'):''}`,640,H-38,18,'#9DDCFF');}
  drawBanter();
  if(G.banner&&!(G.campaign&&document.querySelector('#campaignHUD[data-heading]:not([hidden])')))drawNotice(G.banner);
  const shout=heraldStage.live;
@@ -4096,7 +4100,7 @@ function drawCards(){
  const H=HUD_H;
  if(G.demo||G.over) return; const mine=G.ents.filter(isMine); if(!mine.length) return;
  const dead=mine.find(e=>e.dead&&e.lastKO);
- if(dead){ const k=dead.lastKO, who=k.by?`${k.by}`:null; const first=k.src==='pit'?(who?`${who} knocked you into a pit`:'You fell in a pit'):k.src==='lava'?'You took a lava bath':k.src==='spike'?'Spikes got you':k.src==='chickens'?'Trampled by the stampede':who?`${who} got you with ${k.src==='ak47'?'the AK47':k.src==='mcginley'?'McGinley lightning':k.src==='bow'?'an arrow':k.src==='crossbow'?'a crossbow bolt':k.src==='croissant'?'a croissant':k.src==='bomb'||k.src==='mine'?'a bomb':k.src==='cannon'?'custard':k.src==='bees'?'bees':k.src==='heavy'?'a charged swing':k.src==='norr'?'the power of Norr':k.src==='steve'?'Steve':'a sword'}`:`You ${k.how}`;
+ if(dead){ const k=dead.lastKO, who=k.by?`${k.by}`:null; const first=k.src==='pit'?(who?`${who} knocked you into a pit`:'You fell in a pit'):k.src==='lava'?'You took a lava bath':k.src==='spike'?'Spikes got you':k.src==='chickens'?'Trampled by the stampede':who?`${who} got you with ${k.src==='ak47'?'the AK47':k.src==='mcginley'?'McGinley lightning':k.src==='bow'?'an arrow':k.src==='crossbow'?'a crossbow bolt':k.src==='croissant'?'a croissant':k.src==='bomb'||k.src==='mine'?'a bomb':k.src==='cannon'?'custard':k.src==='bees'?'bees':k.src==='heavy'?'a charged swing':k.src==='norr'?'the power of Norr':k.src==='steve'?'Steve':'a sword'}`:did('You',k.how);
   const second=k.src==='pit'?'Dash hops over pits. Block to stop the knockback.':['bow','crossbow','croissant'].includes(k.src)?'Block bounces arrows, bolts and croissants back.':k.src==='sword'?`Parry with ${blockHint(NET.role==='client'?1:dead.human)} just as the sword lands.`:k.src==='heavy'?'Charged swings break blocks. Dash sideways.':k.src==='lava'?'Lava shoves you back. Dash across it.':'Back in a moment.';
   knockoutRibbon(dead,first,second,mine.length>1); return; }
  if(G.pitLine===undefined)G.pitLine=!G.horde&&!G.campaign&&!G.practice&&!TAUGHT.has('pit')&&G.grid.some(row=>row.includes('o'));
@@ -5261,7 +5265,7 @@ function prepareHonours(result){
  const place=s?(s.night?'The Long Night · Wave '+s.wave:'Wave '+s.wave+' of 15'):G.map?.name;
  $(result?'endPlace':'pausePlace').textContent=[mode,place].filter(Boolean).join(' · ');
  if(!result){
-  const status=people.map(e=>G.mode==='race'?e.laps+' laps':LIVES_MODES.has(G.mode)?e.lives+' lives':e.score).join(' / ');
+  const status=people.map(e=>G.mode==='race'?some(e.laps,'lap'):LIVES_MODES.has(G.mode)?e.lives+(e.lives===1?' life':' lives'):e.score).join(' / ');
   const score=G.mode==='race'||LIVES_MODES.has(G.mode)?status:(people.length>1?'Local scores ':'Score ')+status;
   $('pauseContext').textContent=s?(s.phase==='build'?'Prepare the defences':'Hold the line')+' · Oven '+s.oven.hp+' / '+s.oven.max+
     CKHorde.RECIPES.filter(r=>Object.values(s.picks).includes(r.id)).map(r=>' · '+r.name).join('')+
@@ -5679,14 +5683,14 @@ function endMatch(remoteResults){
  if(isTeams(m)){ let rs=0,bs=0; G.ents.forEach(e=>e.team==='red'?rs+=e.score:bs+=e.score); G.winners=rs===bs?[]:G.ents.filter(e=>e.team===(rs>bs?'red':'blue')); } else G.winners=[sorted[0]];
  if(isTeams(m)){ let rs=0,bs=0; G.ents.forEach(e=>e.team==='red'?rs+=e.score:bs+=e.score); const unit=m==='heist'?'pies':m==='flags'?'points':'KOs'; title=rs===bs?'Dead heat!':(rs>bs?'Red team wins!':'Blue team wins!'); const won=(rs>bs?'red':rs<bs?'blue':null); sub=`Red ${rs}, Blue ${bs} ${unit} on ${G.map.name}.`+(won&&myTeam?(won===myTeam?' Your side takes the pie.':' Not your side this time.'):''); }
  else { const w=sorted[0]; title=isMine(w)?'You win!':w.name+' wins!'; if(LIVES_MODES.has(m)) title=isMine(w)?(m==='hotpie'?'You dodged the hot pie!':'You are the last knight standing!'):w.name+(m==='hotpie'?' survived the hot pie!':' is the last knight standing!'); if(m==='race') title=isMine(w)?'You win the race!':w.name+' wins the race!';
-  sub=me?(LIVES_MODES.has(m)?`You finished #${sorted.indexOf(me)+1} with ${me.score} KOs.`:m==='kotp'?`You finished #${sorted.indexOf(me)+1} with ${me.score} points on the pie.`:m==='race'?`You finished #${sorted.indexOf(me)+1}, ${me.finished?'over the line':me.laps+' laps done'}.`:`You finished #${sorted.indexOf(me)+1} with ${me.score} KOs on ${G.map.name}.`):''; }
+  sub=me?(LIVES_MODES.has(m)?`You finished #${sorted.indexOf(me)+1} with ${some(me.score,'KO')}.`:m==='kotp'?`You finished #${sorted.indexOf(me)+1} with ${some(me.score,'point')} on the pie.`:m==='race'?`You finished #${sorted.indexOf(me)+1}, ${me.finished?'over the line':some(me.laps,'lap')+' done'}.`:`You finished #${sorted.indexOf(me)+1} with ${some(me.score,'KO')} on ${G.map.name}.`):''; }
  if(G.horde){
   collectionUnlocks=[];
   const s=G.horde,won=s.phase==='won'||!!s.night;G.winners=won?sorted.slice():[];
   s.record=CKWatchRecords.apply(CKWatchRecords.read(localStorage),{id:G.roundId,players:G.ents.filter(e=>e.human).length,wave:s.completed,foes:s.kills,night:!!s.night,spice:s.spice});
   if(s.record.applied)CKWatchRecords.write(localStorage,s.record.table);
   title=s.night?(s.record.beaten?'Your longest night!':'The oven burned to wave '+s.wave):won?'The oven stands!':'The oven went cold';
-  sub=(s.night?s.completed+' waves held · ':s.completed+' of 15 waves held · ')+s.kills+' foes turned back · '+s.builds+' defences · '+s.repairs+' repairs';
+  sub=(s.night?some(s.completed,'wave')+' held · ':s.completed+' of 15 waves held · ')+some(s.kills,'foe')+' turned back · '+some(s.builds,'defence')+' · '+some(s.repairs,'repair');
   $('againBtn').textContent='Restart Horde';
  }
  offerNight(false);
@@ -5704,12 +5708,12 @@ function endMatch(remoteResults){
  const ol=$('board'); ol.innerHTML='';
  const roster=G.horde?G.ents:sorted;
  roster.forEach((e,i)=>{ const li=document.createElement('li'); if(isMine(e))li.className='me';
-  const big=LIVES_MODES.has(G.mode)?(e.chick?'out':e.lives+'♥'):G.mode==='race'?(e.finished?'done':e.laps+' laps'):String(e.score), small=G.mode==='heist'?`${e.score} pies`:G.mode==='race'?'':`${e.deaths} bonked`;
+  const big=LIVES_MODES.has(G.mode)?(e.chick?'out':e.lives+'♥'):G.mode==='race'?(e.finished?'done':some(e.laps,'lap')):String(e.score), small=G.mode==='heist'?some(e.score,'pie'):G.mode==='race'?'':`${e.deaths} bonked`;
   li.innerHTML=`<span class="ko">${i+1}</span><span class="dot" style="background:${e.color}"></span><span></span><span class="ko">${big}</span><span class="dd">${small}</span>`;
   if(G.horde){
    li.children[0].textContent=e.human?'P'+e.human:'AI';
-   li.children[3].textContent=e.score+' KOs';
-   li.children[4].textContent=e.human?(e.work||0)+' jobs':'';
+   li.children[3].textContent=some(e.score,'KO');
+   li.children[4].textContent=e.human?some(e.work||0,'job'):'';
   }
   li.children[2].textContent=e.name; ol.appendChild(li); });
  writeLedger(roster);

@@ -34,7 +34,7 @@ function orders(g,me){
   const hill=g.hill;
   return [hill?.contested?'Clear the pie':hill?.king&&hill.king===me?'Hold on   ·   First to 60':'Stand alone on the pie',hill];
  }
- if(mode==='lks')return [me?.chick?'Peck to disrupt the leaders':g.ents.filter(p=>!p.chick).length+' knights left'];
+ if(mode==='lks'){const left=g.ents.filter(p=>!p.chick).length;return [me?.chick?'Peck to disrupt the leaders':left+(left===1?' knight left':' knights left')];}
  if(mode==='teams')return ['Most team knockouts wins'];
  return ['Most knockouts wins'];
 }
@@ -134,7 +134,7 @@ function paint(c,g,api){
    }
    const label=mine(p)?(me?'YOU':'P'+p.human)+(p.name==='You'?'':'   '+p.name):p.name;
    text((ranked.indexOf(p)+1)+'. '+label,894,y,18,tint,'left',166,true);
-   text(lives?(p.chick?'OUT':p.lives+' lives'):race?(p.finished?'Done':'Lap '+Math.min(4,p.laps+1)):String(p.score),1128,y,18,tint,'right',64);
+   text(lives?(p.chick?'OUT':p.lives+(p.lives===1?' life':' lives')):race?(p.finished?'Done':'Lap '+Math.min(4,p.laps+1)):String(p.score),1128,y,18,tint,'right',64);
   });
  }
  c.restore();return target;

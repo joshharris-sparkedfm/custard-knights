@@ -11,7 +11,7 @@ function chapter(id,controlLabel=action=>KEYS[action]){
  const api={controlLabel,makeKnight:o=>({r:22,dead:false,falling:0,stun:0,inv:0,protect:0,dashT:0,swing:0,guard:1.5,guardLock:0,vx:0,vy:0,face:0,fx:{},...o}),redraw(){},hurt(){},steer:()=>({x:0,y:0}),
   showBanner(b,kind,key){said.push(b);g.banner={...b,kind,key};},clearBanner(){g.banner=null;}};
  const g={roundId:'w',ents:[api.makeKnight({id:0,human:1,hp:3})],flows:new Map()};c.begin(id,g,api);
- return {c,g,said,p:g.ents[0],line:()=>c.objective()};
+ return {c,g,api,said,p:g.ents[0],line:()=>c.objective()};
 }
 test('chapter five says that Dash crosses the water, on the counter and beside the water, until it has',()=>{
  const h=chapter('bridge');assert.equal(h.line(),'Dash (Shift) over the water · 0/3 landings · 3 falls left');
@@ -49,4 +49,45 @@ test('the page names the control on whatever the player last used',()=>{
  c.INPUT='touch';assert.deepEqual(all(),['','','']);
  c.INPUT='pad';assert.deepEqual(all(),['atk','dash','block'].map(a=>K.label(c.CONTROLS.pads[0][a][0])));
  c.INPUT='kbm';c.CONTROLS.keyboard.solo.dash=['KeyQ'];assert.equal(c.key('dash'),'Q');
+});
+test('INTERACT shows exactly where Interact works, at the flour, the water and the road out',()=>{
+ const was={art:globalThis.CKTournamentArt,road:globalThis.CKBakeryOpening};
+ globalThis.CKTournamentArt=new Proxy({},{get:()=>()=>null});globalThis.CKBakeryOpening=require('../game/bakery-opening.js');let shown=0;
+ try{for(const phase of [0,1])for(let x=400;x<=1200;x+=25)for(const y of [420,505,590,640]){
+  const h=chapter('banquet');h.c.beginAftermath(h.g,h.api);
+  const r=h.c.run;r.phase=phase;Object.assign(r.player,{x,y});
+  const signs=[],ctx=new Proxy({measureText:t=>({width:t.length*8}),fillText:t=>signs.push(String(t))},{get:(o,k)=>k in o?o[k]:()=>({addColorStop(){}}),set:()=>true});
+  h.c.draw(ctx);shown+=signs.includes('INTERACT');h.c.playerInput({atk:false});h.c.playerInput({atk:true});h.c.tick(.001);
+  assert.equal(signs.includes('INTERACT'),r.phase!==phase||r.status==='quiet-complete',`phase ${phase} at ${x},${y}`);
+ }}finally{for(const [k,v] of [['CKTournamentArt',was.art],['CKBakeryOpening',was.road]])if(v===undefined)delete globalThis[k];else globalThis[k]=v;}
+ assert.ok(shown>20,'the sign was really drawn: '+shown);
+});
+test('a solo knight is You, so the words around it change too',()=>{
+ const c={};vm.runInNewContext(cut('const nm=(e,mid)','function logEv')+';this.did=did;this.some=some;',c);
+ const lines={'was chased out by hens':'You were chased out by hens','was flattened by Big Cluck':'You were flattened by Big Cluck','blew themselves up':'You blew yourself up',
+  'is out. Cluck cluck.':'You are out. Cluck cluck.','has one life left.':'You have one life left.','is a chicken. They can still peck people.':'You are a chicken. You can still peck people.',
+  'takes the crown':'You take the crown','took a lava bath':'You took a lava bath','got spiked':'You got spiked'};
+ for(const [how,you] of Object.entries(lines)){assert.equal(c.did('You',how),you);assert.equal(c.did('Rose',how),'Rose '+how);}
+ assert.deepEqual([0,1,2].map(n=>c.some(n,'lap')),['0 laps','1 lap','2 laps']);
+ // No screen may go back to joining the name and the words by hand.
+ assert.doesNotMatch(page,/`You \$\{k\.how\}`|\$\{b\.name\} \$\{how\}|\.name\+' (?:is|has) (?:a |one |30 )/);
+});
+test('one of a thing is never written as many',()=>{
+ for(const file of ['../index.html','../game/match-ribbon.js','../game/mass-battle-ui.js']){
+  const text=fs.readFileSync(path.join(__dirname,file),'utf8');
+  for(const m of text.matchAll(/.{60}\+' (laps|lives|KOs|waves held|repairs|defences|jobs|shots|knights left|points)\b/g))
+   assert.match(m[0],/===1\?/,file+': '+m[0]);
+  assert.doesNotMatch(text,/honours\.wins\+' wins'/);assert.doesNotMatch(text,/\$\{(?:me|e)\.score\} (?:KOs|points|pies)/,file);
+ }
+});
+test('the Wardrobe says where Steve and Bramble turn up',()=>{
+ const help={dataset:{}},c={wardPreview:'helm',wardRide:'',fitting:null,INPUT:'kbm',rideBindings:K.rideBindings(K.fresh()),lockText:()=>'50 coins',$:()=>help};
+ vm.runInNewContext(cut('function wardNote()','function wardAngle')+';this.note=wardNote;',c);
+ const say=o=>{Object.assign(c,o);c.note();return help.textContent;};
+ assert.match(say({}),/^Try any locked item/);
+ assert.equal(say({wardRide:'steve'}),'Steve turns up mid-match. Grab the golden egg to ride him.');
+ assert.equal(say({wardRide:'pony'}),'Ride Bramble in a match: R or left stick click.');
+ assert.equal(say({INPUT:'touch'}),'Ride Bramble in a match: tick the box in Settings.');
+ assert.match(say({wardRide:'steve',wardPreview:'chick'}),/^Try any locked item/,'the chicken has no mount');
+ assert.equal(say({fitting:{key:'helm',value:'x'}}),'Unlock with 50 coins.');
 });

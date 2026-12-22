@@ -181,7 +181,7 @@
     text('Water',699,559,18,near?'#ffda6e':'#fff1d6');
    }else text(r.promise==='pip'?'Pip has cover':'Alf has cover',625,559,18,'#ffe28a');
   }
-  const target=r.quietKind==='homecoming'?r.mabel:r.phase===0&&r.quietKind==='opening'?r.mabel:r.phase<(r.quietKind==='opening'?2:1)?{x:r.quietKind==='aftermath'?(r.player.x>620?699:547):605,y:505}:{x:1130,y:500};
+  const target=interactAt(r);
   // Homecoming has no combat targets. The remapped interaction key appears in the HUD.
   if(r.homecoming){c.restore();return;}
   globalThis.CKChapterArt?.target(c,target.x,target.y,52,'#ffe28a');
@@ -190,6 +190,13 @@
  // The road out is the whole right-hand side, so a player who follows the
  // arrow to the edge has arrived instead of walking past the spot.
  const leaving=r=>r.phase===(r.quietKind==='opening'?2:1);
+ // Where Interact works now. The sign and the action both ask here.
+ function interactAt(r){
+  const opening=r.quietKind==='opening';
+  if(r.quietKind==='homecoming'||opening&&r.phase===0)return r.mabel;
+  if(leaving(r)||r.phase>(opening?2:1))return {x:1130,y:500};
+  return {x:opening?605:r.player.x>620?699:547,y:505};
+ }
  function inReach(r,target){
   const p=r.player;
   if(leaving(r)&&p.x>=1040&&p.y>330&&p.y<690)return true;
@@ -345,5 +352,5 @@
   }
   c.restore();
  }
- return Object.freeze({inReach,leaving,layout,footprints,gardens,scenery,draw,foreground,crossingShield,siegeStaff,stationName,relief,counter});
+ return Object.freeze({inReach,interactAt,leaving,layout,footprints,gardens,scenery,draw,foreground,crossingShield,siegeStaff,stationName,relief,counter});
 });

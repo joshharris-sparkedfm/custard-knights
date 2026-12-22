@@ -430,12 +430,9 @@
     }
     return;
    }
-   const target=r.phase===0&&r.quietKind==='opening'?r.mabel:r.phase<(r.quietKind==='opening'?2:1)?{x:605,y:505}:{x:1130,y:500};
-   if(r.quietKind==='aftermath'&&r.phase===0){
-    const pip=p.x>620;
-    if(distance(p,{x:pip?699:547,y:505})>88)return;
-    save.promise=pip?'pip':'alf';r.promise=save.promise;persist();
-   }else if(!Road.inReach(r,target))return;
+   // The same spot and the same distance as the INTERACT sign.
+   if(!Road.inReach(r,Road.interactAt(r)))return;
+   if(r.quietKind==='aftermath'&&r.phase===0){save.promise=p.x>620?'pip':'alf';r.promise=save.promise;persist();}
    if(r.quietKind==='opening'){
     if(r.phase===0){r.phase=1;r.phaseT=0;r.speech='Recruit: Mum, I’m guarding the Golden Spoon tonight. I get my spurs at dawn.';}
     else if(r.phase===1){r.phase=2;r.phaseT=0;r.tray.state='carried';p.carry='bakery-tray';r.speech='Mabel: Someone eats under that table. Take him a plate. Tell the king I can’t count.';}

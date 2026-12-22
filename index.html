@@ -910,6 +910,7 @@ select{font:inherit;font-weight:800;border:3px solid var(--ink);border-radius:12
 <script src="game/difficulty.js"></script>
 <script src="game/weapons.js"></script>
 <script src="game/horde.js"></script>
+<script src="game/hen-attacks.js"></script>
 <script src="game/oven-watch.js"></script>
 <script src="game/watch-records.js"></script>
 <script src="game/cup.js"></script>
@@ -1627,7 +1628,7 @@ const watchGame=CKWatch.install({
  counter:counterStrike,riposteTime:COMBAT.riposteTime,
  cut:e=>COMBAT.landCut(e,G.clock),finishPush:COMBAT.finishPush,
  alive,angle:angDiff,sound:sfx,music:cueMusic,blocks:blockedFrom,block:clang,parry:parryOk,damage:hurt,finish:endMatch,
- spark:(x,y)=>sparks(x,y,8,[CREAM,CUST],220),pluck:feathers,float:floater,saveBreak:CKWatch.remember
+ spark:(x,y)=>sparks(x,y,8,[CREAM,CUST],220),pluck:feathers,float:floater,saveBreak:CKWatch.remember,note:logEv
 });
 function bombWall(x,y){
  for(const u of [-8,8])for(const v of [-8,8])if(solid(tcol(x+u),trow(y+v)))return true;

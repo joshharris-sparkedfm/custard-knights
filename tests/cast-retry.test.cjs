@@ -89,7 +89,7 @@ function checkGrid(rig,count,seats,mount='',boss=false){
 test('the local player owns the spare pixels without changing their scale or foot anchor',()=>{
  const {rig}=harness();
  const [remote,local]=checkGrid(rig,2,1);
- assert.equal(remote.w,144);
+ assert.equal(remote.w,240);
  assert.equal(local.w,320);
  for(const k of ['dx','dy','dw','dh'])assert.equal(local[k],remote[k]);
  const row=checkGrid(rig,8,5);

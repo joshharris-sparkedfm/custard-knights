@@ -453,8 +453,8 @@ const oval=(c,x,y,rx,ry,fill,line=0,a=0)=>{
 };
 // Where her head is, facing any way. Measured off the model from eight sides: her feet are .78r below b.y.
 function head(b){
- const u=b.r,co=Math.cos(b.face||0),si=Math.sin(b.face||0),peck=b.peckStrike||0; // A peck stretches her neck right out.
- return {x:co*u*(.4+.62*peck),y:si*u*(.42+.4*peck)-u*(1.06+.1*(b.peckWind||0)-.4*peck),co,si,u};
+ const u=b.r*(b.type==='heavy'?1.14:1.27),co=Math.cos(b.face||0),si=Math.sin(b.face||0),peck=b.peckStrike||0; // A peck stretches her neck right out.
+ return {x:co*u*(.55+.5*peck),y:si*u*(.26+.3*peck)-u*(1.16+.1*(b.peckWind||0)-.4*peck),co,si,u};
 }
 const temper=b=>!doing(b,'cross')?0:b.act.step==='puff'?ease(cap(b.act.age/.18,0,1)):1;
 function egg(c,x,y,r,a=0){
@@ -467,7 +467,7 @@ function egg(c,x,y,r,a=0){
 }
 // Ruffled right up. A ragged ring of feathers sits behind her and swells with her temper.
 function ruff(c,b,w,t){
- const h=head(b),n=11,cx=-h.co*h.u*.1,cy=-h.u*.34,r=h.u*(1.06+.34*w);
+ const h=head(b),n=11,cx=-h.co*h.u*.1,cy=-h.u*.44,r=h.u*(1.06+.34*w);
  c.save();c.translate(cx,cy);c.beginPath();
  for(let i=0;i<=n*2;i++){
   const a=i/(n*2)*TAU,k=i%2?.80:1.08+.09*Math.sin(i*2.7+b.id)+(t?.05*Math.sin(t*31+i*2):0);

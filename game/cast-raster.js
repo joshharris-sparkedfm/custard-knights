@@ -58,14 +58,14 @@ function create(fetchMesh){
  }
  const meshes=new Map(),tiles=new Map(),palette=colours.map(parse);
  let length=0,points,buffer,depth,w,half,unit,eye,slope,projected,skin,actor,joints;
- let triangles=0,casts=0,water=0,lamp,lightR,lightG,lightB;
+ let triangles=0,casts=0,water=0,lamp,lightR,lightG,lightB,coat=0,trim=0;
  function mesh(key,lod){
   const id=key+':'+lod;
   if(!meshes.has(id)){
    let data=fetchMesh(key);
    if(data&&lod&&data.idx.length>330&&!key.startsWith('bow_')){
     // Keep the grip, arrow and cutting edges at a finer spacing.
-    const cell=/^(held_|blade_|forged|hilt)/.test(key)?110:lod;
+    const cell=/^(held_|blade_|forged|hilt)/.test(key)?110:key.endsWith('_face')?170:lod;
     data=simplify(data,cell);
    }
    if(!data)return null;
@@ -205,19 +205,22 @@ function create(fetchMesh){
    let nx=mat[j]*a+mat[j+4]*d+mat[j+8]*h;
    const ny0=mat[j+1]*a+mat[j+5]*d+mat[j+9]*h,nz0=mat[j+2]*a+mat[j+6]*d+mat[j+10]*h;
    let ny=ny0*slope+nz0*projected,nz=ny0*projected-nz0*slope;
-   const norm=(nz>0?-1:1)/(sqrt(nx*nx+ny*ny+nz*nz)||1);
+   const hen=skin.bird&&(link>=10||!skin.ride),size=sqrt(nx*nx+ny*ny+nz*nz)||1;
+   // Fold a normal that has just passed the silhouette back at the edge.
+   if(hen&&nz>0&&nz<size*.5)nz=-nz;
+   const norm=(nz>0?-1:1)/size;
    nx*=norm;ny*=norm;nz*=norm;
    const metal=material===1||material===2||material===3||material===7;
    const occ=1-.49*(b[i+11]&255)/255;
    let colour=palette[material]??0x694236,shine=0;
-   if(material===6&&skin.bird&&link>=10)colour=skin.bird===3?0xfd9423:skin.bird===2?0xffd933:0xfbe8cb;
+   if(hen&&material===6)colour=coat;else if(hen&&material===10)colour=trim;
    if(link===8&&(material===0||material===6)&&skin.cloth)colour=skin.cloth===1?(material===6?0x1c4f82:0xf2d4a3):(material===6?0x3d1c17:0xad5426);
    if(slope===.225&&!(horse&&link>=10)&&link!==14){
     portrait(k,material,link,colour,nx,ny,nz,z,Z,occ,metal);
     continue;
    }
    const f=ease((-.51*nx+.727*ny-.46*nz+.26)/1.06),rim=(1+nz)**2;
-   const fill=occ*(1-.32*rim)*(link===1||link===2?.88:1)*keyGain*(1+pool*(.09+.17*f));
+   const fill=occ*(1-(hen?.10:.32)*rim)*(link===1||link===2?.88:1)*keyGain*(1+pool*(.09+.17*f));
    if(metal){
     const spec=max(0,-.302*nx+.428*ny-.852*nz);
     const glint=max(0,.8*nx+.458*ny-.39*nz);
@@ -250,6 +253,11 @@ function create(fetchMesh){
     out[k+3]=keep*(1-.34*burnt)*(128+117*low+10*high)+shine;
     out[k+4]=keep*(1-.62*burnt)*(43+79*low+64*high)+shine*.86;
     out[k+5]=keep*(1-.78*burnt)*(14+15*low+45*high)+shine*.58;
+   }
+   if(hen&&!lit){
+    // Fire on one side, moonlit hatches on the other, shade underneath.
+    const glow=rim*sqrt(max(0,1+nz)),fire=glow*ease((.25*ny-nx-.1)/.8),moon=glow*ease((nx+.35*ny-.15)/.8),low=.5*ease((-ny-.15)/.8);
+    out[k+3]=(out[k+3]+130*fire+36*moon)*(1-.26*low);out[k+4]=(out[k+4]+63*fire+60*moon)*(1-.34*low);out[k+5]=(out[k+5]+19*fire+112*moon)*(1-.08*low);
    }
    // Match the house enamel and dyed cloth on the live arena models.
    // Sample folds at the undeformed vertex, so the weave moves with it.
@@ -289,7 +297,7 @@ function create(fetchMesh){
   }
  }
  // Interpolate colour and depth in the orthographic camera's screen space.
- function raster(idx){
+ function raster(idx,shell){
   const p=points,limit=w-1,zBuffer=depth,pixels=buffer,stride=w,wet=water;
   triangles+=idx.length/3;
   for(let i=0;i<idx.length;i+=3){
@@ -300,7 +308,8 @@ function create(fetchMesh){
    const y0=max(0,ceil(min(ay,by,cy)-.5)),y1=min(limit,floor(max(ay,by,cy)-.5));
    if(y0>y1)continue;
    const det=(bx-ax)*(cy-ay)-(by-ay)*(cx-ax);
-   if(abs(det)<.00001)continue;
+   // Every hen part is a closed shell, so her far side is never worth filling.
+   if(abs(det)<.00001||shell&&det>0)continue;
    const du=(cy-ay)/det,dv=(ay-by)/det,su=(ax-cx)/det,sv=(bx-ax)/det;
    const az=p[a+2],bz=p[b+2],cz=p[c+2];
    const ar=p[a+3],br=p[b+3],cr=p[c+3];
@@ -347,6 +356,19 @@ function create(fetchMesh){
    }
   }
  }
+ // Hens are pale and so is the floor. Rule a soft dark line round the outside,
+ // one pixel wide, so she reads without any antialiasing from the device.
+ function contour(){
+  const d=depth,far=Infinity;
+  for(let y=1;y<w-1;y++)for(let p=y*w+1,last=p+w-2;p<last;p++){
+   if(d[p]!==far)continue;
+   const side=(d[p-1]!==far)+(d[p+1]!==far)+(d[p-w]!==far)+(d[p+w]!==far);
+   const n=side||(d[p-w-1]!==far||d[p-w+1]!==far||d[p+w-1]!==far||d[p+w+1]!==far?.45:0);
+   if(!n)continue;
+   const off=p*4;
+   buffer[off]=34;buffer[off+1]=14;buffer[off+2]=32;buffer[off+3]=min(235,n<1?105:165+35*n);
+  }
+ }
  // Only soften silhouette transitions. The depth buffer is immutable
  // here, so coverage cannot spread to neighbouring pixels in this pass.
  function feather(){
@@ -374,8 +396,9 @@ function create(fetchMesh){
   }
   const tile=tiles.get(size);
   buffer=tile.image.data;depth=tile.depth;buffer.fill(0);depth.fill(Infinity);
-  skin=pose;actor=e;joints=mat;w=size;half=size*.5;unit=half/(2.56+.67*(skin.wide?1:skin.ride));
-  eye=.91+.67*skin.ride;slope=detail?.225:.42;projected=sqrt(1-slope*slope);
+  skin=pose;actor=e;joints=mat;w=size;half=size*.5;unit=half/(skin.tight?1.56:2.56+.67*(skin.wide?1:skin.ride));
+  eye=skin.tight?1.16:.91+.67*skin.ride;slope=detail?.225:.42;projected=sqrt(1-slope*slope);
+  coat=skin.coat?parse(skin.coat[0]):0;trim=skin.coat?parse(skin.coat[1]):0;
   palette[0]=parse(e.color);palette[8]=parse(skinTone);
   const metal=e.regimentBot&&e.house==='custardia'?0xb78653:e.kit?.metal==='dark'?0x514765:e.kit?.metal==='gold'?0xeca943:0x96a7bc;
   for(const key of parts){
@@ -384,9 +407,9 @@ function create(fetchMesh){
    const exact=player&&/^(forged|blade_|cape)/.test(key);
    const m=mesh(key,exact?0:lod);if(!m)continue;
    palette[1]=palette[2]=key.startsWith('blade_')||key==='forged'||key.startsWith('held_')?0xadb9d4:metal;
-   project(m);raster(m.idx);
+   project(m);raster(m.idx,/^(bird|lite)_/.test(key));
   }
-  if(player||detail&&size>336)feather();
+  if(skin.tight)contour();else if(player||detail&&size>336)feather();
   ctx.putImageData(tile.image,x,y);casts++;actor=null;
  }
  return {sheet,surface,paint,stats:()=>({casts,triangles,meshes:meshes.size})};

@@ -748,6 +748,21 @@ function label(c,x,y,t,tint=cream,size=18){
 function prop(c,i,x,y,w){
  if(art.naturalWidth)c.drawImage(art,i%3*512,Math.floor(i/3)*512,512,512,x-w*.5,y-w*.71,w,w);
 }
+// A hen touches the floor in one small place. Keep a dark patch right under her
+// feet inside a wide soft one, and let both thin out as she leaves the ground.
+let underfoot;
+function perch(c,b,size,lift){
+ if(!underfoot){
+  underfoot=document.createElement('canvas');underfoot.width=128;underfoot.height=64;
+  const k=underfoot.getContext('2d');k.scale(1,.5);
+  for(const [r,a,b] of [[63,'#1a0a22b0','#1a0a2200'],[36,'#0c0412cc','#0c041200']]){
+   const g=k.createRadialGradient(64,64,0,64,64,r);g.addColorStop(0,a);g.addColorStop(.45,a);g.addColorStop(1,b);k.fillStyle=g;k.fillRect(0,0,128,128);
+  }
+ }
+ // Her feet stand below the middle of the circle the rules use for her.
+ const w=size*(1.12-.22*lift),y=b.y+size*.62;
+ c.save();c.globalAlpha*=1-.38*lift;c.drawImage(underfoot,b.x-w+size*.08,y-w*.46,w*2,w*.92);c.restore();
+}
 function shadow(c,x,y,w){
  c.save();c.translate(x,y);c.scale(w,w*.42);
  const g=c.createRadialGradient(0,0,0,0,0,1);
@@ -806,7 +821,7 @@ function hutch(c,s,t){
   const x=1180,y=watch.lanes[i],d=s.doors[i],opening=d.lift;
   const held=d.brace>0&&braces.naturalWidth===1536;
   const frame=held?(t?Math.round(d.brace*7):7):t?Math.round(opening*7):opening>.45?7:0;
-  c.save();shadow(c,x,y-9,104);
+  c.save();c.imageSmoothingQuality='high';shadow(c,x,y-9,104);
   if(hatches.naturalWidth)c.drawImage(held?braces:hatches,384*(frame%4),384*Math.floor(frame/4),384,384,x-114,y-148,228,228);
   if(opening){
    c.save();c.globalCompositeOperation='screen';
@@ -909,7 +924,8 @@ watch.paintProp=function(c,g,p,t=0){
   }
   return;
  }
- c.save();shadow(c,x,y,49);
+ // These pictures are more than twice the size they are drawn. Read every pixel.
+ c.save();c.imageSmoothingQuality='high';shadow(c,x,y,49);
  if(p.kind==='recipe'){
   const i=p.index,r=rules.RECIPES[i];
   const night=i-4,sheet=night<0?books:nightBooks,wide=night<0?2:3,cell=night<0?i:night;
@@ -1133,7 +1149,8 @@ watch.paintEnemy=function(c,g,b,fallback,motion=true){
  if(g.horde.feast===b){platter(c,b,g.clock,motion);return;}
  // Your own knight is drawn over the crowd. Hens on a helmet have to wait until after that.
  if(extra?.doing(b,'pile','on')&&riders.last!==b){riders.push([b,fallback]);return}
- c.save();shadow(c,b.x,b.y,b.r*(1.66-.7*high/LEAP.height)*(1-Math.min(.5,(b.lift||0)/130)));c.translate(b.x,b.y);if(extra){c.save();extra.before(c,g,b,motion)}
+ const size=b.r*(b.r<20?1.34:b.r<30?1.22:1.17),hop=Math.min(1,(b.lift||0)/45+(b.shove?Math.sin(Math.PI*Math.min(1,b.shove.age/.30)):.35*Math.min(1,Math.hypot(b.vx||0,b.vy||0)/155)*Math.abs(Math.sin((b.walk||0)*1.44))));
+ c.save();if(b.id==='coop'||b.id==='roast')shadow(c,b.x,b.y,b.r*(1.66-.7*high/LEAP.height));else perch(c,b,size,hop);c.translate(b.x,b.y);if(extra){c.save();extra.before(c,g,b,motion)}
   if(b.flop&&b.stun>0)c.rotate(-1.25*Math.min(1,b.stun*6)); // Flat on its beak until it finds its feet.
  if(b.id==='roast'){
   if(root.CKArmour.has(b)){
@@ -1168,11 +1185,12 @@ watch.paintEnemy=function(c,g,b,fallback,motion=true){
    root.CKArmour.draw(c,b,radius,motion);
   }else prop(c,5,0,motion?Math.sin(g.clock*7)*3:0,168);
  }
- else if(root.CKArmour.has(b))root.CKArmour.draw(c,b,b.r*1.17,true);
+ else if(root.CKArmour.has(b))root.CKArmour.draw(c,b,size,true);
  else{c.save();c.scale(b.r/10,b.r/10);fallback({x:0,y:-6,p:b.walk||0,vx:b.vx});c.restore()}
  if(extra){extra.after(c,g,b,motion);c.restore()}
  if(!boss&&b.max>1&&b.hp<b.max)meter(c,-20,-60-(b.lift||0),40,b.hp/b.max,rose);
  c.restore();
+ if(b.stun>.12&&b.id!=='coop')root.CKFlockFx?.dizzy(c,b.x-(b.flop?b.r*1.2:0),b.y-b.r*(b.flop?.9:2.5),b.r*.9,g.clock,Math.min(1,(b.stun-.12)*6),!motion);
 };
 // When defenders stand shoulder to shoulder the front player's number
 // can hide the rear player's health. Keep each colour, seat and guard

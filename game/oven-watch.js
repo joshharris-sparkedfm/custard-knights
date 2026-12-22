@@ -1296,7 +1296,7 @@ watch.hud=function(c,g){
  centre(1008,51,canCover?'Time Block to cover':s.wood+' wood',canCover?18:20,227,gold);
  if(s.show>0){
   c.font='19px "Lilita One",sans-serif';
-  const width=c.measureText(s.message).width+34;
+  const width=watch.words=c.measureText(s.message).width+34; // How wide they are, so a life bar can keep out from under them.
   c.globalAlpha=Math.min(1,s.show*4);plaque(c,640-width/2,82,width,33);label(c,640,99,s.message,gold,19);
  }
  c.restore();

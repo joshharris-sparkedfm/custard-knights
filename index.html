@@ -3866,10 +3866,18 @@ function brawlLabels(live){
  for(const [e,slot] of slots){const at=slot.at||'';if(tagWas.get(e)?.at!==at)tagWas.set(e,{at,since:G.clock});}
  return slots;
 }
+// In Horde the words hang under the ribbon. Whoever stands behind them gets the label and the life bar
+// below the boots, clear of the words. Says where the label goes, or 0 when nothing is hidden.
+function underWords(e){
+ const s=G.horde;if(!s||!(s.show>0)||!CKWatch.words)return 0;
+ const x=(offX+scale*e.x-hudX)/hudS,y=(offY+scale*(isMine(e)?headTop(e)-23-24*youSize():Math.max(OY+22,headTop(e))-9)-hudY)/hudS;
+ return Math.abs(x-640)<CKWatch.words/2+23*scale/hudS&&y<117?Math.max(e.y+49,(hudY+hudS*118-offY)/scale+32*youSize()):0;
+}
+const youSize=()=>Math.max(1,11/(15*scale)); // Never smaller than 11 px, even with the whole arena in view.
 function drawOverhead(e,slot){
  // The range instructor cannot be defeated. The reflection goal is in the HUD.
  if(G.campaign&&(e.campaignRole==='archer'||e.rescue))return;
- const top=slot?.y??Math.max(OY+22,headTop(e)), mh=maxHp(e);
+ const low=slot?0:underWords(e),top=slot?.y??(low?low-7*youSize()+15:Math.max(OY+22,headTop(e))), mh=maxHp(e);
  const opponent=crossingOpponent(),duel=opponent&&(e.human||e===opponent);
  if(duel){
   if(e.charge>0)CKChapterArt.status(ctx,e.x,top-7,42,0,false,e.charge);
@@ -3929,9 +3937,9 @@ function youLabel(e){ if(NET.role==='client') return 'YOU'; const locals=G.ents.
 function drawYou(e){
  // The score ribbon has a different scale from the world in roomier arenas.
  // Point up from the boots if the ribbon or a carried item covers the crest.
- const y=headTop(e)-23,below=e.hot||e.carry||offY+scale*(y-25)<hudY+hudS*79;
- const k=Math.max(1,11/(15*scale)); // Never smaller than 11 px, even with the whole arena in view.
- ctx.save();ctx.translate(e.x,below?e.y+49:y);ctx.scale(k,k);CKTournamentArt.marker(ctx,0,0,youLabel(e),seatInk(e),below);ctx.restore();
+ const y=headTop(e)-23,low=underWords(e),below=!!low||e.hot||e.carry||offY+scale*(y-25)<hudY+hudS*79;
+ const k=youSize();
+ ctx.save();ctx.translate(e.x,below?low||e.y+49:y);ctx.scale(k,k);CKTournamentArt.marker(ctx,0,0,youLabel(e),seatInk(e),below);ctx.restore();
 }
 function arrivalLight(e){
  // Let the normal YOU / seat label do the pointing. Illuminate the
@@ -3985,6 +3993,11 @@ function drawBanter(){
  ctx.textAlign='left';ctx.textBaseline='middle';ctx.font='900 '+hudPx(14)+'px '+NUN;
  ctx.fillText(e.name,x+13,y-20,192);ctx.fillStyle=CREAM;ctx.font='800 '+hudPx(16)+'px '+NUN;
  ctx.fillText(text,x+13,y+2,338);ctx.restore();
+}
+// A shout in Horde lands where you are not, so your knight and his life bar stay in sight. Everywhere else the view follows you.
+function shoutAt(x,half){
+ const at=(p,off,fit)=>(off+scale*p-fit)/hudS;
+ return G.horde&&[158,300,370,440].find(y=>!G.ents.some(e=>isMine(e)&&!e.dead&&Math.abs(at(e.x,offX,hudX)-x)<half+35&&at(headTop(e)-23-24*youSize(),offY,hudY)<y+45&&at(e.y+(underWords(e)?70:30),offY,hudY)>y-53))||158;
 }
 let noticeHalf=345,noticeAt=81,noticeShow=1,noticeAge=0,noticeWas='';
 // Would the notice at the top, RACE! for one, hide something here? (Story has its own panel.)
@@ -4639,7 +4652,7 @@ function drawHUD(){
  drawBanter();
  if(G.banner&&!(G.campaign&&document.querySelector('#campaignHUD[data-heading]:not([hidden])')))drawNotice(G.banner);
  const shout=heraldStage.live;
- if(shout&&!G.replay&&!G.demo){shout.y??=G.banner?noticeAt+131:158;const thumbs=INPUT==='touch';CKHerald.paint(ctx,shout,{x:thumbs?560:640,width:thumbs?600:900,y:shout.y,big:LIL,small:NUN,still:!SET.shake,phone:thumbs});}
+ if(shout&&!G.replay&&!G.demo){const thumbs=INPUT==='touch';shout.y??=G.banner?noticeAt+131:shoutAt(thumbs?560:640,thumbs?300:450);CKHerald.paint(ctx,shout,{x:thumbs?560:640,width:thumbs?600:900,y:shout.y,big:LIL,small:NUN,still:!SET.shake,phone:thumbs});}
 }
 // bottom-centre cards: the control card at the start, the death card while you wait, and one-off tips
 const hudPx=n=>INPUT==='touch'?Math.max(18,n):n;

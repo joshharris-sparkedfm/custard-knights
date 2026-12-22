@@ -59,6 +59,31 @@ test('a bot in a small flag match goes for the flag its rival is not on',()=>{
  const first=(small,foes)=>vm.runInNewContext(line+';[near,far].sort((a,b)=>errand(a)-errand(b))[0].x',{G:{small},e:{x:0,y:0},foes,near,far});
  assert.equal(first(true,[{x:110,y:0}]),300);assert.equal(first(true,[]),100);assert.equal(first(false,[{x:110,y:0}]),100,'a full house still piles in');
 });
+test('on the party screen Down never skips a row, however short the row is',()=>{
+ // A 1280 by 720 screen: bots on the right, three modes on the far left, arenas right across.
+ const doc={},els=[],box=(left,top,width,height)=>({left,top,width,height,right:left+width,bottom:top+height});
+ const add=(name,left,top,width,height=40,bar=false)=>els.push({name,parentElement:null,tagName:'BUTTON',getBoundingClientRect:()=>box(left,top,width,height),focus(){doc.activeElement=this;},scrollIntoView(){},matches:()=>false,closest:q=>q==='.partygo'&&bar?{}:null});
+ add('together',82,325,263);add('versus',351,325,279);add('full',640,325,199);add('few',845,325,165);add('none',1016,325,172);
+ for(const [i,n] of ['red','heist','flags'].entries())add(n,84+100*i,399,92,76);
+ for(const [i,n] of ['surprise','courtyard','frosty','factory','larder','rooftop','bog'].entries())add(n,82+160*i,515,145);
+ add('classic',82,588,479);add('roomier',567,588,621);
+ // The bar stays at the foot of the screen, over whatever is scrolled behind it.
+ add('go',393,520,256,40,true);add('cup',660,520,256,40,true);
+ const c={document:doc,visibleScreen:()=>({id:'party'}),menuControls:()=>els,clamp:(v,a,b)=>Math.max(a,Math.min(b,v))};vm.createContext(c);vm.runInContext(part('function menuNav(','\nfunction menuActivate'),c);
+ const walk=(from,dy,n)=>{doc.activeElement=els.find(e=>e.name===from);return Array.from({length:n},()=>{c.menuNav(0,dy);return doc.activeElement.name;}).join(' ');};
+ for(const from of ['full','few','none'])assert.equal(walk(from,1,5),'flags courtyard classic go go',from);
+ assert.equal(walk('red',1,1),'surprise');assert.equal(walk('cup',-1,4),'roomier rooftop flags together');
+});
+test('the three bots choices stay on one line in custom setup',()=>{
+ assert.match(source,/@media\(min-width:1000px\)\{#botsField\{grid-column:span 2\}\}/);assert.match(source,/id="botsField"><span class="lab">How many bots/);
+});
+test('the party button names what it does for one person, as custom setup does',()=>{
+ const says=part('function renderParty(','const cast=').split('\n').find(l=>l.includes('data-p="bots"')),label=n=>{const b={},c={PARTY:{seats:Array.from({length:4},(_,i)=>i<n?{dev:'kb1'}:null)},document:{querySelector:()=>b}};vm.runInNewContext(says,c);return b.textContent;};
+ assert.deepEqual([0,1,2,4].map(label),['Just us','Duel','Just us','Just us']);
+});
+test('nothing promises bots that the players switched off',()=>{
+ assert.doesNotMatch(part('const MODES={','const isTeams='),/[Bb]ots/);assert.doesNotMatch(part('id="tOnline"','</button>')+part('id="hostBlock"','</div></div>').split('Arena, mode')[0],/bots fill/i);
+});
 test('arrow keys step from the factions to Start, Duel and the Horde without skipping one',()=>{
  const code=part('function menuNav(','\nfunction menuActivate'),doc={},heat={getBoundingClientRect:()=>box(71,450,520)},els=[];
  function box(left,top,width,height=44){return {left,top,width,height,right:left+width,bottom:top+height};}

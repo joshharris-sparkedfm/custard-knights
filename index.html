@@ -188,6 +188,7 @@ body[data-input=pad] :is(button,.card,.tile,input,select):focus{outline:4px soli
 .card[aria-pressed="true"]{background:var(--custard);color:var(--ink)} .card small{font-weight:700;font-size:11px;opacity:.85;line-height:1.3}
 .card canvas{width:100%;border-radius:8px;border:2px solid var(--ink);display:block;background:#2A1D40}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+@media(min-width:1000px){#botsField{grid-column:span 2}}
 .ward{display:grid;grid-template-columns:300px 1fr;gap:16px} @media (max-width:720px){.ward{grid-template-columns:1fr} .tiles{grid-template-columns:1fr}}
 #wardCv{width:300px;height:300px;max-width:100%;border:4px solid var(--ink);border-radius:20px;background:#5FA84E;display:block}
 .sw{width:34px;height:34px;border-radius:50%;border:3px solid var(--ink);cursor:pointer;flex:0 0 auto;padding:0;box-shadow:0 3px 0 var(--ink)} .sw[aria-pressed="true"]{outline:4px solid var(--cream);outline-offset:1px}
@@ -590,7 +591,7 @@ select{font:inherit;font-weight:800;border:3px solid var(--ink);border-radius:12
       <p class="tag">Play side by side or start a room.</p>
       <button class="mbtn primary" id="tParty" type="button"><span><b>On this <em data-here>PC</em></b><small id="partyPads">Join up to 4 local seats · one brawl or a Custard Cup</small></span></button>
       <button class="mbtn" id="friendsHorde" type="button"><span><b>Horde · Oven Watch</b><small>Build together · 1 to 4 players on this <em data-here>PC</em></small></span></button>
-      <button class="mbtn" id="tOnline" type="button"><span><b>Online room</b><small>Host or join by code · up to 8 knights, bots fill the gaps</small></span></button>
+      <button class="mbtn" id="tOnline" type="button"><span><b>Online room</b><small>Host or join by code · up to 8 knights</small></span></button>
       <button class="mbtn" id="friendsCup" type="button"><span><b>Custard Cup with friends</b><small>Join seats on this <em data-here>PC</em>, then play three rounds together</small></span></button>
       <button class="btn" id="friendsCustom" type="button">Set custom arena rules</button>
       <p class="route-summary">Online guests each control one knight. A host can add local players in Custom brawl. Host a Cup from the room lobby.</p>
@@ -617,7 +618,7 @@ select{font:inherit;font-weight:800;border:3px solid var(--ink);border-radius:12
       <div class="grid2">
         <div class="field" id="humansField"><span class="lab">Humans</span>
           <div class="seg" data-k="players"><button type="button" data-v="1">Just me</button><button type="button" data-v="2">2</button><button type="button" data-v="3">3</button><button type="button" data-v="4">4</button></div></div>
-        <div class="field"><span class="lab">How many bots</span>
+        <div class="field" id="botsField"><span class="lab">How many bots</span>
           <div class="seg" data-k="bots" aria-describedby="castLine"><button type="button" data-v="full">Full house</button><button type="button" data-v="few">A few</button><button type="button" data-v="none">Just us</button></div><p class="note" id="castLine" hidden></p></div>
         <div class="field"><span class="lab">Bot skill</span>
           <div class="seg" data-k="diff"><button type="button" data-v="easy">Easy</button><button type="button" data-v="medium">Medium</button><button type="button" data-v="hard">Hard</button><button type="button" data-v="steve" title="Insane pressure, precise counters. Equal health and damage.">STEVE</button></div></div>
@@ -644,7 +645,7 @@ select{font:inherit;font-weight:800;border:3px solid var(--ink);border-radius:12
         <div class="code" id="inviteCode">ABCDE</div>
       </div>
       <div class="field"><span class="lab">Your knight's name</span><div class="row"><input id="nameIn" class="txt" type="text" maxlength="14" placeholder="Your knight's name" autocomplete="off" aria-label="Your knight's name"></div></div>
-      <div id="hostBlock" class="field"><span class="lab">Host</span><div class="row"><button id="hostBtn" class="btn big" type="button">Host a room</button></div><p class="note">You get a 5-letter code and a link. Up to 8 knights; bots fill the gaps. Arena, mode and bots come from Custom brawl.</p></div>
+      <div id="hostBlock" class="field"><span class="lab">Host</span><div class="row"><button id="hostBtn" class="btn big" type="button">Host a room</button></div><p class="note">You get a 5-letter code and a link. Up to 8 knights. Arena, mode and bots come from Custom brawl.</p></div>
       <div class="field"><span class="lab">Join</span><div class="row"><input id="codeIn" class="txt" type="text" maxlength="5" placeholder="Room code" autocomplete="off" aria-label="Room code" style="text-transform:uppercase"><button id="joinBtn" class="btn big" type="button">Join</button></div></div>
       <p class="note" id="menuMsg" role="status"></p>
       <div class="row"><button id="onlineRetry" class="btn" type="button" hidden>Try again</button></div>
@@ -1031,7 +1032,7 @@ const MAYHEM={
 };
 const MODES={
  ffa:{name:'Free-for-all',desc:'Most KOs when the clock runs out.',teams:false},
- teams:{name:'Red vs Blue',desc:'Team KOs. Bots fill both sides.',teams:true},
+ teams:{name:'Red vs Blue',desc:'Most team KOs when the clock runs out.',teams:true},
  lks:{name:'Last Knight Standing',desc:'Three lives each. Lose them and you are a chicken who can still peck.',teams:false},
  kotp:{name:'King of the Pie',desc:'Stand alone on the giant pie to score. It moves every 30 seconds. First to 60.',teams:false},
  heist:{name:'Pie Heist',desc:'Red vs Blue. Steal the enemy pie and carry it home. First to 3.',teams:true},
@@ -5434,7 +5435,8 @@ function renderParty(){
   b.disabled=occupied>=0||PARTY.seats.every(Boolean);
   b.classList.toggle('joined',occupied>=0);
  }
- const n=PARTY.seats.filter(Boolean).length,missing=PARTY.seats.some(d=>d?.missing),cast=CKRoster.plan({humans:n,mode:PARTY.mode,teams:isTeams(PARTY.mode),split:PARTY.style==='versus',bots:PARTY.bots}),said=CKRoster.line(cast); document.querySelector('#party [data-k="arenaSize"]').closest('.field').hidden=cast.small; $('partyGo').disabled=!n||missing;$('partyHorde').disabled=!n||missing;if($('partyCup'))$('partyCup').disabled=!n||missing;
+ const n=PARTY.seats.filter(Boolean).length,missing=PARTY.seats.some(d=>d?.missing);document.querySelector('.seg[data-p="bots"] [data-v="none"]').textContent=n===1?'Duel':'Just us';
+ const cast=CKRoster.plan({humans:n,mode:PARTY.mode,teams:isTeams(PARTY.mode),split:PARTY.style==='versus',bots:PARTY.bots}),said=CKRoster.line(cast); document.querySelector('#party [data-k="arenaSize"]').closest('.field').hidden=cast.small; $('partyGo').disabled=!n||missing;$('partyHorde').disabled=!n||missing;if($('partyCup'))$('partyCup').disabled=!n||missing;
  $('partyMsg').textContent=missing?'Recover every missing controller before starting. Your seat and outfit are reserved.':!n?(touchFirst?'Tap a seat to begin':'Join a seat to begin'):PARTY.watch?n+' joined'+(n<4?' · '+(4-n)+(n===3?' bot ally':' bot allies'):'')+' · '+HEAT_LINES[cfg.spice]:said?said:PARTY.style==='together'?`${n} on the same team against bots.`:`${n} knight${n>1?'s':''} against each other, bots fill the rest.`;
  const pads=PADS.length; $('partyPads').textContent=pads>=2?`${pads} controllers ready · one brawl or a Cup`:'Join up to 4 local seats · one brawl or a Custard Cup';
  if(partyOpen()&&!focused?.isConnected){const target=modeFocus?[...mb.querySelectorAll('button')].find(b=>b.title===modeFocus):seatFocus>=0?$('seats').querySelectorAll('.leave')[Math.min(seatFocus,PARTY.seats.length-1)]:null;if(target)target.focus();else focusScreen($('party'));} }
@@ -6333,6 +6335,12 @@ function menuNav(dx,dy){ const sc=visibleScreen(); if(!sc) return; const els=men
  if(dx&&cur.parentElement?.matches('.seg[data-w=visor]')){const choices=[...cur.parentElement.querySelectorAll('button')],next=choices[clamp(choices.indexOf(cur)+Math.sign(dx),0,choices.length-1)];next.focus();next.scrollIntoView({block:'nearest'});return;}
  if(dx&&cur.tagName==='SELECT'){const options=[...cur.options],index=options.findIndex(o=>o.value===cur.value),next=options[clamp(index+Math.sign(dx),0,options.length-1)];if(next&&next.value!==cur.value){cur.value=next.value;cur.dispatchEvent(new Event('change',{bubbles:true}));}return;}
  if(dx&&cur.matches('input[type=range]')){const before=cur.value;dx>0?cur.stepUp():cur.stepDown();if(cur.value!==before){cur.dispatchEvent(new Event('input',{bubbles:true}));cur.dispatchEvent(new Event('change',{bubbles:true}));}return;}
+ // The party screen goes row by row, however short a row is. The bar at its foot comes last.
+ if(dy&&sc.id==='party'){
+  const at=e=>{const r=e.getBoundingClientRect();return {e,x:r.left+r.width/2,y:r.top+r.height/2+(e.closest('.partygo')?1e5:0)};},from=at(cur),gap=p=>(p.y-from.y)*Math.sign(dy);
+  const ahead=els.map(at).filter(p=>gap(p)>8),near=Math.min(...ahead.map(gap)),next=ahead.filter(p=>gap(p)<near+12).sort((a,b)=>Math.abs(a.x-from.x)-Math.abs(b.x-from.x))[0]?.e;
+  if(next){next.focus();next.scrollIntoView({block:'nearest'});}return;
+ }
  // The heat row is one step up or down. Left and right stay inside it.
  const heat=cur.closest('#quickRoute .heat');
  if(heat&&dx){const all=[...heat.querySelectorAll('button')];all[clamp(all.indexOf(cur)+Math.sign(dx),0,all.length-1)].focus();return;}
@@ -6741,6 +6749,7 @@ function showCup(){if(!CUP||CUP.status==='playing')return;
  // The last swing of a round must not ready anybody up for the next one.
  if($('cupResults').hidden){cupRover=null;cupCalm=performance.now()+1200;}
  $('end').hidden=true;const resultCue=musicCue;showScreen('cupResults');cueMusic(CUP.status==='complete'?(CKCup.winners(CUP).some(k=>cupLocalKeys().includes(k))?'victory':'defeat'):resultCue);cupUI.render(CUP);
+ if(sofaTally&&cupLocalKeys().length>1){const p=document.createElement('p');p.className='sofaLine';p.textContent=CKSofaTally.line(sofaTally);$('cupResults').querySelector('.cupLead')?.after(p);}
  if(CUP.status==='complete'){
   const winners=CKCup.winners(CUP),locals=cupLocalKeys();
   $('cupResults').classList.toggle('lit',winners.some(k=>locals.includes(k)));
@@ -6752,7 +6761,6 @@ function showCup(){if(!CUP||CUP.status==='playing')return;
   honoursStart=performance.now();honoursFrame=-1;drawHonours();
  }
  if(cupLocalKeys().some(k=>CUP.players.some(p=>p.key===k&&p.connected)))showCollectionReward($('cupPrizes'));
- if(sofaTally&&cupLocalKeys().length>1){const p=document.createElement('p');p.className='sofaLine';p.textContent=CKSofaTally.line(sofaTally);$('cupResults').querySelector('.cupLead')?.after(p);}
 }
 function syncCup(){if(NET.role==='host')broadcast({t:'cup',state:CUP});showCup();}
 function receiveCup(state){

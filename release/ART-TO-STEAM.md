@@ -1,13 +1,13 @@
 # Custard Knights • Windows production and launch brief
 
-22 December 2026 | Sparked FM Ltd | 0.3.0-beta.142 | PRIVATE PLAYTEST · STEAM HOLD
+22 December 2026 | Sparked FM Ltd | 0.3.0-beta.143 | PRIVATE PLAYTEST · STEAM HOLD
 This is the working record. The October beta.5 handoff describes an earlier export.
 
 ## Continue the current build
 
 [Resume on another PC](CONTINUE.md) · [Playtest tour and before and after pictures](PLAYTEST.md) · [Fitting room preview](../docs/fitting-room.webp)
 
-[Overnight priorities](OVERNIGHT.md) · [Latest local Windows build](../build/night/Beta142/Custard%20Knights.exe) · [Timed return comparison](../docs/timed-return.webp)
+[Overnight priorities](OVERNIGHT.md) · [Latest local Windows build](../build/night/Beta143/Custard%20Knights.exe) · [Timed return comparison](../docs/timed-return.webp)
 
 The following archives are the previous Beta 111 baseline. On the review PC, [play the verified Windows build](../build/Steam-Gatehouse/extracted/Custard%20Knights-win32-x64/Custard%20Knights.exe), [copy the portable ZIP](../build/Steam-Gatehouse/Custard-Knights-0.3.0-beta.111-Windows.zip), [compare outfits](../build/Steam-Gatehouse/FittingRoom/index.html) or watch [Oven Watch](../build/Steam-Gatehouse/Oven-Watch-111.mp4) and [Faction Front](../build/Steam-Gatehouse/Faction-Front-111.mp4). These large local files stay outside GitHub. Extract the entire ZIP before playing.
 
@@ -2823,3 +2823,12 @@ The first three probes include model preparation and drawing. The last isolates 
 - **Fight.** Face the boss and land Block + Swing during the 1.15-second call. The first bash holds both summoned groups for 0.8 seconds. The charge, ram, regular hatches and guard timing continue. A second bash cannot extend the delay. A parry or defeated boss cannot erase a queued flock. The new eight-pose Blender sequence drops a brass-bound timber across the door. Lighting now follows the actual crest and lantern. A regular hatch can lift its own bar early.
 - **Measurements.** The first summoned bird arrived on tick 69 without intervention and tick 117 with a bash, even with two players connecting together. All four or eight arrived in order. Tested both renderers, missed and late swings, sword hits, a full gate, and defeat before and after a call. Across six seeds and five tactics, all 440 wave records matched Beta 141 when no one used the new move. Each fortified approach won six of six. Unfortified crews and idle seats lost all six each. A separate two-seat pilot won all 15 waves with 11 builds and 36 repairs. Human difficulty review remains open.
 - **Windows.** 712 tests passed. Verified 238 packaged files, 23 tracks, isolated restart, simulated hang recovery, both local peer suites and all 73 preserved files. Archive SHA-256 `8a43ec15b394934d3da06179255c11b413b39ac4b1aa1fb109803921ddd5828c`. Next test whether holding Swing after a bash produces an unwanted heavy in some modes. The original crash, physical controllers, independent networks, lower-spec hardware, rights, signing and Steam review remain open.
+
+## Loop 377 - Bash once and choose the next cut
+
+[Play Beta 143](../build/night/Beta143/Custard%20Knights.exe) · [Compare the same input](../docs/bash-hold.webp) · [Try it in three modes](PLAYTEST.md#bash-and-step-away)
+
+- **Reproduction.** A single held Swing after a bash produced a heavy on tick 82 in Quick Brawl and Oven Watch. With a stun the knight could also cut on tick 36, or tick 35 in Faction Front. Picking up a crossbow could waste a bolt. The preserved Beta 142 failed 94 of 132 scripted trials.
+- **Change.** Guard consumes the whole press even if the bash is unavailable, a stun intervenes or the weapon changes. The player can still finish a sword charge that began before the guard input. Losing focus clears local attack state without changing the guest. A fresh press on tick 128 still attacked.
+- **Checks.** All 132 trials passed on each renderer. Used default and remapped keys and synthetic pads, delayed duplicate guest commands in Brawl and a field simulation covering all four roles at 4v4, 20v20 and 50v50 across all three rulesets. Retested both local peer suites, 100-slot controls, landing thrusts, catches, bomb returns and both boss calls. Two local scripted seats won all 15 waves. A keyboard route with film skips returned from Story to Angel Delight in Brawl.
+- **Windows.** After adding the reset field to the focus test, 714 tests passed. Verified 238 packaged files, 23 tracks, isolated restart, simulated hang recovery and all 73 preserved files. Archive SHA-256 `8308d57afaf8505e102555f28541f338469bca3ba1f56308703478b0e347de92`. Next inject a failed progress write after the final Oven Watch wave. The intermittent Windows crash, hardware controllers, slower machines, external play, rights, signing and Steam approvals remain open.

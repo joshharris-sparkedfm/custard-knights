@@ -1,8 +1,10 @@
 # Pick up Custard Knights on another PC
 
-**22 December 2026 · Windows 0.3.0-beta.142 · Private playtest · Steam on hold**
+**22 December 2026 · Windows 0.3.0-beta.143 · Private playtest · Steam on hold**
 
-[Play the preserved Windows copy on the review PC](../build/night/Beta142/Custard%20Knights.exe) · [Current work and launch checks](OVERNIGHT.md) · [Gameplay tour](PLAYTEST.md)
+[Play the preserved Windows copy on the review PC](../build/night/Beta143/Custard%20Knights.exe) · [Current work and launch checks](OVERNIGHT.md) · [Gameplay tour](PLAYTEST.md)
+
+**Beta 143 keeps [one bash to one attack](../docs/bash-hold.webp).** Lowering the shield with Swing still down used to wind up another heavy. A hit could trigger an extra light cut as well. Now release Swing and press again when you want the follow-up. [Try the same inputs across modes](PLAYTEST.md#bash-and-step-away).
 
 **Beta 142 lets the crew [delay boss reinforcements](../docs/boss-calls.webp).** On waves 10 and 15, read the extra flock on each side gate. When the boss calls, face it, hold Block and tap Swing. One successful bash buys everyone 0.8 seconds. The charge or ram still lands on time. [Try it together](PLAYTEST.md#hold-the-side-gates).
 
@@ -63,7 +65,7 @@ Start on `main`. [PR 75](https://github.com/joshharris-sparkedfm/custard-knights
 
 ### Brief for the next development session
 
-> Read this handoff and the latest entries in ART-TO-STEAM.md, including loops 374–376. Check the current main branch and the working tree before editing. Start with the unresolved crash and capture a repeatable case before claiming a fix. Preserve the story, controls and house rules below. Work in isolated saves. For each change, record before and after evidence, run the relevant packaged checks and the test suite, then update the Steam plan with results, limits and the next step. Merge tested project changes to main and verify the remote revision. Leave Steam uploads pending.
+> Read this handoff and the latest entries in ART-TO-STEAM.md, including loops 375–377. Check the current main branch and the working tree before editing. Start with the unresolved crash and capture a repeatable case before claiming a fix. Preserve the story, controls and house rules below. Work in isolated saves. For each change, record before and after evidence, run the relevant packaged checks and the test suite, then update the Steam plan with results, limits and the next step. Merge tested project changes to main and verify the remote revision. Leave Steam uploads pending.
 
 ## Verified baseline
 

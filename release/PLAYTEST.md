@@ -4,6 +4,12 @@ Start in the hall. The red book opens Story. The projector opens Films, where yo
 
 ![The current Windows hall](../docs/hall-111.webp)
 
+## Bash and step away
+
+Hold Block, then hold Swing. Lower your shield after a quarter of a second. Keep Swing down another second as you step back, then let go. Your sword should stay low. Tap Swing again for one quick cut. Try the same move in Quick Brawl, Oven Watch and Faction Front. If you already drew the sword for a heavy, a quick touch of Block still lets you finish the attack.
+
+![Bash, hold and release. Beta 142 above winds up a second attack. Beta 143 below waits for the next press.](../docs/bash-hold.webp)
+
 ## Hold the side gates
 
 In Oven Watch the Siege Coop rings its bell on wave 10. Motherclukka calls a flock on wave 15. Each side gate lists the regular wave first. The last line tells you how many extra birds to expect each time the boss calls. Two per side means four in all. Motherclukka sends eight.

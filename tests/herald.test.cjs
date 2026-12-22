@@ -39,6 +39,7 @@ test('quick knockouts climb the ladder once, and a pause or a fall starts it aga
 test('several knocked out by one bomb count as a chain, and scenery or an own goal counts for nobody',()=>{
  const t=H.tally('brawl');a.deepEqual(calls(t,[[1,2,5],[1,3,5],[1,4,5]]).at(-1),'triple');
  a.deepEqual(calls(t,[[null,1,6],[null,2,6],[3,3,6],[3,3,6.1]]),[]);a.equal(t.run(3),0);
+ a.deepEqual(calls(t,[[3,1,7],[3,3,7.5]]),[],'falling in yourself never finishes a chain');
 });
 test('a long run is called at three, five, seven and ten, and ending a run of five or more is called too',()=>{
  const t=H.tally('brawl'),heard=[];for(let i=1;i<=11;i++)heard.push(...calls(t,[[1,2,i*10]]));
@@ -52,8 +53,8 @@ test('a chain speaks for a first small run that lands on it, but not for a bigge
  a.deepEqual(calls(t,[[1,2,30],[1,2,32]]),['double','boiling']);
 });
 test('hens have a ladder of their own and never set off the arena calls',()=>{
- const t=H.tally('watch'),heard=[];for(let i=0;i<12;i++)heard.push(...calls(t,[[1,null,i*1.9]]));
- a.deepEqual(heard,['stuffing','hendemonium']);
+ const t=H.tally('watch'),heard=[];for(let i=1;i<=12;i++)heard.push(...calls(t,[[1,null,i*1.9]]).map(id=>id+' at '+i));
+ a.deepEqual(heard,['stuffing at 4','hendemonium at 8']);
  a.deepEqual(calls(t,[[1,null,40],[1,null,42.1],[1,null,44.2],[1,null,46.3]]),[],'slower than two seconds apart is not a chain');
 });
 test('one voice at a time: a bigger call takes over, and old news is dropped',()=>{

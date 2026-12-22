@@ -3974,21 +3974,36 @@ function plaque(x,y,w,h,r,gold){
 }
 // Use the follow camera's real transform. Never point at another player's goal.
 function edgeGuide(target){
- const x=(offX+target.x*scale-hudX)/hudS,y=(offY+target.y*scale-hudY)/hudS;
- if(!Number.isFinite(x+y)||x>=12&&x<=1268&&y>=79&&y<=HUD_H-18)return;
- const dx=x-640,dy=y-HUD_H/2,t=Math.min(600/Math.abs(dx),(HUD_H/2-110)/Math.abs(dy));
+ if(!target)return;
+ const sx=offX+target.x*scale,sy=offY+target.y*scale,x=(sx-hudX)/hudS,y=(sy-hudY)/hudS;
+ if(!Number.isFinite(x+y)||x>=12&&x<=1268&&y>=79&&y<=HUD_H-18&&!underThumb(sx,sy))return;
+ const dx=x-640,dy=y-HUD_H/2;let t=Math.min(1,600/Math.abs(dx),(HUD_H/2-110)/Math.abs(dy));
  if(!Number.isFinite(t))return;
+ // A thumb must not cover the pointer either. Walk it in until it is clear.
+ const step=8/Math.hypot(dx,dy);
+ while(t>.1&&underThumb(hudX+(640+dx*t)*hudS,hudY+(HUD_H/2+dy*t)*hudS,20))t-=step;
  ctx.save();ctx.translate(640+dx*t,HUD_H/2+dy*t);ctx.rotate(Math.atan2(dy,dx));
  ctx.beginPath();ctx.moveTo(19,0);ctx.lineTo(-12,-13);ctx.lineTo(-6,0);ctx.lineTo(-12,13);ctx.closePath();
  ctx.strokeStyle='#251429';ctx.lineWidth=6;ctx.lineJoin='round';ctx.stroke();ctx.fillStyle='#ffdc73';ctx.fill();
  ctx.restore();
 }
+// The story panel lies over the arena. Let the player see through it to a person, a pudding or the next goal.
+let panelLook=0;
+function fadeStoryPanel(goal){
+ if(panelLook=(panelLook+1)%6)return;
+ const hud=$('campaignHUD'),run=ADVENTURE?.campaign.run;if(!hud||hud.hidden||!run)return;
+ const r=hud.getBoundingClientRect(),s=cv.getBoundingClientRect();
+ const behind=(o,head,half)=>{const x=s.left+offX+scale*o.x,y=s.top+offY+scale*o.y;return x+half*scale>r.left&&x-half*scale<r.right&&y+8>r.top&&y-head*scale<r.bottom;};
+ const covers=G.ents.some(e=>!e.dead&&!(e.falling>0)&&behind(e,G.bubbles.some(b=>b.e===e)?140:92,26))||[...(run.staff||[]),run.rescue?.rind,run.rescue?.guard].some(e=>e&&behind(e,e.waiting?126:78,22))||(run.stands||[]).some(q=>q.hp>0&&behind(q,64,44))||!!goal&&behind(goal,46,40);
+ hud.toggleAttribute('data-behind',covers);
+}
 function drawHUD(){
+ if(G.campaign){const goal=nextGoal(G.ents.find(isMine));if(cam.on)edgeGuide(goal);if(!G.quietStory)fadeStoryPanel(goal);}
  if(G.quietStory){plaque(430,2,420,40,12,true);otext(ADVENTURE?.campaign.run?.quietKind==='aftermath'?'HOME · THE COOKS ARE BACK':'MABEL’S BAKERY',640,23,24,CREAM);return;}
  if(G.practice){plaque(500,2,280,40,12,true);otext(practice?.returns==='bombs'?'BOMB VOLLEY':practice?.returns?'SHIELD RETURNS':'CONTROLS PRACTICE',640,23,24,CREAM);return;}
  const W=HUD_W,H=HUD_H;
  if(G.campaign){
-  const x=stW>=760&&stH>=456||crossingOpponent()?99:640;
+  const x=99;
   ctx.save();ctx.fillStyle=lgrad(ctx,0,4,0,57,['#502823','#170f19']);
   rr(ctx,x-74,5,148,50,8);ctx.fill();ctx.strokeStyle='#dfa064';ctx.lineWidth=2;ctx.stroke();ctx.restore();
   otext(CKMatchRibbon.clock(G.time),x,30,30,G.time<15?'#ff9782':CREAM);
@@ -4632,7 +4647,7 @@ function updateCamera(){
   const hw=stW/(2*scale),hh=stH/(2*scale);
   offX=stW/2-scale*(hw*2>=W?W/2:clamp(cam.x,hw,W-hw));
   offY=stH/2-scale*(hh*2>=H?H/2:clamp(cam.y,hh,H-hh));
-  return;
+  leanView(me);return;
  }
  if(cam.duel){cam.duel=null;cam.on=false;}
  // Ease in on the only local player. Take a wider view for objectives
@@ -4665,9 +4680,42 @@ function updateCamera(){
   const low=clamp((me.y-H*.42)/(H*.3),0,1);
   offX=stW/2-scale*(hw*2>=W?W/2:clamp(cam.x,hw,W-hw+thumbs*1.75*low));
   offY=stH/2-scale*(hh*2>=H?H/2:clamp(cam.y,hh,H-hh+thumbs));
-  return;
+  leanView(me);return;
  }
  cam.follow=null;cam.on=false;scale=fitS;offX=fitX;offY=fitY;
+}
+// Thumbs cover both lower corners. These are the sizes in game/thumb-pad.css, in CSS pixels.
+const THUMBS={left:152,right:178,low:156,high:190};
+function underThumb(x,y,room=0){return thumbsOn()&&(y>stH-THUMBS.high-room&&x>stW-THUMBS.right-room||y>stH-THUMBS.low-room&&x<THUMBS.left+room);}
+// The one thing to reach next: a gate, a flag, a cook, the pudding under attack.
+function nextGoal(me){return !me||me.dead?null:G.campaign?ADVENTURE?.campaign.goal?.()||null:CKMatchRibbon.orders(G,me)[1]||null;}
+// Slide the view until you and your goal are both clear of the thumbs. When the
+// goal is too far away for that, the view stays put and edgeGuide points to it.
+function leanView(me){
+ const goal=thumbsOn()?nextGoal(me):null,fresh=cam.leaning!==G.roundId,dt=fresh?0:clamp(G.clock-cam.leanAt,0,.1);
+ if(fresh){cam.leaning=G.roundId;cam.lean={x:0,y:0};}
+ cam.leanAt=G.clock;let want={x:0,y:0},best=Infinity;
+ const px=offX+scale*me.x,py=offY+scale*me.y,buried=!me.dead&&underThumb(px,py,8);
+ // First clear you both. If that cannot be done, at least clear you.
+ for(const aim of [goal,buried&&me]){
+  if(!aim||best<Infinity)continue;
+  const {left,right,low,high}=THUMBS,gx=offX+scale*aim.x,gy=offY+scale*aim.y;
+  const west=Math.min(stW*.12,px),north=Math.min(100,py);
+  // Each box is [left, top, right, bottom]: between the thumbs, or above them.
+  const goals=[[left+42,104,stW-right-42,stH-74],[42,104,stW-42,stH-high-12],[42,104,stW-right-42,stH-low-12]];
+  // Never show more bare table past a wall than a thumb covers.
+  const wall=[Math.min(0,stW-215-offX-scale*W),Math.min(0,stH-80-offY-scale*H),Math.max(0,160-offX),Math.max(0,60-offY)];
+  const mine=[...(buried?[]:[[px,py,px,py]]),[Math.max(left+24,stW*.2),100,stW-right-24,stH-36],[west,north,Math.max(stW*.88,px),stH-high-8],[west,north,stW-right-24,stH-low-8]];
+  for(const a of goals)for(const b of mine){
+   const x0=Math.max(a[0]-gx,b[0]-px,wall[0]),x1=Math.min(a[2]-gx,b[2]-px,wall[2]),y0=Math.max(a[1]-gy,b[1]-py,wall[1]),y1=Math.min(a[3]-gy,b[3]-py,wall[3]);
+   if(x0>x1||y0>y1)continue;
+   const x=clamp(0,x0,x1),y=clamp(0,y0,y1),cost=Math.abs(x)+Math.abs(y);
+   if(cost<best){best=cost;want={x,y};}
+  }
+ }
+ const k=1-Math.exp(-dt*4.2);
+ cam.lean.x+=(want.x-cam.lean.x)*k;cam.lean.y+=(want.y-cam.lean.y)*k;
+ offX+=cam.lean.x;offY+=cam.lean.y;
 }
 addEventListener('visibilitychange',syncWarningAudio);addEventListener('resize',resize); resize();
 try{ new ResizeObserver(resize).observe(document.getElementById('stage')); }catch(e){}
@@ -6344,6 +6392,7 @@ ADVENTURE=CKCampaignIntegration.connect({
  makeKnight:mkKnight,steer,hurt,redraw:drawBg,showBanner,clearBanner,drawBakeryActor,
  gateBell:(gate,relay)=>sfx('gateBell',gate,1,relay),
  reducedMotion:()=>!SET.flash||matchMedia('(prefers-reduced-motion: reduce)').matches,
+ covered:(x,y,half)=>[-half,half].some(d=>underThumb(offX+scale*(x+d),offY+scale*y,6)),
  drawSteve:CKTournamentArt.drawSteve,drawStoryKnight:CKTournamentArt.drawKnight,
  boot:map=>{firstFightFinish('abandoned');collectionUnlocks=[];cancelCup();SEATS=null;partyGo=false;clearArenaInput();const saved={...cfg};Object.assign(cfg,{players:1,map,mode:'ffa',diff:'chill',length:360,chaosPlus:false,chaosSpeed:'normal',arenaSize:'classic'});audio();menuMusic(false);newGame(false);for(const e of G.ents)if(e.human)e.house='custardia';Object.assign(cfg,saved);return G;},
  isPaused:()=>paused,

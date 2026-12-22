@@ -44,3 +44,41 @@ test('main menu and couch party routing remain available',()=>{
  const f=fixture();f.c.G.demo=true;f.press({down:true});f.press({back:true});
  assert.deepEqual(f.calls,[['nav',0,1],'back']);f.party(true);f.press({a:true});assert.deepEqual(f.calls.at(-1),['party',3]);
 });
+
+test('a waking pad cannot operate paused or online menus until the whole pad returns to rest',()=>{
+ for(const format of ['arena','story','cup','online'])for(const key of ['pause','back','a','right']){
+  const f=fixture(format),c=f.c;
+  c.paused=format!=='online';c.NET.menuOpen=format==='online';
+  c.document.activeElement=f.quit;
+  let pd={[key]:true,up:true};
+  c.padAtRest=p=>!Object.values(p).some(Boolean);
+  c.padState=()=>pd;
+  c.padEdges();pd={a:true};c.padEdges();pd={pause:true};c.padEdges();
+  assert.deepEqual(f.calls,[],format+' '+key);
+  pd={};c.padEdges();pd={left:true};c.padEdges();
+  assert.deepEqual(f.calls,[['nav',-1,0]]);
+ }
+});
+
+test('a single sample cannot navigate and confirm Quit, or trigger both Confirm and Back',()=>{
+ const f=fixture();f.press({pause:true});
+ f.press({a:true,right:true});
+ assert.equal(f.c.document.activeElement,f.quit);assert(f.c.paused);
+ f.press({a:true,back:true});
+ assert(!f.calls.includes('quit'));assert(f.c.paused);
+ f.press({a:true});assert(f.calls.includes('quit'));
+});
+
+test('a simultaneous resume and held spare button cannot open a new menu',()=>{
+ const f=fixture(),c=f.c;
+ c.paused=true;c.PADS.push({index:7});
+ c.padPrev[3]={a:false};
+ let one={a:true},two={pause:true};
+ c.padAtRest=p=>!Object.values(p).some(Boolean);
+ c.padState=i=>i?two:one;
+ c.padEdges();one={};c.padEdges();
+ two={pause:true,a:true};c.padEdges();
+ assert.deepEqual(f.calls,['resume',['pause',false]]);
+ two={};c.padEdges();two={pause:true};c.padEdges();
+ assert(c.paused);
+});

@@ -413,7 +413,7 @@
   function renderRankedPause(){let message='';if(rankedPause&&ranked&&connected){if(rankedPause.paused){const seconds=Math.max(0,Math.ceil((rankedPause.until-performance.now())/1000));message=`Private ladder paused · ${rankedPause.missing} player${rankedPause.missing===1?'':'s'} reconnecting · ${seconds}s grace remaining. The match resumes when everyone returns; an expired grace period forfeits the match.`;}else if(performance.now()<rankedPause.until)message='All players returned. Private ladder battle resumed.';}if(!message&&waitingForField())message='Waiting for the battlefield to catch up…';
    if(pauseBanner.textContent!==message)pauseBanner.textContent=message;pauseBanner.hidden=!message;if(pauseSummary){pauseSummary.textContent=message;pauseSummary.hidden=!message;}}
   function cancelOnline(){disconnect();online=false;state=snap=null;clearRanking();setStatus('Online search cancelled.');onlineBtn.focus();}
-  function open(){if(opened)return;padRemoved=awaitRest=false;padNote=null;describeBindings();rideHelp.textContent=mountKeys().help+' to ride or dismount.';returnFocus=doc.activeElement;const pad=gamepads().find(p=>p&&p.connected&&p.mapping==='standard');padIndex=pad?pad.index:null;padPrev=pad?pad.buttons.map(b=>!!b?.pressed):[];opened=true;shell.hidden=false;setup.hidden=false;hud.hidden=bottom.hidden=objective.hidden=true;modal.hidden=true;options.onEnter&&options.onEnter();resize();last=0;raf=requestAnimationFrame(frame);resetDrawers();showPreview();startBtn.focus({preventScroll:true});setup.scrollTop=0;}
+  function open(){if(opened)return;padRemoved=awaitRest=false;padNote=null;describeBindings();rideHelp.textContent=mountKeys().help+' to ride or dismount.';returnFocus=doc.activeElement;const pad=gamepads().find(p=>p&&p.connected&&p.mapping==='standard');padIndex=pad?pad.index:null;padId=pad?.id||'';padPrev=pad?pad.buttons.map(b=>!!b?.pressed):[];opened=true;shell.hidden=false;setup.hidden=false;hud.hidden=bottom.hidden=objective.hidden=true;modal.hidden=true;options.onEnter&&options.onEnter();resize();last=0;raf=requestAnimationFrame(frame);resetDrawers();showPreview();startBtn.focus({preventScroll:true});setup.scrollTop=0;}
   function close(){accessInput.value='';if(!opened)return;opened=false;disconnect();clearRanking();cancelAnimationFrame(raf);releaseField();resetInput();state=snap=null;shell.hidden=true;modal.hidden=true;modalKind='';options.onExit&&options.onExit();if(returnFocus&&returnFocus.isConnected)returnFocus.focus();}
   function releaseField(){
    ceremony=null;root.CKFactionArt.leave?.();mapKey='';
@@ -695,7 +695,7 @@
   function hideModal(){modal.hidden=true;modalKind='';resetInput();canvas.focus();}
   function focusedUI(){return !setup.hidden||!modal.hidden;}
   function uiControls(box){return Array.from(box.querySelectorAll('button:not(:disabled),input:not(:disabled),select:not(:disabled),summary')).filter(n=>{const closed=n.closest('details:not([open])');return (!pieceSteps.has(n)||n.tabIndex===0)&&n.getClientRects().length&&(!closed||n.tagName==='SUMMARY'&&n.parentElement===closed);});}
-  let padRemoved=false,awaitRest=false,padNote=null;
+  let padRemoved=false,awaitRest=false,padNote=null,padId='';
   function padDeparted(event){
    // A replacement can reuse the same index before we poll again.
    if(opened&&event.gamepad.index===padIndex)padRemoved=true;
@@ -703,7 +703,9 @@
   function readPad(now){
    const pads=gamepads().filter(p=>p&&p.connected&&p.mapping==='standard');
    let p=pads.find(p=>p.index===padIndex);
-   if(!p||padRemoved){
+   // A missed disconnect event can leave the old index occupied by
+   // another device. Treat a different model like a normal handover.
+   if(!p||padRemoved||(p.id||'')!==padId){
     const lost=padIndex!==null;
     if(lost){
      for(const code of pendingTaps)if(code.startsWith('Pad'))pendingTaps.delete(code);
@@ -711,7 +713,7 @@
     }
     padRemoved=false;p=pads[0];padPrev=[];blockedPadButtons.clear();padAimActive=false;
     if(aimSource==='pad')aimSource='move';
-    padIndex=p?p.index:null;
+    padIndex=p?p.index:null;padId=p?.id||'';
     // First connection at a menu can itself require a button press.
     // Don't treat that wake-up press as a rematch or a confirmation.
     if(p&&focusedUI())awaitRest=true;

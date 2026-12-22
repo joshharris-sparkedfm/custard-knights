@@ -4255,7 +4255,7 @@ function advanceFrame(now){
 /* ---------- UI ---------- */
 const $=id=>document.getElementById(id);
 /* Local observations contain only bounded enums and opaque local tokens. */
-const gameVersion='0.3.0-beta.137';
+const gameVersion='0.3.0-beta.138';
 let productEvents=null,productJoin=null;
 try{productEvents=window.CKProductEvents?.create({build:gameVersion,qa:new URLSearchParams(location.search).has('qa')});}catch(_){}
 const productRounds=new Map(),productIds=new Map();
@@ -5193,8 +5193,9 @@ addEventListener('keydown',ev=>{
 function primeHallPads(){
  PADS.forEach((gp,i)=>{
   const pd=padState(i);
+  pd.wake=!padAtRest(pd);
   padPrev[gp.index]=pd;
-  if(!padAtRest(pd))blockedArenaPads.set(gp.index,new Set(['release']));
+  if(pd.wake)blockedArenaPads.set(gp.index,new Set(['release']));
  });
  primeAfterFocus=false;
 }
@@ -5207,12 +5208,15 @@ function sampleHallInput(){
 // pad buttons that are presses rather than holds: pause, shout, and menu navigation
 function padEdges(){
  const playing=G&&!G.demo&&!G.over;
+ // Pause and match options still have a live world behind them. Capture
+ // the initial screen once, before another pad can resume or leave.
+ const atMenu=!playing||paused||NET.menuOpen;
  let menuUsed=false;
  PADS.forEach((gp,i)=>{
   const pd=padState(i);if(!pd)return;
   // A reconnect may reuse a slot or require a button to wake the pad.
   // Party joins and live multiplayer actions remain independent.
-  const pv=padPrev[gp.index]??={wake:!playing&&!partyOpen()};
+  const pv=padPrev[gp.index]??={wake:atMenu&&!partyOpen()};
   if(pv.wake){
    if(!padAtRest(pd))return;
    pv.wake=false;
@@ -5224,7 +5228,15 @@ function padEdges(){
   // only one menu command so a newly opened screen cannot receive it.
   if(menuUsed)return;
   if(recoveryPad(gp.index,{a,left,right}))return;
-  if(!partyOpen()&&(!playing||paused||NET.menuOpen)&&(up||down||left||right||a||back))menuUsed=true;
+  if(!partyOpen()&&atMenu&&(up||down||left||right||a||back)){
+   menuUsed=true;
+   // Do not move focus to a different action and confirm it in one poll.
+   if(a&&back)return;
+   if(up||down||left||right){
+    menuNav(right?1:left?-1:0,right||left?0:down?1:-1);
+    return;
+   }
+  }
   if(!playing&&!$('quickRoute').hidden&&gp.buttons){
    const shoulder=Number(!!gp.buttons[5]?.pressed)-Number(!!gp.buttons[4]?.pressed);
    if(shoulder&&!pv.shoulder){
@@ -5236,7 +5248,7 @@ function padEdges(){
   }else pv.shoulder=0;
   if(playing){
    if(pause){menuUsed=true;setPause(!(paused||NET.menuOpen));return;}
-   if(paused||NET.menuOpen){if(up)menuNav(0,-1);if(down)menuNav(0,1);if(left)menuNav(-1,0);if(right)menuNav(1,0);if(a)menuActivate();else if(back){if(['settings','controls'].includes(visibleScreen()?.id))backScreen();else setPause(false);}return;}
+   if(paused||NET.menuOpen){if(a)menuActivate();else if(back){if(['settings','controls'].includes(visibleScreen()?.id))backScreen();else setPause(false);}return;}
    if(!SEATS)G.ents?.filter(isMine).forEach(e=>classicPad(NET.role==='client'?1:e.human,e));const owner=SEATS?null:G.ents?.find(e=>isMine(e)&&classicPads.get(e)===gp.index),who=SEATS?SEATS.findIndex(x=>x?.dev==='pad'&&x.idx===gp.index)+1:owner?(NET.role==='client'?1:owner.human):0;const gameplay=who>0?gameplayPad(pd,who,true):null;
    const mappedSh=!!gameplay?.shout&&!pv.gameplayShout;pv.gameplayShout=!!gameplay?.shout;
    if(gameplay&&mousePlayable()&&!G.campaignInterlude&&!deviceSeats().find(x=>x.seat===who)?.st.missing&&!blockedArenaPads.get(gp.index)?.size){
@@ -5245,7 +5257,7 @@ function padEdges(){
    }
   }
   else if(partyOpen()){ partyPad(gp.index,{a,back,pause,up,down,left,right});menuUsed=!partyOpen(); }
-  else { if(up) menuNav(0,-1); if(down) menuNav(0,1); if(left) menuNav(-1,0); if(right) menuNav(1,0); if(a) menuActivate(); if(back) menuBack(); }
+  else { if(a) menuActivate(); else if(back) menuBack(); }
  });
 }
 addEventListener('gamepaddisconnected',ev=>loseDevice(ev.gamepad.index));

@@ -273,3 +273,20 @@ test('nearby parries and breaks cut through noise without replaying the same eff
  assert.equal(choose(frame,me,heard,4),null);
  add('block',210);assert.equal(choose(frame,me,heard,4).e.kind,'block');
 });
+
+test('replacement model in the same slot with no disconnect event cannot inherit field input',()=>{
+ const h=harness(undefined,true),q=h.api.qa;
+ q.startPractice({mode:'siege',teamSize:4,role:'vanguard'});
+ const old=standardPad(3);old.id='first';h.pads.push(old);q.readInput();
+ const next=standardPad(3);next.id='other';next.axes[0]=1;next.buttons[0].pressed=true;
+ h.pads[0]=next;q.readInput();
+ assert.match(h.modal.textContent,/Battle paused/);
+ assert.match(h.modal.textContent,/centre both sticks/);
+ next.buttons[0].pressed=false;q.readInput();next.buttons[0].pressed=true;q.readInput();
+ assert.equal(h.modal.hidden,false);
+ h.button('Resume battle').onclick();
+ assert.equal(q.readInput().attack,false);
+ next.axes[0]=0;assert.equal(q.readInput().attack,false);
+ next.buttons[0].pressed=false;q.readInput();
+ next.buttons[0].pressed=true;assert.equal(q.readInput().attack,true);
+});

@@ -1,13 +1,13 @@
 # Custard Knights • Windows production and launch brief
 
-22 December 2026 | Sparked FM Ltd | 0.3.0-beta.137 | PRIVATE PLAYTEST · STEAM HOLD
+22 December 2026 | Sparked FM Ltd | 0.3.0-beta.138 | PRIVATE PLAYTEST · STEAM HOLD
 This is the working record. The October beta.5 handoff describes an earlier export.
 
 ## Continue the current build
 
 [Resume on another PC](CONTINUE.md) · [Playtest tour and before and after pictures](PLAYTEST.md) · [Fitting room preview](../docs/fitting-room.webp)
 
-[Overnight priorities](OVERNIGHT.md) · [Latest local Windows build](../build/night/Beta137/Custard%20Knights.exe) · [Timed return comparison](../docs/timed-return.webp)
+[Overnight priorities](OVERNIGHT.md) · [Latest local Windows build](../build/night/Beta138/Custard%20Knights.exe) · [Timed return comparison](../docs/timed-return.webp)
 
 The following archives are the previous Beta 111 baseline. On the review PC, [play the verified Windows build](../build/Steam-Gatehouse/extracted/Custard%20Knights-win32-x64/Custard%20Knights.exe), [copy the portable ZIP](../build/Steam-Gatehouse/Custard-Knights-0.3.0-beta.111-Windows.zip), [compare outfits](../build/Steam-Gatehouse/FittingRoom/index.html) or watch [Oven Watch](../build/Steam-Gatehouse/Oven-Watch-111.mp4) and [Faction Front](../build/Steam-Gatehouse/Faction-Front-111.mp4). These large local files stay outside GitHub. Extract the entire ZIP before playing.
 
@@ -2777,3 +2777,12 @@ The first three probes include model preparation and drawing. The last isolates 
 - **Readability.** The landing clink carries into Quick Brawl. A text cue in practice makes the same timing visible. Ground light, wick smoke and loose embers replace the circle of marks that indicated blast size. Falling pies cast light on the landing point once. Faction bombs share the wick effect. Check visibility with human players in a full scrum.
 - **Windows.** 693 tests passed. Checked both graphics paths including 800 × 500 software rendering, an idle player, early and late attempts, left and right throws, mid-lob pause, both retry paths, restored focus, two remembered seats, settings and unchanged saves. Remapped keyboard and synthetic pad inputs worked. The prior two-part shield lesson, live returns, 100-slot guard exchanges and both delayed local peer suites passed. Verified 237 packaged files, 23 tracks, isolated restart, simulated stall recovery and 73 preserved files. Archive SHA-256 `f5c5876a15a6e1640571038b56183c316a60e52aa74fe83e502aededafe8deb9`.
 - **Next.** Investigate a possible unintended resume on connecting a spare controller. The intermittent crash, physical controller and external network checks, lower-spec hardware, listening review and Steam gates remain open.
+
+## Loop 372 - Keep pause under the player's control
+
+[Play Beta 138](../build/night/Beta138/Custard%20Knights.exe) · [Compare identical controller changes](../docs/controller-pause.webp) · [Try a handover](PLAYTEST.md#recover-a-controller)
+
+- **Reproduction.** In Beta 137, waking a spare controller changed the active screen, selection or clock in 13 of 13 staged cases. With Quit to menu selected, a held A ended the wave. In a 100-slot Siege, a different controller model taking the same index without a disconnect event inherited the battle. Its clock advanced 0.82 seconds during the replacement check.
+- **Result.** In Beta 138 the hall and pause menus wait for neutral. A direction and Confirm on the same poll cannot move focus and choose Quit. All 13 menu checks stayed unchanged on each renderer. An intentional new press resumed play. Two simultaneous joins worked, losing Player 2 paused the wave, the replacement reclaimed that seat after release, and both shields worked on resuming. All six field handovers passed, including zero clock advance during the silent model swap. A same-model swap with neither a missing poll nor a disconnect event may still be invisible.
+- **Stability.** Ran 144 packaged transitions per renderer across six arenas and eight modes including 24 visits per renderer to 100-slot fields. Both runs returned home without runtime errors. These results do not establish the cause of the intermittent crash. Real controllers, low-end hardware, cross-network play, signing and Steam approval remain open.
+- **Windows.** 697 tests passed. Rechecked both delayed local peer suites, Oven Watch checkpoint safety, remapped practice controls, restart and simulated hang recovery. Verified 237 packaged files, 23 tracks and 73 archived files. Archive SHA-256 `2c3a639d958464c9d7051571f5651831ac55b94040c5d7b406e6a6cb294ff38d`. Next examine the held weapon during the first 220 ms after a throw.

@@ -22,8 +22,8 @@
  };
  // window: seconds allowed between one knockout and the next.
  const RULES={
-  brawl:{window:4,chain:[2,3,4,5,6],streak:[3,5,7,10],stop:5},
-  front:{window:4,chain:[2,3,4,5,6],streak:[3,5,7,10],stop:0},
+  brawl:{window:3.5,chain:[2,3,4,5,6],streak:[3,6,8,11],stop:6},
+  front:{window:3.5,chain:[2,3,4,5,6],streak:[3,6,8,11],stop:0},
   watch:{window:2,flock:[4,8]}
  };
  const ids=ladder=>Object.keys(CALLS).filter(id=>CALLS[id].ladder===ladder).sort((a,b)=>CALLS[a].tier-CALLS[b].tier);

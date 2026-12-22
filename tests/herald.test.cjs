@@ -29,10 +29,10 @@ test('there is one call for every step of every ladder, and each is bigger than 
 });
 test('quick knockouts climb the ladder once, and a pause or a fall starts it again',()=>{
  const t=H.tally('brawl');
- a.deepEqual(calls(t,[[1,2,0],[1,3,3.9],[1,4,7.8],[1,5,11],[1,6,14],[1,7,17]]).filter(id=>H.CALLS[id].ladder==='chain'),['double','triple','quadruple','custardgeddon','pielimanjaro']);
- a.deepEqual(calls(t,[[1,8,19]]).filter(id=>H.CALLS[id].ladder==='chain'),[],'the top call is heard once a chain');
+ a.deepEqual(calls(t,[[1,2,0],[1,3,3.4],[1,4,6.8],[1,5,10],[1,6,13],[1,7,16]]).filter(id=>H.CALLS[id].ladder==='chain'),['double','triple','quadruple','custardgeddon','pielimanjaro']);
+ a.deepEqual(calls(t,[[1,8,18]]).filter(id=>H.CALLS[id].ladder==='chain'),[],'the top call is heard once a chain');
  a.equal(t.best(1),7);
- a.deepEqual(calls(t,[[1,2,23.1]]).filter(id=>H.CALLS[id].ladder==='chain'),[],'more than four seconds later is a new chain');
+ a.deepEqual(calls(t,[[1,2,21.6]]).filter(id=>H.CALLS[id].ladder==='chain'),[],'more than three and a half seconds later is a new chain');
  t.fell(2,1,24);a.equal(t.run(1),0);a.deepEqual(calls(t,[[1,2,24.5]]),[],'falling ends a chain at once');
  a.deepEqual(calls(t,[[1,2,25]]),['double']);
 });
@@ -41,16 +41,16 @@ test('several knocked out by one bomb count as a chain, and scenery or an own go
  a.deepEqual(calls(t,[[null,1,6],[null,2,6],[3,3,6],[3,3,6.1]]),[]);a.equal(t.run(3),0);
  a.deepEqual(calls(t,[[3,1,7],[3,3,7.5]]),[],'falling in yourself never finishes a chain');
 });
-test('a long run is called at three, five, seven and ten, and ending a run of five or more is called too',()=>{
- const t=H.tally('brawl'),heard=[];for(let i=1;i<=11;i++)heard.push(...calls(t,[[1,2,i*10]]));
+test('a long run is called at three, six, eight and eleven, and ending a run of six or more is called too',()=>{
+ const t=H.tally('brawl'),heard=[];for(let i=1;i<=12;i++)heard.push(...calls(t,[[1,2,i*10]]));
  a.deepEqual(heard,['boil','boiling','smoke','brigade']);
  a.deepEqual(calls(t,[[2,1,200]]),['curdled']);a.deepEqual(calls(t,[[2,1,300]]),[]);
- for(let i=0;i<4;i++)t.fell(3,4,400+i*10);a.deepEqual(calls(t,[[4,3,500]]),[],'a run of four ends quietly');
+ for(let i=0;i<5;i++)t.fell(3,4,400+i*10);a.deepEqual(calls(t,[[4,3,500]]),[],'a run of five ends quietly');
  for(let i=0;i<6;i++)t.fell(3,4,600+i*10);a.deepEqual(calls(t,[[null,3,700]]),[],'nobody is credited when the pit ends it');
 });
 test('a chain speaks for a first small run that lands on it, but not for a bigger one',()=>{
  const t=H.tally('brawl');a.deepEqual(calls(t,[[1,2,1],[1,2,10],[1,2,12]]),['double']);
- a.deepEqual(calls(t,[[1,2,30],[1,2,32]]),['double','boiling']);
+ t.fell(1,2,20);a.deepEqual(calls(t,[[1,2,30],[1,2,32]]),['double','boiling']);
 });
 test('hens have a ladder of their own and never set off the arena calls',()=>{
  const t=H.tally('watch'),heard=[];for(let i=1;i<=12;i++)heard.push(...calls(t,[[1,null,i*1.9]]).map(id=>id+' at '+i));
@@ -118,7 +118,7 @@ test('the biggest shout is still heard when a pile-up has filled the mixer',()=>
  const node=()=>({gain:{value:1,setValueAtTime(){},linearRampToValueAtTime(){}},connect(n){return n;},disconnect(){},addEventListener(){},start(){started.push(this.buffer);},stop(){}});
  const AC={currentTime:0,destination:{},createGain:node,createBufferSource:node},mixer=require('../audio/warning-mixer.js').create(AC);
  while(mixer.admit())mixer.track(node(),[]);
- const c={AC,sfxMixer:mixer,muted:false,SET:{sfx:1,herald:true},document:{hidden:false},heraldVoice:{pielimanjaro:'pie'},heraldLoad(){},heraldQuiet(){}};
+ const c={AC,sfxMixer:mixer,muted:false,SET:{sfx:1,herald:true},document:{hidden:false},heraldVoice:{pielimanjaro:'pie'},heraldLoad(){},heraldQuiet(){},CKHerald:H,tone(){},noise(){}};
  vm.createContext(c);vm.runInContext('let heraldPlaying=null;'+code+';this.say=heraldSay',c);
  c.say('pielimanjaro',{});a.deepEqual(started,['pie']);
  c.SET.herald=false;c.say('pielimanjaro',{});c.SET.herald=true;c.muted=true;c.say('pielimanjaro',{});a.equal(started.length,1,'switched off or muted stays silent');

@@ -21,11 +21,12 @@
       "steps": 16
     },
     "held_steady_by": "Feeding the model its own first invented clip",
-    "known_gap": "The model card says it learned from over 2 million hours of speech and does not say where that came from. The licence covers our use of the model, not that question."
+    "known_gap": "The model card says it learned from over 2 million hours of speech and does not say where that came from. The licence covers our use of the model, not that question.",
+    "makers_advice": "Their documentation allows commercial use, asks for testing before production use, forbids impersonation and asks for AI content to be labelled."
   },
-  "processing": "Our own code: trim, down 1.5 semitones, high-pass at 38 Hz, compression, chest and presence EQ, light saturation with a quiet octave below, short made-up hall, level to about -14 LUFS, limit at -1 dB. Exported as mono MP3 at 112 kbps.",
-  "words": "Our own pudding words. No phrase is taken from another game.",
-  "checks": "Two speech recognisers heard every line correctly before and after processing. Nobody has reviewed the set in play yet.",
+  "processing": "Our own code: trim, high-pass at 38 Hz, compression, chest and presence EQ, light saturation with a quiet octave below, short made-up hall, level to about -14 LUFS, limit at -1 dB. No pitch drop: it smeared the consonants. Average pitch about 96 Hz. Exported as mono MP3 at 112 kbps.",
+  "words": "Our own pudding words. No phrase is taken from another game. US marks, Steam titles and app stores showed no exact match on 22nd December 2026. The UK and EU trade mark registers still need a search by hand before a public Steam release.",
+  "checks": "Over three of the game's own tunes at the default level, with the gong on the big calls, two speech recognisers got 71 of 72 checks right. The miss was a spelling of Pielimanjaro. No person has reviewed the set in play yet.",
   "disclosure": "Pre-generated AI voice. Declare it in the Steam content survey with the music and store art.",
   "recordings": [
     {
@@ -33,132 +34,120 @@
       "line": "Double Dollop",
       "spoken_as": "Double Dollop.",
       "seed": 101,
-      "seconds": 1.12,
-      "median_pitch_hz": 100,
+      "seconds": 1.06,
       "file": "audio/herald/double.mp3",
-      "bytes": 16822,
-      "sha256": "4140f8b17489f81ea671f345603d904145d630971313491f185c02ed8c98b713"
+      "bytes": 15725,
+      "sha256": "082533916365c6b7c40aa3223faf4d2a8da44bd3361de018c4dbd28056b5bc04"
     },
     {
       "id": "triple",
       "line": "Triple Trifle",
       "spoken_as": "Triple Trifle!",
       "seed": 102,
-      "seconds": 1.11,
-      "median_pitch_hz": 85,
+      "seconds": 1.16,
       "file": "audio/herald/triple.mp3",
-      "bytes": 16456,
-      "sha256": "777d824992869d0d658c54e3698ab4d8de9fd3b9c1c14e3354f461aaea8deb2c"
+      "bytes": 17188,
+      "sha256": "090e53f4dbb01042cf87924e0d67874b7acf41612fc50ea39ed1f4f5489852a6"
     },
     {
       "id": "quadruple",
       "line": "Quadruple Crumble",
       "spoken_as": "Quadruple Crumble!",
       "seed": 103,
-      "seconds": 1.37,
-      "median_pitch_hz": 91,
+      "seconds": 1.39,
       "file": "audio/herald/quadruple.mp3",
-      "bytes": 20113,
-      "sha256": "ea3be78cc609af35df66172578bf17fe415a42374e7e0f9100f6a4fa47bd69a4"
+      "bytes": 20479,
+      "sha256": "de5820ad14f8720996fc1acf06b2f87a4c534870c38cf0727c9fa692f5829c64"
     },
     {
       "id": "custardgeddon",
       "line": "Custardgeddon",
       "spoken_as": "Custard-geddon!",
       "seed": 100,
-      "seconds": 1.01,
-      "median_pitch_hz": 91,
+      "seconds": 1.04,
       "file": "audio/herald/custardgeddon.mp3",
-      "bytes": 14993,
-      "sha256": "31cd7d52bbd986089a563beb84e350254de78ccecf626a5ff4db501c124a9d91"
+      "bytes": 15359,
+      "sha256": "176011ec2b297030200b6396e8214a6b281a7b9b87032a1abd08e98452e99b99"
     },
     {
       "id": "pielimanjaro",
       "line": "Pielimanjaro",
       "spoken_as": "Pie-limman-jaro!",
       "seed": 102,
-      "seconds": 1.41,
-      "median_pitch_hz": 88,
+      "seconds": 1.43,
       "file": "audio/herald/pielimanjaro.mp3",
       "bytes": 20845,
-      "sha256": "ef206efb12e43c92f35909cb8592de44f055b0ac34c5dbb6a5bcdb97ae95d2d4"
+      "sha256": "aef9090bc359e537b60b38eb2f19312a3e0f2d69a2a64298599fbebd913b4eb8"
     },
     {
       "id": "boil",
       "line": "On the boil",
       "spoken_as": "On the boil.",
       "seed": 102,
-      "seconds": 0.93,
-      "median_pitch_hz": 79,
+      "seconds": 0.96,
       "file": "audio/herald/boil.mp3",
-      "bytes": 13896,
-      "sha256": "004458e9f29f0255a27728391a01f8687dc7f54fef335bc3bed8944d17a02582"
+      "bytes": 14262,
+      "sha256": "658aff9abf84a563d2ab085d4d58f8b9451bd6a5e8d4fcea9868485544556265"
     },
     {
       "id": "boiling",
       "line": "Boiling over",
       "spoken_as": "Boiling over!",
       "seed": 102,
-      "seconds": 1.01,
-      "median_pitch_hz": 105,
+      "seconds": 0.98,
       "file": "audio/herald/boiling.mp3",
-      "bytes": 14993,
-      "sha256": "f5f196ceebd4fa4f47a0c25e7cb496db591c9c8fb057d53861255f7ddf6d3637"
+      "bytes": 14628,
+      "sha256": "29fc8bf4857e72b4af1e7b54525f210ae016114ad7bc1676136466967598d5a5"
     },
     {
       "id": "smoke",
       "line": "Smoke alarm",
       "spoken_as": "Smoke alarm!",
       "seed": 103,
-      "seconds": 1.07,
-      "median_pitch_hz": 97,
+      "seconds": 1.05,
       "file": "audio/herald/smoke.mp3",
       "bytes": 15725,
-      "sha256": "7a2342cc122ec42c4adedff66ce4c381d600978f7c5e40c638c68b67e272a8fd"
+      "sha256": "a9e922f167c3f8ab7f47758b5493868bd491fed42a5b6f7c4c0dfe6028f595bd"
     },
     {
       "id": "brigade",
       "line": "Fetch the fire brigade",
       "spoken_as": "Fetch the fire brigade!",
       "seed": 103,
-      "seconds": 1.37,
-      "median_pitch_hz": 82,
+      "seconds": 1.38,
       "file": "audio/herald/brigade.mp3",
       "bytes": 20113,
-      "sha256": "94e38dc7a230cbf32a1b4a709cbbbaaeffc560e3324717c2cc146112459f8583"
+      "sha256": "327aeb8de3a9a5b72e66b75f3730ca9651d840739e88787941134424af3e6536"
     },
     {
       "id": "curdled",
       "line": "That's curdled it",
       "spoken_as": "That's curdled it!",
       "seed": 103,
-      "seconds": 1.04,
-      "median_pitch_hz": 81,
+      "seconds": 1.05,
       "file": "audio/herald/curdled.mp3",
-      "bytes": 15359,
-      "sha256": "fcfa41f5c195f01f45022a23c0faf4957105cc003e23c7ff136ff031857f83b7"
+      "bytes": 15725,
+      "sha256": "1c311fb6f46cde67c7b8b4eaff5d00135071b347ad54c3abc7da3810aeb3c5d5"
     },
     {
       "id": "stuffing",
       "line": "Stuffing knocked out",
       "spoken_as": "Stuffing knocked out.",
       "seed": 101,
-      "seconds": 1.47,
-      "median_pitch_hz": 72,
+      "seconds": 1.41,
       "file": "audio/herald/stuffing.mp3",
-      "bytes": 21576,
-      "sha256": "cedde53be45f97478408e549a024c6da46b731a497021f6d5ec7fc6d9d9bc3e2"
+      "bytes": 20845,
+      "sha256": "79cb6132e2d8895549e426fe66d7d543515d3b0c2e288a8cef7d94ccfcb6c5f2"
     },
     {
       "id": "hendemonium",
       "line": "Total Hendemonium",
       "spoken_as": "Total Hen-demonium!",
       "seed": 101,
-      "seconds": 1.54,
-      "median_pitch_hz": 91,
+      "seconds": 1.58,
       "file": "audio/herald/hendemonium.mp3",
-      "bytes": 22308,
-      "sha256": "8bf5e10543a5d6d18624c96f220a4119dc9dc1e4a9942bcb977457ffa1044749"
+      "bytes": 23039,
+      "sha256": "6e4ea1955239fb3f81bb01156f2436cbf3a1b775553983abe60416153101567f"
     }
   ]
 }

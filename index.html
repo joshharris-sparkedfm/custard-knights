@@ -926,6 +926,7 @@ select{font:inherit;font-weight:800;border:3px solid var(--ink);border-radius:12
 <script src="game/silly-awards.js"></script>
 <script src="game/ledger.js"></script>
 <script src="game/send-off.js"></script>
+<script src="game/podium.js"></script>
 <script src="game/bonk-replay.js"></script>
 <script src="game/thumb-pad.js"></script>
 <script src="game/scan-to-join.js"></script>
@@ -5140,7 +5141,8 @@ function showCollectionReward(panel,unlocks=collectionUnlocks){if(!panel)return;
   if(local){const kit=loadProfile(1);local.showCape=local.cape!==kit.cape;Object.assign(local,knightAppearance(kit),{pose:kit.pose});honoursStart=performance.now();honoursFrame=-1}
  };
  if(panel.id==='endPrizes')adapters.onChange=()=>{
-  const e=honoursCast[0],kit=loadProfile(1);
+  // The winner may be standing in front of you. Only dress your own knight.
+  const e=honoursCast.find(k=>k.seat===1),kit=loadProfile(1);
   if(e){e.showCape=e.cape!==kit.cape;Object.assign(e,knightAppearance(kit),{pose:kit.pose});honoursStart=performance.now();honoursFrame=-1;}
   queueMicrotask(()=>focusScreen($('end')));
  };
@@ -5151,7 +5153,7 @@ function showCollectionReward(panel,unlocks=collectionUnlocks){if(!panel)return;
  }let podium=panel.querySelector('.collectionPodium');if(!podium){podium=document.createElement('canvas');podium.width=180;podium.height=150;podium.className='collectionPodium';podium.setAttribute('aria-label','Your result costume and victory pose');(panel.querySelector('.result-banner')||panel).append(podium);} }
 // Private presentation actors. Match snapshots, winner flags and equipped gear
 // stay intact even when a guest is viewing results while the host moves on.
-let honoursCast=[],honoursStart=0,honoursFrame=-1;
+let honoursCast=[],honoursStart=0,honoursFrame=-1;const sulkCloud=new Image();
 function standings(full){
  $('board').classList.toggle('abridged',!full);
  $('showPlaces').textContent=full?'Show leaders':'Full standings';
@@ -5188,10 +5190,12 @@ function prepareHonours(result){
   if(s?.changedCrew)$('endSub').textContent+=' · Personal scores since return';
   if(s&&!win)$('endSub').textContent+=' · '+(s.boss?'Block just before the boss strikes.':s.builds<2?'Build a barricade on each side.':'Repair the oven between waves.');
  }
- honoursCast=people.map((p,i)=>mkKnight({
+ const roll=CKPodium.cast(people,result?G.winners:[]),spots=CKPodium.places(roll),beaten=roll.some(m=>m.won)&&roll.some(m=>!m.won);
+ honoursCast=roll.map((m,i)=>{const p=m.e;return mkKnight({
   id:200+i,hero:1,house:p.house,kit:{...p.kit},emblem:p.emblem,color:p.color,plume:p.plume,cape:p.cape,blade:p.blade,
-  pose:p.pose,honour:result&&G.winners.includes(p),face:Math.PI*.5
- }));
+  pose:p.pose,honour:m.won,sulk:beaten&&!m.won,seat:m.here?people.indexOf(p)+1:0,tag:beaten&&m.here?youLabel(p):'',place:spots[i],face:Math.PI*.5
+ });});
+ $(result?'endCast':'pauseCast').setAttribute('aria-label',beaten?roll.filter(m=>m.won).map(m=>m.e.name).join(', ')+' on the winner’s step. '+roll.filter(m=>!m.won).map(m=>m.e.name).join(', ')+' sulking beside them.':'Your knights');
  honoursStart=performance.now();honoursFrame=-1;
  drawHonours();
 }
@@ -5239,26 +5243,32 @@ function drawHonours(){
  if(honoursFrame>0&&now-honoursFrame<(quiet?240:1000/30))return;
  honoursFrame=now;
  if(!cup&&!welcome&&G?.horde&&drawBakehouse(px,honoursCast,t,result&&G.horde.phase==='won',quiet))return;
- const centres=[[],[400],[274,526],[192,400,608],[319,481,205,595]][n];
- const size=[0,3.85,3.02,2.65,2.13][n];
+ // The Cup and the welcome bring their own cast, with nobody sulking in it.
+ const spots=honoursCast.every(e=>e.place)?honoursCast.map(e=>e.place):CKPodium.places(honoursCast.map(()=>({won:true})));
  for(let i=0;i<n;i++){
   const e=honoursCast[i];
   const strut=e.honour&&e.pose==='steveStrut'&&!quiet;
   e.walk=strut?t*7:0;e.vx=strut?128:0;
   const back=e.showCape?(quiet?1:Math.max(0,Math.min(1,(2.4-t)*1.6))):0;
-  e.face=Math.PI*.5-.16+(400-centres[i])*.001+Math.PI*back+(quiet?0:(strut?.48:.16)*Math.sin(t*(strut?3.5:1.35)+i));
+  e.face=Math.PI*.5-.16+(400-spots[i].x)*.001+Math.PI*back+(quiet?0:(strut?.48:.16)*Math.sin(t*(strut?3.5:1.35)+i));
+  if(e.sulk){const s=CKPodium.sulk(t,i,spots[i].x>400?1:-1,quiet);e.bowRespect=s.bow;e.glance=s.glance;e.guardLock=.52;e.face=s.face+Math.PI*back;}
  }
  const posed=liveCast()&&CKArmour.prepare(honoursCast,t,true,{mounted:()=>'',winner:e=>e.honour,beat:combatBeat});
  px.clearRect(0,0,c.width,c.height);
- for(let i=n-1;i>=0;i--){
-  const e=honoursCast[i],x=centres[i],y=n===4?(i>1?440:513):n===3&&i===1?506:478;
-  const sc=n===4&&i>1?size*.9:size;
+ const over=i=>[spots[i].x,spots[i].y-spots[i].size*93,spots[i].size*.72];
+ honoursCast.forEach((e,i)=>{if(e.sulk){if(!sulkCloud.src)sulkCloud.src='game/sulk-cloud.webp';CKPodium.gloom(px,...over(i));}});
+ // Furthest back first, so a sulking knight at the front is never covered.
+ for(const i of spots.map((s,i)=>i).sort((a,b)=>spots[a].y-spots[b].y||b-a)){
+  const e=honoursCast[i],{x,y,size:sc}=spots[i];
   carpetShadow(px,x,y,sc*58);
   px.save();px.translate(x,y);px.scale(sc,sc);
   const r=KV*e.r;px.translate(0,-r*.79);
   if(posed&&CKArmour.has(e))CKArmour.draw(px,e,r,false);
   else{const keep=ctx;ctx=px;try{drawKnight(e)}finally{ctx=keep}}
   px.restore();
+  if(e.sulk)CKPodium.cloud(px,...over(i),t,quiet,sulkCloud);
+  // The arrow points up at the boots, clear of the armour.
+  if(e.tag){px.save();px.translate(x,y+sc*10+62);px.scale(1.9,1.9);CKTournamentArt.marker(px,0,0,e.tag,e.color,true);px.restore();}
  }
 }
 function drawCollectionPodiums(){for(const c of document.querySelectorAll('.collectionPodium'))if(c.getClientRects().length)drawCollectionPreview(c,loadProfile(1),{time:quietHall()?2.1:performance.now()/1000,pose:true});}
@@ -5583,9 +5593,11 @@ function endMatch(remoteResults){
  $('againBtn').hidden=$('setupBtn').hidden=NET.role==='client';$('againBtn').textContent='Rematch'; $('menuBtn').textContent=NET.role==='host'?'Back to lobby':NET.role==='client'?'Leave':'Menu';
  const m=G.mode, sorted=G.ents.slice().sort((a,b)=>LIVES_MODES.has(m)?((b.chick?0:1)-(a.chick?0:1)||b.lives-a.lives||b.score-a.score||a.deaths-b.deaths):m==='race'?raceRank(a,b):b.score-a.score||a.deaths-b.deaths);
  let title,sub; const me=G.ents.find(isMine), myTeam=me?me.team:null;
+ // On a shared screen "you" could be anybody, so the winner is named.
+ const solo=G.ents.filter(isMine).length<2,yours=e=>solo&&isMine(e);
  if(isTeams(m)){ let rs=0,bs=0; G.ents.forEach(e=>e.team==='red'?rs+=e.score:bs+=e.score); G.winners=rs===bs?[]:G.ents.filter(e=>e.team===(rs>bs?'red':'blue')); } else G.winners=[sorted[0]];
  if(isTeams(m)){ let rs=0,bs=0; G.ents.forEach(e=>e.team==='red'?rs+=e.score:bs+=e.score); const unit=m==='heist'?'pies':m==='flags'?'points':'KOs'; title=rs===bs?'Dead heat!':(rs>bs?'Red team wins!':'Blue team wins!'); const won=(rs>bs?'red':rs<bs?'blue':null); sub=`Red ${rs}, Blue ${bs} ${unit} on ${G.map.name}.`+(won&&myTeam?(won===myTeam?' Your side takes the pie.':' Not your side this time.'):''); }
- else { const w=sorted[0]; title=isMine(w)?'You win!':w.name+' wins!'; if(LIVES_MODES.has(m)) title=isMine(w)?(m==='hotpie'?'You dodged the hot pie!':'You are the last knight standing!'):w.name+(m==='hotpie'?' survived the hot pie!':' is the last knight standing!'); if(m==='race') title=isMine(w)?'You win the race!':w.name+' wins the race!';
+ else { const w=sorted[0]; title=yours(w)?'You win!':w.name+' wins!'; if(LIVES_MODES.has(m)) title=yours(w)?(m==='hotpie'?'You dodged the hot pie!':'You are the last knight standing!'):w.name+(m==='hotpie'?' survived the hot pie!':' is the last knight standing!'); if(m==='race') title=yours(w)?'You win the race!':w.name+' wins the race!';
   sub=me?(LIVES_MODES.has(m)?`You finished #${sorted.indexOf(me)+1} with ${me.score} KOs.`:m==='kotp'?`You finished #${sorted.indexOf(me)+1} with ${me.score} points on the pie.`:m==='race'?`You finished #${sorted.indexOf(me)+1}, ${me.finished?'over the line':me.laps+' laps done'}.`:`You finished #${sorted.indexOf(me)+1} with ${me.score} KOs on ${G.map.name}.`):''; }
  if(G.horde){
   collectionUnlocks=[];

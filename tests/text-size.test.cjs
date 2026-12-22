@@ -90,3 +90,10 @@ test('the line beside your name on the results wraps in its own column, and cann
  assert.match(line,/min-width:0/);assert.doesNotMatch(line,/nowrap/);
  for(const row of read('game/honours.css').match(/#end #board li\{[^}]*grid-template-columns:[^;}]*/g))assert.match(row,/minmax\(0,1fr\) auto auto$/);
 });
+test('on a short screen the gold Story button stays in view at both text sizes',()=>{
+ const short=read('game/thumb-pad.css').split('@media(max-height:480px){').at(-1),card=short.match(/#campaignMap \.chapter-hero\{[^}]*?height:calc\(100vh\/var\(--big,1\) - (\d+)px\)/);
+ assert.ok(card,'the card is measured in enlarged pixels, or it grows past the screen');
+ // The card starts below the panel edge, its padding and the title row, and ends with the button.
+ for(const big of [1,1.2])for(const high of [360,375,390,430])assert.ok(8+62*big+(high/big-card[1])*big<=high-8,high+' at '+big);
+ assert.match(short,/#campaignMap \.folio-head h2\{width:auto/,'the title shares its row with Back to menu');
+});

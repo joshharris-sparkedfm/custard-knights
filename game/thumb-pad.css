@@ -52,8 +52,10 @@ body[data-input=touch] #showPlaces{min-height:36px}
 #lobby .head #lobbyLeave{background:#462437;border-color:#926048;font:800 15px/1 Nunito,sans-serif;color:#ffeac9}
 /* Short screens: the button that starts the game is always in view. */
 @media(max-height:480px){
- #campaignMap .chapter-hero{align-self:start;position:sticky;top:0;height:calc(100vh - 96px);min-height:200px;box-sizing:border-box;padding-block:14px}
+ #campaignMap .chapter-hero{align-self:start;position:sticky;top:0;height:calc(100vh/var(--big,1) - 96px);min-height:200px;box-sizing:border-box;padding-block:14px}
+ #campaignMap .folio-head h2{width:auto;font-size:clamp(22px,3.4vw,29px)}
  #campaignMap .folio .campaign-story-hook{margin:5px 0 9px}
+ #campaignMap .folio-scene:after{background:linear-gradient(0deg,#160e17 24%,#160e17d9 48%,#160e17a6 74%,#160e1726)}
  .ck-battle .ck-battle-setup .ck-battle-card .ck-battle-actions{position:sticky;bottom:-18px;z-index:4;padding:8px 0 10px;background:linear-gradient(#2b152500,#2b1525 26%)}
  .ck-battle .ck-battle-setup .ck-battle-card .ck-battle-actions button{min-height:44px}
 }

@@ -73,10 +73,10 @@ test('a story label moves out from under the thumbs',()=>{
  assert.ok(hidden(open.x,open.y,60),'this spot was used before');assert.ok(!hidden(clear.x,clear.y,60));
 });
 test('the story panel turns clear while a raider, a pudding, a speaker or the next goal is behind it',()=>{
- const flags={},hud={hidden:false,toggleAttribute:(k,on)=>flags[k]=on,getBoundingClientRect:()=>({left:200,right:640,top:5,bottom:48})};
- const c={G:{ents:[],bubbles:[]},ADVENTURE:{campaign:{run:{staff:[],stands:[]}}},$:()=>hud,cv:{getBoundingClientRect:()=>({left:0,top:0})},offX:0,offY:0,scale:.8};
- vm.createContext(c);vm.runInContext('let panelLook=0;'+cut('function fadeStoryPanel('),c);
- const look=goal=>{for(let i=0;i<6;i++)c.fadeStoryPanel(goal);return flags['data-behind'];};
+ const flags={},hud={hidden:false,dataset:{},textContent:'',toggleAttribute:(k,on)=>flags[k]=on,getBoundingClientRect:()=>({left:200,right:640,top:5,bottom:48})};
+ const c={G:{ents:[],bubbles:[],clock:0},isMine:e=>!!e.human,clamp:(v,a,b)=>Math.max(a,Math.min(b,v)),ADVENTURE:{campaign:{run:{staff:[],stands:[]}}},$:()=>hud,cv:{getBoundingClientRect:()=>({left:0,top:0})},offX:0,offY:0,scale:.8};
+ vm.createContext(c);vm.runInContext(page.split('\n').find(l=>l.startsWith('let panelLook='))+cut('function fadeStoryPanel('),c);
+ const look=goal=>{for(let i=0;i<6;i++){c.G.clock+=1/60;c.fadeStoryPanel(goal);}return flags['data-behind'];};
  const run=c.ADVENTURE.campaign.run,high={x:500,y:90},low={x:500,y:400},aside={x:900,y:90};
  assert.equal(look(null),false);
  c.G.ents=[low,aside];assert.equal(look(low),false);
@@ -84,6 +84,15 @@ test('the story panel turns clear while a raider, a pudding, a speaker or the ne
  run.stands=[{...high,hp:3}];assert.equal(look(null),true);run.stands=[{...high,hp:0}];assert.equal(look(null),false);
  run.staff=[{x:500,y:170,waiting:true}];assert.equal(look(null),true,'a cook calling out');run.staff=[{x:500,y:170}];assert.equal(look(null),false);
  assert.equal(look(high),true);
+ // Something new to say: solid until there has been time to read it, however crowded it is up there.
+ const solid=()=>{let t=0;while(!look(high)&&t<9)t+=.1;return t;};
+ c.G.ents=[high];hud.dataset.heading='HOLD THE PANTRY';hud.dataset.note='Two more guards! Bonk them and stand in the gold markers for six seconds.';
+ let t=solid();assert.ok(t>3&&t<=4.2,'a long line stays '+t.toFixed(1)+' seconds');assert.equal(look(null),true,'then you can see through it again');
+ hud.dataset.heading='BONK!';delete hud.dataset.note;t=solid();assert.ok(t>.9&&t<2,'a short one '+t.toFixed(1));
+ delete hud.dataset.heading;hud.textContent='Cooks home 0 of 3';assert.ok(solid()>1);hud.textContent='Cooks home 1 of 3';assert.equal(look(null),true,'a count going up is not news');
+ hud.textContent='Get the cooks to the pantry';c.G.ents=[{...high,human:1}];assert.equal(look(null),true,'never lose your own knight behind it');
+ c.G.ents=[high];assert.equal(look(null),false,'and the words wait for you to step out');
+ c.G.clock=0;t=solid();assert.ok(t>1&&t<3,'a restart does not leave it stuck solid');
 });
 test('on a phone the story panel is one strip beside the clock and drops the count for news',()=>{
  const ui=fs.readFileSync(path.join(__dirname,'..','game','campaign-ui.js'),'utf8');

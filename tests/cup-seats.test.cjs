@@ -47,6 +47,14 @@ test('each pad speaks for its own knight, even in the same frame',()=>{
  assert.equal(s.pad(1,{a:true}),false,'a pad with no seat leaves the votes alone');
  s.key('KeyF');s.pad(0,{a:true});s.wait(600);s.pad(0,{a:true});assert.deepEqual(s.log,['round 2']);
 });
+test('two pads pressed in one frame both count through the real pad reader',()=>{
+ const s=sofa([{dev:'pad',idx:0},{dev:'pad',idx:1}]),rest={up:false,down:false,left:false,right:false,a:false,back:false,pause:false,shout:false},state=[{...rest},{...rest}],stray=[];
+ Object.assign(s.c,{G:{demo:false,over:true},paused:false,PADS:[{index:0},{index:1}],padPrev:{},padState:i=>state[i],padAtRest:()=>true,partyOpen:()=>false,recoveryPad:()=>false,menuNav:()=>stray.push('nav'),menuActivate:()=>stray.push('press'),menuBack:()=>stray.push('back')});
+ s.c.$=id=>id==='cupResults'?{contains:()=>true,hidden:false}:{hidden:true};
+ vm.runInContext(slice('function padEdges(){',"addEventListener('gamepaddisconnected'"),s.c);
+ s.c.padEdges();state[0].right=state[1].a=true;s.c.padEdges();s.c.padEdges();
+ assert.deepEqual([s.vote(1),s.vote(2),s.ready(1),s.ready(2)],[1,0,false,true]);assert.deepEqual(stray,[]);
+});
 test('one pad on Leave Cup cannot make a friend leave by pressing A',()=>{
  const s=sofa([{dev:'pad',idx:0},{dev:'pad',idx:1}]);
  assert.equal(s.pad(0,{back:true}),true);assert.equal(s.c.document.activeElement,s.back);

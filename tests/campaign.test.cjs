@@ -144,6 +144,24 @@ test('three returned arrows win the Biscuit Test, whatever the extra seconds bri
  const short=harness('biscuit');delete short.c.save.results.biscuit;for(let i=0;i<2;i++)short.c.event('reflect',{id:0});short.p.dead=true;short.c.event('ko',{v:0,a:1,src:'bow'});
  assert.equal(short.finished[0].won,false,'two arrows is still a loss');
 });
+test('a Biscuit Test win is saved the moment it is won, and counted once when the run ends',()=>{
+ const kept=h=>C.normalize(JSON.parse(h.storage.data));
+ for(const [name,before] of Object.entries({'first win':undefined,'been here before':{spoons:[true,false,false],attempts:2,best:1,assisted:false}})){
+  const played=before?before.attempts:0,start=()=>{const h=harness('biscuit');if(before)h.c.save.results.biscuit={...before};else delete h.c.save.results.biscuit;h.c.select('biscuit');return h;};
+  const h=start();h.c.event('reflect',{id:0});h.c.event('reflect',{id:0});h.tick(.1);
+  assert.equal(kept(h).results.biscuit?.attempts||0,played,name+': two arrows save nothing');
+  h.c.event('reflect',{id:0});h.tick(.1);assert.equal(h.c.run.status,'playing');assert.equal(h.finished.length,0);
+  // The tab closes here: whatever is on the disk now is all there will ever be.
+  assert.deepEqual(kept(h).results.biscuit.spoons,[true,false,false],name);assert.equal(kept(h).results.biscuit.attempts,played+1,name);
+  h.tick(1);assert.equal(kept(h).results.biscuit.attempts,played+1,name+': saved once, not every frame');
+  h.c.event('reflect',{id:0});h.c.event('reflect',{id:0});h.tick(.1);
+  assert.equal(h.finished.length,1);assert.deepEqual(h.finished[0].added,before?[1,2]:[0,1,2],name+': the results still name every new spoon');
+  const end=kept(h);assert.deepEqual(end.results.biscuit.spoons,[true,true,true],name);assert.equal(end.results.biscuit.attempts,played+1,name+': one run, one attempt');
+  assert.equal(end.receipts.filter(r=>r===h.finished[0].receipt).length,1);if(before)assert.equal(end.results.biscuit.best,1);
+  const left=start();for(let i=0;i<3;i++)left.c.event('reflect',{id:0});left.tick(.1);left.c.stop();
+  assert.equal(kept(left).results.biscuit.attempts,played+1,name+': leaving does not count it twice');
+ }
+});
 test('bridge sequential checkpoints survive falls; third fall fails',()=>{const h=harness('bridge');h.p.x=1100;h.tick(.1);assert.equal(h.c.run.route,0);h.p.x=440;h.tick(.1);assert.equal(h.c.run.route,1);h.p.dead=true;h.c.event('ko',{v:0,src:'pit'});assert.equal(h.c.run.status,'playing');h.p.dead=false;h.c.event('respawn',{id:0});assert.equal(h.p.x,440);for(let i=0;i<2;i++)h.c.event('ko',{v:0,src:'pit'});assert.equal(h.finished[0].won,false);});
 test('bridge cannot finish by skipping gates; dash feat requires crossing the whole gap',()=>{const h=harness('bridge');h.p.x=300;h.p.dashT=.12;h.tick(.1);assert.notEqual(h.c.run.gapDash,true);h.p.x=380;h.tick(.1);assert.equal(h.c.run.gapDash,true);for(const x of [440,760,1100]){h.p.x=x;h.tick(.1);}h.tick(3);assert.equal(h.finished[0].won,true);assert.deepEqual(h.finished[0].spoons,[true,true,true]);});
 function advanceTools(h){for(let i=0;i<100&&h.c.run.phase===0;i++){h.p.x=h.c.run.tools.x;h.p.y=h.c.run.tools.y;h.tick(.1);}assert.equal(h.c.run.phase,1);}

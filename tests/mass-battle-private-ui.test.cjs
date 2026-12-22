@@ -324,3 +324,15 @@ test('friends are offered what works first, and nobody is sent to a server that 
  h.url.value='ws://localhost:8787';h.join();assert.equal(h.sockets.length,1);
  h.button('Share a Quick Brawl').onclick();assert.equal(went,1);assert.equal(h.api.active(),false,'the Front is closed behind you');
 });
+test('the answer to Join is under Join and on the screen, and does not wait for you when you come back',()=>{
+ const h=harness(undefined,false,{onFriends(){}}),drawer=h.nodes.find(n=>n.className==='ck-battle-friends'),server=h.nodes.find(n=>n.className==='ck-battle-online'),line=h.nodes.find(n=>n.className==='ck-battle-status');
+ let shown=0;line.scrollIntoView=()=>shown++;
+ drawer.open=server.open=true;h.join();
+ assert.match(h.status(),/whoever runs the battle server/);assert.equal(line.parentElement,server,'it is in the panel with the Join button');assert.equal(shown,1,'and scrolled to');
+ h.api.close();h.api.open();assert.equal(h.status(),'','the last visit is forgotten');assert.equal(shown,1,'nothing to say, nothing to scroll to');
+});
+test('Back from Share a Quick Brawl lands on the button you pressed',()=>{
+ const h=harness(undefined,false,{onFriends(){}}),drawer=h.nodes.find(n=>n.className==='ck-battle-friends'),share=h.button('Share a Quick Brawl');
+ let focused;share.focus=()=>focused=share;share.onclick();h.api.open();assert.equal(drawer.open,false,'the front door opens as it always did');
+ h.api.close();h.api.open('friends');assert.equal(h.api.active(),true);assert.equal(drawer.open,true);assert.equal(focused,share);
+});

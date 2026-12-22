@@ -14,7 +14,7 @@ function view({w=844,h=390,input='touch',mode='race',me={x:640,y:440},extra={}})
   ctx:{save(){},restore(){},translate(x,y){turn=[x,y]},rotate(){},beginPath(){},moveTo(){},lineTo(){},closePath(){},stroke(){},fill(){arrows.push([c.hudX+turn[0]*hudS,c.hudY+turn[1]*hudS])}},
   G:{ents:[me],mode,clock:9,roundId:'r',cps:[{x:540,y:140},{x:1220,y:420},{x:540,y:740},{x:60,y:420}],...extra}};
  Object.assign(me,{laps:0,cp:me.cp||0,dead:false});vm.createContext(c);
- vm.runInContext('const BIG_TEXT=1.2;'+cut('let noticeHalf=',';\n')+cut('function underNotice(','}\n')+cut('function thumbsOn(){','}\n')+cut('const THUMBS=',';\n')+cut('function underThumb(','}\n')+cut('function nextGoal(','}\n')+cut('function soleRival(','}\n')+cut('function leanView(')+cut('function edgeGuide(')+cut('function updateCamera(){'),c);
+ vm.runInContext('const BIG_TEXT=1.2;'+cut('let noticeHalf=',';\n')+cut('function underNotice(','}\n')+cut('function noticeTop(')+cut('function thumbsOn(){','}\n')+cut('const THUMBS=',';\n')+cut('function underThumb(','}\n')+cut('function nextGoal(','}\n')+cut('function soleRival(','}\n')+cut('function leanView(')+cut('function edgeGuide(')+cut('function updateCamera(){'),c);
  return {c,arrows,settle(){for(let i=0;i<60;i++){c.G.clock+=.1;vm.runInContext('updateCamera()',c)}arrows.length=0;},
   at:o=>[c.offX+c.scale*o.x,c.offY+c.scale*o.y]};
 }
@@ -45,6 +45,20 @@ test('the pointer to the first gate keeps clear of the RACE! notice, at both tex
   if(v.arrows.length){const at=hud(v.arrows[0]);assert.ok(!behind(at,14),'pointer behind the notice: '+name);if(Math.abs(at[0]-640)<345&&at[1]<260)below++;}
  }
  assert.ok(below>20,'some sit just under it: '+below);
+});
+test('the RACE! notice hangs under the gate you are running to, and never drops on top of you',()=>{
+ let moved=0,start=0;const cps=[{x:640,y:140},{x:1220,y:420},{x:640,y:740},{x:60,y:420}];
+ for(const text of ['normal','large'])for(const [w,h] of [[844,390],[667,375],[1280,720]])for(let cp=0;cp<4;cp++)for(let x=60;x<=1220;x+=58)for(let y=150;y<=740;y+=59){
+  const me={x,y,cp},v=view({w,h,me,input:w>1000?'kbm':'touch',extra:{cps,banner:{title:'RACE!'}}});v.c.SET.text=text;if(w>1000){v.c.HUD_H=800;v.c.hudS=Math.min(w/1280,h/800);v.c.hudX=(w-1280*v.c.hudS)/2;}v.settle();
+  const at=vm.runInContext('noticeHalf=190;noticeTop()',v.c),k=text==='large'?1.2:1,s=v.c.scale/v.c.hudS,name=[text,w,h,'gate',cp+1,'from',x,y].join(' ');
+  const over=(p,up,down,half,top)=>{const [a,b]=v.at(p),X=(a-v.c.hudX)/v.c.hudS,Y=(b-v.c.hudY)/v.c.hudS;return Math.abs(X-640)<190*k+half*s&&Y+down*s>top&&Y-up*s<top+60*k;};
+  const gate=t=>over(cps[cp],80,38,64,t),you=t=>over(me,72,16,28,t);
+  if(at!==81){moved++;assert.ok(!gate(at),'still over the gate: '+name);assert.ok(!you(at),'dropped on you: '+name);}
+  else if(gate(81))assert.ok(Math.hypot(x-cps[cp].x,y-cps[cp].y)<330,'over the gate, and you are nowhere near it: '+name);
+  if(cp===0&&x<330){start++;assert.ok(!gate(at),'the first gate is hidden at the start: '+name);}
+ }
+ assert.ok(moved>300&&start>300,moved+' moved, '+start+' starts');
+ const v=view({mode:'ffa'});assert.equal(vm.runInContext('noticeTop()',v.c),81,'other games keep it at the top');
 });
 test('the view never drifts for a mouse, a keyboard, or a goal already in the clear',()=>{
  for(const input of ['kbm','pad']){const me={x:900,y:170,cp:1},v=view({input,me});v.settle();assert.deepEqual({...v.c.cam.lean},{x:0,y:0});}

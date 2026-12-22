@@ -58,6 +58,16 @@ function page(cfg,NET={role:null,players:[]},seats=null){
  c.CKCup={validState:()=>true};return c;
 }
 const deal=(cfg,NET,seats)=>{const c=page(cfg,NET,seats);c.newGame(false);return c;};
+// Eight chickens leaving on the same tick reach the first squeeze in the same order every time, so one mark wins it every time.
+test('racing chickens leave the start a moment apart, and never late',()=>{
+ for(const map of Object.keys(page({}).MAPS)){
+  const off=deal({map,mode:'race',players:1,bots:'full'}).G.ents.map(e=>e.ai.off);
+  assert.equal(off.length,8);assert.ok(off.every(t=>t>=0&&t<=.35),map+' '+off);assert.ok(new Set(off).size>1,map+' all left together');
+ }
+ const from=source.indexOf(" if(ai.goal==='race'"),step=source.slice(from,source.indexOf('mx=v.x; my=v.y;',from)+15)+'}';
+ const go=clock=>vm.runInNewContext('let mx=0,my=0;'+step+';[mx,my].join()',{ai:{goal:'race',off:.2},e:{cp:0},G:{clock,mapKey:'bog',cps:[{x:9,y:9}]},walk:()=>({x:1,y:0}),raceSteer:()=>({x:1,y:0})});
+ assert.equal(go(.1),'0,0');assert.equal(go(.25),'1,0');
+});
 test('every mode and arena starts a small match on open floor, evenly and face to face',()=>{
  const maps=Object.keys(page({}).MAPS),modes=Object.keys(page({}).MODES);assert.equal(maps.length*modes.length,48);
  for(const map of maps)for(const mode of modes)for(const [players,bots] of [[1,'none'],[2,'none'],[3,'none'],[4,'none'],[1,'few'],[2,'few'],[4,'few']]){

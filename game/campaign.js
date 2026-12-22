@@ -482,6 +482,13 @@
   }
   // Three returned arrows win the Biscuit Test. The extra seconds can only add spoons.
   const biscuitWon=()=>run?.status==='playing'&&!run.prelude&&run.node.id==='biscuit'&&run.reflects>=3;
+  // Three arrows back is a win, saved there and then so a closed tab keeps it.
+  // The end of the run settles the same win again: it takes the early one back first, so it counts once.
+  function settle(id,spoons){
+   if(run.banked){if(run.banked.before)save.results[id]=run.banked.before;else delete save.results[id];save.receipts=save.receipts.filter(r=>r!==run.receipt);run.banked=null;}
+   return award(save,id,{receipt:run.receipt,spoons,elapsed:run.elapsed,assisted:save.assist});
+  }
+  function bank(id,spoons){const before=save.results[id];save=settle(id,spoons).save;run.banked={before};persist();}
   function finish(won,reason){won=won||biscuitWon();if(!run||run.status!=='playing'||run.prelude||won&&run.node.id==='rind'&&!(run.phase===3&&run.finale?.bowlProgress>=1))return null;const completed=run;completed.status=won?'won':'failed';completed.g.campaignRescuePaused=false;completed.g.over=true;if(engine.clearBanner)engine.clearBanner();else completed.g.banner=null;const id=completed.node.id;let bonus;
    if(id==='banquet')bonus=[completed.hits===0&&completed.falls===0,completed.elapsed<=90];
    if(id==='puddings')bonus=[completed.stands.every(s=>s.hp===s.max),completed.blocks>=3];
@@ -492,7 +499,7 @@
    if(id==='steve')bonus=[completed.eggOpened!==undefined&&completed.elapsed-completed.eggOpened<=60,completed.hits===0&&completed.falls===0];
    if(id==='rind')bonus=[completed.guardsHit>0,!completed.resumed&&completed.hits===0&&completed.falls===0];
    if(id==='puddings')ovenLosses=won?0:ovenLosses+1;
-   const spoons=[won,won&&bonus[0],won&&bonus[1]];const reward=award(save,id,{receipt:completed.receipt,spoons,elapsed:completed.elapsed,assisted:save.assist});save=reward.save;if(id==='bridge'&&won&&completed.bun?.left)save.sharedBun=true;
+   const spoons=[won,won&&bonus[0],won&&bonus[1]];const reward=settle(id,spoons);save=reward.save;if(id==='bridge'&&won&&completed.bun?.left)save.sharedBun=true;
    if(id==='stirling'&&won&&reward.applied)save.whisk=completed.persuaded?'joined':'beaten';
    if(id==='guard'&&won&&reward.applied)save.bran=completed.staged?'staged':'hurt';
    if(id==='puddings'&&won&&reward.applied&&save.promise){
@@ -566,7 +573,7 @@
      a.fired='bow';a.firedAt=g.clock||0;a.nock=0;
      g.proj.push({k:'arrow',x:a.x+at*dx,y:a.y+at*dy,vx:dx*speed,vy:dy*speed,owner:a,life:4,r:6,hit:[]});
     }
-    if(run.reflects>=3){if(run.exitT===null){run.exitT=run.elapsed+7;banner('PRACTICE COMPLETE','Seven seconds to earn two extra reflections.');}if(run.elapsed>=run.exitT||run.reflects>=5)finish(true);}}
+    if(run.reflects>=3){if(run.exitT===null){run.exitT=run.elapsed+7;bank('biscuit',[true,run.reflects>=5,false]);banner('PRACTICE COMPLETE','Seven seconds to earn two extra reflections.');}if(run.elapsed>=run.exitT||run.reflects>=5)finish(true);}}
    if(id==='bridge'){
     const bun=run.bun;
     const gap=distance(p,bun);
@@ -984,7 +991,7 @@
     default:return null;
    }
   }
-  function stop(){if(biscuitWon()){save=award(save,'biscuit',{receipt:run.receipt,spoons:[true,run.reflects>=5,false],elapsed:run.elapsed,assisted:save.assist}).save;persist();}if(run){run.g.campaignInterlude=false;run.g.campaignRescuePaused=false;if(engine.clearBanner)engine.clearBanner();else run.g.banner=null;}run=null;}
+  function stop(){if(biscuitWon()){save=settle('biscuit',[true,run.reflects>=5,false]).save;persist();}if(run){run.g.campaignInterlude=false;run.g.campaignRescuePaused=false;if(engine.clearBanner)engine.clearBanner();else run.g.banner=null;}run=null;}
   function restore(raw){save=normalize(raw);ovenLosses=0;persist();return save;}
   return {begin,beginFinale:(g,api)=>begin('rind',g,api,false,true),beginHomecoming,beginPrelude,beginAftermath,playerInput,drawScenery,drawForeground,tick,input,event,draw,finish,stop,select,assist,difficulty,restore,objective,goal,named,get save(){return save;},get run(){return run;},get saveError(){return saveError;},
    // The one thing in this scene that only a swing can open.

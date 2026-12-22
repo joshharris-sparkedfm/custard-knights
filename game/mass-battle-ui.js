@@ -39,6 +39,22 @@
   const controls=root.CKControls,blade=controls.swordInput();
   let binds=controls.battleBindings(options.controls?.()||controls.fresh());
   const keyGuide=el('span'),padGuide=el('p',null,'ck-battle-help');
+  // The words name what is in your hands: the keys, a controller or the buttons on the glass.
+  const thumbSkill={vanguard:'Bash',ranger:'Shot',engineer:'Bomb',support:'Heal'};
+  const menuKeys=el('p',null,'ck-battle-help'),touchNotes=el('div'),deskNotes=el('div');
+  let hand='keys',briefing=()=>{};
+  function using(kind){
+   if(kind!=='touch')thumbs?.wake(false);
+   if(hand===kind)return;
+   hand=kind;briefing();sayKeys();
+  }
+  shell.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')using('keys');},true);
+  function sayKeys(){
+   const role=localPlayer()?.role||roleSelect.value;
+   menuKeys.textContent=(hand==='touch'?'Left thumb moves and aims. Right thumb: Swing, Dash, Block and '+thumbSkill[role]:hand==='pad'?binds.padHelp:binds.keyboardHelp)
+    +(role==='ranger'?'. Hold Swing to keep firing arrows.':'. Hold Swing and release after recovery for a heavy.');
+   touchNotes.hidden=hand!=='touch';deskNotes.hidden=hand==='touch';
+  }
   function describeBindings(){
    binds=controls.battleBindings(options.controls?.()||controls.fresh());
    keyGuide.textContent=controls.describe(binds.kb)+' · '+controls.label(binds.skill)+' ability. Aim and swing with the mouse. Right click to block. ';
@@ -300,13 +316,13 @@
     }
     const m=modeSelect.value;
     const role=roleSelect.value;
-    roleText.textContent=controls.label(binds.skill)+' / '+controls.label(binds.pad.shout[0])+'  ·  '+Core.roles[role].cooldown+'s  ·  '+(role==='engineer'&&m!=='siege'?'Bomb a group of enemies.':kit[role]);
+    roleText.textContent=(hand==='touch'?thumbSkill[role]+' button':controls.label(hand==='pad'?binds.pad.shout[0]:binds.skill))+'  ·  '+Core.roles[role].cooldown+'s  ·  '+(role==='engineer'&&m!=='siege'?'Bomb a group of enemies.':kit[role]);
     modeText.textContent=matchOrders[m];
     tactic.textContent=m==='ctf'?'Escort the carrier to reduce incoming damage by 25%.':m==='siege'?'Engineers can repair a damaged keep.':'Paved lanes give your knights an 8% speed boost.';
     if(m==='siege'&&sizeSelect.value==='50')tactic.textContent='After four minutes the launch takes just 8 seconds.';
    }
    for(const input of [roleSelect,sizeSelect])input.addEventListener('change',updateBrief);
-   updateBrief();
+   updateBrief();briefing=updateBrief;
    function showSize(){armies.textContent=sizeSelect.value+' vs '+sizeSelect.value;}
    sizeSelect.addEventListener('change',showSize);showSize();
    let paintMap;
@@ -378,14 +394,16 @@
    for(const control of [modeSelect,sizeSelect,urlInput,accessInput])control.addEventListener('change',()=>{if(connectionPhase!=='idle'&&!setup.hidden)cancelOnline();clearRanking();});
    const movement=el('p',null,'ck-battle-help');movement.appendChild(keyGuide);
    movement.appendChild(rideHelp);
-   notes.append(tip,difficultyHelp,el('p','In setup, press LB or RB to switch your faction. Use the D-pad to move through the options, A to confirm and B to go back.','ck-battle-help'),el('h3','Keyboard & mouse'),movement,el('h3','Gamepad'),padGuide,el('p','Tab opens the scoreboard. Esc opens the battle menu. You respawn after defeat. A keyboard or standard gamepad is required.','ck-battle-help'));
+   touchNotes.append(el('h3','Touch'),el('p','Left thumb moves and aims. Right thumb has Swing, Dash, Block and your ability: Bash for a Vanguard, Shot for a Ranger, Bomb for an Engineer and Heal for a Support. Hold Swing to keep firing arrows as a Ranger. With a sword, release after recovery for a heavy strike. You respawn after defeat.','ck-battle-help'));
+   deskNotes.append(el('p','In setup, press LB or RB to switch your faction. Use the D-pad to move through the options, A to confirm and B to go back.','ck-battle-help'),el('h3','Keyboard & mouse'),movement,el('h3','Gamepad'),padGuide,el('p','Tab opens the scoreboard. Esc opens the battle menu. You respawn after defeat.','ck-battle-help'));
+   notes.append(tip,difficultyHelp,touchNotes,deskNotes);
    status=el('p','','ck-battle-status');status.setAttribute('role','status');status.setAttribute('aria-live','polite');sheet.appendChild(status);
   }
   tools.append(button('Scoreboard',()=>showModal('score')),button('Menu',()=>showModal('pause')));buildSetup();
   function resetPointer(){pendingTaps.delete('Mouse0');pendingTaps.delete('Mouse2');mouseAttack=false;mouseGuard=false;pointer.active=false;if(aimSource==='mouse')aimSource='move';}
   // Hold short presses only until the next local step or network send.
   // On a phone the same battle is played with a stick and four buttons.
-  const thumbs=root.CKThumbPad?.create(doc,shell,{buttons:{atk:'Swing',dash:'Dash',block:'Block',skill:'Bash'},onTap:k=>pendingTaps.add('Thumb:'+k)});
+  const thumbs=root.CKThumbPad?.create(doc,shell,{buttons:{atk:'Swing',dash:'Dash',block:'Block',skill:'Bash'},onTap:k=>pendingTaps.add('Thumb:'+k),onWake:on=>{if(on)using('touch');}});
   if(root.matchMedia?.('(pointer:coarse)').matches)thumbs?.wake(true);
   const pendingTaps=new Set(),held=code=>keys.has(code)||pendingTaps.has(code);
   // If controller access is denied, follow the normal disconnect path.
@@ -424,7 +442,7 @@
   function renderRankedPause(){let message='';if(rankedPause&&ranked&&connected){if(rankedPause.paused){const seconds=Math.max(0,Math.ceil((rankedPause.until-performance.now())/1000));message=`Private ladder paused · ${rankedPause.missing} player${rankedPause.missing===1?'':'s'} reconnecting · ${seconds}s grace remaining. The match resumes when everyone returns; an expired grace period forfeits the match.`;}else if(performance.now()<rankedPause.until)message='All players returned. Private ladder battle resumed.';}if(!message&&waitingForField())message='Waiting for the battlefield to catch up…';
    if(pauseBanner.textContent!==message)pauseBanner.textContent=message;pauseBanner.hidden=!message;if(pauseSummary){pauseSummary.textContent=message;pauseSummary.hidden=!message;}}
   function cancelOnline(){disconnect();online=false;state=snap=null;clearRanking();setStatus('Online search cancelled.');onlineBtn.focus();}
-  function open(from){if(opened)return;padRemoved=awaitRest=false;padNote=null;describeBindings();rideHelp.textContent=mountKeys().help+' to ride or dismount.';returnFocus=doc.activeElement;const pad=gamepads().find(p=>p&&p.connected&&p.mapping==='standard');padIndex=pad?pad.index:null;padId=pad?.id||'';padPrev=pad?pad.buttons.map(b=>!!b?.pressed):[];opened=true;shell.hidden=false;setup.hidden=false;hud.hidden=bottom.hidden=objective.hidden=true;modal.hidden=true;options.onEnter&&options.onEnter();resize();last=0;raf=requestAnimationFrame(frame);resetDrawers();setStatus('');showPreview();startBtn.focus({preventScroll:true});setup.scrollTop=0;if(from==='friends')showFriends();}
+  function open(from){if(opened)return;padRemoved=awaitRest=false;padNote=null;describeBindings();const holding=options.device?.()||(thumbs?.active?'touch':'keys');if(holding==='touch')thumbs?.wake(true);using(holding==='touch'||holding==='pad'?holding:'keys');sayKeys();rideHelp.textContent=mountKeys().help+' to ride or dismount.';returnFocus=doc.activeElement;const pad=gamepads().find(p=>p&&p.connected&&p.mapping==='standard');padIndex=pad?pad.index:null;padId=pad?.id||'';padPrev=pad?pad.buttons.map(b=>!!b?.pressed):[];opened=true;shell.hidden=false;setup.hidden=false;hud.hidden=bottom.hidden=objective.hidden=true;modal.hidden=true;options.onEnter&&options.onEnter();resize();last=0;raf=requestAnimationFrame(frame);resetDrawers();setStatus('');showPreview();startBtn.focus({preventScroll:true});setup.scrollTop=0;if(from==='friends')showFriends();}
   function close(){accessInput.value='';if(!opened)return;opened=false;disconnect();clearRanking();cancelAnimationFrame(raf);releaseField();resetInput();state=snap=null;shell.hidden=true;modal.hidden=true;modalKind='';options.onExit&&options.onExit();if(returnFocus&&returnFocus.isConnected)returnFocus.focus();}
   function releaseField(){
    ceremony=null;root.CKFactionArt.leave?.();mapKey='';
@@ -455,7 +473,7 @@
   let guideUntil=0,preferPad=false;
   function enterBattle(){
    resize();root.CKFactionArt.landscape?.(snap.mode||modeSelect.value);
-   ceremony=null;guideUntil=performance.now()+4000;preferPad=false;guide(false);controlHelp.hidden=false;
+   ceremony=null;guideUntil=performance.now()+4000;preferPad=hand==='pad';guide(preferPad);controlHelp.hidden=false;
    const mode=snap.mode||modeSelect.value;
    options.onMusic?.(mode==='siege'?'siege':mode==='ctf'?'mills':houseCue(localPlayer()?.team,false));
    captureMode=false;setup.hidden=true;hud.hidden=bottom.hidden=objective.hidden=false;modal.hidden=true;modalKind='';endedShown=false;whistle=0;heraldSeen=null;disconnected='';mapKey='';acc=0;lastPlayer=null;drawCache.clear();heardEffects.clear();effectSoundAt=-1;const me=localPlayer();if(me){camera={x:me.x,y:me.y};aim={x:Math.cos(me.angle||0),y:Math.sin(me.angle||0)};}aimSource='move';padAimActive=false;resetInput();canvas.focus();if(me&&!me.bot){finishProductJoin('join_succeeded');startProductRound();}else finishProductJoin('join_failed','invalid');}
@@ -671,7 +689,8 @@
    if(online&&ranked){pauseSummary=el('p',null,'ck-battle-notice');pauseSummary.setAttribute('aria-live','polite');card.appendChild(pauseSummary);renderRankedPause();ratingBox=el('section',null,'ck-battle-rating');ratingBox.setAttribute('aria-live','polite');card.appendChild(ratingBox);renderRating();}
    if(online&&(kind==='score'||finished)){leaderboardBox=el('section',null,'ck-battle-ladder');(results||card).appendChild(leaderboardBox);renderLeaderboard();requestLeaderboard();}
    if(kind==='pause'||kind==='score')card.appendChild(el('p',sessionLine(),'ck-battle-help'));
-   if(kind==='pause')card.append(el('p',MODES[snap.mode||modeSelect.value][1]),el('p','Hold the supper bell for 4 seconds. Your army heals, dashes recharge faster and a squad follows the lit road for 12 seconds.','ck-battle-help'),el('p',binds.keyboardHelp+' / '+binds.padHelp+(localPlayer()?.role==='ranger'?'. Hold Swing to keep firing arrows.':'. Hold Swing and release after recovery for a heavy.'),'ck-battle-help'));
+   if(kind==='pause')card.append(el('p',MODES[snap.mode||modeSelect.value][1]),el('p','Hold the supper bell for 4 seconds. Your army heals, dashes recharge faster and a squad follows the lit road for 12 seconds.','ck-battle-help'),menuKeys);
+   if(kind==='pause')sayKeys();
    const actions=el('div',null,'ck-battle-actions');if(kind==='connection'&&!finished&&canReconnect&&reconnectConfig){const retry=button('Reconnect to battle',()=>startOnline(true),true);retry.disabled=connectionPhase==='connecting'||connectionPhase==='welcome';actions.appendChild(retry);card.appendChild(el('p','Reconnect with your private key to reclaim your reserved knight before the host’s grace period expires.','ck-battle-help'));}if(!finished&&kind!=='connection')actions.appendChild(button('Resume battle',hideModal,true));if(finished&&!online&&kind==='result'){
     actions.appendChild(button('Play again',startLocal,true));
     const banner=career?.banner(honours,TEAM[localPlayer()?.team]?.id);
@@ -752,9 +771,10 @@
     label(padNote,!p?'Controller disconnected. Reconnect it or resume with the keyboard.':
      awaitRest?'Release the buttons and centre both sticks.':'Controller ready. Press A to select.');
    }
-   label(controllerStatus,!p?'Keyboard + mouse':awaitRest?'Release controller inputs':'Controller connected');
+   label(controllerStatus,hand==='touch'?'Touch':!p?'Keyboard + mouse':awaitRest?'Release controller inputs':'Controller connected');
    if(!p||awaitRest)return null;
    if(focusedUI()){
+    if(b.some((on,i)=>on&&!padPrev[i]))using('pad');
     if(!setup.hidden&&modal.hidden){
      const step=Number(b[5]&&!padPrev[5])-Number(b[4]&&!padPrev[4]);
      if(step)chooseHouse(step);
@@ -806,10 +826,11 @@
    const keyboardAction=keyboardMove||mouseAttack||mouseGuard||key('atk')||key('dash')||key('block')||held(binds.skill);
    const padAction=pad&&(Math.hypot(mx,my)>.18||padMoved||action('atk')||action('dash')||action('block')||action('shout'));
    if(thumbs?.active&&(keyboardAction||padAction))thumbs.wake(false);
-   if(thumb&&player){thumbs.label('skill',{vanguard:'Bash',ranger:'Shot',engineer:'Bomb',support:'Heal'}[player.role]||'Skill');thumbs.ready('skill',!(player.abilityCooldown>0));}
+   if(thumb&&player){thumbs.label('skill',thumbSkill[player.role]||'Skill');thumbs.ready('skill',!(player.abilityCooldown>0));}
    const oldPad=preferPad;
    if(!pad||keyboardAction||pointerChanged)preferPad=false;
    else if(padAction)preferPad=true;
+   if(!thumbs?.active)using(preferPad?'pad':'keys');
    const now=performance.now();
    if(preferPad!==oldPad)guideUntil=now+3000;
    else if(keyboardAction||padAction)guideUntil=Math.min(guideUntil,now+1450);
@@ -829,7 +850,7 @@
     if(e.type==='keyup')keys.delete(e.code);
     e.preventDefault();e.stopImmediatePropagation();return;
    }
-   const typing=e.target&&['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName);if(e.type==='keyup'){keys.delete(e.code);return;}if(e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();if(!setup.hidden)dismissSetup();else if(modal.hidden)showModal('pause');else if(modalKind!=='connection'&&snap.status!=='finished')hideModal();return;}if(typing&&e.code!=='Tab')return;
+   const typing=e.target&&['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName);if(e.type==='keyup'){keys.delete(e.code);return;}if(!typing)using('keys');if(e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();if(!setup.hidden)dismissSetup();else if(modal.hidden)showModal('pause');else if(modalKind!=='connection'&&snap.status!=='finished')hideModal();return;}if(typing&&e.code!=='Tab')return;
    const table=scoreTable(),page={ArrowUp:-1,ArrowDown:1,PageUp:-7,PageDown:7}[e.code];
    if(table&&page){table.scrollTop+=page*44;e.preventDefault();e.stopImmediatePropagation();return;}
    if(!focusedUI()&&e.code===mountKeys().key&&!e.ctrlKey&&!e.metaKey&&!e.altKey){if(!e.repeat)options.toggleRide?.();e.preventDefault();return;}if(e.code==='Tab'&&setup.hidden&&modal.hidden){e.preventDefault();e.stopImmediatePropagation();showModal('score');return;}if(!focusedUI()&&!e.metaKey&&!e.altKey&&binds.codes.has(e.code)){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat&&!inputSuspended&&!doc.hidden&&!disconnected)pendingTaps.add(e.code);keys.add(e.code);return;}if(e.code==='Tab'&&focusedUI()){const box=modal.hidden?setup:modal;const list=uiControls(box);const first=list[0],end=list[list.length-1];if(e.shiftKey&&doc.activeElement===first){e.preventDefault();end.focus();}else if(!e.shiftKey&&doc.activeElement===end){e.preventDefault();first.focus();}}}

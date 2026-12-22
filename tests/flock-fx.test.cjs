@@ -38,6 +38,11 @@ test('there are never more feathers than the floor has room for, and fewer on a 
  // Those on the floor go before those in the air.
  const lying={kind:'feather',life:1,rest:1},up={kind:'feather',life:1,rest:0};F.sweep([up,lying],1,2);assert.ok(!lying.life&&up.life);
 });
+test('on a small screen each feather is drawn once, without the shadow nobody could see',()=>{
+ const up=()=>F.shed({x:300,y:300,n:12,random:dice(4)}).filter(p=>p.shape).map(p=>Object.assign(p,{z:30,life:1}));
+ const big=painted(up(),null),small=painted(up(),null,true);
+ assert.equal(big.air.length,12);assert.equal(small.air.length,6);assert.equal(small.floor.length,0);
+});
 test('when several hens go at once, every one of them leaves in a puff',()=>{
  for(const [room,size,least] of [[F.ROOM.big,26,7],[F.ROOM.small,13,3]]){
   const parts=[],bursts=[];
@@ -47,10 +52,10 @@ test('when several hens go at once, every one of them leaves in a puff',()=>{
  }
 });
 // Where each feather is painted, and in which of the two passes.
-function painted(parts,scene){
+function painted(parts,scene,small){
  const zones=F.warnings(scene),put=low=>{const out=[];let at=null;
   const c=new Proxy({globalAlpha:1,getTransform:()=>({a:1,b:0,c:0,d:1,e:0,f:0}),setTransform:(...m)=>{at=m},drawImage:(...a)=>out.push({x:at[4],y:at[5],wide:Math.hypot(at[0],at[1])*a[7],alpha:c.globalAlpha})},{});
-  F.paint(c,parts,low,zones);return out};
+  F.paint(c,parts,low,zones,small);return out};
  const make=()=>new Proxy({},{get:(o,k)=>k in o?o[k]:k==='createLinearGradient'||k==='createRadialGradient'?()=>({addColorStop(){}}):()=>{},set:(o,k,v)=>(o[k]=v,true)});
  globalThis.document={createElement:()=>({getContext:make})};const r={floor:put(true),air:put(false)};delete globalThis.document;return r;
 }

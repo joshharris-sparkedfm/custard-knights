@@ -4544,9 +4544,9 @@ function drawTwinkle(p,lf){
 // Feathers that have landed belong to the floor, under every boot and claw.
 // So does any feather in the air that would hide a hen or a boss winding up.
 let plain=[];
-function drawFallen(){plain=CKFlockFx.warnings(G.horde);CKFlockFx.paint(ctx,G.parts,true,plain);}
+function drawFallen(){plain=CKFlockFx.warnings(G.horde);CKFlockFx.paint(ctx,G.parts,true,plain,touchFirst);}
 function drawParts(){
- CKFlockFx.paint(ctx,G.parts,false,plain);
+ CKFlockFx.paint(ctx,G.parts,false,plain,touchFirst);
  for(const p of G.parts){ if(p.kind==='feather')continue;const lf=clamp(p.life/p.max,0,1), a=clamp(lf*1.5,0,1); ctx.globalAlpha=a;
   if(p.sendOff){drawSendOff(p);}
   else if(p.kind==='twinkle'){drawTwinkle(p,lf);}

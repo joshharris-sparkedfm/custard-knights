@@ -155,15 +155,16 @@ function warnings(s){
 }
 const covers=(zones,x,y)=>zones.some(z=>{const dx=(x-z[0])/(z[2]+13),dy=(y-z[1])/(z[3]+9);return dx*dx+dy*dy<1});
 // One sheet, one pass. The low pass goes on the floor before anything else, and takes
-// the feathers in the air with it wherever they would hide a warning.
-function paint(c,parts,low,zones=[]){
+// the feathers in the air with it wherever they would hide a warning. On a small screen a
+// feather's own shadow is a smudge three pixels wide, so it is left out.
+function paint(c,parts,low,zones=[],small=false){
  let base=null,sharp=0,shade;
  for(const p of parts){
   if(p.kind!=='feather'||!(p.life>0)||low!==!!(p.rest||zones.length&&covers(zones,p.x,p.y-p.z)))continue;
   if(!base){base=c.getTransform();sharp=c.canvas?.width>1700?1:0;slot('hen',0,0,sharp);shade=spot(sharp);}
   const {a,b,c:k,d,e,f}=base,at=slot(p.coat,p.tone,p.shape,sharp),x=a*p.x+k*(p.y-p.z)+e,y=b*p.x+d*(p.y-p.z)+f;
   const fade=min(1,p.life*3),s=p.size*.27*(1+min(.22,p.z/420));
-  if(p.shape&&p.z>5&&p.z<70){const w=.42*p.size;c.globalAlpha=.26*fade*(1-p.z/70);c.setTransform(a*w,b*w,k*w,d*w,a*p.x+k*(p.y+2)+e,b*p.x+d*(p.y+2)+f);c.drawImage(at.image,shade.x,shade.y,shade.w,shade.h,-SW/2,-SH/2,SW,SH);}
+  if(!small&&p.shape&&p.z>5&&p.z<70){const w=.42*p.size;c.globalAlpha=.26*fade*(1-p.z/70);c.setTransform(a*w,b*w,k*w,d*w,a*p.x+k*(p.y+2)+e,b*p.x+d*(p.y+2)+f);c.drawImage(at.image,shade.x,shade.y,shade.w,shade.h,-SW/2,-SH/2,SW,SH);}
   // Foreshorten along the floor, not along the quill, once it is lying down.
   const turn=p.rest?.60+.36*Math.exp(-6*p.rest)*abs(cos(p.sway)):.34+.66*abs(cos(p.sway*.9+p.rot*.3)),flat=p.rest?turn:1,thin=s*p.flip*(p.rest?1:turn);
   const u=cos(p.rot),v=sin(p.rot),ax=s*u,ay=s*v*flat,bx=-thin*v,by=thin*u*flat;

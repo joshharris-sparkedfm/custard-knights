@@ -761,7 +761,7 @@ function perch(c,b,size,lift){
  }
  // Her feet stand below the middle of the circle the rules use for her.
  const w=size*(1.12-.22*lift),y=b.y+size*.62;
- c.save();c.globalAlpha*=1-.38*lift;c.drawImage(underfoot,b.x-w+size*.08,y-w*.46,w*2,w*.92);c.restore();
+ const was=c.globalAlpha;c.globalAlpha=was*(1-.38*lift);c.drawImage(underfoot,b.x-w+size*.08,y-w*.46,w*2,w*.92);c.globalAlpha=was;
 }
 function shadow(c,x,y,w){
  c.save();c.translate(x,y);c.scale(w,w*.42);

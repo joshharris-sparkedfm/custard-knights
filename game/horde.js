@@ -16,18 +16,79 @@ const RECIPES=Object.freeze([
  {id:'crust',name:'Iron crust',bonus:'+6 wall strength',kind:'wall',extra:6},
  {id:'cream',name:'Double cream',bonus:'+5 cannon shots',kind:'cannon',extra:5},
  {id:'jam',name:'Bramble pie',bonus:'+3 uses per trap',kind:'trap',extra:3},
- {id:'brew',name:'Quick brew',bonus:'Return 2s sooner'}
+ {id:'brew',name:'Quick brew',bonus:'Return 2s sooner'},
+ // Served in the Long Night, with one early taste on a varied watch. Two are dealt at a time from a shuffled
+ // deck, so two nights rarely build the same kitchen.
+ {id:'bricks',name:'Baked bricks',bonus:'+12 oven strength',night:true},
+ {id:'toffee',name:'Sticky toffee',bonus:'Every pie slows hens',night:true},
+ {id:'pepper',name:'Cracked pepper',bonus:'Cannons fire faster',night:true},
+ {id:'apron',name:'Spare aprons',bonus:'Return 1s sooner',night:true},
+ {id:'pin',name:'Rolling pin',bonus:'Bashes send hens far',night:true},
+ {id:'crumbs',name:'Crumb trail',bonus:'+3 wood every wave',night:true},
+ {id:'glaze',name:'Hot glaze',bonus:'Walls burn attackers',night:true},
+ {id:'leftovers',name:'Leftovers',bonus:'Oven mends 3 a wave',night:true},
+ {id:'mustard',name:'Hot mustard',bonus:'Hit bosses harder',night:true}
 ]);
+const has=(s,id)=>Object.values(s.picks).includes(id);
+// The Long Night. Wave 15 is a complete win and always pays first. A crew that
+// stays keeps its kitchen and faces waves without end, so every night is lost
+// eventually and the score is how long the oven stayed lit.
+const NIGHT_LAST=99;
+const MOODS=Object.freeze({
+ stampede:{name:'Stampede',warning:'A stampede! Half of them are runners.'},
+ iron:{name:'Iron night',warning:'Iron night. Twice as many armoured hens.'},
+ feathers:{name:'Feather storm',warning:'A feather storm! A bigger flock, hardly any armour.'},
+ march:{name:'One gate',warning:'They have picked one gate. Read the boards.'}
+});
+const deal=(seed,n)=>{let x=(seed^Math.imul(n+1,0x9e3779b1))>>>0;x=Math.imul(x^x>>>16,0x45d9f3b)>>>0;return (x^x>>>15)>>>0};
+// Fixed for the whole run by its own seed, never by the moving hatch stream.
+function mood(s,n=s.wave){
+ if(n%5===0)return null;
+ if(n<=LAST)return special(s,n);
+ if(!s.night)return null;
+ const keys=Object.keys(MOODS),turn=n-LAST-1,round=Math.floor(turn/5);
+ // Four nights between bosses, four moods: shuffle each set, so none repeats.
+ const order=keys.map((k,i)=>[deal(s.night.seed+round*31,i),k]).sort((a,b)=>a[0]-b[0]);
+ return order[turn%5][1];
+}
+// After the first watch, each run plans its own menu: two themed waves and
+// shuffled recipes. The first five waves always teach the same lesson.
+function special(s,n){
+ if(!s.menu||n<6)return null;
+ const seed=s.menu.seed,early=6+deal(seed,1)%4,late=11+deal(seed,2)%4;
+ if(n!==early&&n!==late)return null;
+ const keys=Object.keys(MOODS),first=deal(seed,3)%keys.length;
+ return keys[n===early?first:(first+1+deal(seed,4)%(keys.length-1))%keys.length];
+}
+function menu(s,seed=s.seed){
+ if(s.wave===1&&s.phase==='build'&&!s.menu)s.menu={seed:(seed^0x3c6ef372)>>>0};
+ return s.menu;
+}
+// Two of the four house recipes first, then one that is left and one guest.
+function specials(s,n){
+ const order=list=>list.map(i=>[deal(s.menu.seed^0x51ed270b,i),i]).sort((a,b)=>a[0]-b[0]).map(r=>r[1]);
+ const house=order([0,1,2,3]);
+ if(n===6)return house.slice(0,2);
+ return [house.slice(2).find(i=>!has(s,RECIPES[i].id)),order(RECIPES.map((r,i)=>r.night&&r.id!=='apron'?i:-1).filter(i=>i>=0))[0]];
+}
+const nightPick=n=>n>LAST&&[0,2].includes((n-LAST-1)%5);
 function recipes(s){
- if(s.phase!=='build'||(s.wave!==6&&s.wave!==11)||s.picks[s.wave])return [];
- const start=s.wave===6?0:2;
- return [0,1].map(i=>({kind:'recipe',index:start+i,x:904,y:348+200*i}));
+ if(s.phase!=='build'||s.picks[s.wave])return [];
+ let offer=s.wave===6?[0,1]:s.wave===11?[2,3]:[];
+ if(s.menu&&offer.length)offer=specials(s,s.wave);
+ if(s.night&&nightPick(s.wave)){
+  offer=RECIPES.map((r,i)=>[deal(s.night.seed^0x5ca1ab1e,i),i,r]).filter(([,,r])=>r.night&&!has(s,r.id))
+   .sort((a,b)=>a[0]-b[0]).slice(0,2).map(r=>r[1]);
+ }
+ return offer.map((index,i)=>({kind:'recipe',index,x:904,y:348+200*i}));
 }
 function choose(s,index){
  if(!recipes(s).some(p=>p.index===index))return null;
  const r=RECIPES[index];
  s.picks[s.wave]=r.id;
  if(r.id==='brew')s.respawn=2.5;
+ else if(r.id==='apron')s.respawn=Math.max(1.5,s.respawn-1);
+ else if(r.id==='bricks'){s.oven.max+=12;s.oven.hp+=12;}
  else for(const p of s.sites)if(p.kind===r.kind){
   p.max+=r.extra;
   if(p.hp>0)p.hp+=r.extra;
@@ -37,13 +98,32 @@ function choose(s,index){
 // A builder and a duellist share the same take. Avoid paying for
 // individual last hits when a trap or a bot can land the killing blow.
 function earnings(s){
+ // Waves 1 to 15 were already paid when the crew won them.
+ if(s.night){const held=Math.max(0,s.completed-LAST);return held*2+Math.floor(held/5)*6;}
  return Math.min(LAST,s.completed)+Math.floor(s.completed/5)*3+(s.phase==='won'?6:0);
 }
-function wave(number){
+const RANKS=['Sergeant','Captain','Major','Colonel','General','Field Marshal'];
+function nightBoss(n){
+ const base=BOSSES[(n-1)%LAST+1],round=Math.floor((n-1)/LAST);
+ if(!base)return null;
+ const name=base.id==='peck'?(RANKS[round]||RANKS.at(-1))+' Peck':
+  base.id==='coop'?'Siege Coop Mark '+(['','','II','III','IV','V','VI'][round+1]||'VII'):
+  (round>1?'Great-':'')+'Grandmotherclukka';
+ return {...base,name,hp:Math.round(base.hp*(1+.5*round)),
+  warning:base.warning.replace('Parry her peck',"Parry Grandma's peck")};
+}
+function nightWave(n,kind){
+ const boss=nightBoss(n),k=n-LAST;
+ return {number:n,boss,total:Math.round(boss?22+k*1.6:(36+k*3.4)*(kind==='feathers'?1.4:kind==='iron'?.8:1)),
+  interval:Math.max(.17,.33-k*.008)*(boss?1.34:1),cap:Math.min(34,20+k),
+  warning:boss?boss.warning:MOODS[kind]?.warning||'The Long Night goes on.'};
+}
+function wave(number,kind=null){
+ if(Number.isInteger(number)&&number>LAST&&number<=NIGHT_LAST)return nightWave(number,kind);
  if(!Number.isInteger(number)||number<1||number>LAST)throw RangeError('Unknown wave');
  const boss=BOSSES[number]||null;
- return {number,boss,total:4+number*2,interval:Math.max(.34,1.36-number*.073)*(boss?1.34:1),cap:5+number,
-  warning:boss?boss.warning:number<3?'Stop the hens reaching the oven.':number===3?'Runners take two hits. Bash one into another hen!':number===4?'Block + Swing knocks hens into each other.':'Armoured hens take three hits.'};
+ return {number,boss,total:Math.round((4+number*2)*(kind==='feathers'?1.35:kind==='iron'?.85:1)),interval:Math.max(.34,1.36-number*.073)*(boss?1.34:1),cap:5+number,
+  warning:boss?boss.warning:MOODS[kind]?MOODS[kind].warning:number<3?'Stop the hens reaching the oven.':number===3?'Runners take two hits. Bash one into another hen!':number===4?'Block + Swing knocks hens into each other.':'Armoured hens take three hits.'};
 }
 function create(oven,sockets,seed=136){
  return {seed:seed>>>0,phase:'build',wave:1,completed:0,time:25,wood:10,earned:0,respawn:4.5,picks:{},
@@ -99,9 +179,18 @@ function stoke(s,e){
  s.wood--;s.stokes=(s.stokes||0)+1;
  return p;
 }
+// Leave the results and carry on with the same crew, kitchen and wood.
+function stay(s,seed=s.seed){
+ if(s.phase!=='won'||s.night)return false;
+ s.night={seed:seed>>>0};s.phase='build';s.wave=LAST+1;s.time=30;
+ s.hens=[];s.shots=[];s.boss=null;s.brood=null;s.pending=0;s.kindling=null;
+ pay(s,10);
+ return true;
+}
+const now=s=>wave(s.wave,mood(s));
 function start(s){
  if(s.phase!=='build')return false;
- const w=wave(s.wave);
+ const w=now(s);
  if(recipes(s).length){
   s.picks[s.wave]='wood';pay(s,3);
  }
@@ -114,8 +203,14 @@ function start(s){
 // the side doors independently so they never steal a forecast hatch.
 function peek(s,order=s.hatched||0,seed=s.seed,lanes=3){
  seed=(Math.imul(seed,1664525)+1013904223)>>>0;
- const lane=(order+(seed>>>19))%lanes;
- const type=s.wave>=4&&order%5===4?'heavy':s.wave>=3&&order%3===2?'runner':'hen';
+ const kind=mood(s);
+ let lane=(order+(seed>>>19))%lanes;
+ // Three in every four take the chosen gate. The boards still show it.
+ if(kind==='march'&&order%4)lane=deal((s.night||s.menu).seed,s.wave)%lanes;
+ const type=kind==='stampede'?(order%5===4?'heavy':order%2?'runner':'hen'):
+  kind==='iron'?(order%5===4||order%5===1?'heavy':order%3===2?'runner':'hen'):
+  kind==='feathers'?(order%12===11?'heavy':order%4===2?'runner':'hen'):
+  s.wave>=4&&order%5===4?'heavy':s.wave>=3&&order%3===2?'runner':'hen';
  return {lane,type,seed,bundle:s.wave%5===4&&order===5&&type==='runner'};
 }
 // The boss calls from both side doors independently of the wave seed.
@@ -125,7 +220,7 @@ const calls=Object.freeze({
 });
 const callHold=.8;
 function forecast(s){
- const build=s.phase==='build',w=wave(s.wave);
+ const build=s.phase==='build',w=now(s);
  const rows=Array.from({length:3},(_,i)=>({total:0,hen:0,heavy:0,runner:0,boss:i===1&&build?w.boss?.name||null:null}));
  const call=calls[(build?w.boss:s.boss)?.id];
  if(call)rows[0].perCall=rows[2].perCall=call.perGate;
@@ -162,7 +257,7 @@ function holdCall(s,boss){
 }
 function sideHatch(s){
  const q=s.brood;
- if(!q||s.phase!=='attack'||q.delay>0||s.hens.length>=wave(s.wave).cap)return null;
+ if(!q||s.phase!=='attack'||q.delay>0||s.hens.length>=now(s).cap)return null;
  // Pairs emerge a fraction apart and arrive together on opposite lanes.
  const lane=q.left%2?2:0,type=q.left>(q.queen?6:2)?'heavy':'runner';
  q.left--;
@@ -170,8 +265,8 @@ function sideHatch(s){
  return bird(s,lane,type);
 }
 function hatch(s,lanes=3){
- if(s.phase!=='attack'||s.spawnIn>0||!s.pending||s.hens.length>=wave(s.wave).cap)return null;
- const w=wave(s.wave),order=s.hatched||0;
+ if(s.phase!=='attack'||s.spawnIn>0||!s.pending||s.hens.length>=now(s).cap)return null;
+ const w=now(s),order=s.hatched||0;
  const {seed,lane,type,bundle}=peek(s,order,s.seed,lanes);
  s.seed=seed;s.hatched=order+1;
  s.pending--;s.spawnIn=s.wave>=4&&order%3!==2?.21:w.interval*(s.wave>=4&&s.wave<10?1.55:s.wave>=10?1.92:1);
@@ -180,8 +275,11 @@ function hatch(s,lanes=3){
  return b;
 }
 function bird(s,lane,type){
- const hp=type==='heavy'?3:type==='runner'?2:1;
- return {id:s.nextId++,lane,type,hp,max:hp,speed:(type==='heavy'?66:type==='runner'?202:80)+s.wave*2.6};
+ // After 15 the flock gets tougher every five waves, but only a little faster.
+ const late=Math.max(0,s.wave-LAST),tough=Math.floor((late-1)/5);
+ const extra=late?type==='heavy'?1+tough:type==='runner'?Math.ceil(tough/2):Math.floor(tough/2):0;
+ const hp=(type==='heavy'?3:type==='runner'?2:1)+extra;
+ return {id:s.nextId++,lane,type,hp,max:hp,speed:(type==='heavy'?66:type==='runner'?202:80)+Math.min(s.wave,LAST)*2.6+late*1.1};
 }
 function tick(s,dt){
  if(s.phase==='lost'||s.phase==='won')return;
@@ -200,12 +298,13 @@ function tick(s,dt){
  if(s.pending||s.hens.length||s.boss||s.brood)return;
  s.completed=s.wave;s.shots.length=0;
  for(const p of s.sites)p.fuel=0;
- if(s.wave===LAST){s.phase='won';return 'won'}
- const payout=s.wave%5===0?10:5;
+ if(s.wave===(s.night?NIGHT_LAST:LAST)){s.phase='won';return 'won'}
+ const payout=(s.wave%5===0?10:5)+(has(s,'crumbs')?3:0);
  pay(s,payout-(s.kindling?1:0));s.kindling=null;s.wave++;
+ if(has(s,'leftovers'))s.oven.hp=Math.min(s.oven.max,s.oven.hp+3);
  s.phase='build';s.time=recipes(s).length?30:20;
  return 'build';
 }
-const api={LAST,WOOD_LIMIT,intercept,BOSSES,TYPES,RECIPES,recipes,choose,earnings,wave,create,quote,build,stokeTarget,stoke,start,peek,forecast,hatch,rally,firstPair,holdCall,callHold,sideHatch,tick};
+const api={LAST,NIGHT_LAST,MOODS,mood,menu,stay,now,has,WOOD_LIMIT,intercept,BOSSES,TYPES,RECIPES,recipes,choose,earnings,wave,create,quote,build,stokeTarget,stoke,start,peek,forecast,hatch,rally,firstPair,holdCall,callHold,sideHatch,tick};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.CKHorde=api;
 })(globalThis);

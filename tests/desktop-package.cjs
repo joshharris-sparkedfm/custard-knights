@@ -7,7 +7,7 @@ const hash=value=>createHash('sha256').update(value).digest('hex');
  for(const entry of asar.listPackage(archive)){
   const native=entry.replace(/^[/\\]+/,''),name=native.replaceAll('\\','/');
   if(asar.statFile(archive,native).files)continue;
-  if(!['index.html','menu-theme.mp3','package.json','art/keyart/home.webp'].includes(name)&&
+  if(!['index.html','menu-theme.mp3','package.json','art/keyart/home.webp','app.webmanifest','art/app/icon-192.png','art/app/icon-180.png'].includes(name)&&
    !/^(desktop|game|sprites|vendor|audio)\//.test(name))throw Error('Unexpected packaged file: '+name);
   if(/\.(md|psd|log)$/.test(name)||name.split('/').some(part=>part.startsWith('.')))throw Error('Developer/scratch content packaged: '+name);
   const data=asar.extractFile(archive,native),digest=hash(data);

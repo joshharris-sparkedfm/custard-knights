@@ -5,8 +5,8 @@ function createStage(project=root){
  const build=path.join(project,'build');fs.mkdirSync(build,{recursive:true});
  const stage=fs.mkdtempSync(path.join(build,'stage-'));
  try{
-  for(const file of ['index.html','menu-theme.mp3','art/keyart/home.webp',
-   'desktop/main.cjs','desktop/assets.cjs','desktop/recovery.cjs','desktop/acceptance.cjs','desktop/online-smoke.cjs','desktop/faction-smoke.cjs','desktop/icon.png']){
+  for(const file of ['index.html','menu-theme.mp3','art/keyart/home.webp','art/app/icon-192.png','art/app/icon-180.png','app.webmanifest',
+   'desktop/main.cjs','desktop/menu.cjs','desktop/assets.cjs','desktop/recovery.cjs','desktop/acceptance.cjs','desktop/online-smoke.cjs','desktop/faction-smoke.cjs','desktop/icon.png']){
    const target=path.join(stage,file);fs.mkdirSync(path.dirname(target),{recursive:true});
    fs.copyFileSync(path.join(project,file),target);
   }
@@ -14,7 +14,7 @@ function createStage(project=root){
    fs.cpSync(path.join(project,directory),path.join(stage,directory),{recursive:true,filter:source=>{
     const stat=fs.lstatSync(source);
     if(stat.isSymbolicLink())throw Error('Release asset is a symlink: '+source);
-    if(path.basename(source).startsWith('.'))return false;
+    if(path.basename(source).startsWith('.')||path.relative(project,source)===path.join('audio','stream'))return false;
     return stat.isDirectory()||/\.(js|css|woff2|mp3|ogg|wav|webp|png|json|txt)$/i.test(source);
    }});
   const pkg=JSON.parse(fs.readFileSync(path.join(project,'package.json'),'utf8'));
@@ -24,18 +24,28 @@ function createStage(project=root){
  }catch(error){fs.rmSync(stage,{recursive:true,force:true});throw error;}
 }
 
-async function packageWindows(){
+async function packageApp(target){
  require('./vendor.cjs');require('./music.cjs').writeCatalog();
  const {stage,pkg}=createStage();
  try{
   const {packager}=require('@electron/packager');
-  const paths=await packager({dir:stage,out:path.join(root,'dist'),name:'Custard Knights',platform:'win32',arch:'x64',
+  const paths=await packager({dir:stage,out:path.join(root,'dist'),name:'Custard Knights',
    electronVersion:pkg.devDependencies.electron,overwrite:true,asar:true,prune:true,appVersion:pkg.version,
-   appCopyright:'Copyright © 2026 Sparked FM Ltd',
-   icon:path.join(root,'art','store','exports','app.ico'),
-   win32metadata:{ProductName:'Custard Knights',FileDescription:'Custard Knights',CompanyName:'Sparked FM Ltd'}});
-  console.log(paths.join('\n'));
+   appCopyright:'Copyright © 2026 Sparked FM Ltd',...target});
+  console.log(paths.join('\n'));return paths;
  }finally{fs.rmSync(stage,{recursive:true,force:true,maxRetries:5,retryDelay:200});}
 }
-if(require.main===module)packageWindows().catch(error=>{console.error(error);process.exitCode=1;});
-module.exports={createStage,packageWindows};
+const packageWindows=()=>packageApp({platform:'win32',arch:'x64',icon:path.join(root,'art','store','exports','app.ico'),
+ win32metadata:{ProductName:'Custard Knights',FileDescription:'Custard Knights',CompanyName:'Sparked FM Ltd'}});
+// Apple silicon by default. The bundle is only signed for this Mac: giving it to
+// anyone else needs a paid Developer ID certificate and Apple's notarisation.
+async function packageMac(arch=process.argv.includes('--intel')?'x64':'arm64'){
+ if(process.platform!=='darwin')throw Error('Build the Mac app on a Mac. Its bundle uses links and signing tools that Windows lacks.');
+ const [folder]=await packageApp({platform:'darwin',arch,icon:path.join(root,'art','store','exports','app.icns'),
+  appBundleId:'com.thesparkedgroup.custardknights',appCategoryType:'public.app-category.action-games',darwinDarkModeSupport:true});
+ const app=path.join(folder,'Custard Knights.app');
+ require('node:child_process').execFileSync('codesign',['--force','--deep','--sign','-',app],{stdio:'inherit'});
+ return app;
+}
+if(require.main===module)(process.argv.includes('--mac')?packageMac():packageWindows()).catch(error=>{console.error(error);process.exitCode=1;});
+module.exports={createStage,packageWindows,packageMac};

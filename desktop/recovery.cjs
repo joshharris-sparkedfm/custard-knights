@@ -12,7 +12,7 @@ function decodeSample(message){
   return {room:area,mode:pick(mode,'ffa teams lks kotp heist race flags hotpie brawl siege ctf horde'),
    scene:pick(scene,'courtyard frost factory dungeon roof bog bakehouse opening banquet aftermath puddings guard biscuit bridge stirling steve rind homecoming'),
    actors:number(count,200),renderer:pick(renderer,'webgl2 cold fallback'),outfits:number(outfits,128),seconds:number(seconds,86400),
-   ...(area==='arena'&&mode==='horde'&&scene==='bakehouse'&&number(wave,15)>0?
+   ...(area==='arena'&&mode==='horde'&&scene==='bakehouse'&&number(wave,99)>0?
      {wave,phase:pick(phase,'build attack won lost')}:{})};
  }catch{return null}
 }

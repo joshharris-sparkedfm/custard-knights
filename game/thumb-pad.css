@@ -1,0 +1,59 @@
+/* Touch controls: brass rims and velvet faces, shared by the arenas and
+   Faction Front. Sizes are in CSS pixels, so a thumb always gets 56 or more. */
+.tb,.ck-battle .ck-thumbs .ck-thumb{
+ position:absolute;pointer-events:auto;touch-action:none;box-sizing:border-box;border-radius:50%;padding:0;
+ border:3px solid #e2ab57;color:#fff1d2;font:400 15px/1 "Lilita One",Impact,sans-serif;letter-spacing:.3px;text-transform:none;
+ text-shadow:0 1px 2px #1c0d18,0 0 3px #1c0d18;opacity:.9;
+ -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;
+ background:radial-gradient(circle at 38% 28%,var(--lit),var(--face) 62%,var(--deep));
+ box-shadow:0 0 0 2px #2a1620,0 4px 0 2px #2a1620,inset 0 0 0 2px #2a162066,inset 0 2px 5px #ffffff40}
+.tb:active,.ck-battle .ck-thumbs .ck-thumb.down{transform:translateY(3px);opacity:1;box-shadow:0 0 0 2px #2a1620,0 1px 0 2px #2a1620,inset 0 0 14px #ffe7a066}
+#bSwing,.ck-battle .ck-thumbs .ck-thumb-atk{--lit:#e0604f;--face:#a92b2c;--deep:#6d1524;width:94px;height:94px;right:14px;bottom:20px;font-size:20px}
+#bDash,.ck-battle .ck-thumbs .ck-thumb-dash{--lit:#4fb8ae;--face:#1f7a78;--deep:#134a50;width:68px;height:68px;right:118px;bottom:12px}
+#bBlock,.ck-battle .ck-thumbs .ck-thumb-block{--lit:#7c93d6;--face:#40569e;--deep:#27346b;width:66px;height:66px;right:104px;bottom:92px}
+#bShout,.ck-battle .ck-thumbs .ck-thumb-skill{--lit:#d68cc0;--face:#94508a;--deep:#5c2b5b;width:62px;height:62px;right:22px;bottom:119px}
+.ck-battle .ck-thumbs .ck-thumb.waiting{filter:saturate(.35) brightness(.72)}
+#joy,.ck-thumb-ring{
+ box-sizing:border-box;width:132px;height:132px;border-radius:50%;border:3px solid #e2ab5799;
+ background:radial-gradient(circle,#2a162000 34%,#2a162066 72%,#2a1620a0);box-shadow:0 0 0 2px #2a162099}
+#knob,.ck-thumb-knob{
+ position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;box-sizing:border-box;border-radius:50%;border:3px solid #2a1620;
+ background:radial-gradient(circle at 38% 28%,#fff0b8,#eeb84f 58%,#a8692b);box-shadow:0 3px 0 #2a1620}
+.ck-thumbs{position:absolute;inset:0;z-index:3;pointer-events:none;overflow:hidden;
+ padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.ck-thumbs[hidden]{display:none}
+.ck-thumb-zone,#joyZone{position:absolute;left:0;bottom:0;width:44%;height:74%;pointer-events:auto;touch-action:none}
+.ck-thumb-ring{position:absolute;left:calc(80px + env(safe-area-inset-left));top:calc(100% - 82px);transform:translate(-50%,-50%);pointer-events:none;opacity:.72}
+.ck-thumb-ring.live{opacity:1}
+/* Nothing to play while a menu is open, so nothing to cover its buttons. */
+#stage:has(.overlay:not([hidden])) #touch,body[data-input=touch] #stage:has(.overlay:not([hidden])) #pauseBtn{display:none}
+/* Sound is in Options. During a match a thumb needs one clear Pause target. */
+body[data-input=touch] #hudbtns:has(#pauseBtn:not([hidden])){width:auto;top:max(6px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right))}
+body[data-input=touch] #hudbtns:has(#pauseBtn:not([hidden])) #muteBtn{display:none}
+body[data-input=touch] #hudbtns:has(#pauseBtn:not([hidden])) #pauseBtn{height:44px;min-width:66px;font-size:15px;padding:0 10px}
+/* Rows of results and pause buttons reach thumb size too. */
+body[data-input=touch] :is(#pause,#end) .honours button.btn{min-height:44px}
+body[data-input=touch] #showPlaces{min-height:36px}
+/* Faction Front: the map goes up out of the way, the health bar between the thumbs. */
+.ck-battle.thumbs .ck-battle-tools button{min-height:44px;min-width:60px}
+.ck-battle.thumbs .ck-battle-bottom{left:50%;right:auto;bottom:max(6px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(290px,calc(100% - 370px));padding:6px 9px;pointer-events:none}
+.ck-battle.thumbs .ck-battle-vitals{grid-template-columns:1fr auto;gap:3px 8px;font-size:14px}
+.ck-battle.thumbs .ck-battle-vitals>div{grid-column:1/-1}
+.ck-battle.thumbs .ck-unit-icon{display:none}
+/* Online lobby: the code to read out beside the square to scan. */
+.join-pair{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;align-items:center}
+.join-pair>div{min-width:0}
+.join-pair .share{overflow-wrap:anywhere}
+#lobbyScan{margin:0;width:172px;text-align:center}
+#lobbyScan[hidden]{display:none}
+#lobbyScan canvas{display:block;width:172px;height:172px;border-radius:10px;border:3px solid #e2ab57;image-rendering:pixelated;box-sizing:border-box}
+#lobbyScan figcaption{margin-top:6px;font:800 13px/1.25 Nunito,sans-serif;color:#ffe3a8}
+@media(max-height:480px){#lobbyScan,#lobbyScan canvas{width:124px}#lobbyScan canvas{height:124px}}
+#lobby .head #lobbyLeave{background:#462437;border-color:#926048;font:800 15px/1 Nunito,sans-serif;color:#ffeac9}
+/* Short screens: the button that starts the game is always in view. */
+@media(max-height:480px){
+ #campaignMap .chapter-hero{align-self:start;position:sticky;top:0;height:calc(100vh - 96px);min-height:200px;box-sizing:border-box;padding-block:14px}
+ #campaignMap .folio .campaign-story-hook{margin:5px 0 9px}
+ .ck-battle .ck-battle-setup .ck-battle-card .ck-battle-actions{position:sticky;bottom:-18px;z-index:4;padding:8px 0 10px;background:linear-gradient(#2b152500,#2b1525 26%)}
+ .ck-battle .ck-battle-setup .ck-battle-card .ck-battle-actions button{min-height:44px}
+}

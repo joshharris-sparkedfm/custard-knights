@@ -2,6 +2,7 @@ const fs=require('node:fs'),path=require('node:path');
 const root=path.resolve(__dirname,'..'),out=path.join(root,'vendor');fs.mkdirSync(out,{recursive:true});
 const copy=(src,dest)=>fs.copyFileSync(path.join(root,'node_modules',src),path.join(out,dest));
 copy('peerjs/dist/peerjs.min.js','peerjs.min.js');copy('peerjs/LICENSE','peerjs-LICENSE.txt');
+// vendor/qrcode.js is qrcode-generator 2.0.4 (MIT), copied unchanged from npm.
 let notices='Bundled PeerJS dependencies. See peerjs-LICENSE.txt for PeerJS itself.\n';
 for(const pkg of ['@msgpack/msgpack','eventemitter3','peerjs-js-binarypack','webrtc-adapter','sdp']){
  const dir=path.join(root,'node_modules',pkg),meta=JSON.parse(fs.readFileSync(path.join(dir,'package.json'),'utf8'));

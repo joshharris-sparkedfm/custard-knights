@@ -8,9 +8,11 @@
   const p=raw&&typeof raw==='object'&&!Array.isArray(raw)?raw:{};
   const ch={}; for(const k of Object.keys(goals)) ch[k]=Math.min(goals[k],count(p.ch&&p.ch[k]));
   return {version:1,earned:count(p.earned),matches:count(p.matches),wins:Math.min(count(p.matches),count(p.wins)),ch,
-   unlocked:[...new Set((Array.isArray(p.unlocked)?p.unlocked:[]).filter(x=>Object.values(items).includes(x)))],
+   unlocked:[...new Set((Array.isArray(p.unlocked)?p.unlocked:[]).filter(x=>track.includes(x)))],
    receipts:[...new Set((Array.isArray(p.receipts)?p.receipts:[]).filter(x=>typeof x==='string'&&x.length<=100))].slice(-128)};
  }
+ // The eighteen tier prizes. The page draws the same list.
+ const track=['cape:stripes','blade:wooden','chick:rooster','color:#C9B9E6','cape:chevron','blade:baguette','chick:rubber','cape:checker','blade:fish','color:#8FF0C8','chick:knight','cape:stars','blade:candy','chick:golden','cape:trim','blade:spoon','color:#C98A4B','chick:custard'];
  function validRows(rows){
   return Array.isArray(rows)&&rows.length>0&&rows.length<=8&&new Set(rows.map(r=>r&&r.id)).size===rows.length&&rows.every(r=>r&&Number.isInteger(r.id)&&r.id>=0&&r.id<8&&Number.isInteger(r.coins)&&r.coins>=0&&r.coins<=10000&&typeof r.won==='boolean'&&['ffa','teams','lks','kotp','heist','race','flags','hotpie'].includes(r.mode)&&r.mode===rows[0].mode&&['parries','lava','ringouts'].every(k=>r[k]===undefined||Number.isSafeInteger(r[k])&&r[k]>=0));
  }
@@ -29,7 +31,14 @@
    if(r.won&&['lks','hotpie'].includes(r.mode))bump('lksWin',1);
   }
   for(const k of Object.keys(goals))if(p.ch[k]>=goals[k]&&!p.unlocked.includes(items[k])){p.unlocked.push(items[k]);got.push(items[k].split(':'));}
-  return {progress:p,applied:true,coins,got,before,after:Math.min(18,Math.floor(p.earned/25))};
+  // A tier whose prize was already won pays the next one nobody has yet.
+  const after=Math.min(track.length,Math.floor(p.earned/25)),earlier=new Set([...normalize(raw).unlocked,...got.map(x=>x.join(':'))]);
+  for(let i=before;i<after;i++){
+   if(!earlier.has(track[i])){got.push(track[i].split(':'));earlier.add(track[i]);continue;}
+   const spare=track.find((x,j)=>j>=after&&!p.unlocked.includes(x));
+   if(spare){p.unlocked.push(spare);earlier.add(spare);got.push(spare.split(':'));}
+  }
+  return {progress:p,applied:true,coins,got,before,after};
  }
- return {normalize,apply,validRows};
+ return {normalize,apply,validRows,track};
 });

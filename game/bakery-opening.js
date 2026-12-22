@@ -185,7 +185,15 @@
   // Homecoming has no combat targets. The remapped interaction key appears in the HUD.
   if(r.homecoming){c.restore();return;}
   globalThis.CKChapterArt?.target(c,target.x,target.y,52,'#ffe28a');
-  if(Math.hypot(r.player.x-target.x,r.player.y-target.y)<=82)text('INTERACT',target.x,target.y+84,16,'#ffe28a');c.restore();
+  if(inReach(r,target))text('INTERACT',target.x,target.y+84,16,'#ffe28a');c.restore();
+ }
+ // The road out is the whole right-hand side, so a player who follows the
+ // arrow to the edge has arrived instead of walking past the spot.
+ const leaving=r=>r.phase===(r.quietKind==='opening'?2:1);
+ function inReach(r,target){
+  const p=r.player;
+  if(leaving(r)&&p.x>=1040&&p.y>330&&p.y<690)return true;
+  return Math.hypot(p.x-target.x,p.y-target.y)<=(leaving(r)?82:110);
  }
  function homeKnight(c,e,col){const {box,oval,text}=tools(c);c.save();c.translate(e.x,e.y);if(!globalThis.CKTournamentArt?.drawKnight)oval(0,4,22,7,ink+'55');
   if(globalThis.CKTournamentArt?.drawKnight){
@@ -334,5 +342,5 @@
   }
   c.restore();
  }
- return Object.freeze({layout,footprints,gardens,scenery,draw,foreground,crossingShield,siegeStaff,stationName,relief,counter});
+ return Object.freeze({inReach,leaving,layout,footprints,gardens,scenery,draw,foreground,crossingShield,siegeStaff,stationName,relief,counter});
 });

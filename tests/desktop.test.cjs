@@ -32,13 +32,13 @@ test('acceptance profile flags cannot redirect checks into the normal save folde
 });
 test('release staging includes future game modules and licenses, excludes scratch/developer files',t=>{
  const root=fixture(t);
- for(const name of ['index.html','menu-theme.mp3','art/keyart/home.webp','desktop/main.cjs','desktop/assets.cjs',
+ for(const name of ['index.html','menu-theme.mp3','art/keyart/home.webp','art/app/icon-192.png','art/app/icon-180.png','app.webmanifest','audio/stream/new-song.m4a','audio/stream/new-song.wav','desktop/main.cjs','desktop/menu.cjs','desktop/assets.cjs',
   'desktop/recovery.cjs','desktop/acceptance.cjs','desktop/online-smoke.cjs','desktop/faction-smoke.cjs','desktop/icon.png','sprites/hero.js','vendor/peerjs-LICENSE.txt','game/campaign.js',
   'game/cups.js','audio/new-song.mp3','audio/new-song.wav','audio/.secret.json','audio/draft.psd','desktop/developer-tool.cjs'])write(root,name);
  write(root,'package.json',JSON.stringify({name:'test',productName:'Custard Knights',version:'0.2.0',main:'desktop/main.cjs',devDependencies:{electron:'44.7.0'}}));
  const {stage}=createStage(root);
  for(const file of ['game/campaign.js','game/cups.js','audio/new-song.mp3','audio/new-song.wav','vendor/peerjs-LICENSE.txt','desktop/faction-smoke.cjs'])assert.ok(fs.existsSync(path.join(stage,file)),file);
- for(const file of ['audio/.secret.json','audio/draft.psd','desktop/developer-tool.cjs'])assert.ok(!fs.existsSync(path.join(stage,file)),file);
+ for(const file of ['audio/.secret.json','audio/draft.psd','audio/stream','desktop/developer-tool.cjs'])assert.ok(!fs.existsSync(path.join(stage,file)),file);
  assert.equal(JSON.parse(fs.readFileSync(path.join(stage,'package.json'))).devDependencies,undefined);
 });
 test('failed staging removes its partial build instead of retaining release input',t=>{
@@ -59,4 +59,16 @@ test('Steam VDF uses current version, maps the complete folder, and defaults to 
  assert.match(app,/Custard Knights 0\.2\.1 candidate/);assert.match(app,/"Preview" "1"/);assert.match(app,/"SetLive" ""/);
  assert.match(app,/"124" "depot_build_124\.vdf"/);assert.match(depot,/"Recursive" "1"/);
  assert.ok(app.includes(path.join(root,'dist','Custard Knights-win32-x64').replaceAll('\\','/')));
+});
+test('a slip onto Ctrl cannot close, reload or minimise the game',()=>{
+ const {template,install}=require('../desktop/menu.cjs');
+ for(const platform of ['win32','linux']){
+  const calls=[];install({setApplicationMenu:m=>calls.push(m),buildFromTemplate:()=>assert.fail('no menu expected')},platform);
+  assert.deepEqual(calls,[null],platform);
+ }
+ const roles=template('darwin').flatMap(m=>m.submenu.map(i=>i.role).filter(Boolean));
+ for(const role of ['quit','hide','copy','paste','togglefullscreen'])assert.ok(roles.includes(role),role);
+ for(const role of ['close','reload','forceReload','toggleDevTools','zoomIn','zoomOut','resetZoom'])assert.ok(!roles.includes(role),role);
+ const main=fs.readFileSync(path.join(__dirname,'..','desktop','main.cjs'),'utf8');
+ assert.ok(main.indexOf("require('./menu.cjs').install(Menu)")<main.indexOf('new BrowserWindow('),'before the first window');
 });

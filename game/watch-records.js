@@ -1,0 +1,26 @@
+// The longest each size of crew has kept the oven lit, on this device.
+// A record is only ever raised. Nothing expires and nothing is lost by a break.
+(function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.CKWatchRecords=api;})(globalThis,()=>{
+ 'use strict';
+ const KEY='ck-oven-records-1',TOP=99;
+ const whole=(v,hi)=>Number.isInteger(v)&&v>=0&&v<=hi?v:0;
+ function normalize(raw){
+  const best=[0,0,0,0].map((_,i)=>{const r=raw?.best?.[i];return {wave:whole(r?.wave,TOP),foes:whole(r?.foes,1e6)};});
+  return {v:1,best,watches:whole(raw?.watches,1e6),nights:whole(raw?.nights,1e6),
+   seen:(Array.isArray(raw?.seen)?raw.seen:[]).filter(x=>typeof x==='string'&&x.length<=100).slice(-40)};
+ }
+ function read(storage){try{return normalize(JSON.parse(storage.getItem(KEY)))}catch{return normalize(null)}}
+ // Returns the updated table, the mark to beat and whether this run beat it.
+ function apply(raw,{id,players,wave,foes,night}){
+  const table=normalize(raw),seat=Math.min(4,Math.max(1,players|0))-1,before=table.best[seat];
+  if(typeof id!=='string'||!id||table.seen.includes(id))return {table,before:before.wave,beaten:false,applied:false};
+  table.seen=[...table.seen,id].slice(-40);
+  if(night)table.nights++;else table.watches++;
+  const beaten=whole(wave,TOP)>before.wave;
+  if(beaten||wave===before.wave&&foes>before.foes)table.best[seat]={wave:whole(wave,TOP),foes:whole(foes,1e6)};
+  return {table,before:before.wave,beaten,applied:true};
+ }
+ function write(storage,table){try{storage.setItem(KEY,JSON.stringify(normalize(table)));return true}catch{return false}}
+ const crew=n=>['Solo','Two knights','Three knights','Four knights'][n-1];
+ return {KEY,normalize,read,apply,write,crew};
+});

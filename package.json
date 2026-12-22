@@ -1,7 +1,7 @@
 {
   "name": "custard-knights",
   "productName": "Custard Knights",
-  "version": "0.3.0-beta.145",
+  "version": "0.3.0-beta.146",
   "private": true,
   "author": "Sparked FM Ltd",
   "license": "UNLICENSED",
@@ -14,6 +14,7 @@
     "test": "node scripts/battle-runtime.cjs test",
     "qa:quick": "node qa/run.js quick",
     "package:win": "node scripts/package.cjs",
+    "package:mac": "node scripts/package.cjs --mac",
     "smoke:desktop": "electron . --smoke-test",
     "battle:balance": "node scripts/battle-runtime.cjs balance",
     "battle:server": "node scripts/battle-runtime.cjs serve"

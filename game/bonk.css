@@ -1,0 +1,17 @@
+/* Bonk of the Match: a letterboxed replay over the arena, with the results waiting behind it. */
+#stage.bonking .overlay{visibility:hidden!important}
+#bonk{position:absolute;inset:0;z-index:30;pointer-events:auto;overflow:hidden;color:#fff2cf}
+#bonk[hidden]{display:none}
+#bonk::before,#bonk::after{content:"";position:absolute;left:0;right:0;height:11%;background:#140a13;border:0 solid #c98f45}
+#bonk::before{top:0;border-bottom-width:3px;animation:bonkTop .3s ease-out}
+#bonk::after{bottom:0;border-top-width:3px;animation:bonkBottom .3s ease-out}
+@keyframes bonkTop{from{transform:translateY(-100%)}}
+@keyframes bonkBottom{from{transform:translateY(100%)}}
+#bonkTag{position:absolute;z-index:1;top:0;left:0;right:0;height:11%;margin:0;display:grid;place-items:center;font:400 clamp(20px,4.6vh,40px)/1 "Lilita One",Impact,sans-serif;color:#ffd35a;text-shadow:0 2px 0 #6d2417}
+#bonkCard{position:absolute;z-index:1;left:4%;bottom:15%;max-width:min(62%,760px);opacity:0;transform:rotate(-2deg)}
+#bonk.hit #bonkCard{opacity:1;animation:bonkSlam .34s cubic-bezier(.2,1.5,.4,1)}
+@keyframes bonkSlam{from{opacity:0;transform:rotate(-9deg) scale(2.3)}}
+#bonkTitle{margin:0;font:400 clamp(34px,9vh,84px)/.95 "Lilita One",Impact,sans-serif;color:#fff2cf;-webkit-text-stroke:clamp(5px,1.3vh,11px) #3c1420;paint-order:stroke fill;text-wrap:balance}
+#bonkLine{display:inline-block;margin:clamp(6px,1.4vh,14px) 0 0;padding:6px 14px;border-radius:7px;background:#a3262f;border:2px solid #ffce7a;font:800 clamp(15px,3vh,25px)/1.2 Nunito,sans-serif;color:#fff2cf}
+#bonkSkip{position:absolute;z-index:1;right:max(14px,env(safe-area-inset-right));bottom:max(2.2%,env(safe-area-inset-bottom));min-height:44px;min-width:84px;margin:0;padding:6px 16px;background:#3a1a2c;border:1px solid #d49b5a;color:#ffe8c0;box-shadow:none;font:800 16px/1 Nunito,sans-serif}
+@media(prefers-reduced-motion:reduce){#bonk::before,#bonk::after,#bonk.hit #bonkCard{animation:none}}

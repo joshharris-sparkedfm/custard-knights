@@ -1,4 +1,4 @@
-const {app,BrowserWindow,protocol,net,session}=require('electron');
+const {app,BrowserWindow,Menu,protocol,net,session}=require('electron');
 const path=require('node:path'),fs=require('node:fs');
 const acceptance=require('./acceptance.cjs').options(process.argv,app.getPath('temp'));
 const onlineSmoke=process.argv.includes('--online-smoke');
@@ -15,6 +15,7 @@ let win;
 app.on('second-instance',()=>{if(win&&!win.isDestroyed()){if(win.isMinimized())win.restore();win.focus();}});
 app.whenReady().then(async()=>{
  if(!primary)return;
+ require('./menu.cjs').install(Menu);
  const root=path.resolve(__dirname,'..');
  const serve=require('./assets.cjs').createAssetHandler(root,net);
  protocol.handle('custard',serve);

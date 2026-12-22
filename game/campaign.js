@@ -285,7 +285,7 @@
      banner('PIP IS CAUGHT','Pip: My apron! He’s wedged the door with the Spoon. I need both your hands!');
     }
    }else if(run.phase===3){
-    const p=run.player,q=run.pull,near=distance(p,run.zone)<run.zone.r;
+    const p=run.player,q=run.pull,near=besidePip(run);
     if(!near){q.held=false;q.grip=0;run.hold=0;}
     else if(q.held){
      p.vx=p.vy=0;
@@ -318,11 +318,14 @@
   function beginPrelude(g,api){return beginQuiet(g,api,'opening');}
   function beginAftermath(g,api){if(!save.results.banquet?.spoons[0])throw Error('Rescue the cooks before returning to the bakery.');return beginQuiet(g,api,'aftermath');}
   function beginHomecoming(g,api){if(!save.results.rind?.spoons[0])throw Error('Complete the bowl diversion before visiting the saved bakery.');return beginQuiet(g,api,'homecoming');}
+  // Pip is stuck in the doorway. Either side of them, or in front, will do.
+  const pipCaught={x:1170,y:496};
+  const besidePip=r=>distance(r.player,r.zone)<r.zone.r||distance(r.player,pipCaught)<92;
   function playerInput(input){
    if(run?.status==='playing'&&!run.prelude&&run.node.id==='banquet'&&run.phase===3){
     const q=run.pull,p=run.player;
     if(!input.atk)q.released=true;
-    const near=distance(p,run.zone)<run.zone.r;
+    const near=besidePip(run);
     q.held=near&&q.released&&!!input.atk&&!(p.dashT>0||p.swing>0);
     if(near){
      p.charge=0;
@@ -358,7 +361,10 @@
     h.near=[[m,77],[r.mabel,82],[h.spoon,70],[h.bran,76],[h.stirling,76],[r.staff[1],68],[r.staff[2],68]]
       .filter(([s,radius])=>distance(p,s)<=radius).sort(([a],[b])=>distance(p,a)-distance(p,b))[0]?.[0]||null;
    }
-   const interact=r.interactQueued;r.interactQueued=false;if(!interact)return;
+   const Road=typeof module==='object'&&module.exports?require('./bakery-opening.js'):globalThis.CKBakeryOpening;
+   // Walking off the end of the road is the same as pressing the button there.
+   const walkedOut=!r.homecoming&&Road.leaving(r)&&p.x>=1165&&p.y>330&&p.y<690&&(r.quietKind!=='opening'||r.steve.stolen);
+   const interact=r.interactQueued||walkedOut;r.interactQueued=false;if(!interact)return;
    if(r.quietKind==='homecoming'){
     const home=r.homecoming;
     if(home.near===home.rind){
@@ -399,7 +405,7 @@
     const pip=p.x>620;
     if(distance(p,{x:pip?699:547,y:505})>88)return;
     save.promise=pip?'pip':'alf';r.promise=save.promise;persist();
-   }else if(distance(p,target)>82)return;
+   }else if(!Road.inReach(r,target))return;
    if(r.quietKind==='opening'){
     if(r.phase===0){r.phase=1;r.phaseT=0;r.speech='Recruit: Mum, I’m guarding the Golden Spoon tonight. I get my spurs at dawn.';}
     else if(r.phase===1){r.phase=2;r.phaseT=0;r.tray.state='carried';p.carry='bakery-tray';r.speech='Mabel: Someone eats under that table. Take him a plate. Tell the king I can’t count.';}
@@ -630,7 +636,7 @@
    const h=run.homecoming,s=h.near;
    if(s===h.rind)return s.invited?'Check on Rind':s.asked?'Invite Rind to supper':'Ask Rind about the keys';
    return s===run.mabel?'Open the parcel with Mabel':s===h.spoon?'Open the parcel':s===h.stirling?'Sign the cooks’ petition':s===h.bran?'Walk with Bran’s boy':'Talk to '+s.name;
-  }if(run.prelude)return run.quietKind==='homecoming'?(run.homecoming.vow?'Home safe · '+(run.homecoming.vow==='spoon'?'Take the parcel':run.homecoming.vow==='bridge'?'Walk with Bran’s boy':'Stand with the cooks')+' · tell Mabel':run.homecoming.rind.invited?'Rind is in · Return to Mabel':'Talk to Mabel to finish · Rind is by the east gate'):run.quietKind==='opening'?['Talk to Mabel','Pick up tray','Deliver tray'][run.phase]:['Choose flour or water','Go to defence'][run.phase];const id=run.node.id,aliveEnemies=run.g.ents.filter(e=>!e.human&&living(e)).length;
+  }if(run.prelude)return run.quietKind==='homecoming'?(run.homecoming.vow?'Home safe · '+(run.homecoming.vow==='spoon'?'Take the parcel':run.homecoming.vow==='bridge'?'Walk with Bran’s boy':'Stand with the cooks')+' · tell Mabel':run.homecoming.rind.invited?'Rind is in · Return to Mabel':'Talk to Mabel to finish · Rind is by the east gate'):run.quietKind==='opening'?['Talk to Mabel','Pick up tray','Follow the arrow to the banquet'][run.phase]:['Choose flour or water','Follow the arrow to the kitchen'][run.phase];const id=run.node.id,aliveEnemies=run.g.ents.filter(e=>!e.human&&living(e)).length;
    if(id==='banquet'){if(run.phase===0)return `1/4 · ${run.barricadeOpen?'Barricade open':'Swing at barricade: '+Math.max(0,run.g.crateHp[run.cage.r*32+run.cage.c])+'/3 hits left'} · ${2-aliveEnemies}/2 guards bonked`;if(run.phase===1)return `2/4 · ${run.staff.filter(s=>s.rescued).length}/3 cooks safe · Walk near each cook; stay close`;if(run.phase===2)return `3/4 · Hold pantry: ${run.hold.toFixed(1)}/6s · ${aliveEnemies} guards left`;return distance(run.player,run.zone)>=run.zone.r?'4/4 · Reach Pip at the pantry door':!run.pull.released?'Release Swing first · Pip needs both hands':`4/4 · Hold Swing to pull Pip free · ${run.hold.toFixed(1)}/3s`;}
    if(id==='puddings')return `Bakery siege · Wave ${run.wave}/2 · ${run.stands.filter(s=>s.hp>0).length}/3 cooks’ supply stations intact`;
    if(id==='guard')return `Fool the sentries · Block ${Math.min(3,run.blocks)}/3 or defeat Bran · ${run.guard.hp}/5`;
@@ -814,8 +820,8 @@
     }
     if(run.phase<2)marker({...run.zone,labelOffset:112},'#2EC4B6','Kitchen staff exit');
     if(rescue){
-     const near=distance(run.player,run.zone)<run.zone.r;
-     if(!near)marker({...run.zone,labelX:1014,labelOffset:151},'#ffcf8b','Reach Pip');
+     const near=besidePip(run);
+     if(!near)marker({...pipCaught,r:46,callout:true},'#ffcf8b','Reach Pip');
      else {
       const hint=run.pull.held?'Pull Pip free':!run.pull.released?'Release Swing':'Hold Swing for Pip';
       ctx.save();ctx.translate(914,495);

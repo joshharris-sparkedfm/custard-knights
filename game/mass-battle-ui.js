@@ -376,6 +376,9 @@
   tools.append(button('Scoreboard',()=>showModal('score')),button('Menu',()=>showModal('pause')));buildSetup();
   function resetPointer(){pendingTaps.delete('Mouse0');pendingTaps.delete('Mouse2');mouseAttack=false;mouseGuard=false;pointer.active=false;if(aimSource==='mouse')aimSource='move';}
   // Hold short presses only until the next local step or network send.
+  // On a phone the same battle is played with a stick and four buttons.
+  const thumbs=root.CKThumbPad?.create(doc,shell,{buttons:{atk:'Swing',dash:'Dash',block:'Block',skill:'Bash'},onTap:k=>pendingTaps.add('Thumb:'+k)});
+  if(root.matchMedia?.('(pointer:coarse)').matches)thumbs?.wake(true);
   const pendingTaps=new Set(),held=code=>keys.has(code)||pendingTaps.has(code);
   // If controller access is denied, follow the normal disconnect path.
   // Keep the getter, call and enumeration inside the same guard as in Quick Brawl.
@@ -384,7 +387,7 @@
    catch{return [];}
   }
   function resetInput(){
-   blade.reset();pendingTaps.clear();keys.clear();resetPointer();
+   thumbs?.reset();blade.reset();pendingTaps.clear();keys.clear();resetPointer();
    const me=!online&&state?.players.find(p=>p.humanId===localId);
    if(me){
     me.buffer=me.dashBuffer=me.heavyBuffer=me.charge=0;
@@ -760,7 +763,7 @@
     const ride=mountKeys().button;if(ride!==null&&b[ride]&&!padPrev[ride]&&!blockedPadButtons.has(ride))options.toggleRide?.();}padPrev=b;return p;
   }
   function pointerPoint(){return {x:camera.x+(pointer.x-viewW/2)/zoom(),y:camera.y+(pointer.y-viewH/2)/zoom()};}
-  function input(pad){const n0=Math.hypot(aim.x,aim.y)||1;if(focusedUI()||inputSuspended||doc.hidden||disconnected||rankedPause&&rankedPause.paused)return {moveX:0,moveY:0,aimX:aim.x/n0,aimY:aim.y/n0};
+  function input(pad){const n0=Math.hypot(aim.x,aim.y)||1;thumbs?.show(!focusedUI()&&!inputSuspended&&!disconnected&&!rankedPause?.paused&&snap?.status==='playing');if(focusedUI()||inputSuspended||doc.hidden||disconnected||rankedPause&&rankedPause.paused)return {moveX:0,moveY:0,aimX:aim.x/n0,aimY:aim.y/n0};
    const dead=v=>Math.abs(v||0)>.18?v:0;const key=a=>binds.kb[a].some(held);let mx=+key('right')-key('left'),my=+key('down')-key('up');const keyboardMove=Math.hypot(mx,my)>.1,player=localPlayer(),right=pad?root.CKInputAim.stick(pad.axes[2],pad.axes[3]):null,padMoved=right&&(!padAimActive||Math.hypot((pad.axes[2]||0)-padAimX,(pad.axes[3]||0)-padAimY)>.015);
    if(pad&&Math.hypot(dead(pad.axes[0]),dead(pad.axes[1]))>.1){mx=dead(pad.axes[0]);my=dead(pad.axes[1]);}
    const pointerChanged=pointer.active&&pointerSerial!==seenPointerSerial;if(pointerChanged){aimSource='mouse';seenPointerSerial=pointerSerial;}
@@ -775,11 +778,15 @@
     const dx=+press(15)-press(14),dy=+press(13)-press(12);
     if(dx||dy){mx=dx;my=dy;if(aimSource==='move')aim={x:mx,y:my};}
    }
+   const thumb=thumbs?.active?thumbs.move():null,tapped=k=>!!thumb&&(thumbs.down(k)||pendingTaps.has('Thumb:'+k));
+   if(thumb&&Math.hypot(thumb.x,thumb.y)>0){mx=thumb.x;my=thumb.y;aimSource='move';aim={x:mx,y:my};}
    const len=Math.hypot(aim.x,aim.y)||1;
    // The last active device owns the prompt. An idle connected pad
    // must not mask the keyboard profile.
    const keyboardAction=keyboardMove||mouseAttack||mouseGuard||key('atk')||key('dash')||key('block')||held(binds.skill);
    const padAction=pad&&(Math.hypot(mx,my)>.18||padMoved||action('atk')||action('dash')||action('block')||action('shout'));
+   if(thumbs?.active&&(keyboardAction||padAction))thumbs.wake(false);
+   if(thumb&&player){thumbs.label('skill',{vanguard:'Bash',ranger:'Shot',engineer:'Bomb',support:'Heal'}[player.role]||'Skill');thumbs.ready('skill',!(player.abilityCooldown>0));}
    const oldPad=preferPad;
    if(!pad||keyboardAction||pointerChanged)preferPad=false;
    else if(padAction)preferPad=true;
@@ -788,9 +795,9 @@
    else if(keyboardAction||padAction)guideUntil=Math.min(guideUntil,now+1450);
    const canRelease=blade.ready(player);
    guide(preferPad,canRelease);
-   const hide=!player?.alive||(!canRelease&&now>guideUntil);
+   const hide=!!thumbs?.active||!player?.alive||(!canRelease&&now>guideUntil);
    if(controlHelp.hidden!==hide)controlHelp.hidden=hide;
-   return {moveX:mx,moveY:my,aimX:aim.x/len,aimY:aim.y/len,attack:mouseAttack||pendingTaps.has('Mouse0')||key('atk')||action('atk'),heavy:false,guard:mouseGuard||pendingTaps.has('Mouse2')||key('block')||action('block'),dash:key('dash')||action('dash'),ability:held(binds.skill)||action('shout')};
+   return {moveX:mx,moveY:my,aimX:aim.x/len,aimY:aim.y/len,attack:mouseAttack||pendingTaps.has('Mouse0')||key('atk')||action('atk')||tapped('atk'),heavy:false,guard:mouseGuard||pendingTaps.has('Mouse2')||key('block')||action('block')||tapped('block'),dash:key('dash')||action('dash')||tapped('dash'),ability:held(binds.skill)||action('shout')||tapped('skill')};
   }
   function dismissSetup(){
    const drawer=setup.querySelector('details[open]');
@@ -806,7 +813,7 @@
    if(!focusedUI()&&e.code===mountKeys().key&&!e.ctrlKey&&!e.metaKey&&!e.altKey){if(!e.repeat)options.toggleRide?.();e.preventDefault();return;}if(e.code==='Tab'&&setup.hidden&&modal.hidden){e.preventDefault();e.stopImmediatePropagation();showModal('score');return;}if(!focusedUI()&&!e.metaKey&&!e.altKey&&binds.codes.has(e.code)){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat&&!inputSuspended&&!doc.hidden&&!disconnected)pendingTaps.add(e.code);keys.add(e.code);return;}if(e.code==='Tab'&&focusedUI()){const box=modal.hidden?setup:modal;const list=uiControls(box);const first=list[0],end=list[list.length-1];if(e.shiftKey&&doc.activeElement===first){e.preventDefault();end.focus();}else if(!e.shiftKey&&doc.activeElement===end){e.preventDefault();first.focus();}}}
   doc.addEventListener('keydown',onKey,true);doc.addEventListener('keyup',onKey,true);root.addEventListener('gamepaddisconnected',padDeparted);root.addEventListener('blur',loseFocus);root.addEventListener('focus',regainFocus);doc.addEventListener('visibilitychange',visibilityChanged);
   function pointerAim(e){if(focusedUI()||inputSuspended||e.pointerType==='touch')return;const r=canvas.getBoundingClientRect();pointer={x:(e.clientX-r.left)*viewW/r.width,y:(e.clientY-r.top)*viewH/r.height,active:true};pointerSerial++;}
-  canvas.addEventListener('pointermove',pointerAim);canvas.addEventListener('pointerdown',e=>{if(focusedUI()||inputSuspended||doc.hidden||disconnected||rankedPause?.paused)return;pointerAim(e);canvas.focus();if(e.button===0||e.button===2)pendingTaps.add('Mouse'+e.button);if(e.button===0)mouseAttack=true;if(e.button===2)mouseGuard=true;e.preventDefault();});const releaseMouse=e=>{if(e.button===0)mouseAttack=false;if(e.button===2)mouseGuard=false;};root.addEventListener('pointerup',releaseMouse);canvas.addEventListener('pointerleave',resetPointer);canvas.addEventListener('pointercancel',resetPointer);canvas.addEventListener('contextmenu',e=>e.preventDefault());
+  canvas.addEventListener('pointermove',pointerAim);canvas.addEventListener('pointerdown',e=>{if(e.pointerType==='touch')return;if(focusedUI()||inputSuspended||doc.hidden||disconnected||rankedPause?.paused)return;pointerAim(e);canvas.focus();if(e.button===0||e.button===2)pendingTaps.add('Mouse'+e.button);if(e.button===0)mouseAttack=true;if(e.button===2)mouseGuard=true;e.preventDefault();});const releaseMouse=e=>{if(e.button===0)mouseAttack=false;if(e.button===2)mouseGuard=false;};root.addEventListener('pointerup',releaseMouse);canvas.addEventListener('pointerleave',resetPointer);canvas.addEventListener('pointercancel',resetPointer);canvas.addEventListener('contextmenu',e=>e.preventDefault());
   function resize(event){if(!opened||!snap)return;viewW=shell.clientWidth||innerWidth;viewH=shell.clientHeight||innerHeight;
    if(viewW>=960&&vitals.parentNode!==hud)hud.append(objective,vitals);
    if(viewW<960&&vitals.parentNode!==bottom){shell.append(objective);bottom.prepend(vitals);}
@@ -1183,7 +1190,7 @@
    let py=viewH/2+dy*k;
    // Keep the bearing badge above the bell timer and the minimap.
    const mapWidth=minimapWidth();
-   if(px>viewW-mapWidth-106)py=Math.min(py,viewH-mapWidth*9/16-150);
+   if(px>viewW-mapWidth-106)py=thumbs?.active?Math.max(py,mapWidth*9/16+150):Math.min(py,viewH-mapWidth*9/16-150);
    const color=TEAM[target.team||me.team].color;
    ctx.save();ctx.translate(px,py);ctx.rotate(a);ctx.fillStyle=color;
    ctx.beginPath();ctx.moveTo(15,0);ctx.lineTo(-5,-9);ctx.lineTo(-5,9);ctx.closePath();
@@ -1196,9 +1203,9 @@
   }
   // Keep the bell header and map below the knight at the south rail.
   // Camera scale changes twice, independently of the HTML layout.
-  function minimapWidth(){return viewW<800?140:viewW<1120?172:208;}
+  function minimapWidth(){return thumbs?.active&&viewH<520?118:viewW<800?140:viewW<1120?172:208;}
   function drawMinimap(w,me){
-   const width=minimapWidth(),height=width*w.height/w.width,x=viewW-width-16,y=viewH-height-25;
+   const width=minimapWidth(),height=width*w.height/w.width,x=viewW-width-16,y=thumbs?.active?(snap.bell?133:104):viewH-height-25;
    const sx=width/w.width,sy=height/w.height,mode=snap.mode||modeSelect.value,bell=snap.bell;
    const head=bell?57:26;
    ctx.save();ctx.fillStyle='#24161bf7';ctx.beginPath();ctx.roundRect(x-6,y-head,width+12,height+head+6,10);

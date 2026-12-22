@@ -120,7 +120,9 @@
    const b={title,sub:named(sub),col:'#FFD23F',t:duration,max:duration},full='campaign:'+run.node.id+':'+key;
    // A completed campaign phase makes its previous objective obsolete.
    if(kind==='objective'&&run.g.banner?.kind==='objective'&&run.g.banner.key.startsWith('campaign:'))clearWarning(run.g.banner.key.split(':').slice(2).join(':'));
-   if(engine.showBanner)engine.showBanner(b,kind,full,cue);else run.g.banner=W.offer(run.g.banner,{...b,kind,key:full}).banner;
+   let shown;
+   if(engine.showBanner)shown=engine.showBanner(b,kind,full,cue);else run.g.banner=W.offer(run.g.banner,{...b,kind,key:full}).banner;
+   if(shown!==false)run.note={key:full,sub};
   }
   function spawn(role,x,y,hp=3,name){const g=run.g;const angel=run.node?.id==='stirling'||role==='stand-raider'&&run.wave===2;const e=engine.makeKnight({id:g.ents.length,house:angel?'angel':'rice',name:name||(angel?'Angel mill guard':'Rice raider'),human:0,team:'blue',x,y,color:angel?'#ff92b6':'#CFE6FF',plume:'#FFD23F',hp,campaignMaxHp:hp,campaignRole:role,springCd:0,portalCd:0,holdT:0,charge:0,dashAtkT:0,blockAge:99,bashCd:0,hitLock:0,guardLock:0,whiffT:0,spawnAt:g.clock,atkWas:false,comboT:-9,protect:1,inv:1,kit:{helm:'great',plume:'feather',metal:'steel'},ai:{parryOk:false},fx:{},lvl:{}});g.ents.push(e);return e;}
   function freshArena(g,node){
@@ -529,7 +531,9 @@
    engine.gateBell?.(r.route,relay);
    if(r.route===3)finish(true);
   }
-  function tick(dt){if(!run||run.status!=='playing'||!Number.isFinite(dt)||dt<=0)return;if(run.prelude){run.elapsed+=dt;quietTick(dt);return;}run.elapsed+=dt;run.phaseT+=dt;const g=run.g,p=run.player,id=run.node.id;run.warnings=run.warnings.filter(w=>(w.t-=dt)>0&&(w.actor===undefined||living(g.ents[w.actor])&&!(g.ents[w.actor].stun>0)));run.effects=run.effects.filter(f=>(f.t-=dt)>0);
+  // A notice stays up for seconds. If the player swaps keys for a pad meanwhile, it swaps too.
+  function renameNote(){const b=run?.g.banner;if(b&&run.note?.key===b.key)b.sub=named(run.note.sub);}
+  function tick(dt){if(!run||run.status!=='playing'||!Number.isFinite(dt)||dt<=0)return;renameNote();if(run.prelude){run.elapsed+=dt;quietTick(dt);return;}run.elapsed+=dt;run.phaseT+=dt;const g=run.g,p=run.player,id=run.node.id;run.warnings=run.warnings.filter(w=>(w.t-=dt)>0&&(w.actor===undefined||living(g.ents[w.actor])&&!(g.ents[w.actor].stun>0)));run.effects=run.effects.filter(f=>(f.t-=dt)>0);
    if(id==='rind'&&run.phase===2&&g.campaignRescuePaused)g.time=run.rescue.clock;else if(g.time<=0&&!run.finale?.diverting){finish(false,'Time ran out.');return;}
    if(!living(p))return;
    const enemies=g.ents.filter(e=>!e.human&&living(e));

@@ -60,6 +60,14 @@ test('a lost chapter offers both retries and its tip, on a phone as well',()=>{
  const small=css.slice(css.indexOf('both ways to try again are on show'),css.indexOf('A phone on its side'));
  assert.match(small,/max-height:433px/);assert.match(small,/\[data-lost=true\]>\.note\{display:block/);assert.match(small,/\.result-banner\{height:48px;min-height:48px/);
 });
+test('the tip after a loss follows the player from the keys to a pad and back',()=>{
+ let keys={atk:'Space',dash:'Shift',block:'E'};
+ const h=uiHarness();h.campaign.named=t=>t.replace(/Dash/,'Dash ('+keys.dash+')');
+ h.ui.ended({id:'bridge',next:null,won:false,reason:'You fell from the route.',spoons:[false,false,false],added:[],outro:[]});
+ const tip=()=>h.find(e=>e.className==='note').textContent;
+ assert.match(tip(),/^Dash \(Shift\) straight/);keys={dash:'B'};h.ui.controlsChanged();assert.match(tip(),/^Dash \(B\) straight/);
+ assert.match(require('node:fs').readFileSync(require.resolve('../index.html'),'utf8'),/function inputChanged\(\)\{.*ADVENTURE\?\.ui\.controlsChanged\(\)/);
+});
 test('unchanged encounters retain full authored outro and next briefing on default Continue',()=>{
  for(const [id,next] of [['bridge','stirling'],['stirling','steve'],['steve','rind']]){
   const h=uiHarness();h.ui.ended({id,next,won:true,added:[],outro:C.byId[id].outro});h.button('Continue: '+C.byId[next].title).onclick();

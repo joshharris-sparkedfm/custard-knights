@@ -78,3 +78,12 @@ test('the people on the results stage have their names painted under them',()=>{
  const pair=whistle('ffa',[{...amy,score:2},{...ben,score:1}]);assert.deepEqual(pair.plates,[['Player 1,Player 2',2,506]]);
  const four=whistle('ffa',[amy,ben,{human:3,name:'Cat'},{human:4,name:'Dot'}].map((k,i)=>({...k,score:i})));assert.deepEqual(four.plates,[['Player 1,Player 2,Cat,Dot',4,506]]);
 });
+test('the evening line is on the Cup screen between rounds too, once each time',()=>{
+ const run=(status,people)=>{
+  const after=[],$=()=>({hidden:false,classList:{toggle(){}},querySelector:q=>q==='.cupLead'?{after:p=>after.push([p.className,p.textContent])}:null}),none=()=>{};
+  const c={$,document:{createElement:()=>({})},CUP:{status,players:[]},sofaTally:T.record(null,{people:[{seat:1,name:'Amy'},{seat:2,name:'Ben'}],winners:[1]}),CKSofaTally:T,cupLocalKeys:()=>people,cupRover:null,cupCalm:0,performance:{now:()=>0},musicCue:null,showScreen:none,cueMusic:none,cupUI:{render:none},CKCup:{winners:()=>[]},cupKey:none,honoursCast:[],G:{ents:[]},drawHonours:none,showCollectionReward:none};
+  vm.createContext(c);vm.runInContext(part('function showCup(){','\nfunction syncCup('),c);c.showCup();return after;
+ };
+ for(const status of ['between','complete'])assert.deepEqual(run(status,['local:1','local:2']),[['sofaLine','Wins tonight: one for Amy. Nobody has bonked anybody. Suspiciously polite.']],status);
+ assert.deepEqual(run('between',['local:1']),[],'nobody to compare with');
+});

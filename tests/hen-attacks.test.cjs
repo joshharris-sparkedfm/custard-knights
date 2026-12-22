@@ -1,0 +1,199 @@
+'use strict';
+const {test}=require('node:test'),a=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const H=require('../game/horde.js'),root=path.resolve(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'utf8');
+function load(attacks=true){
+ const ctx={CKHorde:H,Image:class{}};
+ for(const f of [attacks&&'game/hen-attacks.js','game/oven-watch.js'])if(f)vm.runInNewContext(read(f),ctx);
+ return ctx;
+}
+const page=load(),F=page.CKHenAttacks,DT=1/60,plain=v=>JSON.parse(JSON.stringify(v));
+// A court with nobody in it but the people and hens a test asks for.
+function court({heat=1,wave=6,seed=136,at=[[640,440]],humans=1,ctx=page,quiet=true}={}){
+ const g={roundId:'8c6c637a-130a-4d73-b79b-fa1cee3df19a',clock:0,grid:[],stats:{parries:0},log:[],ents:at.map(([x,y],id)=>({id,human:id<humans?id+1:0,name:'K'+id,hitSet:[],x,y,vx:0,vy:0,r:22,hp:3,face:0,guard:1.5,stun:0,slip:0,inv:0,protect:0,dashT:0,swing:0,strikeId:0,blocking:false,blockAge:9}))};
+ const cast=g.ents;g.ents=Array.from({length:4},(_,i)=>cast[i]||{id:i,hitSet:[]});const spots=cast.map(e=>[e.x,e.y]);ctx.CKWatch.reset(g,seed);g.ents=cast;
+ cast.forEach((e,i)=>Object.assign(e,{x:spots[i][0],y:spots[i][1],face:0,protect:0}));
+ const s=g.horde,said=[],notes=[],hurt=[];if(heat!==null)s.spice=heat;s.wave=wave;
+ const turn=(p,q)=>Math.abs(Math.atan2(Math.sin(p-q),Math.cos(p-q)));
+ const watch=ctx.CKWatch.install({alive:e=>!e.dead,angle:(p,q)=>Math.atan2(Math.sin(p-q),Math.cos(p-q)),sound(){},spark(){},pluck(){},music(){},block(){},finish(){},riposteTime:1.5,
+  float:(x,y,t)=>said.push(t),note:(k,d)=>notes.push({k,at:g.clock,...d}),
+  blocks:(e,x,y)=>e.blocking&&turn(Math.atan2(y-e.y,x-e.x),e.face)<1,parry:e=>e.blocking&&e.blockAge<.12,
+  damage(e,_,n,o){if(e.dead||e.inv>0||e.dashT>.06)return;e.hp-=n;e.inv=.3;hurt.push({id:e.id,at:g.clock,...o});if(e.hp<=0)e.dead=true}});
+ if(quiet){H.start(s);s.pending=1;s.spawnIn=1e9}
+ const hen=(x,y,type='hen',more)=>{const hp={hen:1,runner:2,heavy:3}[type],b={id:s.nextId++,type,hp,max:hp,speed:80,r:type==='heavy'?24:16,x,y,vx:0,vy:0,walk:0,face:Math.PI,cd:.4,stun:0,flash:0,lane:1,fx:{},woke:1,...more};s.hens.push(b);return b};
+ const run=(seconds,each)=>{for(let i=0;i<Math.round(seconds*60);i++){g.clock+=DT;for(const e of g.ents)for(const k of ['inv','stun','slip','dashT','swing'])e[k]=Math.max(0,e[k]-DT);watch.step(g,DT);if(each?.()===false)return i*DT}return seconds};
+ const swing=(e,dmg=1)=>{e.strikeId++;e.swing=.22;e.hitSet=[];watch.swing(s,e,46,e.face-1.2,e.face+1.2,dmg,250)};
+ return {g,s,watch,hen,run,swing,said,notes,hurt,you:g.ents[0],of:k=>notes.filter(n=>n.k===k)};
+}
+const doing=(b,step)=>b.act?.step===step;
+
+test('Mild never meets any of it: the same watch plays out with and without the attacks',()=>{
+ for(const heat of [null,0]){
+  const runs=[true,false].map(on=>{
+   const t=court({heat,wave:8,at:[[640,440],[700,300],[520,560]],ctx:on?page:load(false),quiet:false});H.start(t.s);
+   let n=0;t.run(24,()=>{if(++n%17===0)for(const e of t.g.ents)if(!e.dead)t.swing(e);t.you.vx=n%90<45?230:-230;t.you.x+=t.you.vx*DT;t.you.dashT=n%200<9?.1:0});
+   a.equal(t.s.fury,undefined);a.ok(t.s.hens.every(b=>!b.act&&!b.eggs));a.ok(t.s.kills>4);
+   return plain({s:t.s,e:t.g.ents,said:t.said,hurt:t.hurt});
+  });
+  a.deepEqual(runs[0],runs[1]);
+ }
+ a.equal(H.TRICKS[0],null);a.equal(F.HEAT[0],null);
+});
+test('Hot gives each attack a wave of its own first, Extra hot hurries them and does more',()=>{
+ const on=(spice,wave)=>['cross','eggs','pile'].filter(k=>H.trick({spice,wave},k)).length;
+ a.deepEqual([1,2,3,4,5,6,15].map(w=>on(1,w)),[0,1,1,2,2,3,3]);a.deepEqual([1,2,3].map(w=>on(2,w)),[1,2,3]);
+ for(let w=1;w<=99;w++){a.equal(on(0,w),0);a.equal(on(undefined,w),0)}
+ const [,h,x]=F.HEAT;a.ok(x.crew>h.crew&&x.lull<h.lull&&x.all>h.all&&x.again<h.again);
+ for(const p of [h,x]){a.ok(p.puff+p.wind+.1>=1);a.ok(p.wind>=.4&&p.arc>=.9&&p.ready+p.jump>=.95);a.ok(p.hold<=1.2)}
+});
+test('the gate boards count every egg thrower that comes out, and Mild boards have not changed',()=>{
+ for(const heat of [0,1,2])for(const seed of [3,136,546199])for(let wave=1;wave<=15;wave++){
+  const t=court({heat,wave,seed,quiet:false}),rows=H.forecast(t.s),total=rows.map(r=>r.total),out=[0,0,0],hens=[0,0,0];
+  H.start(t.s);while(t.s.pending){t.s.spawnIn=0;const b=H.hatch(t.s);t.s.hens=[];hens[b.lane]++;if(b.eggs){out[b.lane]++;a.equal(b.type,'hen')}}
+  a.deepEqual(hens,total);a.deepEqual(rows.map(r=>r.throwers||0),out);
+  a.equal(out.some(Boolean),H.trick(t.s,'eggs'),heat+'/'+wave);
+  if(!heat)a.ok(rows.every(r=>!('throwers' in r)));
+ }
+});
+test('a hen you only half finish turns on you, says so for about a second, then flies',()=>{
+ const t=court({wave:2}),b=t.hen(700,440,'heavy');t.run(DT);t.swing(t.you);
+ a.equal(b.hp,2);a.ok(doing(b,'puff'));a.equal(b.act.who,t.you.id);a.equal(t.s.message,F.LINES.cross);
+ const began=t.g.clock,from=b.x;t.run(.5);a.ok(b.x>from+80,'flounces out of reach first');
+ t.run(5,()=>!t.hurt.length);a.equal(t.hurt.length,1);a.equal(t.you.hp,2);a.ok(t.hurt[0].at-began>=1,'warned for '+(t.hurt[0].at-began));
+});
+test('a clean finish does not make that hen cross, though a friend who saw it may be',()=>{
+ const t=court({wave:2}),b=t.hen(700,440,'runner',{id:41});t.run(DT);t.swing(t.you,3);a.ok(b.hp<=0);a.equal(b.act,undefined);a.equal(t.of('hen-cross').length,0);
+ const u=court({wave:2}),c=u.hen(700,440,'hen',{id:42}),pal=u.hen(760,400,'hen');u.run(DT);u.swing(u.you);a.equal(c.hp,0);a.equal(pal.act?.kind,'cross');
+});
+test('barging a hen at a run makes an enemy, walking past does not, and wave one of Hot is still peaceful',()=>{
+ for(const [wave,v,cross] of [[2,235,1],[2,120,0],[1,235,0]]){const t=court({wave});t.hen(662,440);t.you.vx=v;t.run(DT*2);a.equal(t.of('hen-cross').length,cross,wave+' '+v)}
+});
+test('step aside and it skids along on its beak and lies there for a free hit',()=>{
+ const t=court({wave:2}),b=t.hen(700,440,'heavy');t.run(DT);t.swing(t.you);t.run(4,()=>!doing(b,'wind'));
+ a.ok(doing(b,'wind'));t.run(4,()=>!(b.act.t<=.15));const aim=b.face;t.run(1,()=>{t.you.y+=235*DT;return !b.nose});
+ a.equal(t.hurt.length,0);a.equal(t.you.hp,3);a.ok(b.nose);a.ok(b.stun>=.9);a.ok(Math.abs(aim)>3,'it never turned to follow');a.ok(t.said.includes('Whoops!'));
+ const x=b.x;t.run(.3);a.ok(Math.abs(b.x-x)>30,'slides');
+});
+test('a shield stops the flying peck, a sword swats it, and a shield can cover a friend',()=>{
+ for(const how of ['block','swing','cover']){
+  const t=court({wave:2,at:how==='cover'?[[560,440],[640,440]]:[[640,440]],humans:2}),b=t.hen(740,440,'runner',{act:{kind:'cross',step:'wind',t:.3,age:0,who:0,n:1,goes:1}});
+  const e=how==='cover'?t.g.ents[1]:t.you;if(how!=='swing'){e.blocking=true;e.blockAge=.05}
+  t.run(1.2,()=>{if(how==='swing'&&doing(b,'leap')&&Math.abs(b.x-e.x)<60&&!e.swing)t.swing(e)});
+  a.equal(t.hurt.length,0,how);a.equal(b.act,null);a.ok(b.stun>0||b.nose||b.hp<2,how);
+ }
+});
+test('a crowd has to take turns: a few cross at once, one leap at a time and a breather after every hit',()=>{
+ for(const heat of [1,2]){
+  const t=court({heat,wave:2,at:[[640,440]]}),p=F.HEAT[heat];for(let i=0;i<14;i++)t.hen(640+Math.cos(i)*62,440+Math.sin(i)*62,'heavy',{cd:1e9});
+  t.run(DT);let most=0,both=0,n=0;const starts=[];let was=new Set();
+  t.run(16,()=>{for(const b of t.s.hens)b.hp=3;if(n++%45===0){t.you.face=n;t.swing(t.you)}t.you.hp=3;t.you.dead=false;const mad=t.s.hens.filter(b=>b.act?.kind==='cross'&&b.act.who===0);most=Math.max(most,mad.length);
+   const up=mad.filter(b=>doing(b,'wind')||doing(b,'leap'));both=Math.max(both,up.length);for(const b of up)if(!was.has(b.act.n))starts.push(t.g.clock);was=new Set(up.map(b=>b.act.n));for(const b of t.s.hens)b.cd=1e9});
+  a.ok(most>1&&most<=p.each,most+' cross');a.equal(both,1);a.ok(starts.length>2);
+  for(let i=1;i<starts.length;i++)a.ok(starts[i]-starts[i-1]>=p.wind+p.fly);
+  const pecks=t.hurt.map(h=>h.at);for(let i=1;i<pecks.length;i++)a.ok(pecks[i]-pecks[i-1]>=p.rest-.02,'hits '+(pecks[i]-pecks[i-1]));
+ }
+});
+test('nobody loses a heart to these while they are spinning, sliding or just getting up',()=>{
+ const t=court({wave:2});t.hen(740,440,'runner',{act:{kind:'cross',step:'wind',t:.05,age:0,who:0,n:1,goes:1}});
+ t.you.slip=.6;t.run(.9);a.equal(t.hurt.length,0);a.ok(t.g.clock<1);
+ const u=court({wave:4});u.run(DT);u.s.fury.eggs.push({id:9,from:1,who:0,sx:800,sy:440,x:800,y:440,z:0,t:.9,fl:1,back:null,tx:640,ty:440});u.you.slip=.3;u.run(.3);a.equal(u.hurt.length,0);a.equal(u.s.fury.yolk.length,1);
+});
+test('an egg thrower hangs back, wiggles, and boots one at a mark that never moves',()=>{
+ const t=court({wave:4}),b=t.hen(890,440,'hen',{eggs:2});t.run(4,()=>!doing(b,'wiggle'));a.ok(doing(b,'wiggle'));a.equal(t.s.message,F.LINES.eggs);
+ const began=t.g.clock;t.run(4,()=>!t.s.fury.eggs.length);const q=t.s.fury.eggs[0],mark=[q.tx,q.ty];a.ok(q);a.ok(b.x>860);
+ t.run(.4);t.you.x=560;t.run(.3);a.deepEqual([q.tx,q.ty],mark);t.run(.6);a.equal(t.hurt.length,0,'stepped off the mark');a.ok(t.g.clock-began>1.9);
+ a.equal(t.s.fury.yolk.length,1);t.run(5,()=>!t.hurt.length);a.equal(t.hurt.length,1,'stood on the next one');a.equal(t.you.hp,2);a.ok(t.s.fury.egged[0]>0);
+});
+test('out of eggs, bored or cornered, the thrower heads for the oven, so every wave ends',()=>{
+ const t=court({wave:4}),b=t.hen(890,440,'hen',{eggs:2});t.run(9,()=>b.eggs>0);a.equal(b.eggs,0);const x=b.x;t.you.x=200;t.run(3);a.ok(b.x<x-60);
+ const u=court({wave:4,at:[[200,170]]}),c=u.hen(890,560,'hen',{eggs:2});u.you.dead=true;u.run(F.HEAT[1].bored+3);a.ok(c.x<860);
+ for(const heat of [1,2]){const v=court({heat,wave:9,quiet:false});v.you.dead=true;v.s.oven.hp=v.s.oven.max=1e6;H.start(v.s);v.run(60,()=>{for(const b of v.s.hens)if(b.x<560)b.hp=0;return v.s.phase==='attack'});a.equal(v.s.phase,'build')}
+});
+test('a swing at the last moment or a timed shield sends the egg back into the flock',()=>{
+ for(const how of ['swing','parry','late','early']){
+  const t=court({wave:4}),flock=[t.hen(800,300),t.hen(830,320),t.hen(815,345)];for(const b of flock)b.cd=1e9;t.run(DT);
+  t.s.fury.eggs.push({id:9,from:1,who:0,sx:860,sy:440,x:860,y:440,z:0,t:how==='early'?.2:.78,fl:1,back:null,tx:645,ty:440});
+  if(how==='swing'||how==='early')t.swing(t.you);if(how==='parry'||how==='late'){t.you.blocking=true;t.you.face=0;t.you.blockAge=how==='late'?2:-.18}
+  t.run(.9,()=>{t.you.blockAge+=DT;for(const b of flock)if(b.hp>0){b.x=b.x;b.vx=0}});
+  const back=how==='swing'||how==='parry';a.equal(t.of('hen-returned').length,back?1:0,how);
+  a.equal(t.hurt.length,how==='early'?1:0,how);if(back){a.ok(t.s.kills>=2,how+' '+t.s.kills);a.equal(t.s.fury.yolk.length,1)}
+  if(how==='late')a.ok(t.you.guard<1.5,'a slow shield pays in guard');
+ }
+});
+test('yolk sends knights and hens sliding once each, and never twice running',()=>{
+ const t=court({wave:4,at:[[560,440]]});t.run(DT);t.s.fury.yolk.push({id:5,x:640,y:440,r:46,t:5,max:5,seen:[]});
+ let slips=0,was=0;t.run(3,()=>{if(t.you.slip>was)slips++;was=t.you.slip;if(!t.you.slip)t.you.vx=235*(t.you.x<680?1:-1);t.you.x+=t.you.vx*DT;t.you.dead=false;t.you.hp=3});
+ a.ok(slips>=1&&slips<=2,slips+' slips');a.ok(t.you.slip<=.5);
+ const u=court({wave:4,at:[[200,180]]}),b=u.hen(720,440);u.run(DT);u.s.fury.yolk.push({id:5,x:640,y:440,r:46,t:5,max:5,seen:[]});u.run(3,()=>!b.nose);a.ok(b.stun>.5);u.run(1.5);a.equal(u.of('hen-slid').length,1);
+ const still=court({wave:4});still.run(DT);still.s.fury.yolk.push({id:5,x:640,y:440,r:46,t:5,max:5,seen:[]});still.run(1);a.equal(still.you.slip,0,'standing in it is safe');
+});
+const pile=(heat,extra={})=>{const t=court({heat,wave:6,...extra});for(const [x,y] of [[740,400],[750,470],[735,520],[730,350]])t.hen(x,y,'hen',{cd:1e9});t.run(DT);t.s.fury.lull=0;for(const b of t.s.hens)b.cd=1e9;return t};
+const on=t=>t.s.hens.filter(b=>b.act?.kind==='pile'&&doing(b,'on'));
+test('two or three pile on after a clear wind-up; ignored, they slow you, cost one heart and are gone inside 1.2s',()=>{
+ for(const heat of [1,2]){
+  const t=pile(heat);t.run(DT*2);a.equal(t.s.message,F.LINES.pile);const began=t.g.clock;t.run(2,()=>!on(t).length);
+  a.equal(on(t).length,F.HEAT[heat].crew);a.ok(t.g.clock-began>=.9);a.ok(on(t).every(b=>Math.hypot(b.x-640,b.y-440)<30));
+  const landed=t.g.clock;let slowest=235;t.you.vx=235;t.run(2,()=>{t.you.vx+=(235-t.you.vx)*Math.min(1,14*DT);slowest=Math.min(slowest,t.you.vx);a.equal(t.you.stun,0);a.equal(t.you.slip,0);return on(t).length>0});
+  a.ok(t.g.clock-landed<=1.2);a.ok(slowest>90&&slowest<190,'slowed to '+slowest);a.equal(t.hurt.length,1);
+  t.you.dead=false;t.you.hp=3;t.hurt.length=0;const free=t.g.clock;t.run(F.HEAT[heat].lull-2.5,()=>{for(const b of t.s.hens){b.x=720;b.stun=0;b.calm=0;b.cd=1e9}});a.equal(t.of('hen-pile').length,1,'never chained');a.ok(t.g.clock>free+3);
+ }
+});
+test('one dash or one new swing shakes them off without a scratch, and holding an old swing does not',()=>{
+ for(const how of ['dash','swing']){
+  const t=pile(1);t.you.swing=1;t.run(3,()=>{t.you.swing=1;return !on(t).length});t.run(.1,()=>{t.you.swing=1});a.equal(on(t).length,2);
+  if(how==='dash')t.you.dashT=.16;else{const hp=on(t).map(b=>b.hp);t.swing(t.you);a.deepEqual(t.s.hens.filter(b=>doing(b,'on')).map(b=>b.hp),hp,'your own sword misses your own hat')}
+  t.run(DT*2);a.equal(on(t).length,0);a.equal(t.hurt.length,0);a.ok(t.said.includes('Gerroff!'));a.equal(t.s.hens.filter(b=>b.stun>.9).length,2);
+ }
+});
+test('a friend can bonk them off your head, with a wobble and no harm done',()=>{
+ const t=pile(1,{at:[[640,440],[570,440]],humans:2});t.run(3,()=>!on(t).length);const you=t.g.ents[on(t)[0].act.who],pal=t.g.ents[1-you.id],hp=you.hp;pal.x=you.x-60;pal.y=you.y;t.swing(pal);
+ a.equal(on(t).length,0);a.equal(you.hp,hp);a.ok(t.said.includes('Bonk!'));a.ok(you.vx>0);t.run(1);a.equal(you.hp,hp);
+});
+test('step out from under a pile-on and they land in a heap',()=>{
+ const t=pile(2);t.run(3,()=>!t.s.hens.some(b=>doing(b,'jump')));t.run(.35,()=>{t.you.x-=235*DT});t.run(.3);
+ a.equal(on(t).length,0);a.equal(t.hurt.length,0);a.equal(t.s.hens.filter(b=>b.nose).length,3);
+});
+test('they leave you alone while a boss is charging, and the break clears the room',()=>{
+ const t=court({wave:10});t.hen(740,440,'runner',{act:{kind:'cross',step:'run',t:9,age:0,who:0,n:1,goes:1}});t.s.boss.state='tell';t.s.boss.timer=9;t.s.boss.x=1100;t.run(1);
+ a.ok(!t.s.hens.some(b=>doing(b,'wind')||doing(b,'leap')));
+ const u=court({wave:4});u.run(DT);u.s.fury.eggs.push({id:9,from:1,who:0,sx:860,sy:440,x:860,y:440,z:0,t:.5,fl:1,back:null,tx:645,ty:440});u.s.fury.yolk.push({id:5,x:640,y:440,r:46,t:5,max:5,seen:[]});u.s.phase='build';u.s.time=20;
+ u.run(.8);a.deepEqual(plain([u.s.fury.eggs,u.s.fury.yolk]),[[],[]]);a.equal(u.hurt.length,0);
+});
+test('on Extra hot a cross hen that has had its go runs for the oven; on Hot it does not',()=>{
+ for(const heat of [1,2]){const t=court({heat,wave:3});t.s.fury=null;delete t.s.fury;const b=t.hen(740,440,'heavy',{act:{kind:'cross',step:'leap',t:.05,age:0,who:0,n:1,goes:1,met:[0]}});t.run(1.6);a.equal(b.act?.step==='oven',heat===2)}
+ const t=court({heat:2,wave:3}),b=t.hen(t.s.oven.x+60,t.s.oven.y,'heavy');t.you.x=b.x+40;t.you.y=b.y;t.run(DT);t.swing(t.you);a.equal(b.act,undefined,'beak in the oven, too busy');
+});
+test('helpers see most of it coming: off the mark, shield up, and a swing at hens on a head',()=>{
+ let ducked=0,stepped=0;for(let id=1;id<=6;id++){
+  const t=court({wave:4,at:[[200,200],[640,470]]}),e=t.g.ents[1];e.id=id;t.run(DT);
+  t.hen(740,470,'runner',{act:{kind:'cross',step:'wind',t:.1,age:0,who:id,n:1,goes:1}});const m=t.watch.bot(t.g,e);ducked+=!!m.block;if(m.block)a.ok(Math.abs(m.faceTo)<.1);
+  t.s.hens=[];t.s.fury.eggs=[{id:3,from:1,who:id,t:.6,fl:1,back:null,tx:630,ty:470,x:0,y:0,z:0}];const w=t.watch.bot(t.g,e);stepped+=w.mx===1&&w.my===0;
+ }
+ a.equal(ducked,4);a.equal(stepped,4);
+});
+test('help comes once for each attack and nothing talks over it',()=>{
+ const t=court({wave:2}),b=t.hen(700,440,'heavy'),c=t.hen(700,460,'heavy');t.run(DT);t.swing(t.you);a.equal(t.s.message,F.LINES.cross);
+ t.s.oven.hp=30;const h=t.hen(t.s.oven.x+40,t.s.oven.y,'hen',{cd:0});t.run(.3);a.ok(t.s.oven.hp<30);a.equal(t.s.message,F.LINES.cross);
+ t.s.message='';t.run(3);for(const q of [b,c])q.calm=0;t.run(3);a.notEqual(t.s.message,F.LINES.cross);
+ for(const line of Object.values(F.LINES)){a.ok(line.length<58);a.doesNotMatch(line,/[\u2013\u2014]|kill/i)}
+});
+test('the ribbon names the seat it means when more than one person is playing',()=>{
+ const t=court({wave:4,at:[[640,440],[300,300]],humans:2});a.equal(F.advice(t.g),null);t.run(DT);
+ t.s.fury.eggs.push({id:9,who:1,back:null,t:0,fl:9,tx:300,ty:300,x:0,y:0,z:0,sx:0,sy:0});a.equal(F.advice(t.g)[2],2);
+});
+test('a saved break from before the attacks still loads, and none of this is ever saved',()=>{
+ const t=court({heat:2,wave:1,quiet:false,at:[[640,440],[1,1],[2,2],[3,3]]}),W=page.CKWatch;while(t.s.wave<4){H.start(t.s);while(t.s.pending){t.s.spawnIn=0;H.hatch(t.s);t.s.hens=[]}t.s.boss=null;H.tick(t.s,.01)}
+ const before=W.pack(t.g);t.s.fury={serial:4,eggs:[{id:1}],yolk:[]};a.equal(W.pack(t.g),before);
+ const back=W.unpack(before);a.equal(back.state.fury,undefined);a.deepEqual(plain(H.forecast(back.state)),plain(H.forecast(t.s)));
+ const live=court({heat:2,wave:6});live.hen(740,440,'heavy');live.run(DT);live.swing(live.you);live.run(3);a.deepEqual(plain(live.s.fury).yolk,plain(live.s.fury.yolk));a.equal(live.s.fury.hearts.length,1);a.doesNotMatch(JSON.stringify(live.s),/null,null,null,null,null/);
+});
+test('asked for less movement, the pictures hold still',()=>{
+ const t=court({heat:2,wave:6});const b=t.hen(740,440,'heavy',{act:{kind:'cross',step:'wind',t:.2,age:.5,who:0,n:1,goes:1}}),c=t.hen(800,440,'hen',{eggs:2,act:{kind:'egg',step:'wiggle',t:.2,age:.5,who:0,n:2}}),d=t.hen(700,400,'hen',{act:{kind:'pile',step:'ready',t:.2,age:.4,who:0,n:3,slot:0}});
+ t.run(DT);t.s.fury.eggs=[{id:1,who:0,x:600,y:400,z:30,t:.4,fl:1,tx:640,ty:440,back:null}];t.s.fury.yolk=[{id:2,x:600,y:400,r:46,t:3,max:5,seen:[]}];t.s.fury.egged=[1];
+ const draw=(clock,motion)=>{const out=[],mem={};const c2=new Proxy(mem,{get:(o,k)=>k in o?o[k]:(...v)=>{out.push([k,...v.map(n=>typeof n==='number'?+n.toFixed(4):typeof n)]);return {addColorStop(){}}},set:(o,k,v)=>{o[k]=v;out.push([k,typeof v==='object'?'paint':v]);return true}});
+  t.g.clock=clock;F.floor(c2,t.g,motion?clock:0);for(const q of [b,c,d]){F.before(c2,t.g,q,motion);F.after(c2,t.g,q,motion)}F.air(c2,t.g,motion);return JSON.stringify(out)};
+ a.equal(draw(1,false),draw(2.37,false));a.notEqual(draw(1,true),draw(2.37,true));
+});
+test('the page loads the attacks before the watch that uses them',()=>{
+ const html=read('index.html');const [h,f,w]=['horde','hen-attacks','oven-watch'].map(n=>html.indexOf('<script src="game/'+n+'.js"></script>'));a.ok(h>0&&f>h&&w>f);
+ a.match(html,/note:logEv/);
+});

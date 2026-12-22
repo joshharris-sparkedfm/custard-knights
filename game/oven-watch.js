@@ -172,8 +172,9 @@ function install(api){
   if(hp&&player&&b===s.boss&&rules.has(s,'mustard'))hp++;
   const cost=b===s.boss&&b.stun>0?hp*2:hp;
   b.hp-=cost;if(hp)b.flash=.14;
-  // One splat never ends the whole dinner. A third gone and it rolls back up.
-  if(b.id==='roast'&&b.stun>.34&&(b.lost=(b.lost||0)+cost)>=b.max/3)b.stun=.34;
+  // One splat never ends the whole dinner. A third gone and it rolls back up,
+  // cross, and goes again.
+  if(b.id==='roast'&&b.stun>.34&&(b.lost=(b.lost||0)+cost)>=b.max/3){b.stun=.34;b.special=Math.min(b.special,.9);}
   if(b!==s.boss)b.stun=Math.max(b.stun||0,b.type==='runner'?.10:.19);
   api.spark(b.x,b.y-12);
   if(cut&&hp&&player.cutStep&&api.cut){

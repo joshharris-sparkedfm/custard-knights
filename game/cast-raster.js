@@ -6,7 +6,7 @@
 const {min,max,abs,cos,sin,sqrt,floor,ceil}=Math;
 const clamp=x=>max(0,min(1,x));
 function ease(x){x=clamp(x);return x*x*(3-2*x);}
-const colours=['d43d40','adb9d4','6e82a6','444861','632e20','ffab21','ffe6ad','f29424','e81f19','b05c28','f29c47','1c9ebd','ffedcc','d9212e','0f091b','fff5d3','0f0319','542429','f55954','21617a','c26e2f','fff8e8','4d375e','784e7d','ffbd29','0c081b','372346','f27f1e','732b12','f7bf54','457d2e','ada145','e6b880'];
+const colours=['d43d40','adb9d4','6e82a6','444861','632e20','ffab21','ffe6ad','f29424','e81f19','b05c28','f29c47','1c9ebd','ffedcc','d9212e','0f091b','fff5d3','0f0319','542429','f55954','21617a','c26e2f','fff8e8','4d375e','784e7d','ffbd29','0c081b','372346','ea701a','732b12','f7bf54','457d2e','ada145','e6b880'];
 const parse=s=>parseInt(String(s||'ebad42').replace('#',''),16);
 // Narrow figures occupy only a few dozen pixels. Cluster vertices within
 // each material and bone, keeping the rig and full-resolution contact data.

@@ -89,7 +89,7 @@ test('it hurts its own flock and nearby timber, and never lands on the oven',()=
 test('one splat never ends the whole dinner, and a finished one leaves no gravy behind',()=>{
  const c=court({wave:10}),{s,b,g}=c,e=g.ents[0];until(c,flopped);
  for(let i=0;i<30&&b.stun>.34;i++){Object.assign(e,{x:b.x+30,y:b.y,swingKind:'heavy',hitSet:[]});c.watch.swing(s,e,80,-3.2,3.2,2,0);c.advance(11)}
- assert.ok(b.hp>b.max*.55,'a third at most, plus the last blow: '+b.hp+'/'+b.max);
+ assert.ok(b.special<1);assert.ok(b.hp>b.max*.55,'a third at most, plus the last blow: '+b.hp+'/'+b.max);
  b.hp=1;c.advance(12);e.hitSet=[];Object.assign(e,{x:b.x+30,y:b.y});c.watch.swing(s,e,80,-3.2,3.2,1,0);
  assert.equal(s.boss,null);assert.equal(c.served.length,1);assert.match(s.message,/is served!/);
  // Dinner feeds each hungry knight once. Drawing sees it. The defences never do.

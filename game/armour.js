@@ -646,8 +646,9 @@ function face(e,t,skull,dizzy,peck,wind,prep,run){
   const p=(1-.36*shock)*Math.min(1,lid+.05);
   joints.set(times(skull,times(pose(x,y,z,0,0,0,p),pose(-.391*sin(a),.40+.391*cos(a),-1.316))),side<0?32:80);
  }
- // Raised brows for a surprise, a hard frown for the wind-up.
- joints.set(times(skull,pose(0,-.03*shock,.115*shock-.035*wind-.03*prep*(1-shock))),16);
+ // Raised brows for a surprise, a hard frown for the wind-up. In a blink they come
+ // down and in with the lid, because there is no round eye left to sit on.
+ joints.set(times(skull,pose(0,-.03*shock+.060*(1-lid),.115*shock-.035*wind-.03*prep*(1-shock)-.080*(1-lid))),16);
  const gape=.72*shock+.58*wind*(1-shock)+.42*prep+.10*run*(1+sin(t*13+seed))-.05*peck;
  joints.set(pivot(skull,0,-.64,1.18,gape,0,0),48);
 }

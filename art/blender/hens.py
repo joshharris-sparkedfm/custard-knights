@@ -79,7 +79,11 @@ def plume(part,root,direction,width,length,curl,mat,tip,link,face=(1,0,0),thick=
    k=(j+1)%seg;a=i*seg;f.append((a+j,a+k,a+seg+k,a+seg+j));mats.append(tip if (i+.5)/n>tipAt else mat)
  f.append(tuple(reversed(range(seg))));mats.append(mat);f.append(tuple(range(n*seg,n*seg+seg)));mats.append(tip)
  add(part,v,f,mats,link)
-HC=Vector((0,-.40,1.25))
+HC=Vector((0,-.40,1.25));MID=Vector((0,.05,.72))
+def depth(q):
+ """How far out from the middle of her body a point is. Her coat is at one."""
+ p=q-MID;back,front=max(0,p.y/.72),max(0,-p.y/.72)
+ return sqrt((p.x/(.64*(1-.17*back*back+.03*front)))**2+(p.y/.72)**2+((p.z-.20*back*back+.02*front)/.56)**2)
 def body():
  # A plump pear. The chest is full, the rump lifts towards the tail.
  def pear(q,p):
@@ -96,7 +100,12 @@ def body():
  for r,(h,w) in enumerate(rows):
   for j in range(seg):
    a=2*pi*j/seg;drop=0 if r<3 else (.045 if j%2 else -.025)
-   v.append(HC+Vector((0,.055,-.17))+axis*(h+drop)+side*cos(a)*w+fwd*sin(a)*(w*.98))
+   q=HC+Vector((0,.055,-.17))+axis*(h+drop)+side*cos(a)*w+fwd*sin(a)*(w*.98)
+   # Tuck the hem under her coat. Left outside, it shows on the breast as a torn edge,
+   # or draws a line there that looks like a second smile.
+   deep=(9,.97,.88,.78)[r] if LITE else (9,9,.96,.84)[r]
+   if depth(q)>deep:q=MID+(q-MID)*(deep/depth(q))
+   v.append(q)
  for r in range(len(rows)-1):
   for j in range(seg):
    k=(j+1)%seg;f.append((r*seg+j,(r+1)*seg+j,(r+1)*seg+k,r*seg+k))
@@ -112,7 +121,9 @@ def wings():
   ball('bird_base',(s*.575,.03,.85),(.135,.315,.255),'cream',WINGS[i],rot=(.18,0,0),seg=12,ring=8)
   # Three long flight feathers and a short one, fanned behind the shoulder.
   for y,z,dy,dz,w,l in ((.02,.93,1,-.10,.115,.62),(-.02,.83,1,-.30,.120,.60),(-.07,.74,1,-.52,.115,.52),(-.13,.68,1,-.86,.095,.38)):
-   plume('bird_base',(s*(.665+.05*(z-.8)),y,z),(s*.02,dy,dz),w,l,-s*.04,'cream','bread',WINGS[i],face=(0,-dz,dy),thick=.055,tipAt=.56,n=6,seg=6)
+   # They wrap round her, each one lower and further out, so from behind she has a
+   # fan of feathers each side and not the edge of a board.
+   plume('bird_base',(s*(.640+.10*(.93-z)),y,z),(-s*(.14+.32*(z-.68)),dy,dz),w,l,-s*.04,'cream','bread',WINGS[i],face=(0,-dz,dy),thick=.055,tipAt=.56,n=6,seg=6)
 def head():
  ball('bird_base',HC,(.345,.350,.350),'cream',HEAD,seg=16,ring=11)
  # The upper bill hooks over the lower one. The tip is where the baker's bun is held.
@@ -129,12 +140,15 @@ def eyes(part,pupil,white,brow,jaw):
   ball(part,on(a,.046,-s*.040,.066),(.102,.034,.124),'pupil',look,rot=(0,0,a),seg=12,ring=7)
   ball(part,on(a,.078,-.045,.122),(.036,.015,.038),'eyew',look,rot=(0,0,a),seg=7,ring=5)
   if brow is not None:
-   # A heavy lid slants down to the bill, so she always means it.
+   # A heavy lid slants down to the bill, so she always means it. It hugs the
+   # eyeball all the way along, or from behind the pair of them look like horns.
    v=[];f=[]
    n=4 if LITE else 7
+   orb=on(a,-.035,0,.080)
+   def into(p):return orb+(p-orb)*.64
    for j in range(n):
-    u=j/(n-1)*2-1;lat=-s*u*.190;z=.215-.095*u+.030*(1-u*u)
-    for d,h in ((-.05,.080),(.080,.036),(.074,-.024),(-.05,-.020)):v.append(on(a,d,lat,z+h))
+    u=j/(n-1)*2-1;lat=-s*(.012+u*.164);z=.168-.066*u+.036*(1-u*u);d=.050+.044*(1-u*u)
+    top,low=on(a,d,lat,z+.056),on(a,d-.004,lat,z-.034);v+=[into(top),top,low,into(low)]
    for j in range(n-1):
     for k in range(4):
      q=(k+1)%4;f.append((j*4+k,j*4+q,(j+1)*4+q,(j+1)*4+k) if s<0 else (j*4+k,(j+1)*4+k,(j+1)*4+q,j*4+q))
@@ -160,6 +174,7 @@ def helm():
  # A pudding basin with a rim, a nose guard and a plume that has seen better days.
  def dome(q,p):
   if q.z<-.02:q.z=-.02
+  q.z-=.40*q.y*(1-max(0,p.z))
   return q
  ball('bird_helm',(0,-.385,1.375),(.405,.415,.330),'steel',HEAD,seg=16,ring=10,shape=dome)
  seg=11 if LITE else 18
@@ -167,12 +182,13 @@ def helm():
   v=[];f=[]
   for k,(w,q) in enumerate(((r-.03,z-h),(r+.035,z-h*.6),(r+.035,z+h*.6),(r-.03,z+h))):
    for j in range(seg):
-    a=2*pi*j/seg;v.append(Vector((cos(a)*w,-.385+sin(a)*w*1.025,q)))
+    # Tipped back, or the band runs straight across her eyes.
+    a=2*pi*j/seg;y=sin(a)*w*1.025;v.append(Vector((cos(a)*w,-.385+y,q-.40*y)))
   for k in range(3):
    for j in range(seg):
     i=(j+1)%seg;f.append((k*seg+j,k*seg+i,(k+1)*seg+i,(k+1)*seg+j))
   add('bird_helm',v,f,m,HEAD)
- tube('bird_helm',[(0,-.785,1.42),(0,-.835,1.30),(0,-.825,1.235)],[.052,.050,.030],'gold',HEAD,seg=6,squash=.6)
+ tube('bird_helm',[(0,-.785,1.56),(0,-.850,1.45),(0,-.850,1.345)],[.052,.050,.030],'gold',HEAD,seg=6,squash=.6)
  ball('bird_helm',(0,-.385,1.715),(.070,.070,.050),'gold',HEAD,seg=8,ring=5)
  for x,l,c in ((0,.62,-.30),(-.07,.50,-.24),(.07,.50,-.24)):
   plume('bird_helm',(x*.5,-.38,1.70),(x*1.4,.42,1),.115,l,c,'team','team',HEAD,face=(1,0,0) if not x else (1,-x*3,0),thick=.07,n=7)
@@ -192,16 +208,41 @@ def plate():
  for path in ([at(-A+2*A*j/12,hi,1.06) for j in run],[at(-A+2*A*j/12,lo,1.06) for j in run],[at(-A,lo+(hi-lo)*j/6,1.06) for j in rise],[at(A,lo+(hi-lo)*j/6,1.06) for j in rise]):
   tube('bird_plate',path,[.036]*len(path),'gold',BODY,seg=5)
  ball('bird_plate',at(0,-.12,1.07),(.085,.040,.085),'gold',BODY,seg=8,ring=6)
+def pear(a,b,k=1):
+ """A point on her body, round from the breast and up from the middle, k times as far out."""
+ p=Vector((sin(a)*cos(b),-cos(a)*cos(b),sin(b)));back,front=max(0,p.y),max(0,-p.y)
+ x=.64*p.x*(1-.17*back*back+.03*front);z=.56*p.z+.20*back*back-.02*front
+ return MID+Vector((x,.72*p.y,z if z>0 else z*.9))*k
+def crease(a):
+ """Where the round of the head meets the round of the body, that way round the neck."""
+ for i in range(240):
+  t=1.15-i*.01;q=HC+Vector((sin(a)*cos(t),-cos(a)*cos(t),sin(t)))*.375
+  if depth(q)<1.05:return q
+ return q
 def scarf():
- # Racing silks, in the colour of the knight who is currently a chicken.
- seg=16;v=[];f=[];axis=Vector((0,.30,-1)).normalized();side=Vector((1,0,0));fwd=side.cross(axis);o=HC+Vector((0,.055,-.17))
- for h,w in ((.02,.30),(.07,.375),(.15,.405),(.21,.375)):
+ # Racing silks, in the colour of the knight who is currently a chicken. A fat roll lies
+ # in the crease of the neck, a kerchief hangs on the breast and two ends fly over the back,
+ # so there is some of it to see from every side.
+ n,seg=20,7;ring=[crease(2*pi*i/n) for i in range(n)];mid=sum(ring,Vector())/n;v=[];f=[]
+ for i,p in enumerate(ring):
+  along=(ring[(i+1)%n]-ring[i-1]).normalized();out=(p-mid);out=(out-along*out.dot(along)).normalized();up=along.cross(out)
+  r=.088+.010*sin(i*2.4)
   for j in range(seg):
-   a=2*pi*j/seg;v.append(o+axis*h+side*cos(a)*w+fwd*sin(a)*w)
- for r in range(3):
-  for j in range(seg):k=(j+1)%seg;f.append((r*seg+j,(r+1)*seg+j,(r+1)*seg+k,r*seg+k))
+   b=2*pi*j/seg;v.append(p+out*(cos(b)*r+.030)+up*sin(b)*r*.86)
+ for i in range(n):
+  for j in range(seg):k=(j+1)%seg;m=(i+1)%n;f.append((i*seg+j,m*seg+j,m*seg+k,i*seg+k))
  add('bird_scarf',v,f,'team',BODY)
- for x in (-.10,.12):plume('bird_scarf',(x,-.03,1.12),(x*1.5,1,.10),.095,.62,.10,'team','team',BODY,face=(1,0,.2),thick=.035,n=6)
+ # The kerchief stands proud of the breast, and of the breastplate when there is one.
+ cols,rows=10,5;v=[];f=[];A=.98
+ for i in range(rows+2):
+  t=min(i,rows)/rows
+  for j in range(cols+1):
+   u=2*j/cols-1;low=-.36+.78*abs(u)**1.25;v.append(pear(u*A,.50+(low-.50)*t,.99 if i>rows else 1.110+.048*min(1,abs(u)*2.4)+.010*sin(j*1.9)))
+ for i in range(rows+1):
+  for j in range(cols):q=i*(cols+1)+j;f.append((q,q+1,q+cols+2,q+cols+1))
+ add('bird_scarf',v,f,'team',BODY)
+ ball('bird_scarf',(0,.035,1.385),(.105,.080,.075),'team',BODY,seg=8,ring=6)
+ for x,l,c in ((-.09,.74,.10),(.10,.62,.16)):plume('bird_scarf',(x*.6,.03,1.385),(x*3.1,1,-.03),.125,l,c,'team','team',BODY,face=(1,-x*3,0),thick=.040,n=7)
 def custard():
  ball('bird_custard',(0,-.40,1.515),(.315,.320,.140),'custard',HEAD,seg=12,ring=7)
  ball('bird_custard',(.04,-.42,1.65),(.16,.16,.105),'custard',HEAD,seg=10,ring=6)

@@ -69,7 +69,8 @@
    if(x-w<53||x+w>1227||y<153||y>713)continue;
    if(covered?.(x,y,w))score+=50;
    for(const e of actors){
-    if(!living(e)||Math.abs(x-e.x)>w+57||y<e.y-(e.fx?.steve?226:136)||y>e.y+31)continue;
+    // Your own ring reaches further down than your boots, and it is drawn over the words.
+    if(!living(e)||Math.abs(x-e.x)>w+57||y<e.y-(e.fx?.steve?226:136)||y>e.y+(e===player?50:31))continue;
     score+=e===player?20:1;
    }
    if(score<best){best=score;place={x,y,side};}

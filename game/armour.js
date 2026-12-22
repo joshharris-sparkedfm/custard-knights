@@ -1237,11 +1237,6 @@ function coopPose(e,t,motion){
  skin.wide=true;skin.pull=-1;skin.bird=0;skin.ride=0;
  sendRig(0,0,0,0);
 }
-// Stretch a joint without moving its anchor. Keeps the volume of the bird.
-function squash(parent,x,y,z,k){
- const wide=1/Math.sqrt(k);
- return times(parent,[wide,0,0,0,0,wide,0,0,0,0,k,0,x*(1-wide),y*(1-wide),z*(1-k),1]);
-}
 // The Sunday Roast waddles, squats, leaps like a wrestler off the top rope and
 // lands on its belly. Then it rolls over with both drumsticks in the air. The
 // leap height is drawn by the arena, so the shadow stays on the floor.

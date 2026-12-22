@@ -149,6 +149,17 @@ function create(fetchMesh){
   }
   points[k+3]=shoulder(red);points[k+4]=shoulder(green);points[k+5]=shoulder(blue);
  }
+ // Where the crackling caught the heat. It never moves, so work it out once.
+ function scorch(m){
+  if(m.burnt)return m.burnt;
+  const {v,b}=m,out=m.burnt=new Float32Array(b.length/12);
+  for(let i=0,k=0;i<b.length;i+=12,k+=6){
+   const x=v[k]/4096,y=v[k+1]/4096,z=v[k+2]/4096;
+   const hot=sin(x*7.3+1.6*sin(y*5.1))*sin(y*7.3+1.6*sin(z*5.1+2.1))*sin(z*7.3+1.6*sin(x*5.1+4.2));
+   out[i/12]=min(.9,(b[i+11]&255)/176+.42*ease((hot-.16)/.46));
+  }
+  return out;
+ }
  function project(m){
   const {v,b}=m,mat=joints,angle=skin.t,move=skin.speed,out=points;
   // These vary by fighter, never by vertex. Keep the order of operations
@@ -234,7 +245,7 @@ function create(fetchMesh){
    out[k+5]=lit?colour&255:fill*((colour&255)*visor*(.54+.42*f)+shine*.83+down*13+warm*19+top*59+edge*edgeB+lightB*light+sun*.41);
    // The same mahogany to gold as the shader, once per vertex.
    if(material===27){
-    const low=ease(f/.52),high=ease((f-.5)/.5),burnt=min(.9,(b[i+11]&255)/176),keep=1-.12*rim;
+    const low=ease(f/.52),high=ease((f-.5)/.5),burnt=scorch(m)[i/12],keep=1-.12*rim;
     out[k+3]=keep*(1-.34*burnt)*(128+117*low+10*high)+shine;
     out[k+4]=keep*(1-.62*burnt)*(43+79*low+64*high)+shine*.86;
     out[k+5]=keep*(1-.78*burnt)*(14+15*low+45*high)+shine*.58;

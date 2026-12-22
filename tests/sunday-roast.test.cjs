@@ -114,14 +114,51 @@ test('helpers walk out of the shadow and a hen skids once on the way into gravy'
  let skids=0,was=null;for(let i=0;i<300;i++){d.advance(1);if(hen.shove&&!was)skids++;was=hen.shove}
  assert.ok(skids>=1&&skids<=2,skids);assert.ok(hen.x<640,hen.x);
 });
-test('its model ships seven joints, and both renderers know every colour in the kit',()=>{
+test('its model ships fifteen joints, eight of them for the face and string, and both renderers know every colour in the kit',()=>{
  const box={window:{}};vm.runInNewContext(read('game/armour-kit.js'),box);const kit=box.window.CKArmourKit;
  const [v,i]=kit.parts.sundayRoast.map(s=>Buffer.from(s,'base64')),joints=new Set(),seen=new Set();let top=0,low=9;
  for(let k=0;k<v.length;k+=12){joints.add(v[k+7]);seen.add(kit.m[v[k+6]]);const z=v.readInt16LE(k+4)/4096;top=Math.max(top,z);low=Math.min(low,z)}
- assert.deepEqual([...joints].sort((a,b)=>a-b),[10,11,12,13,14,17,18]);assert.ok(i.length/6<12000);
+ assert.deepEqual([...joints].sort((a,b)=>a-b),[0,1,2,3,4,5,6,7,10,11,12,13,14,17,18]);assert.ok(i.length/6<12000);
  for(const m of ['roast','crisp','spud','herb','sage','twine','linen','gold','eyew','pupil'])assert.ok(seen.has(m),m);
  assert.ok(Math.abs(low)<.01&&top>2.5&&top<3);
  const shader=read('game/armour.js').match(/const vec3 colors\[(\d+)\]=vec3\[(\d+)\]\(([\s\S]*?)\);\r?\n/);
  assert.deepEqual([+shader[1],+shader[2],shader[3].match(/vec3\(/g).length],[kit.m.length,kit.m.length,kit.m.length]);
  assert.equal(read('game/cast-raster.js').match(/const colours=\[(.*?)\]/)[1].split(',').length,kit.m.length);
+});
+// Pose the real rig with a stand-in for the software renderer.
+function rig(){
+ const window={},seen=[],sheet={width:1536,height:1440,getContext:()=>({clearRect(){}})};vm.runInNewContext(read('game/armour-kit.js'),{window});
+ window.CKCastRaster={create:()=>({sheet,surface:()=>sheet,stats:()=>({}),paint:(e,stack,skin,joints)=>seen.push(Array.from(joints))})};
+ vm.runInNewContext(read('game/armour.js'),{window,document:{createElement:()=>({addEventListener(){},getContext:()=>null})},console:{warn(){},info(){}},atob});
+ return (boss,t=3,motion=true)=>{
+  const e={id:'roast',broodBoss:true,r:50,face:Math.PI,walk:1,state:'walk',timer:0,stun:0,vx:0,vy:0,...boss};
+  assert.ok(window.CKArmour.prepare([e],t,false,{motion,world:{width:1280,height:800},mounted:()=>'bird',winner:()=>false}));return seen.pop();
+ };
+}
+const every=n=>Array.from({length:n+1},(_,i)=>i/n);
+const looks=j=>{ // How squarely the face meets the camera. 1 is straight at it.
+ const y=-Math.cos(.14),z=Math.sin(.14),m=j.slice(96,112),v=[0,1,2].map(k=>m[4+k]*y+m[8+k]*z),n=Math.hypot(...v);
+ return (-v[1]*Math.sqrt(1-.42*.42)+v[2]*.42)/n;
+};
+test('its face is towards the camera at every moment of every move, whichever way it is going',()=>{
+ const pose=rig();let worst=1;
+ const check=(why,o)=>{const seen=looks(pose(o));worst=Math.min(worst,seen);assert.ok(seen>.55,why+' '+seen.toFixed(2)+' '+JSON.stringify(o))};
+ for(let a=0;a<16;a++){
+  const face=a/16*Math.PI*2-Math.PI;
+  for(const u of every(12)){
+   check('walk',{face,walk:u*Math.PI*2});check('squat',{face,state:'tell',timer:LEAP.wind*(1-u)});
+   check('leap',{face,state:'air',timer:LEAP.air*(1-u)});check('bounce',{face,state:'air',timer:LEAP.air*(1-u),bounced:true});
+   check('landed',{face,stun:LEAP.rest*(1-u)+.001,stunFor:LEAP.rest,flopped:true});check('parried',{face,stun:2*(1-u)+.001,stunFor:2});
+   check('peck',{face,peckWind:u});check('strike',{face,peckStrike:u});
+  }
+  check('served',{face,stun:1,stunFor:2.6,fed:[]});
+ }
+ assert.ok(worst<1);
+});
+test('it sees crosses only while it is down, and quiet settings hold the pose still',()=>{
+ const pose=rig(),size=(j,k)=>Math.hypot(...j.slice(k*16,k*16+3)),air={state:'air',timer:.4},back={stun:1,stunFor:1.9,flopped:true};
+ for(const o of [{},air,{state:'tell',timer:.3}]){const j=pose(o);assert.ok(size(j,5)>0&&size(j,1)===0)}
+ const j=pose(back);assert.ok(size(j,1)>0&&size(j,5)===0);assert.ok(size(pose({...back,stun:.2}),5)>0,'and glares again as it gets up');
+ for(const o of [{},air,back,{stun:1,stunFor:2.6,fed:[]}])assert.deepEqual(pose(o,3,false),pose(o,7.3,false));
+ assert.notDeepEqual(pose(back,3),pose(back,7.3));
 });

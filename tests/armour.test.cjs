@@ -62,7 +62,7 @@ test('rig export contains weighted mesh geometry, valid indices and attached hel
   for(let j=0;j<bytes.length;j+=12){
    const joint=bytes[j+7];
    const flock={bird_kindling:[10],bird_base:[10,11,12,13,14,17],bird_mother:[10,13,14,17,18],
-    bird_tail:[18],bird_rtail:[18],bird_helm:[17],bird_comb:[17],bird_custard:[17],sundayRoast:[10,11,12,13,14,17,18]};
+    bird_tail:[18],bird_rtail:[18],bird_helm:[17],bird_comb:[17],bird_custard:[17],sundayRoast:[0,1,2,3,4,5,6,7,10,11,12,13,14,17,18]};
    assert.ok(bytes[j+6]<kit.m.length&&(flock[key]?flock[key].includes(joint):joint<=14),key);
    if(key==='angel'||key==='grains'){
     assert.ok(Math.abs(bytes.readInt16LE(j))<4096&&Math.abs(bytes.readInt16LE(j+2))<1600);

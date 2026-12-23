@@ -14,12 +14,13 @@ const ROAST=Object.freeze({id:'roast',name:'The Sunday Roast',warning:'Too crisp
 // How big a boss is when it walks in. BOSSES keeps the plain number, and what the crew brings to the fight is weighed
 // here and nowhere else: how hot they asked for it, how many people came and how many recipes they hold.
 // The Long Night is one heat for everybody. The Roast is served in helpings, so its own numbers already fit any crew.
-const SIZE=Object.freeze({peck:3.3,coop:2.7,mother:4.1,heat:Object.freeze([1,1.08,1.16]),friend:.95,recipe:.03});
+const SIZE=Object.freeze({peck:3.6,coop:2.9,mother:4.1,heat:Object.freeze([1,1.08,1.16]),night:.6,friend:.78,recipe:.03,most:14});
 const upgrades=s=>Object.values(s.picks||{}).filter(id=>id&&id!=='wood').length;
 function heft(s,boss){
  if(!SIZE[boss.id])return boss.hp;
- const heat=s.wave>LAST?1:SIZE.heat[s.spice]||1,friends=Math.max(1,s.people||1)-1;
- return Math.round(boss.hp*SIZE[boss.id]*heat*(1+SIZE.friend*friends)*(1+SIZE.recipe*upgrades(s)));
+ const heat=s.wave>LAST?SIZE.night:SIZE.heat[s.spice]||1,friends=Math.max(1,s.people||1)-1,plain=BOSSES[(s.wave-1)%LAST+1]?.hp||boss.hp;
+ // In the Long Night each of them comes back bigger, but not so much bigger that a fight becomes a shift.
+ return Math.round(Math.sqrt(plain*boss.hp)*SIZE[boss.id]*heat*(1+SIZE.friend*friends)*(1+SIZE.recipe*Math.min(SIZE.most,upgrades(s))));
 }
 const TYPES=Object.freeze({
  wall:{name:'Barricade',cost:3,max:12},
@@ -325,8 +326,9 @@ function sideHatch(s){
  return bird(s,lane,type);
 }
 // Half the flock waits for the second round and a fifth for the last, so a boss never fights in an empty kitchen.
-const RESERVE=Object.freeze([0,.5,.22,0]);
-const held=s=>!!s.boss?.stage&&s.pending<=Math.floor(now(s).total*(RESERVE[s.boss.stage]||0));
+// A Long Night flock is so big that most of it waits to see who wins.
+const RESERVE=Object.freeze([0,.5,.22,0]),RESERVE_NIGHT=Object.freeze([0,.82,.74,.66]);
+const held=s=>!!s.boss?.stage&&s.pending<=Math.floor(now(s).total*((s.wave>LAST?RESERVE_NIGHT:RESERVE)[s.boss.stage]||0));
 function hatch(s,lanes=3){
  if(s.phase!=='attack'||s.spawnIn>0||!s.pending||held(s)||s.hens.length>=now(s).cap)return null;
  const w=now(s),order=s.hatched||0;

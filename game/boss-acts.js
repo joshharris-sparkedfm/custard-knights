@@ -15,9 +15,11 @@ const RULES=Object.freeze({
  wary:3.6,      // seconds on guard after a proper opening, so nobody is dazed for ever
  flinch:.45,    // all a timed block buys while it is on guard
  smug:.7,       // all you get after a charge that flattened somebody
- late:Object.freeze({peck:45,coop:60,mother:85}),soften:12, // after this many seconds every blow by a person counts for more
+ late:Object.freeze({peck:45,coop:60,mother:85}),ease:35,most:6, // past `late` a slow crew's blows start to count for more, to be done `ease` seconds later
+ bored:20,      // this long without a person hitting it and it goes for the oven
  // By heat: how long the marks stay up, what a big knock costs and what one peck costs the oven.
- pace:Object.freeze([1.2,1,.88]),knock:Object.freeze([1,2,2]),bite:Object.freeze([2,3,4]),
+ pace:Object.freeze([1.2,1,.88]),knock:Object.freeze([1,2,2]),bite:Object.freeze([2,2,3]),
+ stoke:.25,     // how much of the oven comes back when it falls. A round won is worth half
  lure:240,      // how far off a person can catch its eye
  spoon:172,egg:24,wing:345,puff:.065,blow:.95
 });
@@ -50,7 +52,11 @@ const staff=b=>Math.ceil(b.max*((RULES.notch[b.stage-2]??1)-RULES.notch[b.stage-
 const spared=b=>plays(b)&&!!b.stage&&(b.reel>0||b.staffed>=staff(b)||b.hp-floorOf(b)<=1);
 // The Long Night is one heat for everybody, and it is a hot one.
 const heat=s=>s.wave>15?1:s.spice||0;
-const haste=b=>1+Math.max(0,(b.age||0)-RULES.late[b.id])/RULES.soften;
+// A crew that is struggling hits harder as it goes on, just enough to be done by about `by`. A crew that is not never notices.
+function haste(b){
+ const age=b.age||0,late=RULES.late[b.id];if(age<late)return 1;
+ return cap(b.hp/Math.max(8,late+RULES.ease-age)*age/Math.max(1,b.dealt||0),1,RULES.most);
+}
 // What one blow takes off. e is whoever landed it, if anybody did.
 function take(b,hp,e){
  ready(b);
@@ -60,7 +66,7 @@ function take(b,hp,e){
   const n=Math.min(blow,left-1,staff(b)-b.staffed);if(!(n>0))return 0;
   b.staffed+=n;return n;
  }
- b.seen=b.age;const n=Math.min(left,blow*haste(b));
+ b.seen=b.age;b.dealt=(b.dealt||0)+blow;const n=Math.min(left,blow*haste(b));
  if(b.move==='brood')b.puffed=(b.puffed||0)+n;
  return n;
 }
@@ -267,13 +273,14 @@ function install(kit){
  };
  function disband(b){for(const q of b.squad||[])pluck(q.x,q.y,8,b.face+Math.PI);b.squad=null}
  function tip(s,b,why){api.thud?.(b.x,b.y,70);api.sound('boom');api.sound('crate');open(s,b,3.3,why);b.tipped=1}
+ const stoke=(s,share)=>{const n=Math.min(s.oven.max-s.oven.hp,Math.round(s.oven.max*share));if(n>0){s.oven.hp+=n;float(s.oven.x,s.oven.y-96,'Oven +'+n,gold)}};
  // The end of a round. It reels, loses something it was wearing and thinks of something worse.
  function round(s,b,e){
   disband(b);drop(b);b.hp=floorOf(b);b.stage++;
   const a=e?Math.atan2(b.y-e.y,b.x-e.x):0;
   Object.assign(b,{staffed:0,turns:0,reel:RULES.reel,stun:0,down:0,wary:0,smug:0,tipped:0,state:'walk',windTarget:null,peckWind:0,signal:0,vx:0,vy:0,rollers:null,
    shoved:{x:Math.cos(a)*250,y:Math.sin(a)*250},lid:b.id==='peck'?{x:b.x,y:b.y,vx:Math.cos(a+.7)*150,vy:Math.sin(a+.7)*110,t:0,n:b.stage}:null});
-  api.pluck?.(b.x,b.y,26,a);api.thud?.(b.x,b.y,b.r*1.5);api.sound('ko');api.sound('crow');
+  stoke(s,RULES.stoke/2);api.pluck?.(b.x,b.y,26,a);api.thud?.(b.x,b.y,b.r*1.5);api.sound('ko');api.sound('crow');
   warn(s,CAST[b.id].shout[b.stage-1],RULES.reel+1.3);api.note?.('boss-round',{id:b.id,round:b.stage});
  }
  function felt(s,b,e){if(b.hp>0&&b.stage<ROUNDS&&b.hp<=floorOf(b)+1e-6)round(s,b,e)}
@@ -281,6 +288,8 @@ function install(kit){
  function fell(s,b){
   const c=CAST[b.id];s.fallen={id:b.id,x:b.x,y:b.y,cheer:c.cheer,line:c.end(b.name),t:LINGER};
   for(const h of s.hens)if(h.hp>0){h.windTarget=null;h.stun=Math.max(h.stun||0,1.3);h.flop=true}
+  // Everybody breathes out at once, which does the fire no end of good.
+  stoke(s,RULES.stoke);
   api.cheer?.(b,c.line);warn(s,s.fallen.line,0);
  }
  // It has had this shield in the face once already.
@@ -335,6 +344,9 @@ function install(kit){
   if(!plays(b)||!(b.hp>0))return;
   ready(b);b.age+=dt;b.wary=Math.max(0,b.wary-dt);
   if(b.lid&&(b.lid.t+=dt)>4)b.lid=null;
+  // Nobody has laid a hand on it for a while. It goes to see about the oven.
+  const bored=b.age-b.seen>RULES.bored;if(bored&&!b.bored)warn(s,b.name+' is bored. The oven is next!',2.4);
+  b.bored=bored;if(bored)b.special=Math.max(b.special,1);
   // What it still has on, how far its hatches hang open and how far over it has gone.
   if(b.id==='peck')b.bare=b.stage-1;
   if(b.id==='coop'){b.agape=b.stage>1?.62+.2*Math.sin(b.age*9):0;b.tip=cap((b.tip||0)+(b.tipped?4.5:-4)*dt,0,1)}
@@ -366,7 +378,7 @@ function install(kit){
  // It would rather have you than the oven, so a person can always lead it away. The staff have to stand on its toes.
  // One call to the side gates a round, and one more for the Coop, who has the bell. A long fight should not mean a hundred hens.
  const may=b=>!plays(b)||(b.batch||0)<b.stage+(b.id==='coop'?1:0),bite=s=>plays(s.boss)?RULES.bite[heat(s)]:4;
- const lure=(b,e)=>plays(b)&&e.human?RULES.lure:0;
+ const lure=(b,e)=>!plays(b)?0:b.bored?1:e.human?RULES.lure:0;
  return {step,walk,lure,may,bite,felt,fell,parried,shrug,bat,struck,scatter};
 }
 // The line on the left of the board, while something is on its way.

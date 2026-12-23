@@ -635,14 +635,20 @@
  #quickRoute .mbtn{min-height:53px;padding-block:5px}
 }
 @media(max-height:500px) and (orientation:landscape){
- #quickRoute .route-panel{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ #quickRoute .route-panel{grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+ #quickRoute :is(#quickStart,#quickDuel){grid-column:span 3}
  #quickRoute #quickHorde{grid-column:1/-1}
+ /* The last three share a row, so the whole screen shows without a scroll. The list opens to full width. */
+ #quickRoute .route-panel>:is(#tCustom,#tCup,details:not([open])){grid-column:span 2}
+ #quickRoute .route-panel>details:not([open]){display:grid;align-items:center;border-top:0}
+ #quickRoute .route-panel>:is(#tCustom,#tCup) b{font-size:16px;white-space:nowrap}
  #quickRoute .route-panel .mbtn{min-height:41px}
  #quickRoute .heat .heatName{display:none}
  .heat .heatSays,#quickRoute .heat .heatSays{display:block;flex:none;width:112px;font:400 14px/1.15 'Lilita One',sans-serif;color:#ffcc78}
  .heatSays small{display:block;font:800 11px/1.25 Nunito,sans-serif;color:#eed3b0}
  #party.watch .heat{display:flex;align-items:center;gap:8px;flex:0 1 auto}
 }
+@media(max-height:380px) and (orientation:landscape){#quickRoute .route-panel{gap:5px;padding-block:5px}}
 @media(max-height:340px) and (orientation:landscape){#quickRoute .route-panel{gap:4px;padding-block:5px}}
 
 #party{position:fixed;inset:0;background:linear-gradient(#15091699,#160a15cb),url(great-hall.webp) 65% center/cover}

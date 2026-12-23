@@ -1,6 +1,6 @@
 # Custard Knights • Windows production and launch brief
 
-22nd December 2026 | Sparked FM Ltd | 0.3.0-beta.148 | PRIVATE PLAYTEST · STEAM HOLD
+23rd December 2026 | Sparked FM Ltd | 0.3.0-beta.148 | PRIVATE PLAYTEST · STEAM HOLD
 This is the working record. The October beta.5 handoff describes an earlier export.
 
 ## Continue the current build
@@ -2879,9 +2879,25 @@ The first three probes include model preparation and drawing. The last isolates 
 - **Limits.** AI testers and scripted players only. No real phone, pad or iPhone was used. At 667 by 375 some text is still about 9 px. The intermittent crash remains open.
 - **Next.** Rate this build again. Give experts a reason to fear Extra hot. The Sunday Roast boss waits on its own branch for approval of its look.
 
+## Loop 382 - Louder, rowdier and fairer
+
+[The shouts](../docs/shouts.webp) · [Hens that fight back](../docs/hens-fight.webp) · [The Sunday Roast](../docs/sunday-roast.webp) · [Team marks](../docs/team-marks.webp) · [Try it](PLAYTEST.md#hear-the-shouts)
+
+- **Why.** The owner asked for deep knockout shouts and for enemies that attack. AI testers of Beta 147 wanted a fairer couch, clearer teams and rivals worth fearing.
+- **The Herald.** Twelve knockout shouts, fourteen match calls and seven Faction Front calls in one deep voice, picked by the owner. He opens the match, calls the last half minute and the last two knights, and has the last word. One voice at a time. A result waits for a shout to finish. [How the voice was made](voice/herald.json).
+- **Hens fight back.** On Hot and Extra hot a cross hen flies at you, some boot eggs and a gang piles on. A well timed swing swats a pile-on. Extra hot hens crunch through barricades, so it stays the hardest heat whatever you buy. Mild plays exactly as before.
+- **The Sunday Roast.** A guest boss from the second watch. It can only be hurt on its back after a belly flop, one helping a flop. With defences built it now lasts 16 to 37 seconds with one scripted player. It was 6 to 9 when nobody played. From the sixth flop it hurries and its crackling softens. A weak scripted player beside three idle seats finished all 84 fights in 55 seconds or less. Before that, over half ran past a minute.
+- **Rivals.** The top bots read a repeated swing and punish it. Mixing block, dash and thrust still beats them.
+- **Friends.** Just us, or a few bots. A Duel button. Everyone on the sofa is named on the results. Online guests now get the host's result. A dead phone or laptop no longer strands the room, and a friend who rejoins a Cup under the same name gets their seat and points back. A phone that falls asleep between rounds keeps its place. Swings left over from a match no longer skip the results or throw a guest out of the room.
+- **Clear view.** A shout, a notice, a tip and the thumb buttons keep off your own knight and off each other, on a desktop and on three phone sizes.
+- **No more invisible knights.** When a browser restarted its graphics, every knight vanished until the page was reloaded. Beta 147 did it too. They now come straight back.
+- **Checks.** 1418 tests passed. The Windows package, restart, recovery and two-player pairs passed. Each piece was checked by a second AI tester who did not build it.
+- **Limits.** AI testers and scripted players only. No real phone, pad, Mac or person has tried it. In one check Horde drew about 10% slower than Beta 147 on a slowed phone, still inside the time allowed on a PC. Beginners will rarely win on Extra hot. The intermittent crash remains open.
+- **Next.** Real phones and Safari. Save or share the Bonk of the Match. A room code for Faction Front with friends.
+
 ## Sunday Roast branch - A guest boss for the Horde
 
-22nd December 2026. On `claude/sunday-roast`, waiting for sign-off on the look. Not merged.
+22nd December 2026. The owner approved the look, and it went in with Beta 148.
 
 **What it is.** A roast chicken in a gravy boat helmet. It never comes to a first watch. After that the run's own seed gives it wave 5 or wave 10, and one boss wave in three in the Long Night. It never takes Motherclukka's place. The save format did not change.
 

@@ -78,16 +78,19 @@ test('rig export contains weighted mesh geometry, valid indices and attached hel
 
 test('lost knight context releases old poses and restoration permits fresh buffers',()=>{
  const listeners={},window={CKArmourKit:{parts:{}}};
- const surface={addEventListener(key,fn){listeners[key]=fn;}};
+ let sized=0;const surface={addEventListener(key,fn){listeners[key]=fn;},get width(){return 1536;},set width(w){assert.equal(w,1536);sized++;}};
  vm.runInNewContext(fs.readFileSync(path.resolve(__dirname,'../game/armour.js'),'utf8'),{window,document:{createElement:()=>surface}});
  let prevented=false;
  listeners.webglcontextlost({preventDefault(){prevented=true;}});
  assert.ok(prevented);
  assert.equal(window.CKArmour.stats().renderer,'fallback');
  assert.equal(window.CKArmour.prepare([{}],0,false,{}),false);
- listeners.webglcontextrestored();
+ assert.equal(sized,0);listeners.webglcontextrestored();
  assert.equal(window.CKArmour.stats().renderer,'cold');
  assert.equal(window.CKArmour.stats().fault,'');
+ // Chrome gives back a sheet that shows nothing, so every knight was invisible until the page was reloaded.
+ assert.equal(sized,1,'the sheet is sized again');
+ assert.match(fs.readFileSync(path.resolve(__dirname,'../game/gilded.js'),'utf8'),/'webglcontextrestored',\(\)=>\{[\s\S]{0,260}gpuCanvas\.width=gpuCanvas\.width;/);
 });
 
 test('the last witness directs a different five-second scene after the tray returns',()=>{

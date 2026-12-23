@@ -403,6 +403,8 @@ surface.addEventListener('webglcontextlost',event=>{event.preventDefault();if(ro
 surface.addEventListener('webglcontextrestored',()=>{if(root.location?.protocol==='custard:')console.info('CK_CONTEXT cast restored');
  outfits.clear();offline=false;program=null;fault='';cpu=null;cpuFault='';retained.length=0;frames=new WeakMap();
  probeAt=Infinity;failures=0;checkUpload=true;
+ // The browser hands back a sheet that takes every draw and shows none of them. Sizing it again gives it a real one.
+ surface.width=surface.width;
 });
 // The flock wears lighter copies of the same feathers.
 const light={};

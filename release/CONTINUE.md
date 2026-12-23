@@ -1,6 +1,6 @@
 # Pick up Custard Knights on another PC
 
-**22nd December 2026 · Windows 0.3.0-beta.148 · Private playtest · Steam on hold**
+**23rd December 2026 · Windows 0.3.0-beta.148 · Private playtest · Steam on hold**
 
 [Play the preserved Windows copy on the review PC](../build/night/Beta145/Custard%20Knights.exe) · [Current work and launch checks](OVERNIGHT.md) · [Gameplay tour](PLAYTEST.md)
 

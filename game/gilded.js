@@ -67,7 +67,9 @@ function init(){
    if(root.location?.protocol==='custard:')console.info('CK_CONTEXT scenery lost');
   });
   gpuCanvas.addEventListener('webglcontextrestored',()=>{
-   program=null;buf=null;lastKey=null;failed=false;reason='';cache.clear();terrainChanged();
+   program=null;buf=null;lastKey=null;failed=false;reason='';
+   // As with the knights: the sheet comes back blank for good unless it is sized again.
+   gpuCanvas.width=gpuCanvas.width;cache.clear();terrainChanged();
    if(root.location?.protocol==='custard:')console.info('CK_CONTEXT scenery restored');
   });
  }

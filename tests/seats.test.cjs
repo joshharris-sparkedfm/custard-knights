@@ -53,12 +53,15 @@ test('on one team the ring colours differ too, and none of them is the other tea
   for(const ink of inks.slice(1))for(const side of ['#FF5A4E','#FF7F66','#E8434F','#4DA8FF','#6C7CFF','#2EC4B6'])assert.ok(S.apart(ink,side)>90,ink+' near '+side);
  }
  assert.equal(S.ink(3,'#123456',false),'#123456');
+ // Nobody is handed the colour another seat was just shown.
+ const seats=[2,3,4].reduce((all,n)=>[...all,S.look(n,all)],[{color:'#FF5A4E'}]).map(l=>l.color);
+ for(const n of [2,3,4])for(const m of [2,3,4])if(m!==n)assert.ok(S.apart(S.ink(n,'#FF5A4E',true),seats[m-1])>100,'seat '+n+' looks like seat '+m);
 });
 test('one person alone keeps the plain ring and their own colour',()=>{
  const c={G:{mode:'teams'},CKSeats:S,CUST:'#fff',isMine:e=>!!e.human,isTeams:()=>true};vm.createContext(c);vm.runInContext(fn('sofa')+fn('seatInk')+/^const sided=.*$/m.exec(source)[0],c);
  const p2={human:2,color:'#FF7F66'};
  c.G.ents=[p2,{human:0}];assert.equal(c.sofa(),false);assert.equal(c.seatInk(p2),'#FF7F66');
- c.G.ents.push({human:1,color:'#FF5A4E'});assert.equal(c.sofa(),true);assert.equal(c.seatInk(p2),'#FFD23F');
+ c.G.ents.push({human:1,color:'#FF5A4E'});assert.equal(c.sofa(),true);assert.equal(c.seatInk(p2),'#9BE564');
  // The Horde crew are one team, so there each ring keeps the colour of the knight on it.
  c.G.horde={};assert.equal(c.seatInk(p2),'#FF7F66');delete c.G.horde;
  assert.match(part('function footRing(','\n}'),/CKSeats\.paint\(ctx,sofa\(\)\?e\.human:1/);assert.equal(source.split('youLabel(e),seatInk(e)').length-1,3);

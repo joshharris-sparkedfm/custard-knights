@@ -18,8 +18,9 @@
   return {...order[0],house:fresh('house'),helm:fresh('helm'),plume:fresh('plume'),emblem:fresh('emblem'),color};
  }
  // One solid line, long dashes, two thin lines, a row of dots. They read without any colour at all.
- const RINGS=['solid','dashes','double','dots'],INKS=[null,'#FFD23F','#9BE564','#E9DCFF'];
+ const RINGS=['solid','dashes','double','dots'],INKS=[null,'#9BE564','#FFD23F','#E9DCFF'];
  const ring=seat=>RINGS[(Math.max(1,seat)-1)%RINGS.length];
+ // Each is as near as it can be to the colour that seat showed: green for teal, yellow for yellow, lilac for purple.
  // On a team the ring says who you are, and the tunic and health bar say whose side you are on.
  const ink=(seat,color,teams)=>teams&&INKS[(Math.max(1,seat)-1)%INKS.length]||color;
  function paint(c,seat,x,y,w,h,color,line=2.8){

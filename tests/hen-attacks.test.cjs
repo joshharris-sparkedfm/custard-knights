@@ -474,8 +474,10 @@ test('a phone on its side says it too, beside the three heats and always for the
  a.deepEqual(says(1),Array(2).fill('Hens fight back|25% more coins'));a.deepEqual(says(2),Array(2).fill('Hens fight dirty|50% more coins'));a.deepEqual(says(0),Array(2).fill('A gentle flock'));
  a.equal(html.match(/<div class="heat">(<span class="heatName">Horde heat<\/span>)?<span class="heatSays"><\/span><div class="seg" data-k="spice"/g).length,2,'both places a watch starts');
  for(const fn of ['refreshQuick','renderParty']){const at=html.indexOf('\nfunction '+fn+'(');a.ok(html.slice(at,html.indexOf('\nfunction ',at+9)).includes('sayHeat()'),fn)}
- const side=css.slice(css.indexOf('@media(max-height:500px) and (orientation:landscape){\n #quickRoute .route-panel{grid-template-columns:repeat(2'));
+ const side=css.slice(css.indexOf('@media(max-height:500px) and (orientation:landscape){\n #quickRoute .route-panel{grid-template-columns:repeat(6'));
  a.match(css,/^\.heat \.heatSays\{display:none\}/m);a.match(side.slice(0,side.indexOf('\n}')),/\.heat \.heatSays,#quickRoute \.heat \.heatSays\{display:block/);
+ // With that row in, the last three choices share one, or the bottom of the screen is cut off.
+ a.match(side.slice(0,side.indexOf('\n}')),/:is\(#tCustom,#tCup,details:not\(\[open\]\)\)\{grid-column:span 2\}/);
 });
 test('the page loads the attacks before the watch that uses them',()=>{
  const html=read('index.html');const [h,f,w]=['horde','hen-attacks','oven-watch'].map(n=>html.indexOf('<script src="game/'+n+'.js"></script>'));a.ok(h>0&&f>h&&w>f);

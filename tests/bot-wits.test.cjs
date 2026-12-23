@@ -14,7 +14,8 @@ test('walking up and swinging no longer beats Hard and STEVE',()=>{
 });
 test('blocking, stepping back and answering beats mashing',()=>{
  for(const diff of ['hard','steve']){
-  const good=play({diff,player:'skilled'}),bad=play({diff,player:'masher'});
+  // Fifteen rounds each: with seven, one lucky round could turn this over.
+  const good=play({diff,player:'skilled'},15),bad=play({diff,player:'masher'},15);
   a.ok(mean(good,x=>x.place)<mean(bad,x=>x.place)-.5,diff+': '+show(good)+' against '+show(bad));
   a.ok(mean(good,x=>x.deaths)<mean(bad,x=>x.deaths),diff+' punished the careful player more');
  }

@@ -1,0 +1,144 @@
+// Big swings: hold Swing, or tap the big swing button. Played with the page's own rules, two knights on a sofa.
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const Big=require('../game/big-swing.js'),Controls=require('../game/controls.js'),sim=require('./arena-sim.cjs');
+const page=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8').replaceAll('\r',''),STEP=1/60;
+const arena=sim.open();
+// Two people with nothing else about. A is on F, Q, Shift and E. B is on J, U, K and L, 64 away, looking back.
+function pair({gap=64,face=Math.PI}={}){
+ arena.random(sim.seeded(5));Object.assign(arena.cfg,{players:2,map:'courtyard',mode:'ffa',diff:'medium',length:180,chaosSpeed:'normal',teamSplit:false});
+ for(const k in arena.keys)arena.keys[k]=false;
+ arena.SEATS=[{dev:'kb1'},{dev:'kb2'}];arena.newGame(false);arena.initArenaChaos();const G=arena.G,[a,b]=G.ents.filter(e=>e.human).sort((p,q)=>p.human-q.human);
+ G.ents.length=0;G.ents.push(a,b);[a,b].forEach((e,i)=>e.id=i);G.spawnT=G.mayhemAt=G.norrAt=1e9;G.steveDone=true;for(const p of G.pads){p.item=null;p.cd=1e9}
+ const spot=G.floor.filter(p=>[-120,-80,-40,40,80,120,160,200].every(x=>G.floor.some(f=>Math.abs(f.x-p.x-x)<4&&Math.abs(f.y-p.y)<4)))[0];
+ const put=(e,x,f)=>Object.assign(e,{x:spot.x+x,y:spot.y,vx:0,vy:0,hp:3,face:f,protect:0,inv:0,hitLock:0,stun:0,wpn:null,fx:{},atkCd:0,charge:0,swing:0});
+ put(a,0,0);put(b,gap,face);
+ const run=(seconds,each)=>{for(let i=0;i<Math.round(seconds/STEP);i++){arena.update(STEP);each?.(i*STEP);}};
+ return {G,a,b,keys:arena.keys,run};
+}
+const press=(s,key,seconds,each)=>{s.keys[key]=true;s.run(seconds,each);s.keys[key]=false;};
+// Runs until a says so. Freezes do not count: they are pauses, not play.
+function until(s,done,most=4){let t=0;while(t<most){const before=s.G.clock;arena.update(STEP);if(s.G.clock>before)t+=STEP;if(done())return t;}return null;}
+function tapBig(s){press(s,'KeyQ',.05);return until(s,()=>s.a.swing>0);}
+
+test('a quick tap of Swing is still a light swing on the very same step',()=>{
+ const s=pair();s.keys.KeyF=true;arena.update(STEP);
+ assert.ok(s.a.swing>0);assert.equal(s.a.swingKind,'light');s.keys.KeyF=false;s.run(.4);
+ assert.equal(s.b.hp,2);assert.equal(s.a.charge,0,'and nothing starts winding up after it');
+});
+test('holding Swing starts to wind up inside a third of a second and is ready inside one',()=>{
+ const s=pair({gap:200});s.keys.KeyF=true;let start=null,full=null;
+ s.run(1.4,t=>{if(start===null&&s.a.charge>0)start=t;if(full===null&&Big.ready(s.a))full=t;});
+ assert.ok(start!==null&&start<=.55,'started at '+start);assert.ok(full!==null&&full<=1.1,'ready at '+full);assert.ok(full-start>=Big.WIND-.03,'the warning is never shorter than the wind-up');
+ assert.ok(s.a.swing<=0,'it waits for you');s.keys.KeyF=false;arena.update(STEP);assert.equal(s.a.swingKind,'heavy');assert.ok(s.a.swing>0);
+});
+test('one tap of the big swing button winds up and swings by itself',()=>{
+ const s=pair(),t=tapBig(s);assert.ok(Math.abs(t+.05-Big.WIND)<.08,'after '+t);assert.equal(s.a.swingKind,'heavy');s.run(.3);assert.equal(s.b.hp,1);
+});
+test('holding the big swing button waits, and lets go when you do',()=>{
+ const s=pair();press(s,'KeyQ',1.5);assert.equal(s.b.hp,3);assert.ok(Big.ready(s.a));s.run(.3);assert.equal(s.b.hp,1);
+});
+test('a full one takes two hearts, half of one takes one, and less than that never swings',()=>{
+ for(const [charge,hp,kind] of [[Big.FULL,1,'heavy'],[Big.HALF+.02,2,'heavy']]){
+  const s=pair();s.a.charge=charge-.01;s.a.holdT=1;s.a.atkWas=true;s.keys.KeyF=true;arena.update(STEP);s.keys.KeyF=false;s.run(.4);
+  assert.equal(s.b.hp,hp);assert.equal(s.a.swingKind,kind);}
+ const s=pair();s.a.charge=.05;s.a.holdT=1;s.a.atkWas=true;s.keys.KeyF=true;arena.update(STEP);s.keys.KeyF=false;s.run(.4);assert.equal(s.b.hp,3);assert.equal(s.a.charge,0);
+});
+test('nobody is sent off from full health by one swing, whatever full health is',()=>{
+ for(const most of [2,3,8])assert.equal(most-Big.hearts(Big.blow(Big.FULL),most,most,false)>0,true,'full is '+most);
+ assert.equal(Big.hearts(Big.blow(Big.FULL),2,3,false),2,'a hurt one can go');
+ const s=pair();tapBig(s);s.run(.5);assert.ok(!s.b.dead);
+});
+test('it breaks a shield and still takes one heart; a light swing takes none',()=>{
+ const s=pair();s.keys.KeyL=s.keys.KeyH=false;const block=Controls.fresh().keyboard.kb2.block[0];
+ press(s,'KeyQ',.4);s.keys[block]=true;s.run(.1);assert.ok(s.b.blocking);until(s,()=>s.b.hp<3,1);
+ assert.equal(s.b.hp,2);assert.ok(s.b.guardLock>0,'the shield is down');
+ const l=pair();l.keys[block]=true;l.run(.3);press(l,'KeyF',.05);l.run(.3);assert.equal(l.b.hp,3);
+});
+test('a landed one sends them much further than a light swing',()=>{
+ const went=key=>{const s=pair(),x=s.b.x;press(s,key,.05);s.run(1.4);return s.b.x-x;};
+ const light=went('KeyF'),big=went('KeyQ');assert.ok(big>light*1.8&&big>90,`${big.toFixed(0)} against ${light.toFixed(0)}`);
+});
+test('whoever it hits cannot be hit again until they can answer',()=>{
+ const s=pair();tapBig(s);until(s,()=>s.b.hp<3);let free=null,open=null;
+ const from=s.G.clock;s.run(1.2,()=>{if(free===null&&s.b.stun<=0)free=s.G.clock-from;if(open===null&&s.b.hitLock<=0&&s.b.inv<=0)open=s.G.clock-from;});
+ assert.ok(open>=Big.MERCY-.04,'left alone for '+open);assert.ok(open-free>=.15,'and on their feet '+(open-free).toFixed(2)+' s before that ends');
+});
+test('two people taking turns cannot keep one knight on the floor',()=>{
+ // The soonest a second big swing can possibly land after the first.
+ const s=pair();tapBig(s);until(s,()=>s.b.hp<3);const from=s.G.clock;s.keys.KeyQ=true;s.b.hp=3;let again=null;
+ s.run(2,()=>{s.b.x=s.a.x+64;s.b.y=s.a.y;if(Big.ready(s.a))s.keys.KeyQ=false;else if(!(s.a.charge>0)&&s.a.swing<=0)s.keys.KeyQ=!s.keys.KeyQ;if(again===null&&s.b.hp<3)again=s.G.clock-from;});
+ assert.ok(again>=.85,'the next one lands after '+again);
+});
+test('someone who has just come back cannot be hit by one',()=>{
+ const s=pair();s.b.protect=3;tapBig(s);s.run(.4);assert.equal(s.b.hp,3);
+});
+test('being hit while winding up loses it, and it does not start again by itself',()=>{
+ const s=pair();s.keys.KeyQ=true;s.run(.3);assert.ok(s.a.charge>0);press(s,'KeyJ',.05);until(s,()=>s.a.hp<3,1);
+ assert.equal(s.a.hp,2);assert.equal(s.a.charge,0);
+ const t=pair();press(t,'KeyQ',.05);t.run(.2);press(t,'KeyJ',.05);t.run(1.2);assert.equal(t.b.hp,3,'the button forgets it as well');
+});
+test('a dash gets you out of a wind-up',()=>{
+ const s=pair({gap:200});press(s,'KeyQ',.05);s.run(.2);assert.ok(s.a.charge>0);press(s,'ShiftLeft',.02);press(s,'KeyG',.02);assert.equal(s.a.charge,0);s.run(.8);assert.notEqual(s.a.swingKind,'heavy');
+});
+test('you walk slower while winding up',()=>{
+ const far=hold=>{const s=pair({gap:190,face:0});if(hold){s.keys.KeyQ=true;s.run(.1);}const x=s.a.x;s.keys.KeyD=true;s.run(.5);return s.a.x-x;};
+ const free=far(false),slow=far(true);assert.ok(slow<free*.75,`${slow.toFixed(0)} against ${free.toFixed(0)}`);
+});
+test('missing one leaves you with no shield and no swing for half a second',()=>{
+ const s=pair({gap:200});tapBig(s);until(s,()=>s.a.swing<=0);assert.ok(s.a.guardLock>=.45&&s.a.atkCd>=.45);
+ s.keys.KeyE=s.keys.KeyH=true;s.run(.3);assert.ok(!s.a.blocking);s.run(.3);assert.ok(s.a.blocking);
+ const hit=pair();tapBig(hit);until(hit,()=>hit.a.swing<=0);assert.ok(!(hit.a.guardLock>.05),'landing it does not');
+});
+test('sent into a wall they go bonk, and lose no heart for it',()=>{
+ const s=pair();const x=s.b.x;let wall=x;while('.S'.includes(s.G.grid[Math.floor((s.b.y+4-arena.OY)/arena.T)][Math.floor(wall/arena.T)]))wall+=4;
+ s.a.x+=wall-x-70;s.b.x=s.a.x+64>wall-20?wall-22:s.a.x+64;tapBig(s);until(s,()=>s.b.hp<3);const hp=s.b.hp;let most=0;until(s,()=>{most=Math.max(most,s.b.stun);return s.b.flung===0;},.6);
+ assert.equal(s.b.flung,0,'the wall was found');assert.equal(s.b.hp,hp);
+});
+
+/* ---------- rivals ---------- */
+test('every rival gives at least as much warning as you do, and Easy gives nearly twice as much',()=>{
+ for(const [name,l] of Object.entries(Big.levels)){assert.ok(l.slow>=1,name);assert.ok(l.see>=.2,name+' reacts no faster than a person');assert.ok(l.poke+l.dodge<1,name+' misses some');}
+ const L=Big.levels;assert.ok(L.easy.slow>=1.7&&L.easy.poke===0);assert.ok(L.easy.see>L.medium.see&&L.medium.see>L.hard.see&&L.hard.see>L.steve.see);
+});
+test('rivals wind up for as long as their level says before any big swing leaves their arm',()=>{
+ for(const diff of ['easy','medium','hard','steve']){
+  arena.SEATS=null;const since=new Map(),waits=[];
+  for(const seed of [31,32,33])sim.round(arena,{seed,diff,length:90,watch(G){for(const e of G.ents){if(e.charge>0){if(!since.has(e))since.set(e,G.clock);}else{if(e.swing>0&&e.swingKind==='heavy'&&since.has(e))waits.push({full:e.heavyReach,t:G.clock-since.get(e)});since.delete(e);}}}});
+  const full=waits.filter(w=>w.full);assert.ok(full.length>=6,`${diff} tried ${full.length}`);
+  assert.ok(Math.min(...full.map(w=>w.t))>=Big.WIND*Big.levels[diff].slow-.05,`${diff}: ${Math.min(...full.map(w=>w.t)).toFixed(2)}`);
+  assert.equal(waits.length,full.length,diff+' never lets go early');
+ }
+});
+test('a rival notices yours late, then answers it once and sticks to it',()=>{
+ const e={ai:{}},o={id:4,charge:.1},level=Big.levels.hard,at=(now,r)=>Big.spot(e,o,{now,random:()=>r,d:60,far:90,level});
+ assert.equal(at(0,.1),'');assert.equal(at(level.see-.02,.1),'');assert.equal(at(level.see+.02,.1),'poke');assert.equal(at(level.see+.3,.99),'poke');
+ e.ai={};at(0,.6);assert.equal(at(1,.6),'dodge');e.ai={};at(0,.99);assert.equal(at(1,.99),'','some are missed');
+ e.ai={};at(0,.1);assert.equal(Big.spot(e,o,{now:1,random:()=>0,d:400,far:90,level}),'','and not from across the room');
+});
+
+/* ---------- controls ---------- */
+test('every device has a big swing button, and nothing chosen before Beta 149 changes',()=>{
+ const d=Controls.fresh();for(const p of [...Object.values(d.keyboard),...d.pads])assert.ok(p.heavy.length>0);
+ const old=structuredClone(d);for(const p of [...Object.values(old.keyboard),...old.pads])delete p.heavy;for(const p of old.pads)p.block=[2,5,6];
+ old.keyboard.solo.dash=['KeyQ'];old.pads[1].atk=[5];old.pads[1].block=[2];
+ const now=Controls.normalize(old);
+ assert.deepEqual(now.keyboard.solo.dash,['KeyQ']);assert.deepEqual(now.keyboard.solo.heavy,['KeyU'],'the spare one is left');
+ assert.deepEqual(now.pads[1].atk,[5]);assert.ok(!now.pads[1].heavy.includes(5));
+ assert.deepEqual(now.pads[0].heavy,[5]);assert.deepEqual(now.pads[0].block,[2,6],'RB was a third Block');
+ for(const [name,p] of Object.entries(now.keyboard)){const used=Object.values(p).flat();assert.equal(new Set(used).size,used.length,name);}
+});
+test('the Faction Front never sees the button and keeps RB for Block',()=>{
+ const b=Controls.battleBindings(Controls.fresh());assert.equal(b.kb.heavy,undefined);assert.equal(b.pad.heavy,undefined);assert.deepEqual(b.pad.block,[2,5,6]);assert.equal(b.skill,'KeyQ');
+});
+
+/* ---------- online ---------- */
+test('a friend on either build can play with a friend on the other',()=>{
+ const vm=require('node:vm'),body=(name,from,to)=>{const f=page.indexOf('function '+name+'('),a=page.indexOf(from,f),b=page.indexOf(to,a);assert.ok(f>=0&&a>f&&b>a,name);return page.slice(a,b+to.length);};
+ // This build sends 2 for the big button. Beta 148 only asks whether it is there, and swings.
+ const send=body('clientSend','const mv=[','],').slice(0,-1),sent=i=>vm.runInNewContext(send+';mv',{r1:v=>v,clamp:v=>v,NET:{an:0,dn:0},Number,Math,i});
+ assert.equal(sent({heavy:true,atk:false})[2],2);assert.equal(sent({heavy:false,atk:true})[2],1);assert.equal(sent({atk:false})[2],0);assert.equal(sent({heavy:true}).length,8,'the packet is the length Beta 148 expects');
+ const get=body('humanInput','const i=NET.inputs[ent.netId]','return out;'),seat=(row,latch={})=>vm.runInNewContext('(()=>{'+get+'})()',{NET:{inputs:{g:row}},L:latch,ent:{netId:'g'},Number,Math});
+ const old=seat([1,0,1,0,0,.5]);assert.equal(old.atk,true);assert.equal(old.heavy,false,'an older friend holds Swing instead');
+ const now=seat([1,0,2,0,0,.5]);assert.equal(now.atk,false);assert.equal(now.heavy,true);
+ const latch={h:1};assert.equal(seat([0,0,0,0,0,null],latch).heavy,true,'a tap between two steps is kept');assert.equal(latch.h,0,'and used once');
+});

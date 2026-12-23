@@ -5,7 +5,7 @@ const Controls=require('../game/controls.js');
 const page=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8').replaceAll('\r','');
 const line=name=>page.split('\n').find(l=>l.startsWith('function '+name+'('));
 const between=(from,to)=>page.slice(page.indexOf(from),page.indexOf(to,page.indexOf(from)));
-const still=()=>({mx:0,my:0,atk:false,dash:false,block:false,faceTo:null});
+const still=()=>({mx:0,my:0,atk:false,dash:false,block:false,heavy:false,faceTo:null});
 function game({seats=null,people=[1],phone=true,pads=[],input=phone?'touch':'kbm',role=null}={}){
  const c={touchFirst:phone,keyboardSeen:!phone,INPUT:input,touchWanted:true,NET:{role,me:0,menuOpen:false,inputs:{},latch:{}},SEATS:seats,partyGo:false,cfg:{players:people.length},
   G:{ents:people.map(n=>({human:n,face:0,x:0,y:0})),demo:false,over:false},PADS:pads.map(index=>({index,id:'pad-'+index})),classicDevices:new Map(),classicPads:new WeakMap(),

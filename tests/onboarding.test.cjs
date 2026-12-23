@@ -18,13 +18,14 @@ test('movement requires both real displacement and deliberate movement',()=>{
 test('observed actions must be performed in their contextual order',()=>{
  const a=onboarding.create(0,0);a.move(60,0,{mx:1});
  a.action('dash');a.action('guard');assert.equal(a.state().stage,'swing');
- a.action('swing');assert.equal(a.state().stage,'guard');
- a.action('swing');assert.equal(a.state().stage,'guard');
+ a.action('swing');assert.equal(a.state().stage,'big');
+ a.action('swing');assert.equal(a.state().stage,'big','a light one is not a big one');
+ a.action('big');assert.equal(a.state().stage,'guard');
  a.action('guard');a.action('dash');assert.equal(a.state().stage,'ranged');
  a.action('swing');assert.equal(a.state().stage,'ranged','a stab out of the dash is not a shot');
 });
 test('the bow step ends on the very first shot, with no turn needed first',()=>{
- const a=onboarding.create(0,0);a.move(60,0,{mx:1});a.action('swing');a.action('guard');
+ const a=onboarding.create(0,0);a.move(60,0,{mx:1});a.action('swing');a.action('big');a.action('guard');
  a.action('fire');assert.equal(a.state().stage,'dash','a shot before the bow lesson does not count');
  a.action('dash');a.action('fire');
  assert.equal(a.state().completed,true);
@@ -43,7 +44,7 @@ test('the page hands over the bow after the dash and lets the arrow land before 
  c.practice={lesson:onboarding.create(-60,0),shown:null};
  require('node:vm').runInNewContext(cut('function practiceRender','function restorePractice'),c);
  const me=c.G.ents[0],frame=()=>c.practiceObserve(me,{mx:0,my:0});
- c.practiceObserve(me,{mx:1,my:0});for(const kind of ['swing','guard','dash'])c.practiceAction(kind);
+ c.practiceObserve(me,{mx:1,my:0});for(const kind of ['swing','big','guard','dash'])c.practiceAction(kind);
  frame();assert.equal(me.wpn,undefined,'still dashing');
  me.dashT=0;me.dashAtkT=.2;frame();assert.equal(me.wpn,undefined,'a swing now would be a stab');
  me.dashAtkT=0;frame();assert.equal(me.wpn.kind,'bow');
@@ -74,7 +75,7 @@ test('presses left over from the last shot never close the finish card or start 
  assert.match(page,/if\(!ev\.repeat&&!stillSwinging\(\)\)menuActivate\(\)/);assert.match(page,/else if\(\(a\|\|back\)&&!stillSwinging\(\)\)\{ if\(a\) menuActivate\(\); else menuBack\(\); \}/);
 });
 test('retry creates a fresh lesson and cannot carry completed actions',()=>{
- const a=onboarding.create(0,0);a.move(60,0,{mx:1});a.action('swing');a.action('guard');a.action('dash');a.action('fire');
+ const a=onboarding.create(0,0);a.move(60,0,{mx:1});a.action('swing');a.action('big');a.action('guard');a.action('dash');a.action('fire');
  const b=onboarding.create(200,300);assert.equal(b.state().stage,'move');assert.equal(b.state().completed,false);
 });
 test('swings left over from a match never start a rematch or throw a guest out of the room',()=>{

@@ -20,8 +20,8 @@
  // miss, then answered. Nobody hides from a fighter who is holding back. Someone
  // who hides after every swing is hit as the shield comes down, or from behind.
  const plans=Object.freeze({
-  masher:Object.freeze({guard:3.4,bait:2,through:1,press:1.2,bash:.7,nip:.3,circle:.2,heavy:.1,lunge:.2}),
-  calm:Object.freeze({press:5,lunge:3,through:.8,bait:.8,bash:.35,nip:.6,circle:.4,heavy:.4,guard:.2}),
+  masher:Object.freeze({guard:3.4,bait:2,through:1,press:1.2,bash:.7,nip:.3,circle:.2,heavy:.3,lunge:.2}),
+  calm:Object.freeze({press:5,lunge:3,through:.8,bait:.8,bash:.35,nip:.6,circle:.4,heavy:.9,guard:.2}),
   shield:Object.freeze({bash:3,heavy:2.4,through:2,circle:1.6,bait:.6,nip:.3}),
   hider:Object.freeze({beat:3,through:6,bash:.5}),
   hidden:Object.freeze({through:5,press:.4,lunge:3})

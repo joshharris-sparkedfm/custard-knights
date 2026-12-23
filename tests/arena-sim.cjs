@@ -19,7 +19,7 @@ function open(root=path.join(__dirname,'..')){
  c.__scope=new Proxy({},{has:(t,k)=>typeof k==='string'&&!(k in world),get:(t,k)=>k===Symbol.unscopables?undefined:nothing});
  // Held as plain names so a round does not look each one up through the scope.
  const held=['Math','Object','Number','Array','String','JSON','Set','Map','WeakMap','Float32Array','Int16Array','performance','document',...Object.keys(c).filter(k=>/^CK/.test(k)),'undefined'].join();
- const arena=run('(function(){with(__scope){return (function('+held+'){let paused=false;'+code+'\n;return {newGame,update,botInput,initArenaChaos,startSwing,cfg,keys,DIFFS,MODES,NAMES,OY,get T(){return T},get G(){return G},set G(v){G=v},set SEATS(v){SEATS=v}};})('+held+')}})()','index.html');
+ const arena=run('(function(){with(__scope){return (function('+held+'){let paused=false;'+code+'\n;return {newGame,update,botInput,initArenaChaos,startSwing,bigReach,cfg,keys,DIFFS,MODES,NAMES,OY,get T(){return T},get G(){return G},set G(v){G=v},set SEATS(v){SEATS=v}};})('+held+')}})()','index.html');
  arena.random=f=>{world.Math.random=f;};arena.world=world;return arena;
 }
 const maps=['courtyard','frost','factory','dungeon','roof','bog'],HALF=Math.PI/4;

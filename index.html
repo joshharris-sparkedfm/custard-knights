@@ -1889,6 +1889,12 @@ function bombWall(x,y){
  return false;
 }
 // Big swings: hold Swing, or press the big swing button. The rules are in game/big-swing.js.
+// Story borrows Swing for talking and for working things. The big swing button does the same job there.
+function storyInput(inp){
+ if(!inp.heavy)return ADVENTURE.playerInput(inp);
+ const asked={...inp,atk:true,heavy:false},given=ADVENTURE.playerInput(asked);
+ return given===asked?inp:given;
+}
 const windUp=e=>e.human?1:bigLevel().slow,bigLevel=()=>CKBigSwing.levels[String(G.diff.label).toLowerCase()]||CKBigSwing.levels.medium;
 const bigReach=e=>reach(e)*SWINGS.heavy.reachM*COMBAT.reachBonus;
 // Your own is loud. A rival's is heard by whoever is near enough to be hit by it.
@@ -2485,7 +2491,7 @@ function update(dt){
   for(const k in e.fx){ if(k==='big')continue; e.fx[k]-=dt; if(e.fx[k]<=0){ delete e.fx[k]; if(e.lvl) delete e.lvl[k]; if(k==='shield') e.shieldN=0; } }
   if(e.fx.regen){ e.regenT=(e.regenT||0)+dt; if(e.regenT>=6){ e.regenT=0; if(e.hp<maxHp(e)){ e.hp++; floater(e.x,e.y-50,'+1',CUST); burst(e.x,e.y-10,8,[CUST,CREAM],160); sfx('potion'); } } }
   if(e.hp>maxHp(e)) e.hp=maxHp(e);
-  let inp=e.human&&!seatAway(e)?humanInput(e.human,e):G.horde?watchGame.bot(G,e):botInput(e,dt);if(e.human&&G.campaign&&ADVENTURE)inp=ADVENTURE.playerInput(inp);if(e.human&&isMine(e)&&!G.quietStory)productControls(e,inp);
+  let inp=e.human&&!seatAway(e)?humanInput(e.human,e):G.horde?watchGame.bot(G,e):botInput(e,dt);if(e.human&&G.campaign&&ADVENTURE)inp=storyInput(inp);if(e.human&&isMine(e)&&!G.quietStory)productControls(e,inp);
   let {mx,my}=inp;
   if(mirror&&G.ev.owner!==e){mx=-mx;my=-my}
   // The big swing button fires a bow and pecks like any other.
@@ -5016,7 +5022,7 @@ function drawParts(){
    ctx.fillStyle=metalR(p.metal||'steel',0,0,14); ctx.lineWidth=3; ctx.beginPath(); ctx.arc(0,4,14,Math.PI,0); ctx.closePath(); ctx.fill(); ctx.stroke();
    ctx.fillStyle='#120C1C'; ctx.fillRect(-9,-2,18,3.5); ctx.restore(); }
   else if(p.kind==='lightning'){ctx.save();ctx.globalAlpha=lf*(SET.flash?1:.45);ctx.strokeStyle='#9DDCFF';ctx.lineWidth=SET.flash?4:2;ctx.beginPath();ctx.moveTo(p.x,p.y);for(let i=1;i<=5;i++)ctx.lineTo(p.x+(p.tx-p.x)*i/5+(i<5?(i%2?8:-8):0),p.y+(p.ty-p.y)*i/5);ctx.stroke();ctx.restore();}
-  else if(p.kind==='bonk')CKFlockFx.drawStar(ctx,p,SET.flash,quietScenery.matches);
+  else if(p.kind==='bonk'){if(!(p.word>=CKFlockFx.BIG))CKFlockFx.drawStar(ctx,p,SET.flash,quietScenery.matches);}
   else if(p.kind==='conf'){const d=p.size*(1.8-lf);ctx.globalAlpha=lf*.42;ctx.drawImage(impactDust.flour,p.x-d,p.y-d*.7,2*d,d*1.4)}
   else if(p.kind==='spark'){ const cap=ctx.lineCap; ctx.globalCompositeOperation='lighter'; ctx.strokeStyle=p.col; ctx.lineCap='round'; ctx.lineWidth=p.size*.5*lf+1; ctx.beginPath(); ctx.moveTo(p.x,p.y); ctx.lineTo(p.x-p.vx*.035,p.y-p.vy*.035); ctx.stroke(); ctx.globalCompositeOperation='source-over'; ctx.lineCap=cap; } // Dozens at once, so no save and restore.
   else if(p.kind==='ring'){
@@ -5093,8 +5099,10 @@ function bladeSize(e){
 function drawWindUps(inShot){
  for(const e of G.ents)e.bigBlade=e.wpn?1:bladeSize(e);
  for(const e of G.ents)if(windingUp(e)&&inShot(e.x,e.y,130))
-  CKBigSwing.floor(ctx,{x:e.x,y:e.y+6,face:e.face,r:bigReach(e)+12,fill:CKBigSwing.fill(e),clock:G.clock,calm:stillNow(),col:isMine(e)?CUST:G.ents.some(m=>isMine(m)&&isAlly(m,e))?TEAL:TOM});
+  CKBigSwing.floor(ctx,{x:e.x,y:e.y+6,face:e.face,r:bigReach(e)+20,fill:CKBigSwing.fill(e),clock:G.clock,calm:stillNow(),col:isMine(e)?CUST:G.ents.some(m=>isMine(m)&&isAlly(m,e))?TEAL:TOM});
 }
+// The word for a big swing goes over the names and hearts, or nobody can read it.
+function drawBigWords(){for(const p of G.parts)if(p.kind==='bonk'&&p.word>=CKFlockFx.BIG)CKFlockFx.drawStar(ctx,p,SET.flash,quietScenery.matches);}
 function drawGlints(inShot){
  for(const e of G.ents)if(windingUp(e)&&CKBigSwing.ready(e)&&inShot(e.x,e.y,130)){
   const r=e.r*sizeMul(e)*brawlScale(e),side=Math.cos(e.face)<0?1:-1;
@@ -5337,6 +5345,7 @@ function draw(){
   CKChapterArt.status(ctx,x,y,42,e.protect,e.fx.shield,e.charge);
   if(e.blocking||e.guard<1.5)CKTournamentArt.health(ctx,x,y+11,36,e.guard/1.5,e.guardLock>0?TOM:TEAL);
  }
+ drawBigWords();
  ctx.restore();
  ctx.save();ctx.setTransform(dpr*scale,0,0,dpr*scale,dpr*offX,dpr*offY);CKTrifle.surround(ctx,party);ctx.restore();
  if(G.replay){drawSplat();return;}

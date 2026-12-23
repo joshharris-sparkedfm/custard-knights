@@ -142,3 +142,64 @@ test('a friend on either build can play with a friend on the other',()=>{
  const now=seat([1,0,2,0,0,.5]);assert.equal(now.atk,false);assert.equal(now.heavy,true);
  const latch={h:1};assert.equal(seat([0,0,0,0,0,null],latch).heavy,true,'a tap between two steps is kept');assert.equal(latch.h,0,'and used once');
 });
+
+/* ---------- Story and the Horde ---------- */
+const cut=name=>{const at=page.indexOf('\nfunction '+name+'(')+1;assert.ok(at>0,name);return page.slice(at,page.indexOf('\n}',at)+2);};
+test('in Story the button talks and turns winches wherever Swing does, and swings in a fight',()=>{
+ const vm=require('node:vm'),c={busy:true,ADVENTURE:{playerInput:i=>c.busy?{...i,atk:false}:i}};vm.createContext(c);vm.runInContext(cut('storyInput'),c);
+ const talk=c.storyInput({heavy:true,atk:false,mx:1});assert.equal(talk.heavy,false,'no blade comes out over the buns');assert.equal(talk.atk,false);
+ c.busy=false;const fight={heavy:true,atk:false};assert.equal(c.storyInput(fight),fight);const light={atk:true};assert.equal(c.storyInput(light),light);
+ assert.match(page,/if\(e\.human&&G\.campaign&&ADVENTURE\)inp=storyInput\(inp\);/);
+});
+test('against one foe with any number of hearts, big swings are no faster than quick ones',()=>{
+ const rate=(key,on)=>{const s=pair();s.b.campaignMaxHp=s.b.hp=1e4;let f=0;s.run(20,()=>{Object.assign(s.b,{x:s.a.x+60,y:s.a.y,vx:0,vy:0});s.a.vx=s.a.vy=0;s.keys[key]=on(s,f++);});return (1e4-s.b.hp)/20;};
+ const quick=rate('KeyF',(s,f)=>f%8<4),held=rate('KeyF',s=>!Big.ready(s.a)),button=rate('KeyQ',(s,f)=>f%8<4);
+ assert.ok(held<=quick*1.02&&button<=quick*1.02,`${quick} quick, ${held} held, ${button} by button`);assert.ok(button>quick*.6,'and worth doing');
+});
+
+/* ---------- what you see ---------- */
+test('the glowing patch is exactly what it hits',()=>{
+ let far=0,near=1e9;for(let gap=70;gap<150;gap+=2){const s=pair({gap});tapBig(s);const x=s.b.x-s.a.x;s.run(.3);const reach=arena.bigReach(s.a)+s.b.r;if(s.b.hp<3)far=Math.max(far,x-reach);else near=Math.min(near,x-reach);}
+ // The swing carries you a step forward, and the patch is drawn that much bigger. Off it is safe. On it is not.
+ const step=+/CKBigSwing\.floor\(ctx,\{x:e\.x,y:e\.y\+6,face:e\.face,r:bigReach\(e\)\+(\d+)/.exec(page)[1];
+ assert.ok(far<=step,'the last hit is '+far.toFixed(0)+' past the reach and '+step+' are drawn');assert.ok(near>step-10,'the first miss is '+near.toFixed(0)+' past it');
+});
+const pen=()=>{const log=[],c=new Proxy({},{get:(t,k)=>k in t?t[k]:(...a)=>{log.push([k,...a.map(v=>typeof v==='number'?+v.toFixed(3):v)]);},set:(t,k,v)=>{log.push([k,typeof v==='number'?+v.toFixed(3):v]);return true;}});return {c,log};};
+test('it fills as it builds, changes when it is ready, and keeps still for calm settings',()=>{
+ const floor=(fill,clock,calm)=>{const p=pen();Big.floor(p.c,{x:0,y:0,face:0,r:100,fill,clock,calm,col:'red'});return p.log;},arcs=log=>log.filter(r=>r[0]==='arc').map(r=>r[3]);
+ assert.ok(Math.min(...arcs(floor(.3,0)))<Math.min(...arcs(floor(.8,0))));assert.deepEqual([...new Set(arcs(floor(1,0)))],[100]);
+ assert.notDeepEqual(floor(.99,0).filter(r=>r[0]==='strokeStyle'),floor(1,0).filter(r=>r[0]==='strokeStyle'));
+ assert.notDeepEqual(floor(1,.1,false),floor(1,.16,false));assert.deepEqual(floor(1,.1,true),floor(1,.16,true));
+ const glint=(age,clock,calm)=>{const p=pen();Big.glint(p.c,{x:0,y:0,size:10,age,clock,calm});return p.log;};
+ assert.notDeepEqual(glint(.05,.1,false),glint(.3,.2,false));assert.deepEqual(glint(.05,.1,true),glint(.3,.2,true));
+});
+test('the sword grows with the wind-up and is its own size again afterwards',()=>{
+ const vm=require('node:vm'),c={CKBigSwing:Big,Math};vm.createContext(c);vm.runInContext(cut('bladeSize'),c);
+ const at=o=>c.bladeSize({charge:0,swing:0,...o});assert.equal(at({}),1);assert.ok(at({charge:.1})>1&&at({charge:.3})>at({charge:.1})&&at({charge:Big.FULL})>=1.8);
+ assert.equal(at({swing:.2,swingKind:'light'}),1);assert.ok(at({swing:.2,swingKind:'heavy',heavyReach:true})>=1.8);assert.ok(at({swing:.01,swingKind:'heavy',heavyReach:true})<1.2);
+ assert.match(fs.readFileSync(path.join(__dirname,'../game/armour.js'),'utf8'),/if\(e\.bigBlade>1&&!weapon/);
+ assert.match(cut('drawWindUps'),/e\.bigBlade=e\.wpn\?1:bladeSize\(e\)/);
+});
+test('on a phone the Swing button fills, then says to let go',()=>{
+ const vm=require('node:vm'),marks=new Set(),style={},b={classList:{toggle:(k,on)=>on?marks.add(k):marks.delete(k)},style:{setProperty:(k,v)=>style[k]=v},textContent:'Swing'},e={human:1,charge:0},pad={hidden:false};
+ const c={$:id=>id==='touch'?pad:b,touchSeat:()=>1,NET:{role:null},G:{ents:[{human:0,charge:.35},e],quietStory:false},windingUp:o=>o.charge>0,CKBigSwing:Big,Math};vm.createContext(c);vm.runInContext(cut('swingDial'),c);
+ const say=charge=>{e.charge=charge;c.swingDial();return [b.textContent,+style['--wind'],[...marks].join()];};
+ assert.deepEqual(say(0),['Swing',0,'']);assert.deepEqual(say(Big.HALF),['Swing',.5,'winding']);assert.deepEqual(say(Big.FULL),['Let go!',1,'winding,ready']);assert.deepEqual(say(0),['Swing',0,'']);
+ c.G.quietStory=true;c.swingDial();assert.equal(b.textContent,'Interact');
+ const css=fs.readFileSync(path.join(__dirname,'../game/thumb-pad.css'),'utf8');assert.match(css,/#bSwing::after\{[^}]*var\(--wind,0\)/s);assert.match(css,/#bSwing\.ready\{/);
+});
+test('it has words and sounds of its own, and an older friend sees a plain star',()=>{
+ const F=require('../game/flock-fx.js');assert.equal(F.BLOWS.length,4);F.BLOWS.forEach((w,i)=>assert.equal(F.said(F.BIG+i),w));assert.equal(F.said(-1),'');assert.ok(F.WORDS.length<=F.BIG,'no number means two things');assert.equal(F.said(0),F.WORDS[0]);
+ for(const k of ['charge','bigReady','bigSwing','wallop'])assert.ok(page.includes("k==='"+k+"')"),k);
+});
+test('the first match says how, once, for whatever is in your hands',()=>{
+ const vm=require('node:vm'),c={NET:{role:null},G:{ents:[{human:1}]},INPUT:'touch',SEATS:null,classicDevices:new Map(),CONTROLS:Controls.fresh(),CKControls:Controls,touchSeat:()=>1,keyboardProfile:()=>'solo'};vm.createContext(c);vm.runInContext(cut('bigKey')+page.split('\n').find(l=>l.startsWith('function bigTip(')),c);
+ assert.match(c.bigTip({human:1}),/^Hold Swing/);c.INPUT='kbm';assert.match(c.bigTip({human:1}),/^Press Q /);c.INPUT='pad';c.classicDevices.set(1,{dev:'pad',idx:0});assert.match(c.bigTip({human:1}),/^Press RB /);
+ for(const i of ['touch','kbm','pad']){c.INPUT=i;assert.ok(c.bigTip({human:1}).length<70);}
+});
+test('the big word is drawn once, over the names and hearts',()=>{
+ const F=require('../game/flock-fx.js'),vm=require('node:vm'),drawn=[],c={CKFlockFx:{BIG:F.BIG,drawStar:(x,p)=>drawn.push(p.word)},G:{parts:[{kind:'bonk',word:F.BIG+1},{kind:'bonk',word:2},{kind:'bonk',word:-1},{kind:'star'}]},ctx:{},SET:{flash:true},quietScenery:{matches:false}};
+ vm.createContext(c);vm.runInContext(page.split('\n').find(l=>l.startsWith('function drawBigWords(')),c);c.drawBigWords();assert.deepEqual(drawn,[F.BIG+1]);
+ assert.match(cut('drawParts'),/if\(p\.kind==='bonk'\)\{if\(!\(p\.word>=CKFlockFx\.BIG\)\)/);
+ const from=page.indexOf('\nfunction draw(){'),order=['drawParts();','drawYou(e)','drawBigWords();','drawHUD();'].map(k=>page.indexOf(k,from));assert.deepEqual([...order].sort((p,q)=>p-q),order);
+});

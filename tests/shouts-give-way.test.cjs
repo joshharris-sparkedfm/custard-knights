@@ -26,7 +26,7 @@ function stage({w=844,h=390,text='normal',knight=YOU,lens,extra={}}={}){
   isMine:e=>e.human===1,headTop:e=>e.y-UP+43,clamp:(v,a,b)=>Math.max(a,Math.min(b,v)),hudPx:n=>INPUT==='touch'?Math.max(18,n):n,lgrad(){},document:{querySelector:()=>null},THUMBS:{left:152,right:178,low:156,high:190},
   G:{ents:[me],mode:'ffa',clock:20,roundId:'r',banner:null,...extra}};
  c.look=()=>{const hw=stW/2/scale,hh=stH/2/scale;c.offX=stW/2-scale*(hw*2>=1280?640:c.clamp(me.x,hw,1280-hw));c.offY=stH/2-scale*(hh*2>=800?400:c.clamp(me.y-28,hh,800-hh));};
- vm.createContext(c);
+ c.sided??=()=>false;c.markFoot??=()=>0;vm.createContext(c);
  vm.runInContext([line('const BIG_TEXT='),line('function enlarge('),line('const bottomBars='),cut('let noticeHalf=',';\n'),cut('function noticeTop('),cut('function drawNotice('),line('let ownTags='),cut('function ownBox('),cut('function placeShout('),cut('const youSize=','\n'),cut('function underWords(')].join('\n'),c);
  const code=page.slice(page.indexOf(' drawBanter();\n')+15,page.indexOf('\n}\n',page.indexOf(' drawBanter();\n')));
  vm.runInContext('function topWords(){noticeAt=G.banner?noticeTop():noticeAt;\n'+code+'\n}',c);
@@ -119,4 +119,14 @@ test('in a crowd a shout picks a side and keeps to it while you run up and down 
   assert.ok(mine<=3,`${w}x${h} ${text}: ${mine} hops in one shout`);hops+=mine;
  }
  assert.ok(hops<shouts*.6,hops+' hops in '+shouts+' shouts');
+});
+test('by the top wall in a team match a shout keeps off your label, which hangs below your team mark',()=>{
+ let seen=0;for(const [w,h] of SCREENS)for(const text of ['normal','large'])for(const call of CALLS)for(const y of [90,110,130]){
+  const s=stage({w,h,text,knight:{x:640,y}}),foot=46;s.c.sided=()=>true;s.c.markFoot=()=>foot;s.show(call);
+  for(let i=0;i<40;i++){
+   const f=s.frame(1/30);if(!landed(f)||!s.live.live)continue;const c=s.c,label=(c.offY+c.scale*(y+foot+40*vm.runInContext('youSize()',c))-c.hudY)/c.hudS;
+   for(const b of f.shout){seen++;assert.ok(b.top>=label-1||b.bottom<=f.you.top+1,`${b.text} is on your label: ${w}x${h} ${text} ${call} at ${y}`);}
+  }
+ }
+ assert.ok(seen>500,'shouts were shown: '+seen);
 });

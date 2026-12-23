@@ -37,6 +37,15 @@ const players={
  // Walks to the nearest knight and swings. Nothing else.
  masher:()=>{let f=0;return{late:5,step(me,pic,K,clear){f++;const n=nearest(pic,me);if(!n){walk(K,null);K.KeyF=false;return}
   walk(K,n.d>54?clear(n.a):n.d>30?n.a:null);K.KeyF=n.d<96&&(f%8)<4;}}},
+ // Swings on a beat and hides behind the shield in between. Never looks at anybody.
+ rhythm:()=>{let f=0;return{late:13,step(me,pic,K,clear){f++;K.ShiftLeft=false;const n=nearest(pic,me);if(!n){walk(K,null);K.KeyF=K.KeyE=false;return}
+  const beat=f%36,close=n.d<120;walk(K,n.d>56?clear(n.a):n.d>25?n.a:null);K.KeyF=close&&beat<4;K.KeyE=close&&beat>=12&&beat<34&&!me.wpn;}}},
+ // Swings as soon as he can and hides whenever he cannot.
+ hider:()=>{let f=0;return{late:13,step(me,pic,K,clear){f++;K.ShiftLeft=K.KeyE=K.KeyF=false;const n=nearest(pic,me);if(!n){walk(K,null);return}
+  walk(K,n.d>56?clear(n.a):n.d>25?n.a:null);if(!me.wpn&&me.atkCd>.05&&me.swing<=0&&n.d<115&&me.guard>.3)K.KeyE=true;else K.KeyF=n.d<92&&f%8<4;}}},
+ // Dashes at the nearest knight whenever he can, swinging all the way.
+ dasher:()=>{let f=0;return{late:6,step(me,pic,K,clear,open){f++;K.KeyE=K.ShiftLeft=false;const n=nearest(pic,me);if(!n){walk(K,null);K.KeyF=false;return}
+  walk(K,n.d>56?clear(n.a):n.d>30?n.a:null);K.ShiftLeft=me.dashCd<=0&&n.d>80&&n.d<200&&open(n.a,60)&&open(n.a,120);K.KeyF=n.d<130&&f%10<4;}}},
  // The same idea from someone who has never held a controller.
  clumsy:r=>{let f=0,a=null,go=false;return{late:20,step(me,pic,K,clear){f++;if(f%18===1){const n=nearest(pic,me);go=!!n&&n.d<100;a=n&&n.d>58?n.a+(r()<.15?(r()-.5)*2.4:0):null;}
   walk(K,a===null?null:clear(a));K.KeyF=go&&f%26<5;}}},

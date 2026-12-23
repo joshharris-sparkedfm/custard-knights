@@ -15,7 +15,7 @@ function view({w,h,me,text='normal',SET={},extra={}}){
   SET:{shake:1,text,...SET},isMine:e=>e===me,clamp:(v,a,b)=>Math.max(a,Math.min(b,v)),CKMatchRibbon:Ribbon,HUD_H:stH/hudS,hudS,hudX:(stW-1280*hudS)/2,hudY:0,headTop:e=>e.y-74,hudPx:n=>Math.max(18,n),NUN:'x',CUST:'',CREAM:'',bottomBars:()=>0,
   rr:(k,x,y,rw,rh)=>news.push({left:x,right:x+rw,top:y,bottom:y+rh}),ctx:{save(){},restore(){},fill(){},fillText(){},measureText:s=>({width:String(s).length*9.6})},
   G:{ents:[me],mode:'ffa',clock:9,roundId:'r',feed:[],...extra}};
- Object.assign(me,{laps:0,cp:0,dead:false,human:1});vm.createContext(c);
+ Object.assign(me,{laps:0,cp:0,dead:false,human:1});c.sided??=()=>false;c.markFoot??=()=>0;vm.createContext(c);
  const at=page.indexOf(' if(!G.campaign&&G.feed.length){');
  vm.runInContext(cut('function thumbsOn(){','}\n')+cut('const THUMBS=',';\n')+cut('function underThumb(','}\n')+cut('function nextGoal(','}\n')+cut('function soleRival(','}\n')+cut('function leanView(')+cut('function updateCamera(){')+line('let ownTags=')+'\n'+cut('function underWords(')+cut('function ownBox(')+
   'function newsNow(){const W=1280,H=HUD_H;'+page.slice(at,page.indexOf('\n drawCards();',at))+'}',c);

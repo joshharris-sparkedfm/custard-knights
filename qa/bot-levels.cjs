@@ -2,7 +2,7 @@
 // How hard is each difficulty? Plays whole rounds in Node, without a browser.
 //   node qa/bot-levels.cjs [rounds] [levels] [players] [first seed] [key=value ...]
 //   node qa/bot-levels.cjs 40 steve,hard masher,skilled 2001 mode=ffa root=../older-copy
-// Players: masher, clumsy, skilled (see tests/arena-sim.cjs) or bots.
+// Players: masher, rhythm, hider, dasher, clumsy, skilled (see tests/arena-sim.cjs) or bots.
 const {open,round}=require('../tests/arena-sim.cjs');
 const [rounds=20,levels='easy,medium,hard,steve',players='masher,skilled,bots',first=1,...more]=process.argv.slice(2);
 const {root,...options}=Object.fromEntries(more.map(x=>x.split('=')));

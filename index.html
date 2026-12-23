@@ -1751,7 +1751,7 @@ function hurt(b,a,dmg,o={}){
  if(o.blade&&a&&a!==b&&!b.fx.shield&&!b.chick&&counterStrike(a))kb*=1.5;
  kb*=1+.2*(maxHp(b)-Math.max(0,b.hp));
  b.vx+=dx/d*kb; b.vy+=dy/d*kb;
- if(a&&a!==b) b.lastHit={by:a,t:G.clock}; b.lastSrc=o.src||'sword';
+ if(a&&a!==b){b.lastHit={by:a,t:G.clock};noteHabit(b,'knocks');} b.lastSrc=o.src||'sword';
  b.hitLock=.25; if(melee||dmg>0){ b.combo=0; b.stun=Math.max(b.stun,o.stunT!==undefined?o.stunT:melee?.18:.08); b.swing=0; b.charge=0; b.holdT=0; }
  if(a&&a!==b&&a.hot&&G.hot&&melee&&!b.chick&&G.clock-G.hot.passT>.6){ a.hot=false; b.hot=true; G.hot.holder=b; G.hot.passT=G.clock; floater(b.x,b.y-64,'HOT PIE!',TOM); say(a,pick(['Catch!','All yours!','Not it!']),1); if(isMine(b)) tip('hotpie','You have the hot pie. Whack anyone to pass it before it blows.'); sfx('stack'); }
  if(b.chick&&!o.force){ b.stun=Math.max(b.stun,.15); if(Math.random()<.5) say(b,pick(['BAWK!','Oi!','Rude']),.8); sfx('bawk'); if(b.carry) dropPie(b); return; }
@@ -1807,6 +1807,8 @@ function storyTarget(e,range){
 // The words sit at his feet: on a phone the goal panel covers his head.
 function tooFar(e){G.floaters=G.floaters.filter(f=>f.miss!==e.id);G.floaters.push({miss:e.id,x:e.x,y:e.y+88,text:'STEP CLOSER',col:CREAM,big:true,t:.9});}
 const rivalNear=e=>G.ents.some(o=>o!==e&&alive(o)&&!isAlly(e,o)&&Math.hypot(o.x-e.x,o.y-e.y)<reach(e)+40+o.r*sizeMul(o));
+// What anyone watching could tell you about how this knight fights.
+function noteHabit(e,what){const l=e[what]||(e[what]=[]);l.push(G.clock);if(l.length>8)l.shift();}
 function startSwing(e,kind){ if(G.practice&&e.human)practiceAction('swing');const S=SWINGS[kind]; e.swingKind=kind; (e.swings||(e.swings=[])).push(G.clock); if(e.swings.length>8) e.swings.shift(); e.swingDur=S.dur; e.swing=S.dur; e.atkCd=S.cd; e.hitSet=[]; e.crateHit=false; e.hitLanded=false;
  COMBAT.beginCut(e,kind,G.clock);
  e.strikeId=G.strikeId=(G.strikeId||0)+1;
@@ -2279,7 +2281,7 @@ function botInput(e,dt){
   if(e.dashCd<=0&&Math.hypot(ai.gx-e.x,ai.gy-e.y)>160&&clearWalk(e.x,e.y,ai.gx,ai.gy)&&Math.random()<D.dash*dt*2) dash=true;
  } else if(Tg&&alive(Tg)){
   const dx=Tg.x-e.x,dy=Tg.y-e.y,d=Math.hypot(dx,dy)||1,ux=dx/d,uy=dy/d, see=los(e.x,e.y,Tg.x,Tg.y), w=e.wpn;
-  const crowd=D.see&&w&&ai.flee<=0&&d<130?CKWits.crowded(e,Tg,{now:G.clock,random:Math.random,skill:D,d,near:reach(e)+Tg.r*sizeMul(Tg),far:reach(Tg)+e.r*sizeMul(e),facing:Math.abs(angDiff(Math.atan2(-dy,-dx),Tg.face))<1.3}):'';
+  const crowd=D.see&&w&&ai.flee<=0&&d<220?CKWits.crowded(e,Tg,{now:G.clock,random:Math.random,skill:D,d,near:reach(e)+Tg.r*sizeMul(Tg),far:reach(Tg)+e.r*sizeMul(e),facing:Math.abs(angDiff(Math.atan2(-dy,-dx),Tg.face))<1.3}):'';
   if(crowd){mx=-ux*.6;my=-uy*.6;ai.blockT=Math.max(ai.blockT,dt*1.5);faceTo=ai.blockFace=Math.atan2(dy,dx);atk=crowd==='bash'&&e.blocking&&!e.atkWas;}
   else if(ai.flee>0){ const p=awayPoint(e,Tg.x,Tg.y,220), v=steer(e,p.x,p.y); mx=v.x;my=v.y; }
   else if(w&&(w.kind==='bow'||w.kind==='cannon'||CKWeapons.isRanged(w.kind))){
@@ -2432,6 +2434,7 @@ function update(dt){
   e.hadBlockInput=physicalGuard;
   if(wantBlock){ if(!e.blocking) e.blockAge=0; else e.blockAge+=dt; e.guard-=dt; if(e.guard<=0){ lowerGuard(e,false); wantBlock=false; } }
   else { e.blockAge=99; e.guard=Math.min(1.5,e.guard+dt); }
+  if(wantBlock&&!e.blocking)noteHabit(e,'shields');
   e.blocking=wantBlock;
   if(G.practice&&e.human&&e.blocking)practiceAction('guard');
   e.aiming=Number.isFinite(inp.faceTo);
@@ -2456,7 +2459,7 @@ function update(dt){
   else if(inp.dash||e.dashT>0)e.atkBuf=Math.min(.2,e.atkBuf||0);
   if(inp.atk&&!e.waitForTrigger) e.holdT+=dt; else e.holdT=0;
   if(inp.dash) e.dashBuf=.15; else if(e.dashBuf>0) e.dashBuf-=dt;
-  if(e.dashBuf>0&&e.dashCd<=0&&e.slip<=0&&e.charge<=0&&e.stun<=0){ e.dashBuf=0; const dl=Math.hypot(mx,my); const dx=dl>.1?mx/dl:Math.cos(e.face), dy=dl>.1?my/dl:Math.sin(e.face); e.vx=dx*COMBAT.dashSpeed;e.vy=dy*COMBAT.dashSpeed;e.dashT=COMBAT.dashTime;e.dashCd=COMBAT.dashCooldown;e.blocking=false; if(!e.fx.ghost)dust(e.x,e.y+12,8); if(e.human)sfx('dash'); G.stats.dashes++;if(G.practice&&e.human)practiceAction('dash'); }
+  if(e.dashBuf>0&&e.dashCd<=0&&e.slip<=0&&e.charge<=0&&e.stun<=0){ e.dashBuf=0; const dl=Math.hypot(mx,my); const dx=dl>.1?mx/dl:Math.cos(e.face), dy=dl>.1?my/dl:Math.sin(e.face); e.vx=dx*COMBAT.dashSpeed;e.vy=dy*COMBAT.dashSpeed;e.dashT=COMBAT.dashTime;e.dashCd=COMBAT.dashCooldown;e.blocking=false; if(!e.fx.ghost)dust(e.x,e.y+12,8); if(e.human)sfx('dash'); G.stats.dashes++;noteHabit(e,'dashes');if(G.practice&&e.human)practiceAction('dash'); }
   const canAct=!isChicken(e)&&e.slip<=0&&e.stun<=0&&!e.carry;
   // Block spends the whole Swing press, even across a stun, failed bash
   // or weapon swap. A sword already drawn still commits on release.
@@ -3586,7 +3589,9 @@ const sided=()=>isTeams(G.mode)&&!G.horde;
 // A knight pressed against the back of a block would lose the team mark behind
 // it. In that spot it goes on top of the block, once the block is drawn.
 const markY=e=>e.y+e.r*sizeMul(e)*1.16*brawlScale(e);
-function markBehindBlock(e){const row=trow(markY(e));return e.falling<=0&&row>trow(e.y)&&solid(tcol(e.x),row);}
+// Where a tag may start when it has to hang under the boots: below the mark.
+const markFoot=e=>sided()&&!e.hero?markY(e)-e.y+Math.max(e.r*sizeMul(e)*.62*brawlScale(e),10/scale)*.87+3:0;
+function markBehindBlock(e){const row=trow(markY(e)+12);return e.falling<=0&&row>trow(e.y)&&[-14,0,14].some(d=>solid(tcol(e.x+d),row));}
 function drawKnight(e){
  const s=sizeMul(e), r=e.r*s, t=G.clock, sp=Math.hypot(e.vx,e.vy), moving=sp>30;
  const bob=e.fx.steve?0:moving?strideLift(e.walk)*3.5*s:Math.sin(t*3+e.id)*1.1*s;
@@ -3908,7 +3913,7 @@ function brawlLabels(live){
   const hearts=below+6;if(lives)below+=12;
   const ammo=below+3;if(e.wpn)below+=11;
   const guard=below+2;if(mine&&(e.blocking||e.guard<1.5))below+=10;
-  entries.push({e,mine,head,...size(name),slim:name?size(false):null,first:!!(e.human||e.hot||e.carry||bounty),was:was?.at,keep:mine&&!!was?.at&&was.at!=='slid'&&G.clock-was.since<.6,below,hearts,ammo,guard});
+  entries.push({e,mine,head,foot:Math.max(20,markFoot(e)),...size(name),slim:name?size(false):null,first:!!(e.human||e.hot||e.carry||bounty),was:was?.at,keep:mine&&!!was?.at&&was.at!=='slid'&&G.clock-was.since<.6,below,hearts,ammo,guard});
  }
  const slots=CKTournamentArt.brawlPlates(entries,left,right,(hudY+hudS*88-offY)/scale,(stH-offY)/scale-12);
  for(const [e,slot] of slots){const at=slot.at||'';if(tagWas.get(e)?.at!==at)tagWas.set(e,{at,since:G.clock});}
@@ -3987,7 +3992,7 @@ function drawYou(e){
  // Point up from the boots if the ribbon or a carried item covers the crest.
  const y=headTop(e)-23,low=underWords(e),below=!!low||e.hot||e.carry||offY+scale*(y-25)<hudY+hudS*79;
  const k=youSize();
- ctx.save();ctx.translate(e.x,below?low||e.y+49:y);ctx.scale(k,k);CKTournamentArt.marker(ctx,0,0,youLabel(e),seatInk(e),below);ctx.restore();
+ ctx.save();ctx.translate(e.x,below?low||e.y+Math.max(49,sided()?markFoot(e)+34*k:0):y);ctx.scale(k,k);CKTournamentArt.marker(ctx,0,0,youLabel(e),seatInk(e),below);ctx.restore();
 }
 function arrivalLight(e){
  // Let the normal YOU / seat label do the pointing. Illuminate the
@@ -4093,7 +4098,7 @@ function ownBox(e){
  // High up, it always goes below them.
  // Behind the words in Horde his life bar goes down there too.
  const top=y(headTop(e)-23-24*k),low=underWords(e);
- return {left:x(e.x-36),right:x(e.x+36),top,bottom:low?y(low+Math.max(6*k,27-7*k)):top<118?Math.max(y(e.y+54),118+32*k*s):y(e.y+28)};
+ return {left:x(e.x-36),right:x(e.x+36),top,bottom:low?y(low+Math.max(6*k,27-7*k)):top<118?Math.max(y(e.y+Math.max(54,sided()?markFoot(e)+40*k:0)),118+32*k*s):y(e.y+28)};
 }
 // The shout keeps clear of the score, a notice, a tip at the top and your own knight. What to do
 // matters more than what you did, so the shout is always the one that moves.
@@ -5493,7 +5498,15 @@ function updateCamera(){
   // One range for both widths, or the view snaps sideways as it closes in.
   offX=stW/2-scale*clamp(cam.x,Math.min(hw,W/2),Math.max(W-hw,W/2)+thumbs*1.75*low);
   offY=stH/2-scale*(hh*2>=H?H/2:clamp(cam.y,hh,H-hh+thumbs));
-  leanView(me);return;
+  leanView(me);
+  // A portal or a comeback puts you somewhere else at once. The view travels
+  // there in under half a second, so nobody has to look for themselves again.
+  const jumped=!fresh&&Math.hypot(me.x-cam.stood.x,me.y-cam.stood.y)>70;
+  if(fresh)cam.slide=null;else if(jumped)cam.slide={x:cam.mid.x-offX-scale*W/2,y:cam.mid.y-offY-scale*H/2,left:1};
+  else if(cam.slide)cam.slide.left-=dt/.36;
+  if(cam.slide?.left>0){const u=cam.slide.left,k=u*u*(3-2*u);offX+=cam.slide.x*k;offY+=cam.slide.y*k;}
+  cam.stood={x:me.x,y:me.y};cam.mid={x:offX+scale*W/2,y:offY+scale*H/2};
+  return;
  }
  cam.follow=null;cam.on=false;scale=fitS;offX=fitX;offY=fitY;
  // The whole arena still slides aside when your knight would be standing under a button.

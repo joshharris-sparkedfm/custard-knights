@@ -130,7 +130,7 @@
   const box=(p,x,y,under=false)=>({p,x,y,under,a:x-p.span/2,b:x+p.span/2,min:y-p.above,max:y+p.below});
   const clear=(a,b)=>a.a>=b.b||b.a>=a.b||a.min>=b.max+4||b.min>=a.max+4;
   const across=(p,x)=>fit(x,left+p.span/2,right-p.span/2);
-  const over=p=>p.head-p.below-3,feet=p=>fit(p.e.y+20+p.above,ceiling+p.above,floor-p.below);
+  const over=p=>p.head-p.below-3,boots=p=>p.e.y+(p.foot||20)+p.above,feet=p=>fit(boots(p),ceiling+p.above,floor-p.below);
   // Would this tag sit on that knight? The painted bar is narrower than the room kept for it.
   // A tag that has already moved needs a clear gap to move back, so it never flickers.
   const covers=(o,t,top=t.y-9,slack=0)=>t.x-23-slack<o.e.x+20&&t.x+23+slack>o.e.x-20&&top<o.e.y-22+slack&&t.max>o.head+8-slack;
@@ -152,7 +152,7 @@
   const home=p=>{const t=put(p,'',0,over(p));return t.min<ceiling?put(p,'under',0,feet(p)):t;};
   const spots=p=>{
    const y=Math.max(over(p),ceiling+p.above),slide=entries.flatMap(o=>o===p?[]:[o.e.x-43.5-p.e.x,o.e.x+43.5-p.e.x]).filter(d=>Math.abs(d)<=27).sort((a,b)=>Math.abs(a)-Math.abs(b));
-   return [home(p),...slide.map(d=>put(p,'slid',d,over(p))),...[0,...slide].map(d=>put(p,'under',d,p.e.y+20+p.above)),
+   return [home(p),...slide.map(d=>put(p,'slid',d,over(p))),...[0,...slide].map(d=>put(p,'under',d,boots(p))),
     ...[y,y+38].flatMap(y=>(p.was==='left'?[-1,1]:[1,-1]).map(d=>put(p,d<0?'left':'right',d*52,y))),put(p,'worn',0,p.e.y-16)].filter((t,i)=>!i||t.min>=ceiling&&t.max<=floor);
   };
   // Two of them in one spot stand side by side, in the order their knights stand.
@@ -190,7 +190,7 @@
    }
    if(!spot&&q.above<=20)spot=worn(q);
    // At the top wall there is no room overhead. Boots will do if nobody is standing there.
-   if(!spot&&!home){const t=box(q,across(q,q.e.x),feet(q),true);if(t.y===q.e.y+20+q.above&&Math.abs(t.x-q.e.x)<=27&&free(t)&&entries.every(o=>o===p||clear(body(o),t)))spot=t;}
+   if(!spot&&!home){const t=box(q,across(q,q.e.x),feet(q),true);if(t.y===boots(q)&&Math.abs(t.x-q.e.x)<=27&&free(t)&&entries.every(o=>o===p||clear(body(o),t)))spot=t;}
    if(spot){spot.full=p;placed.push(spot);}else slots.set(p.e,{...p,x:p.e.x,y:over(p),hidden:true,under:false,min:over(p)-p.above,max:over(p)+p.below});
   }
   for(let i=0;i<placed.length;i++){

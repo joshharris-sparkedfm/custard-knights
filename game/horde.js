@@ -11,6 +11,16 @@ const BOSSES=Object.freeze({
 // takes, and needs more of it: it spends half the fight lying on its back.
 const HEARTY=1.65;
 const ROAST=Object.freeze({id:'roast',name:'The Sunday Roast',warning:'Too crispy to cut! Dodge its flop, then carve it on its back.'});
+// How big a boss is when it walks in. BOSSES keeps the plain number, and what the crew brings to the fight is weighed
+// here and nowhere else: how hot they asked for it, how many people came and how many recipes they hold.
+// The Long Night is one heat for everybody. The Roast is served in helpings, so its own numbers already fit any crew.
+const SIZE=Object.freeze({peck:3.3,coop:2.7,mother:4.1,heat:Object.freeze([1,1.08,1.16]),friend:.95,recipe:.03});
+const upgrades=s=>Object.values(s.picks||{}).filter(id=>id&&id!=='wood').length;
+function heft(s,boss){
+ if(!SIZE[boss.id])return boss.hp;
+ const heat=s.wave>LAST?1:SIZE.heat[s.spice]||1,friends=Math.max(1,s.people||1)-1;
+ return Math.round(boss.hp*SIZE[boss.id]*heat*(1+SIZE.friend*friends)*(1+SIZE.recipe*upgrades(s)));
+}
 const TYPES=Object.freeze({
  wall:{name:'Barricade',cost:3,max:12},
  trap:{name:'Pie trap',cost:4,max:6},
@@ -243,7 +253,7 @@ function start(s){
  }
  s.phase='attack';s.kindling=null;s.time=0;s.spawnIn=0;s.pending=w.total;s.hatched=0;
  for(const p of s.sites)p.fuel=0;
- if(w.boss)s.boss={...w.boss,max:w.boss.hp,cd:2,state:'approach',timer:0};
+ if(w.boss){const hp=heft(s,w.boss);s.boss={...w.boss,hp,max:hp,cd:2,state:'approach',timer:0};}
  return true;
 }
 // The seeded stream matches the gate forecast. Boss reinforcements use
@@ -314,8 +324,11 @@ function sideHatch(s){
  if(q.left)q.delay=q.left%2?.08:.52;else s.brood=null;
  return bird(s,lane,type);
 }
+// Half the flock waits for the second round and a fifth for the last, so a boss never fights in an empty kitchen.
+const RESERVE=Object.freeze([0,.5,.22,0]);
+const held=s=>!!s.boss?.stage&&s.pending<=Math.floor(now(s).total*(RESERVE[s.boss.stage]||0));
 function hatch(s,lanes=3){
- if(s.phase!=='attack'||s.spawnIn>0||!s.pending||s.hens.length>=now(s).cap)return null;
+ if(s.phase!=='attack'||s.spawnIn>0||!s.pending||held(s)||s.hens.length>=now(s).cap)return null;
  const w=now(s),order=s.hatched||0;
  const {seed,lane,type,bundle,eggs}=peek(s,order,s.seed,lanes);
  s.seed=seed;s.hatched=order+1;
@@ -348,7 +361,7 @@ function tick(s,dt){
   const next=s.brood.delay-dt;
   s.brood.delay=next<1e-9?0:next;
  }
- if(s.pending||s.hens.length||s.boss||s.brood)return;
+ if(s.pending||s.hens.length||s.boss||s.brood||s.fallen)return; // A beaten boss gets its cheer before the washing up.
  s.completed=s.wave;s.shots.length=0;
  for(const p of s.sites)p.fuel=0;
  if(s.wave===(s.night?NIGHT_LAST:LAST)){s.phase='won';return 'won'}
@@ -358,6 +371,6 @@ function tick(s,dt){
  s.phase='build';s.time=recipes(s).length?30:20;
  return 'build';
 }
-const api={SPICES,spice,lean,chew,nerve,TRICKS,trick,LAST,NIGHT_LAST,MOODS,ROAST,guest,mood,menu,stay,now,has,LAST_ORDERS,WOOD_LIMIT,intercept,BOSSES,TYPES,RECIPES,recipes,choose,earnings,wave,create,quote,build,stokeTarget,stoke,start,peek,forecast,hatch,rally,firstPair,holdCall,callHold,sideHatch,tick};
+const api={SPICES,spice,lean,chew,nerve,TRICKS,trick,SIZE,upgrades,heft,held,LAST,NIGHT_LAST,MOODS,ROAST,guest,mood,menu,stay,now,has,LAST_ORDERS,WOOD_LIMIT,intercept,BOSSES,TYPES,RECIPES,recipes,choose,earnings,wave,create,quote,build,stokeTarget,stoke,start,peek,forecast,hatch,rally,firstPair,holdCall,callHold,sideHatch,tick};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.CKHorde=api;
 })(globalThis);

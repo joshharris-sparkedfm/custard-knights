@@ -7,7 +7,7 @@ const lanes=[240,440,640],colour='#ffdc88',cream='#ffefdb',rose='#ff9583';
 const atOven=(s,b)=>b.hp>0&&distance(b,s.oven)<169;
 const waveTargets=s=>s.boss?[s.boss,...s.hens]:s.hens;
 // Everything the flock leaves on the floor, dinner included. Drawing only.
-const onFloor=s=>s.feast?[...waveTargets(s),s.feast]:waveTargets(s);
+const onFloor=s=>s.feast?[...waveTargets(s),s.feast]:s.boss?.squad?[...waveTargets(s),...s.boss.squad]:waveTargets(s);
 // Presentation state is deliberately separate from cooldowns, save data
 // and the seeded hatch stream. A stoke must not reset the last animation.
 const movement=new WeakMap();
@@ -177,8 +177,11 @@ const HELPING=Object.freeze({splat:.29,parry:.1,staff:.165,friend:.12,flops:5,so
 const helping=(b,share)=>Math.ceil(b.max*share-1e-9);
 const tender=b=>1+HELPING.soften*Math.max(0,(b.flops||0)-HELPING.flops),staffShare=b=>helping(b,HELPING.staff*tender(b));
 const crisp=b=>b.id==='roast'&&(!(b.stun>0)||(b.nibbled||0)>=staffShare(b));
+// Nothing the staff or the kitchen can do about this one just now.
+const shut=b=>crisp(b)||!!root.CKBossActs?.spared(b);
 const greasy=(g,e)=>!!g.horde?.gravy?.some(p=>Math.hypot(p.x-e.x,(p.y-e.y)*1.35)<p.r*Math.min(1,p.life/1.2));
 function install(api){
+ const acts=root.CKBossActs?.install({api,hit:(...a)=>hit(...a),strike:(...a)=>strike(...a),warn:(...a)=>warn(...a),rush:(...a)=>rush(...a),exposed:e=>exposed(e)});
  function message(s,txt,t=2,must){if(!must&&fury?.hush(s))return false;s.message=txt;s.show=t;return true}
  // What a boss is about to do always gets said. A lesson about hens gives way, and waits until it is over.
  function warn(s,txt,t=2){fury?.giveWay(s);s.message=txt;s.show=s.loud=t}
@@ -188,6 +191,7 @@ function install(api){
    s.doors[1].hold=1.25;
    const b=s.boss;
    Object.assign(b,{broodBoss:true,broodQueen:b.id==='mother',x:1154,y:440,r:b.id==='mother'?55:b.id==='roast'?50:45,face:Math.PI,vx:0,vy:0,walk:0,flash:0,color:'#ffdb76',chick:true,chickSkin:b.id==='mother'?'hen':'knight',fx:{},batch:0,special:b.id==='roast'?2.2:3,state:'walk'});
+   if(root.CKBossActs?.plays(b)){root.CKBossActs.ready(b);api.thud?.(b.x-40,b.y,46);}
   }
   api.sound('crow');api.music(w.boss?'marshal':'factory');
   (w.boss?warn:message)(s,w.boss||!s.sites.some(p=>p.hp)||s.wave>=3?w.warning:'Block + Swing by a defence to stoke it for 1 wood',3.6);
@@ -221,8 +225,9 @@ function install(api){
    until[player.id]=s.time+.16;
   }
   if(hp&&player&&b===s.boss&&rules.has(s,'mustard'))hp++;
-  const cost=b.id==='roast'?carve(b,hp,player||credit):b===s.boss&&b.stun>0?hp*2:hp;
-  if(hp&&!cost){hp=0;shrug(s,b,player||credit);}
+  const staged=b===s.boss&&root.CKBossActs?.plays(b)?root.CKBossActs:null;
+  const cost=b.id==='roast'?carve(b,hp,player||credit):staged?staged.take(b,hp,player||credit):b===s.boss&&b.stun>0?hp*2:hp;
+  if(hp&&!cost){hp=0;if(staged)acts.shrug(s,b);else shrug(s,b,player||credit);}
   b.hp-=cost;if(hp)b.flash=.14;
   if(b!==s.boss)b.stun=Math.max(b.stun||0,b.type==='runner'?.10:.19);
   api.spark(b.x,b.y-12);
@@ -231,6 +236,7 @@ function install(api){
    if(b.hp<=0)api.sound('bawk');
   }else api.sound(b.hp<=0?'bawk':hp?'hit':'clang');
   if(player)fury?.struck(s,b,player,hp);
+  if(staged)acts.felt(s,b,player||credit);
   if(b.hp<=0){
    if(b.id==='roast'&&b===s.boss){
     // Beaten, basted and on a silver platter. Hungry knights get a heart each.
@@ -239,7 +245,7 @@ function install(api){
    }
    else api.pluck?.(b.x,b.y,b===s.boss?46:b.type==='heavy'?20:13,player?Math.atan2(b.y-player.y,b.x-player.x):null);
    s.kills++;if(credit){credit.score++;api.felled?.(credit);}
-   if(b===s.boss){s.boss=null;warn(s,b.name+(b.id==='roast'?' is served!':' retreats!'),2.5)}
+   if(b===s.boss){s.boss=null;if(staged)acts.fell(s,b);else warn(s,b.name+(b.id==='roast'?' is served!':' retreats!'),2.5)}
    else if(s.kills%(rules.lean(s)?.every||9)===0&&s.wood<rules.WOOD_LIMIT){s.wood++;api.float(b.x,b.y-35,'+1 wood',colour)}
   }
   return true;
@@ -302,7 +308,7 @@ function install(api){
     return;
    }
   }
-  fury?.bat(s,e,range);
+  fury?.bat(s,e,range);acts?.bat(s,e,range);
   const targets=waveTargets(s);
   const order=e.riposte>0?targets.slice().sort((a,b)=>distance(e,a)-distance(e,b)||(a.id>b.id?1:a.id<b.id?-1:0)):targets;
   for(const b of order){
@@ -311,7 +317,7 @@ function install(api){
    const angle=api.angle(Math.atan2(b.y-e.y,b.x-e.x),a0),pad=Math.asin(Math.min(1,b.r/Math.max(1,d)));
    if(!(angle>=-pad&&angle<=a1-a0+pad)&&(d>b.r+e.r+6||e.swingKind==='stab'||e.swingKind==='bash'))continue;
    if(hit(s,b,dmg,e,e,true)){
-    e.hitSet.push(b.id);e.hitLanded=true;
+    e.hitSet.push(b.id);e.hitLanded=true;if(b===s.boss)acts?.struck(s,b,e);
     if(rules.intercept(s,b,e)){
      api.float(b.x,b.y-66,'+1 wood early',colour);
      api.sound('unlock');
@@ -377,7 +383,7 @@ function install(api){
   e.eyed=1e9;return true;
  }
  function bot(g,e){
-  const run=scatter(g.horde,e);if(run)return run;
+  const run=scatter(g.horde,e)||acts?.scatter(g.horde,e);if(run)return run;
   const s=g.horde,post=assignments.get(s)?.get(e.id),duck=fury?.helper(g,e);
    if(duck)return duck;
   const lane=post??(e.id+2)%3,home={x:470+e.id*32,y:lanes[lane]};
@@ -400,7 +406,7 @@ function install(api){
   // Keep distant birds in the next lane from pulling every helper
   // off post. Close threats, a charge and stragglers past the wall
   // still need immediate attention.
-  threat??=waveTargets(s).filter(b=>b.hp>0&&!crisp(b)&&(b.x<762||fury?.stray(b))&&!fury?.leave(b)&&(
+  threat??=waveTargets(s).filter(b=>b.hp>0&&!shut(b)&&(b.x<762||fury?.stray(b))&&!fury?.leave(b)&&(
    post===undefined||b.lane===lane||b===s.boss||b.x<510||distance(e,b)<94
   )).sort((a,b)=>pressure(a)-pressure(b))[0];
   const goal=threat||home,dx=goal.x-e.x,dy=goal.y-e.y,d=Math.hypot(dx,dy)||1;
@@ -460,7 +466,7 @@ function install(api){
     Number(c.guarded)-Number(a.guarded)||a.e.id-c.e.id);
   for(const {e,touching} of contacts){
    if(!touching)continue;
-   b.rushed.push(e.id);strike(g,b,e,2,true);
+   const hearts=e.hp;b.rushed.push(e.id);strike(g,b,e,2,true);if(e.hp<hearts)b.smug=1;
    if(!b.stun)continue;
    const saved=contacts.find(q=>q.e.human&&q.e.human===b.chargeSeat&&
     !b.rushed.includes(q.e.id)&&exposed(q.e)&&!q.guarded);
@@ -472,7 +478,7 @@ function install(api){
   const s=g.horde;
   // Late flocks are big enough to empty the oven in one breath. At night only
   // so many beaks fit round it, which leaves the crew time to fight back.
-  if(target===s.oven&&s.night&&!boss&&s.heat>0)return;
+  if(target===s.oven&&!boss&&(s.night&&s.heat>0||s.boss?.storm>0))return; // Nor when Motherclukka is sat on it.
   if(target.kind){
    mechanics(target).age=0;
    const chew=target.kind==='wall'&&!boss?rules.chew(s):1;
@@ -490,10 +496,11 @@ function install(api){
    if(!parry)target.guard=Math.max(0,target.guard-.28);
    api.block(target,target.x+(b.x-target.x)*t,target.y+(b.y-target.y)*t,parry);
    if(parry){
-    b.stun=b.stunFor=boss?2:1.2;b.flopped=false;serve(g,b,HELPING.parry);b.state='walk';target.riposte=api.riposteTime??1.5;g.stats.parries++;
+    b.stun=b.stunFor=!boss?1.2:acts&&b.id!=='roast'?root.CKBossActs.daze(b,2):2;b.flopped=false;serve(g,b,HELPING.parry);b.state='walk';target.riposte=api.riposteTime??1.5;g.stats.parries++;
     api.sound('parry');
     // Parry damage grants credit without starting a sword hit lock.
     if(!boss)hit(s,b,1,null,target);
+    else if(acts&&b.id!=='roast')acts.parried(s,b);
     else warn(s,b.name+' is stunned!');
    }
    return;
@@ -575,6 +582,7 @@ function install(api){
   if(b.hp<=0||b.stun>0){b.vx=b.vy=0;b.windTarget=null;b.peckStrike=b.peck=0;return}
   b.flop=false;
    if(fury?.walk(g,b,dt))return;
+  if(boss&&acts?.walk(g,b,dt))return;
   if(boss&&b.id==='roast'){
    if(b.state==='tell'){
     b.timer-=dt;
@@ -605,14 +613,14 @@ function install(api){
     b.timer-=dt;
     b.x+=Math.cos(b.face)*dt*504;b.y+=Math.sin(b.face)*dt*504;b.walk+=dt*17;
     const wall=s.sites.find(p=>p.kind==='wall'&&p.hp>0&&distance(p,b)<b.r+35);
-    if(wall){strike(g,b,wall,3,true);if(b.hp<=0)return;b.stun=1.9;b.state='walk';warn(s,'Beak stuck! Strike now.',b.stun);return}
+    if(wall){strike(g,b,wall,3,true);if(b.hp<=0)return;b.smug=0;b.wary=0;b.stun=b.stunFor=acts?2.2:1.9;b.state='walk';warn(s,'Beak stuck! Strike now.',b.stun);return}
     rush(g,b);if(b.stun)return;
-    if(b.timer<=0||b.x<180||b.x>1170||b.y<175||b.y>704){b.state='walk';b.stun=1.45}
+    if(b.timer<=0||b.x<180||b.x>1170||b.y<175||b.y>704){b.state='walk';b.stun=acts?root.CKBossActs.daze(b,1.7):1.45}
     return;
    }
    if(!b.special&&b.windTarget==null){
-    b.special=b.id==='mother'?7.4:5.6;
-    const called=rules.rally(s);
+    b.special=acts?root.CKBossActs.beat(b)+1.6:b.id==='mother'?7.4:5.6;
+    const called=(!acts||acts.may(b))&&rules.rally(s);
     if(called&&ram){
      b.signal=1;api.sound('clang');warn(s,'The bell! Hens at both side gates!',1.9);
     }
@@ -637,7 +645,7 @@ function install(api){
     g.ents.find(e=>e.id===b.windTarget&&api.alive(e));
    b.windTarget=null;b.peckWind=0;b.peck=.24;b.peckStrike=1;b.cd=boss?1.24:1.18*(!fixture&&mark&&fury?.terms(s,mark)?.nip||1);
    if(fixture){
-    if(mark?.hp>0&&distance(b,mark)<=b.r+(mark===s.oven?45:31)&&!cover(g,b,mark))strike(g,b,mark,4,true);
+    if(mark?.hp>0&&distance(b,mark)<=b.r+(mark===s.oven?45:31)&&!cover(g,b,mark))strike(g,b,mark,acts&&mark===s.oven?acts.bite(s):4,true);
    }else if(mark&&distance(b,mark)<=b.r+27){
     const dx=mark.x-b.x,dy=mark.y-b.y;
     if(dx*Math.cos(b.face)+dy*Math.sin(b.face)>=0&&!(boss&&cover(g,b,mark)))strike(g,b,mark,boss?2:1,boss);
@@ -645,7 +653,7 @@ function install(api){
    return;
   }
   const wall=s.sites.find(p=>p.kind==='wall'&&p.hp>0&&Math.abs(p.y-b.y)<87&&b.x>p.x-30);
-  const player=b.type==='runner'?null:g.ents.filter(e=>api.alive(e)&&distance(e,b)<(boss?126:fury?.terms(s,e)?.reach||70)).sort((a,c)=>distance(a,b)-distance(c,b))[0];
+  const player=b.type==='runner'?null:g.ents.filter(e=>api.alive(e)&&distance(e,b)<(boss?acts?.lure(b,e)||126:fury?.terms(s,e)?.reach||70)).sort((a,c)=>distance(a,b)-distance(c,b))[0];
   const goal=player||wall||(b.x>439?{x:391,y:lanes[b.lane??1]}:s.oven);
   const d=distance(goal,b)||1;
   b.face=Math.atan2(goal.y-b.y,goal.x-b.x);
@@ -658,7 +666,7 @@ function install(api){
     if(ram){b.signal=0;api.sound('clang');}
    }else if(!player&&b.cd<=0){
     b.cd=boss?1.24:1.18;b.peck=.24;b.peckStrike=1;
-    strike(g,b,goal,boss?4:b.type==='heavy'?3:2,boss);
+    strike(g,b,goal,boss?acts&&goal===s.oven?acts.bite(s):4:b.type==='heavy'?3:2,boss);
    }
   }else{
    const bolt=s.spice>0&&!boss&&b.x>930;
@@ -673,6 +681,7 @@ function install(api){
   const s=g.horde;
   for(const p of s.sites)mechanics(p).age+=dt;
   s.show=Math.max(0,s.show-dt);s.heat=Math.max(0,(s.heat||0)-dt);s.loud=Math.max(0,(s.loud||0)-dt);
+  acts?.step(g,dt);if(s.phase==='build')s.people=Math.max(1,g.ents.filter(e=>e.human).length);
   fury?.step(g,dt);if(s.fury?.news){s.fury.news=false;api.saveLessons?.(g)}
   if(s.phase==='attack'){
    if(!assignments.has(s))deploy(g);
@@ -686,7 +695,7 @@ function install(api){
     if(trap&&p.cd)continue;
     // Track before the bird enters range. The original nearest target
     // and 400-pixel firing limit remain authoritative, even behind us.
-    const nearby=foes.filter(b=>b.hp>0&&!crisp(b)&&!(trap&&b.state==='air')&&distance(b,p)<(trap?74:520)).sort((a,b)=>distance(p,a)-distance(p,b));
+    const nearby=foes.filter(b=>b.hp>0&&!shut(b)&&!(trap&&b.state==='air')&&distance(b,p)<(trap?74:520)).sort((a,b)=>distance(p,a)-distance(p,b));
     if(!nearby.length)continue;
     if(!trap){
      if(pose.age>.18)turnTo(pose,p,nearby[0],dt);
@@ -744,7 +753,7 @@ function install(api){
     b.x=cap(b.x,64,1216);b.y=cap(b.y,151,738);
    }
   }
-  const ready=s.phase==='attack'&&s.spawnIn<=.38&&s.pending>0&&s.hens.length<rules.now(s).cap;
+  const ready=s.phase==='attack'&&s.spawnIn<=.38&&s.pending>0&&!rules.held(s)&&s.hens.length<rules.now(s).cap;
   const next=ready?rules.peek(s).lane:-1;
   for(let i=0;i<3;i++){
    const d=s.doors[i];
@@ -1181,6 +1190,7 @@ watch.paintFloor=function(c,g,t){
    c.globalAlpha=fade;c.fillStyle='#38511f';c.beginPath();c.arc(x,y+1.5,4.6,0,7);c.fill();c.fillStyle='#8fb04a';c.beginPath();c.arc(x-.6,y-.6,3.9,0,7);c.fill();}
   c.restore();
  }
+ root.CKBossActs?.floor(c,g,t);
  if(b?.id==='roast'&&b.mark&&(b.state==='tell'||b.state==='air')){
   const k=b.state==='tell'?.42*(1-b.timer/LEAP.wind):.42+.58*(1-b.timer/LEAP.air),r=LEAP.radius*(.35+.65*k);
   c.save();c.translate(b.mark.x,b.mark.y);c.scale(1,.66);
@@ -1251,6 +1261,8 @@ watch.paintEnemy=function(c,g,b,fallback,motion=true){
   }
   if(!root.CKArmour.has(b))c.scale(1.04+wind*.13,.93-.26*wind);
  }
+ const staged=boss&&root.CKBossActs?.plays(b)?root.CKBossActs:null;
+ if(staged){if(high)c.translate(0,-high);staged.trim(c,g,b,false,motion);}
  if(!root.CKArmour.has(b))c.rotate(Math.cos(b.face)*(.22*Math.sin((b.peck||0)*13)-.13*(b.peckWind||0)));
  if(b.id==='coop'){
   const radius=b.r*.62;
@@ -1259,8 +1271,9 @@ watch.paintEnemy=function(c,g,b,fallback,motion=true){
    root.CKArmour.draw(c,b,radius,motion);
   }else prop(c,5,0,motion?Math.sin(g.clock*7)*3:0,168);
  }
- else if(root.CKArmour.has(b))root.CKArmour.draw(c,b,size,true);
+ else if(root.CKArmour.has(b))root.CKArmour.draw(c,b,staged?size*staged.grow(b):size,true);
  else{c.save();c.scale(b.r/10,b.r/10);fallback({x:0,y:-6,p:b.walk||0,vx:b.vx});c.restore()}
+ staged?.trim(c,g,b,true,motion);
  if(extra){extra.after(c,g,b,motion);c.restore()}
  if(!boss&&b.max>1&&b.hp<b.max)meter(c,-20,-60-(b.lift||0),40,b.hp/b.max,rose);
  c.restore();
@@ -1296,6 +1309,7 @@ watch.warning=function(g){
  const s=g.horde,b=s.boss;
  if(!b||b.stun>0)return '';
  if(b.id==='roast')return b.state==='tell'||b.state==='air'?b.bounced?'Boing!':'Time Block or get clear':'';
+ const news=root.CKBossActs?.warning(s);if(news)return news;
  if(b.state==='tell')return b.chargeSeat?'P'+b.chargeSeat+' · Dodge the charge':'Dodge the charge';
  if(b.id!=='coop'||b.windTarget==null)return '';
  if(b.windTarget==='oven')return 'Ram aimed at the oven';
@@ -1316,7 +1330,7 @@ watch.hud=function(c,g){
  const counter=s.boss?.stun>0;
  const warning=watch.warning(g);
  const action=counter?'Strike now · '+(Math.ceil(s.boss.stun*10)/10).toFixed(1)+'s':
-  warning|| (offer?'Choose a recipe':callLesson?'On the call, bash the boss':build?'Build or repair':s.boss?s.boss.id==='roast'?'Too crispy! Wait for the flop':'Protect the oven':candidate?'Stoke a defence':'Keep the flock out');
+  warning|| (offer?'Choose a recipe':callLesson?'On the call, bash the boss':build?'Build or repair':s.boss?s.boss.id==='roast'?'Too crispy! Wait for the flop':root.CKBossActs?.hint(s.boss)||'Protect the oven':candidate?'Stoke a defence':s.fallen?'Take a bow':'Keep the flock out');
  const centre=(x,y,t,px,w,tint=cream)=>jobs.push([root.CKMatchRibbon.words,t,x,y,px,tint,'center',w]);
  const gauge=(...a)=>jobs.push([meter,...a]);
  centre(186,25,s.night?'Long Night   /   Wave '+s.wave+(s.best>rules.LAST?'   ·   Best '+s.best:''):(s.spice?rules.spice(s).name:'Oven')+' Watch   /   Wave '+s.wave+' of '+rules.LAST,23,322,gold);
@@ -1325,7 +1339,8 @@ watch.hud=function(c,g){
  gauge(394,47,182,s.oven.hp/s.oven.max,s.oven.hp<12?rose:gold);
  if(s.boss&&!build){
   centre(728,25,s.boss.name,23,248);
-  gauge(614,47,228,s.boss.hp/s.boss.max,rose);
+  if(root.CKBossActs?.plays(s.boss))jobs.push([root.CKBossActs.bar,614,47,228,s.boss.hp/s.boss.max,s.boss.stage||1,s.boss.reel>0]);
+  else gauge(614,47,228,s.boss.hp/s.boss.max,rose);
  }else if(build){
   centre(728,25,offer?'Swing to choose':w.boss?'Next up    '+w.boss.name:rules.MOODS[rules.mood(s)]?.name||'Ring the bell',20,250);
   centre(728,51,offer?'Skip for 3 extra wood':callLesson?'Block + Swing delays hens':'Swing at a plot to build',17,250,gold);
@@ -1336,17 +1351,17 @@ watch.hud=function(c,g){
   const who=candidate&&g.ents.filter(e=>e.human).length>1?'P'+candidate.human+'   ':'';
   // Wood first, both ways round. Attack tips only fill the gaps, and only the first few times.
   const trouble=candidate||runner||dry?null:root.CKHenAttacks?.advice(g),pair=g.ents.filter(e=>e.human).length>1;
-  const title=trouble?(pair?'P'+trouble[2]+'   ':'')+trouble[0]:candidate||rescue?who+'Block + Swing':runner?'Hit the wood runner':dry?'Dry wood ready':'Watch the beak';
-  const tip=trouble?trouble[1]:candidate?(dry?'1 wood · +1 charge':'Stoke for 1 wood'):rescue?'Bash hens into each other':
+  const title=s.fallen&&!candidate?'Well bonked':trouble?(pair?'P'+trouble[2]+'   ':'')+trouble[0]:candidate||rescue?who+'Block + Swing':runner?'Hit the wood runner':dry?'Dry wood ready':'Watch the beak';
+  const tip=s.fallen&&!candidate?'Off it goes':trouble?trouble[1]:candidate?(dry?'1 wood · +1 charge':'Stoke for 1 wood'):rescue?'Bash hens into each other':
    runner?['Top gate','Middle gate','Bottom gate'][runner.lane]+' · 1 wood early':dry?'Next stoke +1 charge':'Block as it lifts';
   centre(728,25,title,20,243,gold);
   centre(728,51,tip,18,243);
  }
  const hens=s.pending+s.hens.length+(s.brood?.left||0);
  centre(1008,25,build?Math.ceil(s.time)+'s to prepare':hens===1?'1 hen':!hens&&s.boss?'Boss only':hens+' hens',22,227);
- const canCover=warning&&s.boss.id!=='roast'&&(typeof s.boss.windTarget==='string'||g.ents.filter(e=>e.human&&!e.dead).length>1);
+ const canCover=warning&&s.boss.id!=='roast'&&!s.boss.move&&!s.boss.rollers?.length&&(typeof s.boss.windTarget==='string'||g.ents.filter(e=>e.human&&!e.dead).length>1);
  centre(1008,51,canCover?'Time Block to cover':s.wood+' wood',canCover?18:20,227,gold);
- c.save();board(c,'watch',jobs,band);
+ c.save();board(c,'watch',jobs,band);root.CKBossActs?.card(c,g);
  if(s.show>0){
   c.font='19px "Lilita One",sans-serif';
   const width=watch.words=c.measureText(s.message).width+34; // How wide they are, so a life bar can keep out from under them.
@@ -1356,7 +1371,7 @@ watch.hud=function(c,g){
 };
 watch.paintShots=function(c,g,motion=true){
  for(const [b,fallback] of riders.splice(0)){riders.last=b;watch.paintEnemy(c,g,b,fallback,motion);riders.last=null}
- root.CKHenAttacks?.air(c,g,motion);
+ root.CKHenAttacks?.air(c,g,motion);root.CKBossActs?.above(c,g,motion);
  for(const b of g.horde.shots){
   let x=b.x,y=b.y;
   const launch=watch.mechanism(b);

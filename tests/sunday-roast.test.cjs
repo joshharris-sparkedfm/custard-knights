@@ -105,7 +105,7 @@ test('one splat is one helping: the staff nibble, you carve, and the fight is fo
   while(c.s.boss&&n<20){until(c,flopped);n++;const before=c.b.hp;let staff=0;
    for(let i=0;i<9&&c.s.boss;i++)for(const e of who(c.g))if(c.s.boss){const took=chop(c,e);if(!e.human)staff+=took;c.s.time+=.2}
    if(!c.s.boss)break;
-   assert.ok(before-c.b.hp<=Math.ceil(c.b.max*.29),'no more than one helping');assert.ok(staff<=Math.ceil(c.b.max*.165));
+   const soft=1+Math.max(0,n-5);assert.ok(before-c.b.hp<=Math.ceil(c.b.max*.29*soft),'no more than one helping');assert.ok(staff<=Math.ceil(c.b.max*.165*soft));
    if(who(c.g).some(e=>e.human)){assert.ok(c.b.stun<=.34,'full up, so it rolls over');assert.ok(c.b.special<=2.6)}
    Object.assign(c.b,{stun:0,special:0});for(const e of c.g.ents)Object.assign(e,{x:c.b.x+200,y:c.b.y});
   }
@@ -196,4 +196,22 @@ test('it sees crosses only while it is down, and quiet settings hold the pose st
  const j=pose(back);assert.ok(size(j,1)>0&&size(j,5)===0);assert.ok(size(pose({...back,stun:.2}),5)>0,'and glares again as it gets up');
  for(const o of [{},air,back,{stun:1,stunFor:2.6,fed:[]}])assert.deepEqual(pose(o,3,false),pose(o,7.3,false));
  assert.notDeepEqual(pose(back,3),pose(back,7.3));
+});
+test('one slow knight beside three idle ones still gets it served, because the crackling softens after five flops',()=>{
+ const took=[],waits=[],c=court({humans:4,wave:10}),{b,g}=c,all=b.max;let n=0;
+ while(c.s.boss&&n<20){until(c,flopped);n++;const hp=b.hp,rest=b.special;chop(c,g.ents[0]);if(!c.s.boss)break;took.push(hp-b.hp);assert.equal(b.flops,n);if(n===1||n===6)waits.push(rest);Object.assign(b,{stun:0,special:0});for(const e of g.ents)Object.assign(e,{x:b.x+200,y:b.y});c.s.time+=.2}
+ assert.equal(new Set(took.slice(0,5)).size,1,'the first five are alike: '+took);assert.ok(took[5]>=took[4]*2,'then softer: '+took);assert.ok(n<=7,`${n} flops for ${all}: ${took}`);assert.ok(waits[1]<waits[0]-1,'and it stops hanging about: '+waits);
+});
+test('a bigger table gets smaller helpings, and a helper beside a shut Roast saves its strength',()=>{
+ const share=humans=>{const c=court({humans});until(c,flopped);return c.b.serves};assert.ok(share(1)>share(2)&&share(2)>share(4));
+ const c=court(),{g,s,b,watch}=c,helper=g.ents[1];b.special=99;s.hens=[];for(const e of g.ents)Object.assign(e,{x:300,y:680});
+ const ready=()=>{Object.assign(b,{x:700,y:440});Object.assign(helper,{x:b.x-70,y:b.y,face:0,atkCd:0,swing:0,atkWas:false});let swung=false;for(let i=0;i<40;i++){swung||=!!watch.bot(g,helper)?.atk;s.time+=1/60}return swung};
+ assert.equal(ready(),false,'nothing to gain by hitting it');b.stun=1.9;b.serves=9;b.lost=b.nibbled=0;assert.equal(ready(),true,'on its back it is worth a swing');
+});
+test('it says to carve only while there is something to carve',()=>{
+ const c=court({humans:4}),{s,b,g}=c;until(c,flopped);assert.match(s.message,/^Legs in the air/);assert.ok(s.show>1);
+ for(let i=0;i<20&&b.stun>.34;i++){chop(c,g.ents[i%4]);s.time+=.2}
+ assert.ok(b.stun>0&&b.stun<=.34);c.advance(1);assert.ok(s.show<=.12,'the words are on their way out');c.advance(8);assert.equal(s.show,0);
+ Object.assign(b,{stun:.3,state:'walk'});s.message=b.name+' is stunned!';s.show=1.5;c.advance(9);assert.equal(s.show,0);
+ Object.assign(b,{stun:0,special:0});until(c,q=>q.state==='tell');assert.match(s.message,/^Belly flop/);assert.ok(s.show>1,'the next warning is untouched');
 });

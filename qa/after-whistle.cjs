@@ -44,6 +44,8 @@ module.exports=async({send,run,snap,sleep,errors})=>{
   await sleep(700);
   if(test==='confirmed')await run("peer.receive({type:'rating',ranked:true,room:'test',eligible:true,changes:{before:1000,after:991,delta:-9}});peer.drop();0");
   if(test==='quiet')await sleep(6200);
+  // The Herald finishes his line before the result comes up.
+  for(let i=0;i<40&&!await run("!modal.hidden&&!!modal.querySelector('.ck-triumph')");i++)await sleep(100);
   await sleep(140);
   const row=await run(`(()=>{
    const text=modal.textContent,c=modal.querySelector('.ck-battle-card'),r=c.getBoundingClientRect();

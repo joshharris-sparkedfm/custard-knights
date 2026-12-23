@@ -171,13 +171,15 @@ const GRAVY=Object.freeze({life:9,most:4});
 // Crackling as thick as plate armour. On its feet nothing gets through, so the fight is always about the next flop.
 // On its back, one splat is one helping and then it rolls up cross. Helpers and the kitchen only ever nibble at
 // theirs, so the more of it you carve the sooner it is served. Shares of its whole strength, however big it is,
-// and a little smaller for each friend at the table.
-const HELPING=Object.freeze({splat:.29,parry:.1,staff:.165,friend:.12,cross:2.6,rest:4.4,plain:38});
+// and a little smaller for each friend at the table. From the sixth flop it hurries, its crackling softens and every blow takes
+// more, so one slow knight in a kitchen full of idle ones still gets dinner on the table.
+const HELPING=Object.freeze({splat:.29,parry:.1,staff:.165,friend:.12,flops:5,soften:1,cross:2.6,rest:4.4,plain:38});
 const helping=(b,share)=>Math.ceil(b.max*share-1e-9);
-const crisp=b=>b.id==='roast'&&(!(b.stun>0)||(b.nibbled||0)>=helping(b,HELPING.staff));
+const tender=b=>1+HELPING.soften*Math.max(0,(b.flops||0)-HELPING.flops),staffShare=b=>helping(b,HELPING.staff*tender(b));
+const crisp=b=>b.id==='roast'&&(!(b.stun>0)||(b.nibbled||0)>=staffShare(b));
 const greasy=(g,e)=>!!g.horde?.gravy?.some(p=>Math.hypot(p.x-e.x,(p.y-e.y)*1.35)<p.r*Math.min(1,p.life/1.2));
 function install(api){
- function message(s,txt,t=2,must){if(!must&&fury?.hush(s))return;s.message=txt;s.show=t}
+ function message(s,txt,t=2,must){if(!must&&fury?.hush(s))return false;s.message=txt;s.show=t;return true}
  // What a boss is about to do always gets said. A lesson about hens gives way, and waits until it is over.
  function warn(s,txt,t=2){fury?.giveWay(s);s.message=txt;s.show=s.loud=t}
  function spawn(s){
@@ -191,14 +193,14 @@ function install(api){
   (w.boss?warn:message)(s,w.boss||!s.sites.some(p=>p.hp)||s.wave>=3?w.warning:'Block + Swing by a defence to stoke it for 1 wood',3.6);
  }
  // What a blow takes off the Sunday Roast. Nothing, most of the time. See HELPING.
- const serve=(g,b,share)=>{b.serves=helping(b,share*(1-HELPING.friend*Math.max(0,g.ents.filter(e=>e.human).length-1)));b.lost=b.nibbled=0};
+ const serve=(g,b,share)=>{b.serves=helping(b,share*tender(b)*(1-HELPING.friend*Math.max(0,g.ents.filter(e=>e.human).length-1)));b.lost=b.nibbled=0};
  function carve(b,hp,e){
   const big=Math.max(1,b.max/HELPING.plain);
   if(b.bounced)return hp*big;
   const most=b.serves||0,mine=!!e?.human;
-  const left=Math.min(most-(b.lost||0),mine?Infinity:helping(b,HELPING.staff)-(b.nibbled||0));
+  const left=Math.min(most-(b.lost||0),mine?Infinity:staffShare(b)-(b.nibbled||0));
   if(!(b.stun>0)||left<=0)return 0;
-  const cost=Math.min(left,Math.round(hp*2*big));
+  const cost=Math.min(left,Math.round(hp*2*big*tender(b)));
   b.lost=(b.lost||0)+cost;if(!mine)b.nibbled=(b.nibbled||0)+cost;
   if(b.lost>=most){b.stun=Math.min(b.stun,.34);b.special=Math.min(b.special,HELPING.cross);}
   return cost;
@@ -207,7 +209,7 @@ function install(api){
   if(b.pinged>s.time)return;
   b.pinged=s.time+1.1;b.pings=(b.pings||0)+1;
   api.float(b.x,b.y-b.r*2.2,['Too crispy!','Crunch!','Clonk!'][b.pings%3],cream);
-  if(e?.human&&!b.told&&!(s.loud>0)){b.told=true;message(s,'Too crispy! Dodge the flop, then carve it.',2);}
+  if(e?.human&&!b.told&&!(s.loud>0))b.told=message(s,'Too crispy! Dodge the flop, then carve it.',2);
  }
  // Each defender debounces independently on the wave clock. Traps,
  // shells and wall charges already have one impact of their own.
@@ -530,8 +532,8 @@ function install(api){
  }
  function flop(g,b){
   const s=g.horde,owner=g.ents.find(e=>e.id===b.batter),near=o=>Math.hypot(o.x-b.x,(o.y-b.y)*1.12);
-  b.state='walk';b.special=HELPING.rest;b.flopped=true;b.stun=b.stunFor=b.bounced?2.7:LEAP.rest;
-  serve(g,b,HELPING.splat);
+  b.state='walk';b.flopped=true;b.stun=b.stunFor=b.bounced?2.7:LEAP.rest;
+  b.flops=(b.flops||0)+1;b.special=tender(b)>1?HELPING.cross:HELPING.rest;serve(g,b,HELPING.splat);
   api.sound('boom');api.sound('slip');api.thud?.(b.x,b.y,LEAP.radius);
   if(!b.bounced){
    // A timed shield saves everyone under it. The nearest one takes the credit.
@@ -568,6 +570,8 @@ function install(api){
   b.peckStrike=b.peck/.24;
   b.peckWind=0;
   b.flutter=b.state==='tell'?.95:b.state==='rush'?.6:Math.min(1,(b.peck||0)*3);
+  // Nobody is told to carve it once it is rolling back over.
+  if(boss&&b.id==='roast'&&b.stun<=.34&&s.show>.12&&/^Legs in the air|is stunned!$/.test(s.message)){s.show=.12;s.loud=0;}
   if(b.hp<=0||b.stun>0){b.vx=b.vy=0;b.windTarget=null;b.peckStrike=b.peck=0;return}
   b.flop=false;
    if(fury?.walk(g,b,dt))return;

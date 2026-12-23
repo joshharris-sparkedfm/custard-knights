@@ -481,3 +481,10 @@ test('the page loads the attacks before the watch that uses them',()=>{
  const html=read('index.html');const [h,f,w]=['horde','hen-attacks','oven-watch'].map(n=>html.indexOf('<script src="game/'+n+'.js"></script>'));a.ok(h>0&&f>h&&w>f);
  a.match(html,/note:logEv/);
 });
+test('how to fight the Roast is still explained when a lesson about hens was up at your first blow, and its other news beats a lesson too',()=>{
+ const t=roast(2,10,3),s=t.s,b=s.boss;s.pending=1;s.spawnIn=1e9;t.run(4,()=>{Object.assign(b,{special:99,cd:99});if(b.state==='walk')b.x=1100});Object.assign(t.you,{x:500,y:440,hp:3,dead:false});s.hens=[];
+ const strike=()=>{Object.assign(b,{x:t.you.x+40,y:t.you.y,state:'walk',special:99,cd:99});t.swing(t.you)};
+ t.hen(534,440,'heavy',{cd:1e9});t.swing(t.you);a.equal(s.message,F.LINES.cross);s.hens=[];
+ strike();a.equal(s.message,F.LINES.cross,'the lesson is still being read');a.ok(!b.told,'so it has not been said yet');
+ b.x=1100;t.run(3,()=>{Object.assign(b,{x:1100,special:99,cd:99})});s.show=0;Object.assign(t.you,{x:500,y:440,hp:3,dead:false});s.hens=[];strike();a.match(s.message,/^Too crispy! Dodge the flop/);a.ok(b.told);
+});

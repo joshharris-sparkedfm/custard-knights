@@ -12,6 +12,7 @@ const RULES=Object.freeze({
  notch:Object.freeze([.68,.35,0]), // where each round ends, as a share of the whole
  staff:.3,      // the most of one round that helpers and the kitchen may take between them
  reel:1.5,      // seconds of stagger between rounds. Nothing gets through
+ shove:520,     // how hard everybody is pushed back when it starts
  wary:3.6,      // seconds on guard after a proper opening, so nobody is dazed for ever
  flinch:.45,    // all a timed block buys while it is on guard
  smug:.7,       // all you get after a charge that flattened somebody
@@ -278,10 +279,10 @@ function install(kit){
  function round(s,b,e){
   disband(b);drop(b);b.hp=floorOf(b);b.stage++;
   const a=e?Math.atan2(b.y-e.y,b.x-e.x):0;
-  Object.assign(b,{staffed:0,turns:0,reel:RULES.reel,stun:0,down:0,wary:0,smug:0,tipped:0,state:'walk',windTarget:null,peckWind:0,signal:0,vx:0,vy:0,rollers:null,
+  Object.assign(b,{staffed:0,turns:0,reel:RULES.reel,burst:1,stun:0,down:0,wary:0,smug:0,tipped:0,state:'walk',windTarget:null,peckWind:0,signal:0,vx:0,vy:0,rollers:null,
    shoved:{x:Math.cos(a)*250,y:Math.sin(a)*250},lid:b.id==='peck'?{x:b.x,y:b.y,vx:Math.cos(a+.7)*150,vy:Math.sin(a+.7)*110,t:0,n:b.stage}:null});
   stoke(s,RULES.stoke/2);api.pluck?.(b.x,b.y,26,a);api.thud?.(b.x,b.y,b.r*1.5);api.sound('ko');api.sound('crow');
-  warn(s,CAST[b.id].shout[b.stage-1],RULES.reel+1.3);api.note?.('boss-round',{id:b.id,round:b.stage});
+  warn(s,CAST[b.id].shout[b.stage-1],0); // The card in the middle says it.api.note?.('boss-round',{id:b.id,round:b.stage});
  }
  function felt(s,b,e){if(b.hp>0&&b.stage<ROUNDS&&b.hp<=floorOf(b)+1e-6)round(s,b,e)}
  // Down for good. Its own flock cannot believe it either.
@@ -344,6 +345,8 @@ function install(kit){
   if(!plays(b)||!(b.hp>0))return;
   ready(b);b.age+=dt;b.wary=Math.max(0,b.wary-dt);
   if(b.lid&&(b.lid.t+=dt)>4)b.lid=null;
+  // Everybody back a step, so the whole crew can see what it is turning into.
+  if(b.burst){b.burst=0;for(const q of g.ents)if(alive(q)&&distance(q,b)<b.r+120){const w=Math.atan2(q.y-b.y,q.x-b.x);q.vx=Math.cos(w)*RULES.shove;q.vy=Math.sin(w)*RULES.shove}}
   // Nobody has laid a hand on it for a while. It goes to see about the oven.
   const bored=b.age-b.seen>RULES.bored;if(bored&&!b.bored)warn(s,b.name+' is bored. The oven is next!',2.4);
   b.bored=bored;if(bored)b.special=Math.max(b.special,1);
@@ -515,6 +518,7 @@ acts.trim=function(c,g,b,front,motion){
  const t=g.clock,r=b.r;c.save();
  if(b.move==='spoon'&&!(b.stun>0)&&Math.sin(acts.spoonAt(b))>-.12===front)spoon(c,b);
  if(front&&b.id==='peck'&&b.stage>1)hat(c,b);
+ if(!front&&b.id==='mother'&&b.stage>=ROUNDS)ruff(c,r,motion?t:0);
  if(front&&b.id==='mother'&&b.stage===2)for(const [x,y,z] of [[-.62,.42,.9],[.66,.5,.8],[-.06,.66,1]])egg(c,x*r,y*r,11*z,.3*x,'#ffe9c8','#7a2b1c');
  if(front&&b.stage>=ROUNDS&&!(b.stun>0)&&motion)for(let i=0;i<8;i++){const u=(t*1.9+i/8)%1,s=i%2?1:-1;steam(c,s*r*(.5+u*.95),-r*(b.id==='coop'?1.5:1.75)-u*26+Math.sin(i*9)*5,4+u*12,.75*(1-u))}
  if(front&&b.reel>0){ // Seeing stars, and rather a lot of its own feathers.
@@ -522,6 +526,17 @@ acts.trim=function(c,g,b,front,motion){
  }
  c.restore();
 };
+// Every feather she has, on end. The oldest trick a cross hen knows.
+function ruff(c,r,t){
+ c.save();c.translate(0,-r*.72);c.lineWidth=3;c.strokeStyle='#4b2216';c.lineJoin='round';
+ for(const [n,long,tint] of [[15,1.72,'#a8492f'],[14,1.46,'#fff0dc']]){
+  c.fillStyle=tint;c.beginPath();
+  for(let i=0;i<n;i++){const a=i/n*TAU+(n===14?.2:0),l=r*(long+.09*Math.sin(t*17+i*2.4)),w=.17;
+   c.moveTo(Math.cos(a-w)*r*.7,Math.sin(a-w)*r*.7);c.quadraticCurveTo(Math.cos(a-w)*l*.82,Math.sin(a-w)*l*.82,Math.cos(a+.05)*l,Math.sin(a+.05)*l);c.quadraticCurveTo(Math.cos(a+w)*l*.8,Math.sin(a+w)*l*.8,Math.cos(a+w)*r*.7,Math.sin(a+w)*r*.7)}
+  c.fill();c.stroke();
+ }
+ c.restore();
+}
 function egg(c,x,y,r,turn,shell,line){
  const w=r*1.02,h=r*1.42;
  c.save();c.translate(x,y);c.rotate(turn);
@@ -551,7 +566,12 @@ acts.bar=function(c,x,y,w,ratio,stage,guard){
 acts.card=function(c,g){
  const s=g.horde,b=s.boss,f=s.fallen;
  if(f){const u=acts.LINGER-f.t,k=Math.min(1,u*5),pop=1+.35*Math.max(0,1-u*4);c.save();c.globalAlpha=Math.min(1,f.t*2.4)*k;c.translate(640,226);c.scale(pop,pop);say(c,0,0,f.cheer,62,gold);say(c,0,50,f.line,28,cream);c.restore();return}
- if(!acts.plays(b)||!(b.age<2.7)||b.stage>1)return;
+ if(!acts.plays(b))return;
+ if(b.reel>0){ // Between rounds nobody has anything to dodge, so this is the time to read.
+  const u=RULES.reel-b.reel,pop=1+.4*Math.max(0,1-u*5);
+  c.save();c.globalAlpha=Math.min(1,b.reel*4,u*8);c.translate(640,226);c.scale(pop,pop);say(c,0,0,b.stage<ROUNDS?'ROUND TWO':'LAST ROUND',56,'#ff9a78');say(c,0,46,acts.CAST[b.id].shout[b.stage-1],27,cream);c.restore();return;
+ }
+ if(!(b.age<2.7)||b.stage>1)return;
  const u=b.age,out=cap((2.7-u)*3,0,1),k=1-Math.pow(1-Math.min(1,u*2.6),3);
  c.save();c.globalAlpha=out;c.translate(640+(1-k)*520,222);say(c,0,0,b.name.toUpperCase(),60,'#ff9a78');say(c,0,48,acts.CAST[b.id].enter,27,cream);c.restore();
 };

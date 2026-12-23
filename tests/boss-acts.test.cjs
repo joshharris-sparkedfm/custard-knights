@@ -44,7 +44,7 @@ test('a boss is sized for the heat, the people and the recipes, and every one of
 });
 test('Long Night bosses grow each time they come back, by less than the flock does',()=>{
  const size=(wave,o={})=>{const s=H.create({x:206,y:440},[],136);Object.assign(s,{wave,completed:wave-1,...o});return H.heft(s,H.wave(wave).boss)};
- for(const first of [20,25,30]){const a=[0,15,30,45].map(k=>size(first+k));for(let i=1;i<a.length;i++){assert.ok(a[i]>a[i-1]);assert.ok(a[i]<a[0]*2.2)}}
+ for(const first of [20,25,30]){const a=[0,15,30,45].map(k=>size(first+k));for(let i=1;i<a.length;i++){assert.ok(a[i]>a[i-1]);assert.ok(a[i]<a[0]*1.6)}}
  assert.equal(size(20,{spice:0}),size(20,{spice:2}),'one heat for everybody');
 });
 test('the people on the watch are counted before the wave and kept for the whole of it',()=>{
@@ -81,6 +81,21 @@ test('three rounds: each one stops at its notch, staggers, and nothing gets thro
   }
   assert.equal(new Set(seen).size,2);assert.equal(b.max*B.RULES.notch[2],0);
  }
+});
+test('a round won pushes everybody back a step, and hurts nobody',()=>{
+ const c=court({humans:2}),{b,g}=c,[a,far]=g.ents;b.hp=B.floorOf(b)+1;c.swat(1);Object.assign(a,{x:b.x-70,y:b.y,vx:0,vy:0});Object.assign(far,{x:b.x-400,y:b.y,vx:0,vy:0});c.advance(1);
+ assert.ok(a.vx<-300);assert.equal(far.vx,0);assert.deepEqual(c.hits,[]);a.vx=0;c.advance(1);assert.equal(a.vx,0,'once only');
+});
+test('every mark, look and card can be painted in every round, and leaves the brush as it found it',()=>{
+ const pen=()=>{const c={depth:0,n:0,words:[]};return new Proxy(c,{get:(o,k)=>k in o?o[k]:k==='save'?()=>o.depth++:k==='restore'?()=>{o.depth--;assert.ok(o.depth>=0)}:k==='measureText'?w=>({width:String(w).length*9}):k==='fillText'?w=>o.words.push(w):(...a)=>{o.n++;for(const v of a)if(typeof v==='number')assert.ok(Number.isFinite(v),String(k)+' got '+v);return {addColorStop(){}}},set:(o,k,v)=>(o[k]=v,true)})};
+ const paint=(c,motion)=>{const p=pen(),{g,s,b}=c;g.clock=s.time;B.floor(p,g,s.time);for(const front of [false,true])B.trim(p,g,b,front,motion);B.above(p,g,motion);B.bar(p,0,0,200,Math.max(0,b.hp/b.max),b.stage,b.reel>0);B.card(p,g);assert.equal(p.depth,0);return p};
+ for(const id of ['peck','coop','mother'])for(const stage of [1,2,3]){
+  const deck=B.CAST[id].deck[stage-1];
+  for(const move of deck){const c=court({id,stage});if(['charge','bell'].includes(move)){c.b.special=0;c.advance(1)}else act(c,move);for(let i=0;i<40;i++){paint(c,i%2===0);c.advance(9)}}
+ }
+ const c=court({stage:1});c.b.age=1;assert.ok(paint(c,true).words.join(' ').includes('SERGEANT PECK'));
+ c.b.hp=B.floorOf(c.b)+1;c.swat(1);c.advance(20);assert.ok(paint(c,true).words.join(' ').includes('ROUND TWO'));
+ for(const id of ['peck','coop','mother']){const d=court({id,stage:3});d.b.hp=1;d.swat(1);d.advance(30);const p=pen();B.floor(p,d.g,1);B.card(p,d.g);assert.equal(p.depth,0);assert.ok(p.words.includes(B.CAST[id].cheer))}
 });
 test('each round changes the look: a helmet and a plate come off, hatches fly open, and she puffs up',()=>{
  const peck=court();peck.advance(1);assert.equal(peck.b.bare,0);

@@ -50,10 +50,14 @@ def thief():
  slab(p,(0,-.84,1.53),(.30,0,0),(0,.16,.03),.03,'denim',HEAD,edge=1)
 def sack():
  p='lite_sack'
- B(p,(0,.50,1.52),(.56,.52,.56),'linen',BODY,seg=10,ring=7)
- tube(p,[(0,.36,2.02),(0,.30,2.16),(0,.24,2.40)],[.15,.10,.24],'linen',BODY,seg=7)
- tube(p,[(0,.325,2.09),(0,.30,2.15)],[.15,.15],'candyred',BODY,seg=7)
- B(p,(-.22,.28,2.02),(.20,.20,.10),'bread',BODY,seg=8,ring=5)
+ B(p,(0,.52,1.42),(.62,.50,.50),'twine',BODY,seg=10,ring=7)
+ slab(p,(0,.985,1.55),(.20,0,0),(0,.06,.19),.03,'leather',BODY,edge=1)
+ tube(p,[(0,.46,1.78),(0,.44,2.0)],[.36,.46],'twine',BODY,seg=9)
+ # What is in it. She has not even closed the bag.
+ # Bread takes the colour of the bird, so the crust is a roast one.
+ B(p,(0,.42,2.05),(.47,.44,.13),'roast',BODY,rot=(.22,.10,0),seg=12,ring=5)
+ B(p,(0,.42,2.13),(.36,.33,.11),'candy',BODY,rot=(.22,.10,0),seg=10,ring=5)
+ B(p,(0,.42,2.27),(.12,.12,.11),'candyred',BODY,seg=7,ring=5)
 # PIPER. A tartan bag under one wing, three drones over the shoulder and a bobble.
 def piper():
  p='lite_piper'

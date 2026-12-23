@@ -1,13 +1,24 @@
-/* Keep a disconnected seat reachable without covering the room controls. */
-#lobby #deviceRecovery{
- position:static;flex:none;width:100%;box-sizing:border-box;max-height:none;overflow:visible;
+/* Over the Cup vote it sits on its own, in the same colours. */
+.deviceRecovery{border:1px solid #bb8051;border-radius:5px;background:#211019;box-shadow:0 10px 34px #0a050bd9}
+.deviceRecovery .btn{border:1px solid #af784e;border-radius:4px;background:linear-gradient(110deg,#492329,#32161e);box-shadow:none;color:#ffe7c2;font-family:Nunito,sans-serif;font-weight:900}
+.deviceRecovery .btn.big{border-color:#ffdb91;background:linear-gradient(105deg,#aa3028,#811829);box-shadow:inset 0 0 0 3px #661428;color:#fff3d6}
+/* A lost seat is part of the room, the pause and the results, so it never covers their buttons. */
+:is(#lobby,#pause,#end) #deviceRecovery{
+ position:static;flex:none;width:100%;box-sizing:border-box;max-height:none;overflow:visible;zoom:1;
  border:1px solid #bb8051;border-radius:5px;background:#211019;box-shadow:none;
 }
-#lobby #deviceRecoveryStatus{color:#ffda92}
-#lobby #deviceRecoveryHint{margin:8px 0;color:#e8ceba;font-weight:600}
-#lobby #deviceRecovery .row{flex-wrap:wrap}
-#lobby #deviceRecovery .btn{min-width:0;white-space:normal}
-#lobby #deviceRecovery .btn[aria-pressed=true]{border-color:#ffda92}
+.deviceRecovery #deviceRecoveryStatus{color:#ffda92}
+:is(#lobby,#pause,#end) #deviceRecovery .row{display:flex;flex-wrap:wrap;margin:0}
+:is(#lobby,#pause,#end) #deviceRecovery .btn{min-width:0;white-space:normal}
+.deviceRecovery #deviceRecoverySeats .btn[aria-pressed=true]{background:#7c192e;border:1px solid #ffda92;color:#fff1c9}
+.deviceRecovery .btn{flex:1 1 auto}
+.deviceRecovery .btn:disabled{opacity:.4;filter:saturate(.4);cursor:default}
+.deviceRecovery .row:not(:has(>:not([hidden]))){display:none}
+.deviceRecovery #deviceRecoveryGo{display:block;width:100%;margin:0 0 8px}
+/* With nobody left to carry on, the first way to play is the bright one. */
+:is(#lobby,#pause,#end) #deviceRecoveryGo[hidden]~.row :is(#deviceRecoveryTouch,#deviceRecoveryTouch[hidden]~#deviceRecoveryKb1):enabled{background:linear-gradient(105deg,#aa3028,#811829);border-color:#ffdb91;color:#fff3d6;box-shadow:inset 0 0 0 3px #661428}
+.deviceRecovery #deviceRecoveryHint{margin:8px 0;color:#e8ceba;font-weight:600}
+.deviceRecovery :is(.row,p):last-child{margin-bottom:0}
 
 /* Upper gallery. The same room carries the player from the title into a match. */
 :is(#settings,#controls,#howto,#online,#lobby,#setup,#firstLaunch) {
@@ -66,12 +77,85 @@
 #howto .how::before{display:none}
 #howto .how strong{color:#ffe7b8}
 @media(max-width:800px){#settings .tuning{grid-template-columns:1fr}}
+#hudbtns:has(#pauseBtn:not([hidden])) #muteBtn{white-space:nowrap}
+#hudbtns:has(#pauseBtn:not([hidden])){min-width:max-content}
+#hudbtns:has(#pauseBtn:not([hidden])) button{padding-inline:4px}
+#settings .slider output{width:46px}
+#settings .textSize{display:flex;align-items:center;gap:8px;padding:4px 0}
+#settings .textSize span{flex:1;font-weight:800}
+#settings .textSize .btn{flex:0 1 auto;min-width:86px}
+#settings .textSize [data-v=large]{font-size:1.3em}
+#settings .textSize [aria-pressed=true]{background:linear-gradient(100deg,#a52c26,#7c192e);border-color:#ffd18d}
+/* Large text. Boxes and buttons grow with their words, so nothing is squeezed. */
+body[data-text=large]{--big:1.2}
+body[data-text=large] :is(.overlay>:not([aria-hidden=true]),#practiceHud,#campaignHUD,.rot-card){zoom:var(--big)}
+body[data-text=large] #menu .hero{zoom:calc(1/var(--big))}
+body[data-text=large] .deviceRecovery{zoom:var(--big);box-sizing:border-box;width:min(510px,calc(83vw - 24px));max-height:38vh}
+body[data-text=large] .ck-battle .ck-battle-setup>*{zoom:1.1}
+@media(min-width:1000px){body[data-text=large] .ck-battle .ck-battle-setup>*{zoom:var(--big)}}
+body[data-text=large] #joinPad{flex-wrap:wrap;justify-content:center}
+body[data-text=large] :is(#pause,#end)>.panel.honours{width:min(1016px,100%)}
+body[data-text=large] #pause>.panel.honours{width:min(910px,100%)}
+body[data-text=large] #cupResults th{overflow-wrap:normal;padding-inline:4px}
+@media(max-width:1000px){
+ body[data-text=large] .ledgerCols{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
+ body[data-text=large] #ledgerBest li{grid-template-columns:minmax(0,1fr) auto auto}
+}
+@media(max-width:600px){
+ body[data-text=large] .ledgerCols{grid-template-columns:1fr}
+ body[data-text=large] #menu.home-ov .home-utilities:has(#tLedger){grid-template-columns:repeat(2,minmax(0,1fr))}
+ body[data-text=large] #quickRoute .heat .seg button{padding-inline:8px}
+ body[data-text=large] #settings .slider{gap:7px}
+ body[data-text=large] #settings .slider input{min-width:0;flex:1 1 60px}
+}
+/* How to Play: what you want to do on the left, what to press on the right. */
+#howto .ctl{gap:12px}
+#howto .ctlrow{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,265px),1fr));gap:6px 34px;padding:10px 14px 12px;border:1px solid #d49c5f55;border-radius:4px;line-height:1.3}
+#howto .ctlrow h3{margin:4px 0 6px;font:400 20px/1.15 "Lilita One",sans-serif;color:#ffcf8e}
+#howto .ctlrow p{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:0;padding:5px 0;border-top:1px solid #d49c5f3d;color:#ffe7ce;font:800 15px/1.3 Nunito,sans-serif}
+#howto .ctlrow b{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:5px;font-weight:800;text-align:right}
+#howto .ctlrow i{font-style:normal;color:#f0cfae}
+#howto .ctlrow kbd{font-size:13px;color:#2a131c}
 
 #setup>.panel{padding-bottom:0}
 #setup .gobar{margin:0 -8px;padding:10px 8px;background:linear-gradient(#1e0f1afe,#190c15);border-top:1px solid #9d663a}
 #setup .gobar #startBtn{font-size:clamp(21px,3vh,30px);padding:9px 18px}
 #setup .card{border-radius:4px}
 #setup .card canvas{border-radius:2px}
+/* A small screen shows every mode at once, four across, with the arenas in
+   view underneath. The pictures are painted at this size in sharpenModeCards. */
+#setup .card canvas.icon{aspect-ratio:160/85;height:auto}
+@media(max-height:540px) and (orientation:landscape),(max-width:600px){
+ #setup>.panel{gap:7px;padding-block:9px 0;scroll-padding:8px 0 70px}
+ #setup .head{padding-bottom:5px}
+ #setup .head h2{font-size:22px}
+ #setup .head .btn{padding:6px 16px;min-height:40px}
+ #setup #modeCards{gap:6px}
+ #setup #modeCards .card{display:grid;grid-template-columns:minmax(0,min(46%,86px)) minmax(min-content,1fr);gap:7px;padding:4px;min-height:50px;text-align:left}
+ #setup #modeCards .card span,#setup #arenaCards .card span{font-size:13px;line-height:1.1}
+ #setup #modeDetail{padding:4px 9px;font-size:13px;line-height:1.25}
+ #setup #arenaCards .card{padding:4px;gap:3px;justify-content:start}
+ #setup .gobar{padding-block:7px}
+ #setup .gobar #startBtn{font-size:21px;padding:6px 18px;min-height:46px}
+}
+@media(max-height:540px) and (orientation:landscape){
+ #setup>.panel>.field{display:grid;grid-template-columns:70px minmax(0,1fr);gap:4px 10px;align-items:center}
+ #setup>.panel>.field>.lab{font-size:11px;line-height:1.2;letter-spacing:.8px}
+ #setup>.panel>.field>:nth-child(n+3){grid-column:2}
+ #setup .house-pick button[data-house]{min-height:42px}
+ #setup #modeCards{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #setup #arenaCards{grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+ #setup #arenaCards .card span{font-size:12px}
+}
+/* Large text on a small phone: four names do not fit beside their pictures, so they go under them. */
+@media(max-height:540px) and (orientation:landscape) and (max-width:700px){
+ body[data-text=large] #setup #modeCards .card{grid-template-columns:minmax(0,1fr);justify-items:center;align-content:center;gap:3px;text-align:center}
+ body[data-text=large] #setup #modeCards .card canvas.icon{width:62px}
+ body[data-text=large] #setup #arenaCards .card span{font-size:11px}
+}
+@media(max-width:600px){
+ #setup #arenaCards{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+}
 #setup :is(.card,.seg button)[aria-pressed=true],#party :is(.chip,.seg button)[aria-pressed=true],#quickRoute .house-pick button[aria-pressed=true]{
  border:1px solid #ffd891;box-shadow:inset 4px 0 #ffd891;border-radius:4px;background:linear-gradient(110deg,#932a27,#5d1c2a);color:#fff0ce;
 }
@@ -117,6 +201,8 @@
 }
 #wardrobe .inspect{text-align:center}
 #wardrobe #wardHelp{margin:8px auto 0;font-size:13px;max-width:34em}
+/* Short screens hide every other note. This one says where the mount turns up. */
+#wardrobe #wardHelp[data-ride]:not([data-ride=""]){display:block}
 #wardUndo{margin-top:6px}
 #wardName{background:#180d15;color:#fff0d7}
 #wardrobe .ward .seg:not([data-w=color]) button[aria-pressed=true],:is(#wardTurn,#wardMount) button[aria-pressed=true]{
@@ -171,7 +257,15 @@
  #wardrobe .ward>div:first-child{grid-template-columns:100%;top:0;margin:0}
  #wardrobe .ward #wardCv{width:min(100%,43vh)}
  #wardrobe>.panel{scroll-padding-top:8px}
- #wardrobe #wardHelp{display:none}
+ #wardrobe #wardHelp[data-ride=""],#wardrobe #wardHelp:not([data-ride]){display:none}
+}
+/* A phone on its side has room for the picture, one caption and the buttons. The mount's line takes the helm's place. */
+@media(max-height:400px) and (orientation:landscape){
+ #wardrobe .ward #wardCv{width:min(100%,100vh - 212px);width:min(100%,100dvh - 212px)}
+ #wardrobe .inspect{display:flex;flex-direction:column;align-items:center}
+ #wardrobe .inspect>:is(#wardFinish,#wardHelp){box-sizing:border-box;min-height:30px;margin:2px 0 6px;line-height:1.2;text-wrap:balance}
+ #wardrobe #wardHelp[data-ride]:not([data-ride=""]){order:-1}
+ #wardrobe .inspect:has(>#wardHelp[data-ride]:not([data-ride=""]))>#wardFinish{display:none}
 }
 
 #wardrobe .ck-preview-row{justify-content:center;padding:12px 0;background:linear-gradient(90deg,transparent,#7d332c44,transparent)}
@@ -195,8 +289,19 @@
 #joinKeys button{padding:7px 12px;border-radius:4px;background:#411e28;border:1px solid #b58351;cursor:pointer}
 #joinKeys button:hover:enabled{background:#842438;border-color:#ffdb8c}
 #joinKeys button:disabled{opacity:.58;cursor:default}
+#joinKeys button[hidden]{display:none}
+#joinKeys b{color:#ffce89}
+#party .seat .joinTap{flex:none;width:auto;min-height:48px;padding:8px 18px;font-size:clamp(18px,2.6vh,26px)}
 #joinKeys span{margin-left:auto}
 #joinKeys kbd{border:1px solid #f0bb75;border-radius:3px;background:#2a131c;color:#ffe4a6;box-shadow:0 2px 0 #9e5534;padding:2px 8px;font:900 15px Nunito,sans-serif}
+#cupResults .field>b{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 12px}
+#cupResults .cupKeys{display:inline-flex;align-items:center;gap:6px;color:#ffe3bd;font:800 14px/1.2 Nunito,sans-serif;white-space:pre}
+#cupResults .podiumActions kbd{display:none;margin-left:.7em;vertical-align:middle}
+body[data-input=kbm] #cupResults .podiumActions kbd[data-in=kbm],body[data-input=pad] #cupResults .podiumActions kbd[data-in=pad]{display:inline-block}
+#cupResults :is(.cupKeys,.podiumActions) kbd{border:1px solid #f0bb75;border-radius:3px;background:#2a131c;color:#ffe4a6;box-shadow:0 2px 0 #9e5534;padding:1px 7px;font:900 13px/1.4 Nunito,sans-serif}
+#cupResults .field.shared .row{grid-template-columns:repeat(3,minmax(0,1fr))}
+#cupResults .field.shared .row button.cupReady:last-child{grid-column:auto}
+#cupResults .field .row button.cupReady[aria-pressed=true]:last-child{background:#1f6b57;border-color:#ffd18d;color:#fff1c9;box-shadow:none}
 #party .seats{gap:clamp(6px,1vw,14px);margin:0}
 #party .seat,#party .seat.on{
  background:#1d0f18;border:1px solid #97634173;min-height:0;overflow:hidden;
@@ -287,6 +392,7 @@
 #tParty{--carving:33.33333%}
 #tOnline{--carving:66.66667%}
 #tCustom{--carving:100%}
+#quickDuel{--carving:33.33333%}
 #quickRoute #quickStart::before{background:url(doorways.webp) 100% 100%/400% 200% no-repeat;transform:scale(1.2)}
 :is(#quickRoute,#friendsRoute) :is(#quickHorde,#friendsHorde)::before{
  background:url(hearth.webp) 0 0/400% 400% no-repeat;transform:translateY(11%) scale(1.18)
@@ -319,3 +425,6 @@
  #menu #tCinema {--insignia:33.33333%}
  #menu .home-routes .mbtn i svg{display:none}
 }
+
+/* One line for the people sharing a sofa. */
+:is(#end,#cupResults) .sofaLine{margin:2px 0 0;font:800 clamp(13px,1.9vh,17px)/1.35 Nunito,sans-serif;max-width:none;color:#ffd35a;text-align:left;text-wrap:pretty}

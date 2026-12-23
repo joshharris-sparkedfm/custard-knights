@@ -55,3 +55,11 @@ test('last place on the sofa earns a point, and eight humans stay inside the sav
   C.finish(s,'r',s.players.map((p,i)=>({key:p.key,score:9-i})));
   a.deepEqual(s.players.map(p=>p.points),{1:[1],2:[2,1],8:[7,6,5,4,3,2,1,0]}[n]);a.ok(C.validState(s));}
 });
+
+test('a Cup does not wait for the vote of a player whose controller is lost, and still scores their knight',()=>{
+ const s=start();C.finish(s,'r1',s.players.map((p,i)=>({key:p.key,score:9-i})));s.players[3].away=true;
+ for(const p of s.players.slice(0,3))C.ready(s,p.key,1);
+ a.equal(C.ready(s,'local-4',0),false);a.ok(C.validState(s));a.equal(C.advance(s),true);a.equal(s.choice,1);
+ C.finish(s,'r2',s.players.map((p,i)=>({key:p.key,score:i})));a.equal(s.players[3].points,5);
+ delete s.players[3].away;a.equal(C.canAdvance(s),false,'back in the seat, their vote counts again');
+});

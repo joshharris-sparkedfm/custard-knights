@@ -119,66 +119,93 @@
   }
   c.restore();
  }
- // In a brawl a giant's crest can reach the marker above another player.
- // Arrange the entire stack in world space. Merge again if moving two bars
- // side by side would put either one over the next group.
+ // A tag belongs to the knight under it, whatever the crowd does. It stays over
+ // its own helmet and may nudge a little to miss another tag. With somebody else
+ // standing up there, the knight in front wears the bar like a belt instead. Every
+ // health bar gets its place before any name does, and one with no honest place left
+ // waits a moment rather than sit on somebody else.
  function brawlPlates(entries,left,right,ceiling,floor){
-  const slots=new Map();
+  const slots=new Map(),placed=[];
   const fit=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
-  function arrange(row){
-   row.sort((a,b)=>a.e.x-b.e.x||a.e.id-b.e.id);
-   let width=0,used=0,line=0;
-   for(const p of row){
-    if(used+p.span>right-left){used=0;line++;}
-    used+=p.span;
-    width=Math.max(width,used);
+  const box=(p,x,y,under=false)=>({p,x,y,under,a:x-p.span/2,b:x+p.span/2,min:y-p.above,max:y+p.below});
+  const clear=(a,b)=>a.a>=b.b||b.a>=a.b||a.min>=b.max+4||b.min>=a.max+4;
+  const across=(p,x)=>fit(x,left+p.span/2,right-p.span/2);
+  const over=p=>p.head-p.below-3,boots=p=>p.e.y+(p.foot||20)+p.above,feet=p=>fit(boots(p),ceiling+p.above,floor-p.below);
+  // Would this tag sit on that knight? The painted bar is narrower than the room kept for it.
+  // A tag that has already moved needs a clear gap to move back, so it never flickers.
+  const covers=(o,t,top=t.y-9,slack=0)=>t.x-23-slack<o.e.x+20&&t.x+23+slack>o.e.x-20&&top<o.e.y-22+slack&&t.max>o.head+8-slack;
+  // The people holding the controls come first and are never hidden. The tag
+  // belongs over the helmet. If it would land on another knight it slides clear,
+  // hangs under its own boots, steps aside on a string or, deep in a pile, is worn.
+  const friends=entries.filter(p=>p.mine).sort((a,b)=>a.e.x-b.e.x||a.e.id-b.e.id);
+  // How much of the other knights the painted bar and label would hide. A tag needs
+  // a wider gap to move than to stay, and after a hop it stays a moment, so it never blinks.
+  const hides=t=>{
+   const was=t.p.was||'',slack=t.at===was||t.at==='slid'&&!was?0:8,mark=t.y-(t.under?45:41);let n=0;
+   for(const o of entries)if(o!==t.p&&!(t.worn&&o.e.y<t.p.e.y)){
+    const cut=(half,top,low)=>Math.max(0,Math.min(t.x+half,o.e.x+20+slack)-Math.max(t.x-half,o.e.x-20-slack))*Math.max(0,Math.min(low,o.e.y-22+slack)-Math.max(top,o.head-slack));
+    n+=cut(23,t.y-9,t.y+1)+cut(14,mark,mark+25);
    }
-   const x=fit(row.reduce((s,p)=>s+p.e.x,0)/row.length-width/2,left,right-width);
-   const up=Math.max(...row.map(p=>p.above)),down=Math.max(...row.map(p=>p.below));
-   const step=up+down+6;
-   const top=Math.min(...row.map(p=>p.head))-down-3-line*step;
-   const below=top-up<ceiling;
-   const y=below?fit(Math.max(...row.map(p=>p.e.y))+20+up,ceiling+up,floor-down-line*step):top;
-   return {row,x,y,below,step,right:x+width,min:y-up,max:y+down+line*step};
+   return n;
+  };
+  const put=(p,at,dx,y)=>{const t=box(p,across(p,p.e.x+dx),y,at==='under');t.at=at;t.worn=at==='worn';return t;};
+  const home=p=>{const t=put(p,'',0,over(p));return t.min<ceiling?put(p,'under',0,feet(p)):t;};
+  const spots=p=>{
+   const y=Math.max(over(p),ceiling+p.above),slide=entries.flatMap(o=>o===p?[]:[o.e.x-43.5-p.e.x,o.e.x+43.5-p.e.x]).filter(d=>Math.abs(d)<=27).sort((a,b)=>Math.abs(a)-Math.abs(b));
+   return [home(p),...slide.map(d=>put(p,'slid',d,over(p))),...[0,...slide].map(d=>put(p,'under',d,boots(p))),
+    ...[y,y+38].flatMap(y=>(p.was==='left'?[-1,1]:[1,-1]).map(d=>put(p,d<0?'left':'right',d*52,y))),put(p,'worn',0,p.e.y-16)].filter((t,i)=>!i||t.min>=ceiling&&t.max<=floor);
+  };
+  // Two of them in one spot stand side by side, in the order their knights stand.
+  const own=friends.map(p=>[home(p)]);
+  for(let i=0;i<own.length;i++)for(let j=i+1;j<own.length;j++){
+   if(own[i].every(a=>own[j].every(b=>clear(a,b))))continue;
+   const row=own[i].concat(own[j]).sort((a,b)=>a.p.e.x-b.p.e.x||a.p.e.id-b.p.e.id),width=row.reduce((n,o)=>n+o.p.span,0);
+   let x=fit(row.reduce((n,o)=>n+o.p.e.x,0)/row.length-width/2,left,Math.max(left,right-width));
+   own[i]=row.map(o=>{const at=box(o.p,x+o.p.span/2,o.y,o.under);at.at=o.at;x+=o.p.span;return at;});own.splice(j,1);i=-1;break;
   }
-  const clear=(a,b)=>a.x>=b.right||b.x>=a.right||a.min>=b.max+4||b.min>=a.max+4;
-  function gather(list){
-   const groups=[];
-   for(const entry of list){
-    let group=arrange([entry]);
-    for(let i=0;i<groups.length;){
-     const o=groups[i];
-     if(clear(o,group)){i++;continue;}
-     group=arrange(group.row.concat(o.row));
-     groups.splice(i,1);i=0;
-    }
-    groups.push(group);
+  const row=own.flat(),total=list=>list.reduce((n,t)=>n+hides(t),0),picked=[];
+  if(total(row)||friends.some(p=>p.keep))for(const p of friends){
+   let best=null,least=Infinity;const list=spots(p);
+   if(p.keep)list.sort((a,b)=>Number(b.at===p.was)-Number(a.at===p.was));
+   for(const t of list)if(picked.every(o=>clear(o,t))){const n=hides(t);if(n<least){best=t;least=n;}if(!n)break;}
+   if(!best)break;picked.push(best);
+  }
+  placed.push(...(picked.length===friends.length&&(total(picked)<total(row)||!total(picked))?picked:row));
+  const body=p=>({a:p.e.x-27,b:p.e.x+27,min:p.head-6,max:p.e.y});
+  const bodies=friends.map(body);
+  // The bar must be nearer to its own helmet than to anybody else's.
+  const honest=(p,x,y)=>{const mine=Math.hypot(x-p.e.x,y-p.head);return entries.every(o=>o===p||Math.hypot(x-o.e.x,y-o.head)>=mine);};
+  const worn=q=>{
+   const t=box(q,across(q,q.e.x),q.e.y-16),hides=o=>o.e!==q.e&&o.e.y>=q.e.y&&o.e.x-26<t.x+23&&o.e.x+26>t.x-23&&o.head<t.max&&o.e.y>t.min;
+   t.worn=true;return t.x===q.e.x&&t.min>=ceiling&&t.max<=floor&&placed.every(o=>clear(o,t))&&!entries.some(hides)?t:null;
+  };
+  const free=t=>t.min>=ceiling&&t.max<=floor&&placed.concat(bodies).every(o=>clear(o,t));
+  for(const p of entries.filter(p=>!p.mine).sort((a,b)=>Number(!!b.first)-Number(!!a.first)||a.e.id-b.e.id)){
+   const q=p.slim?{...p,...p.slim}:p;let spot=null;
+   // Behind the scoreboard the bar slides down over the knight's own crest.
+   const low=Math.max(over(q),ceiling+q.above),home=low===over(q)||low+q.below<=q.e.y-14;
+   for(const [dx,dy] of home?[[0,0],[-13,0],[13,0],[0,-11],[-26,0],[26,0],[-15,-11],[15,-11]]:[]){
+    const t=box(q,across(q,q.e.x+dx),low+dy);
+    if(Math.abs(t.x-q.e.x)<=27&&free(t)&&honest(p,t.x,t.y)&&(q.above>20||entries.every(o=>o===p||!covers(o,t,t.y-9,p.was==='worn'?8:0)))){spot=t;break;}
    }
-   return groups;
+   if(!spot&&q.above<=20)spot=worn(q);
+   // At the top wall there is no room overhead. Boots will do if nobody is standing there.
+   if(!spot&&!home){const t=box(q,across(q,q.e.x),feet(q),true);if(t.y===boots(q)&&Math.abs(t.x-q.e.x)<=27&&free(t)&&entries.every(o=>o===p||clear(body(o),t)))spot=t;}
+   if(spot){spot.full=p;placed.push(spot);}else slots.set(p.e,{...p,x:p.e.x,y:over(p),hidden:true,under:false,min:over(p)-p.above,max:over(p)+p.below});
   }
-  // The people holding the controls never have to look for themselves: their
-  // tags stay on their own knight. Rivals move clear, or go without for a moment.
-  const groups=gather(entries.filter(p=>p.mine)),pinned=groups.length;
-  const bodies=entries.filter(p=>p.mine).map(p=>({x:p.e.x-27,right:p.e.x+27,min:p.head-6,max:p.e.y}));
-  for(const g of gather(entries.filter(p=>!p.mine)).sort((a,b)=>b.y-a.y)){
-   for(let n=0;pinned&&n<12&&!g.hidden;n++){
-    const hit=groups.concat(bodies).find(o=>!o.hidden&&!clear(o,g));
-    if(!hit)break;
-    const shift=g.below?hit.max+4-g.min:hit.min-4-g.max;
-    g.y+=shift;g.min+=shift;g.max+=shift;
-    if(g.min<ceiling||g.max>floor)g.hidden=true;
-   }
-   groups.push(g);
+  for(let i=0;i<placed.length;i++){
+   const t=placed[i];if(!t.full?.slim||t.under||t.worn)continue;
+   placed[i]={a:0,b:0,min:0,max:-9e9};const wide=box(t.full,across(t.full,t.x),t.y);
+   placed[i]=Math.abs(wide.x-t.p.e.x)<=27&&free(wide)?wide:t;
   }
-  for(const g of groups){
-   let x=g.x,y=g.y;
-   for(const p of g.row){
-    if(x+p.span>g.right+.001){x=g.x;y+=g.step;}
-    slots.set(p.e,{...p,x:x+p.span/2,y,hidden:!!g.hidden,under:g.below,min:g.min,max:g.max});
-    x+=p.span;
-   }
-  }
+  for(const t of placed)slots.set(t.p.e,{...t.p,x:t.x,y:t.y,hidden:false,under:t.under,worn:!!t.worn,at:t.at??(t.worn?'worn':t.under?'under':''),min:t.min,max:t.max});
   return slots;
+ }
+ // A short string from a tag that had to step aside back to its own helmet.
+ function leash(c,x,y,toX,toY,color){
+  c.save();c.lineCap='round';
+  for(const [width,ink2] of [[4.5,ink],[2,color]]){c.beginPath();c.moveTo(x,y);c.lineTo(toX,toY);c.lineWidth=width;c.strokeStyle=ink2;c.stroke();}
+  c.restore();
  }
  function health(c,x,y,width,fraction,color,units=0){
   c.save();c.fillStyle=ink;c.beginPath();c.roundRect(x-width/2-2,y-2,width+4,10,3);c.fill();
@@ -226,9 +253,15 @@
   return true;
  }
  const cast=new Image();cast.src='game/bakery-cast.png';
- const pages=name=>[0,1,2].map(i=>{
-  const img=new Image();img.src='game/'+name+i+'.webp';return img;
- });
+ // The old reels are seven megabytes, and only show where a scene cannot be acted
+ // out live, so nobody downloads one until it is wanted.
+ const reels=new Map();
+ const pages=name=>{const film=[new Image(),new Image(),new Image()];reels.set(film,name);return film;};
+ function sendFor(film){
+  const name=reels.get(film);
+  if(!reels.delete(film))return;
+  film.forEach((img,i)=>{img.src='game/'+name+i+'.webp';});
+ }
  const nightShift=new Image();nightShift.src='game/night-shift.webp';
  const supperTable=new Image();supperTable.src='game/supper-table.webp';
  const place=new Image();place.src='game/place.webp';
@@ -261,12 +294,14 @@
    try{await Promise.all(shot.slice(2).map(filmImage));return;}
    catch{/* A damaged backdrop can still use the original film. */}
   }
+  sendFor(film);
   await Promise.all(film.map(filmImage));
  }
  function closeup(c,progress,film=theft,still=false){
   const shot=shots.get(film);
   if(still&&shot)progress=shot[1];
   if(shot&&root.CKStoryScenes?.insert?.(c,shot[0],5*Math.min(1,Math.max(0,progress))))return true;
+  sendFor(film);
   if(!film.every(page=>page.naturalWidth===3200&&page.naturalHeight===2250))return false;
   const frame=Math.min(59,Math.max(0,Math.floor(progress*60)));
   c.drawImage(film[Math.floor(frame/20)],frame%4*800,Math.floor(frame%20/4)*450,800,450,0,-1.25,1000,562.5);
@@ -398,5 +433,5 @@
   c.globalCompositeOperation='destination-in';c.drawImage(img,0,0);
   return layer;
  }
- root.CKTournamentArt={filmImage,prepareFilm,winter,doorstep,roostReserve,shed,yard,causeway,place,nightShift,supperTable,visitor,visitorReserve,dais,pantry,kitchenReserve,stageReserve,bakehouse,locks,crossingCast,understudy,crossing,standards,standard,vale,district,inlays,inlay,palfrey,mount,brawlPlates,health,knockout,marker,return:returning,company,actor,feast,lantern,tile,harvest,piece,weather,court,model,theft,supper,halfway,closeup,props,prop,valley,cook,cast,enamel,themes,seal,stamp,skyline,floor,battlement};
+ root.CKTournamentArt={filmImage,prepareFilm,winter,doorstep,roostReserve,shed,yard,causeway,place,nightShift,supperTable,visitor,visitorReserve,dais,pantry,kitchenReserve,stageReserve,bakehouse,locks,crossingCast,understudy,crossing,standards,standard,vale,district,inlays,inlay,palfrey,mount,brawlPlates,leash,health,knockout,marker,return:returning,company,actor,feast,lantern,tile,harvest,piece,weather,court,model,theft,supper,halfway,closeup,props,prop,valley,cook,cast,enamel,themes,seal,stamp,skyline,floor,battlement};
 })(window);

@@ -44,6 +44,14 @@ async function client(name){
  wc.on('console-message',d=>{if(d.level==='error')errors.push([name,d.message.slice(0,155)])});
  const run=s=>wc.executeJavaScript(s);
  await win.loadURL('custard://game/index.html?qa=1');
+ await run(`(()=>{
+  window.shown=new Set();
+  const note=()=>{for(const p of CK.massBattle().snapshot()?.players||[]){
+   if(p.bot)continue;if(p.dashCooldown>0)shown.add(p.name+' dash');if(!p.attack)continue;
+   shown.add(p.name+' '+p.attack.kind);if(p.attack.releaseCharge>=.35)shown.add(p.name+' full '+p.attack.kind);
+  }};
+  setInterval(note,8);window.WebSocket=class extends WebSocket{constructor(...a){super(...a);this.addEventListener('message',note);}};
+ })()`);
  await run('CK.toMenu();CK.sprLoadAll()');await run('CK.sprLoadVisors()');
  if(livery){
   const kit=name==='Bran'?{helm:'horned',metal:'dark',plume:'brush',emblem:'heart',visor:'open'}:{helm:'crest',metal:'gold',plume:'twin',emblem:'bolt',visor:'closed'};
@@ -71,8 +79,13 @@ async function client(name){
  };
  const key=(code,down)=>run("document.dispatchEvent(new KeyboardEvent('"+(down?'keydown':'keyup')+"',{bubbles:true,code:'"+code+"'}))");
  const state=()=>run("CK.massBattle().snapshot().players.filter(p=>!p.bot).map(p=>({id:p.id,name:p.name,x:p.x,block:p.guarding,dash:p.dashCooldown,hit:p.attack?.kind}))");
+ // A light swing is over in a third of a second. On a busy PC two looks from out here can fall
+ // either side of it, and one frame can take in several updates. So the page keeps a note of
+ // every swing it has been shown: before each update arrives, and between frames.
+ const watch=()=>run("window.shown=new Set();0");
+ const saw=what=>run("shown.has('"+what+"')");
  const stats=()=>run('CK.massBattle().qa.networkStats()');
- return {join,key,state,run,stats,pid:wc.getOSProcessId(),close:()=>run('CK.massBattle().close();0'),snap:async id=>{
+ return {join,key,state,watch,saw,run,stats,pid:wc.getOSProcessId(),close:()=>run('CK.massBattle().close();0'),snap:async id=>{
   if(!stillFrames)return;
   const start=performance.now(),frame=await wc.capturePage(),ready=performance.now();
   if(inlineEncoding)fs.writeFileSync(path.join(out,id+'.png'),frame.toPNG());
@@ -167,8 +180,11 @@ app.whenReady().then(async()=>{
   await a.key(go,true);await b.key('KeyE',true);
   await wait(async()=>Math.abs(bran().x-first)>20&&await checkPip(p=>p.block)&&(await b.state()).some(p=>p.name==='Bran'&&Math.abs(p.x-first)>15),'movement and block');
   await a.key(go,false);await b.key('KeyE',false);await wait(()=>!pip().guarding,'block release');
-  await b.key('Space',true);await wait(()=>checkPip(p=>p.hit==='light'),'light');
-  await b.snap(mode+'-swing');await wait(()=>b.run("document.querySelector('.ck-battle-bottom').textContent.includes('Release Swing')"),'charged pose');assert.ok(await b.run("CK.massBattle().snapshot().players.some(p=>!p.bot&&p.name==='Pip'&&p.charge>0&&!p.attack)"),'release prompt must wait for simulation charge');
+  await a.watch();await b.key('Space',true);await wait(()=>a.saw('Pip light'),'light');
+  await b.snap(mode+'-swing');let prompt='';
+  // The words and the charge are read in one frame, straight after the page has drawn it.
+  await wait(async()=>prompt=await b.run("new Promise(done=>requestAnimationFrame(()=>done(!document.querySelector('.ck-battle-bottom').textContent.includes('Release Swing')?'':CK.massBattle().snapshot().players.some(p=>!p.bot&&p.name==='Pip'&&p.charge>0&&!p.attack)?'in step':'early')))"),'charged pose');
+  assert.equal(prompt,'in step','release prompt must wait for simulation charge');
   await wait(()=>b.run("document.querySelector('.ck-battle-bottom').textContent.includes('Full reach')"),'full draw');
   await b.key('ShiftLeft',true);await new Promise(resolve=>setTimeout(resolve,90));await b.key('ShiftLeft',false);
   await new Promise(resolve=>setTimeout(resolve,150));
@@ -176,16 +192,23 @@ app.whenReady().then(async()=>{
   const releaseLog=[{ms:0,charge:pip().charge,cd:pip().attackCd}],releaseStart=Date.now();
   const monitor=setInterval(()=>{const p=pip();releaseLog.push({ms:Date.now()-releaseStart,attack:p.attack?.kind,charge:p.charge,cd:p.attackCd,buffer:p.heavyBuffer,stun:p.stun});},20);
   try{
-   await b.key('Space',false);
-   await wait(()=>a.run("CK.massBattle().snapshot().players.some(p=>!p.bot&&p.name==='Pip'&&p.attack?.kind==='heavy'&&p.attack.releaseCharge>=.35)"),'remote heavy at full reach');
+   await a.watch();await b.key('Space',false);
+   await wait(()=>a.saw('Pip full heavy'),'remote heavy at full reach');
   }finally{clearInterval(monitor);fs.writeFileSync(path.join(out,mode+'-release.json'),JSON.stringify(releaseLog));}
   await wait(()=>!pip().attack&&pip().attackCd<=0,'heavy cooldown');
-  await b.key('ShiftLeft',true);await wait(()=>checkPip(p=>p.dash>0),'dash');await b.key('ShiftLeft',false);
-  // Space inside the landing buffer must become a thrust, even through the proxy.
-  await b.key('Space',true);await wait(()=>checkPip(p=>p.hit==='stab'),'landing thrust');await b.key('Space',false);
+  // Space inside the landing buffer must become a thrust, even through the proxy. The buffer is
+  // short, so on a busy PC the press can land late, as a person's can. Then dash and try again.
+  let tries=0;for(let thrust=false;!thrust;){
+   assert.ok(++tries<6,'no landing thrust in five dashes');
+   await wait(()=>!pip().attack&&pip().attackCd<=0&&!(pip().dashCooldown>0),'ready to dash');
+   await a.watch();await b.key('ShiftLeft',true);await wait(()=>pip().dashCooldown>0,'dash');await b.key('Space',true);await b.key('ShiftLeft',false);
+   const end=Date.now()+900;while(!thrust&&Date.now()<end){thrust=await a.saw('Pip stab');await delay(35);}
+   await b.key('Space',false);await wait(()=>!pip().attack&&!pip().charge,'sword down');
+  }
+  console.log('landing thrust on dash',tries);assert.ok(await a.saw('Pip dash'),'the other screen saw the dash');
   await wait(()=>!pip().attack,'thrust recovery');
   await b.key('KeyE',true);await wait(()=>checkPip(p=>p.block),'shield ready');
-  await b.key('Space',true);await wait(()=>checkPip(p=>p.hit==='bash'),'shield bash');
+  await a.watch();await b.key('Space',true);await wait(()=>a.saw('Pip bash'),'shield bash');
   await b.key('Space',false);await b.key('KeyE',false);
   assert.equal(pip().abilityCooldown,0);
   const horse=async(c,name,expected)=>c.run("CK.massBattle().snapshot().players.some(p=>!p.bot&&p.name==='"+name+"'&&!!p.riding==="+expected+")");

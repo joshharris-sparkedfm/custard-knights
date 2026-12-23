@@ -6,7 +6,7 @@
 const {min,max,abs,cos,sin,sqrt,floor,ceil}=Math;
 const clamp=x=>max(0,min(1,x));
 function ease(x){x=clamp(x);return x*x*(3-2*x);}
-const colours=['d43d40','adb9d4','6e82a6','444861','632e20','ffab21','ffe6ad','f29424','e81f19','b05c28','f29c47','1c9ebd','ffedcc','d9212e','0f091b','fff5d3','0f0319','542429','f55954','21617a','c26e2f','fff8e8','4d375e','784e7d','ffbd29','0c081b','372346'];
+const colours=['d43d40','adb9d4','6e82a6','444861','632e20','ffab21','ffe6ad','f29424','e81f19','b05c28','f29c47','1c9ebd','ffedcc','d9212e','0f091b','fff5d3','0f0319','542429','f55954','21617a','c26e2f','fff8e8','4d375e','784e7d','ffbd29','0c081b','372346','ea701a','732b12','f7bf54','457d2e','ada145','e6b880'];
 const parse=s=>parseInt(String(s||'ebad42').replace('#',''),16);
 // Narrow figures occupy only a few dozen pixels. Cluster vertices within
 // each material and bone, keeping the rig and full-resolution contact data.
@@ -58,14 +58,14 @@ function create(fetchMesh){
  }
  const meshes=new Map(),tiles=new Map(),palette=colours.map(parse);
  let length=0,points,buffer,depth,w,half,unit,eye,slope,projected,skin,actor,joints;
- let triangles=0,casts=0,water=0,lamp,lightR,lightG,lightB;
+ let triangles=0,casts=0,water=0,lamp,lightR,lightG,lightB,coat=0,trim=0,tuft=0;
  function mesh(key,lod){
   const id=key+':'+lod;
   if(!meshes.has(id)){
    let data=fetchMesh(key);
    if(data&&lod&&data.idx.length>330&&!key.startsWith('bow_')){
     // Keep the grip, arrow and cutting edges at a finer spacing.
-    const cell=/^(held_|blade_|forged|hilt)/.test(key)?110:lod;
+    const cell=/^(held_|blade_|forged|hilt)/.test(key)?110:key.endsWith('_face')?170:lod;
     data=simplify(data,cell);
    }
    if(!data)return null;
@@ -149,6 +149,18 @@ function create(fetchMesh){
   }
   points[k+3]=shoulder(red);points[k+4]=shoulder(green);points[k+5]=shoulder(blue);
  }
+ // Where the crackling caught the heat. Broader than the shader's, to survive a colour
+ // per corner. It never moves, so work it out once.
+ function scorch(m){
+  if(m.burnt)return m.burnt;
+  const {v,b}=m,out=m.burnt=new Float32Array(b.length/12);
+  for(let i=0,k=0;i<b.length;i+=12,k+=6){
+   const x=v[k]/4096,y=v[k+1]/4096,z=v[k+2]/4096;
+   const hot=sin(x*7.3+1.6*sin(y*5.1))*sin(y*7.3+1.6*sin(z*5.1+2.1))*sin(z*7.3+1.6*sin(x*5.1+4.2));
+   out[i/12]=min(.9,(b[i+11]&255)/176+.85*ease((hot-.03)/.36));
+  }
+  return out;
+ }
  function project(m){
   const {v,b}=m,mat=joints,angle=skin.t,move=skin.speed,out=points;
   // These vary by fighter, never by vertex. Keep the order of operations
@@ -193,24 +205,33 @@ function create(fetchMesh){
    let nx=mat[j]*a+mat[j+4]*d+mat[j+8]*h;
    const ny0=mat[j+1]*a+mat[j+5]*d+mat[j+9]*h,nz0=mat[j+2]*a+mat[j+6]*d+mat[j+10]*h;
    let ny=ny0*slope+nz0*projected,nz=ny0*projected-nz0*slope;
-   const norm=(nz>0?-1:1)/(sqrt(nx*nx+ny*ny+nz*nz)||1);
+   const hen=skin.bird&&(link>=10||!skin.ride),size=sqrt(nx*nx+ny*ny+nz*nz)||1;
+   // Fold a normal that has just passed the silhouette back at the edge, or it is
+   // lit from behind and sparkles. A cape is one sheet, so its back is a real back.
+   if(link!==8&&nz>0&&nz<size*.5)nz=-nz;
+   const norm=(nz>0?-1:1)/size;
    nx*=norm;ny*=norm;nz*=norm;
    const metal=material===1||material===2||material===3||material===7;
    const occ=1-.49*(b[i+11]&255)/255;
-   let colour=palette[material]??0x694236,shine=0;
-   if(material===6&&skin.bird&&link>=10)colour=skin.bird===3?0xfd9423:skin.bird===2?0xffd933:0xfbe8cb;
+   let colour=(material===8&&link===9?tuft:palette[material])??0x694236,shine=0;
+   if(hen&&material===6)colour=coat;else if(hen&&material===10)colour=trim;
    if(link===8&&(material===0||material===6)&&skin.cloth)colour=skin.cloth===1?(material===6?0x1c4f82:0xf2d4a3):(material===6?0x3d1c17:0xad5426);
    if(slope===.225&&!(horse&&link>=10)&&link!==14){
     portrait(k,material,link,colour,nx,ny,nz,z,Z,occ,metal);
     continue;
    }
    const f=ease((-.51*nx+.727*ny-.46*nz+.26)/1.06),rim=(1+nz)**2;
-   const fill=occ*(1-.32*rim)*(link===1||link===2?.88:1)*keyGain*(1+pool*(.09+.17*f));
+   const fill=occ*(1-(hen?.10:.32)*rim)*(link===1||link===2?.88:1)*keyGain*(1+pool*(.09+.17*f));
    if(metal){
     const spec=max(0,-.302*nx+.428*ny-.852*nz);
     const glint=max(0,.8*nx+.458*ny-.39*nz);
     const s2=spec*spec,s4=s2*s2,s8=s4*s4,s16=s8*s8,g2=glint*glint,g4=g2*g2;
     shine=190*s16*s16*s8+87*g4*g4*g4*g2+35*max(0,1-abs(-2*nz*ny-.08)*3.1)+(link===6&&material!==7?50:0);
+   }
+   // Crackling and gravy keep their wet highlight on the software path too.
+   if(material===27||material===28){
+    const spec=max(0,-.302*nx+.428*ny-.852*nz),s4=spec*spec*spec*spec,s8=s4*s4;
+    shine=(material===27?150:120)*s8*s8*s8*s8+(material===27?40:24)*s8;
    }
    if(metal&&link===7&&house){
     const band=ease((cos(z*38)-.975)/.023);
@@ -227,6 +248,20 @@ function create(fetchMesh){
    out[k+3]=lit?colour>>16:fill*((colour>>16)*visor*(.379+.80*f)+shine+down*46+warm*111+top*149+edge*edgeR+lightR*light+sun);
    out[k+4]=lit?(colour>>8)&255:fill*(((colour>>8)&255)*visor*(.372+.69*f)+shine*.9+down*23+warm*51+top*94+edge*edgeG+lightG*light+sun*.78);
    out[k+5]=lit?colour&255:fill*((colour&255)*visor*(.54+.42*f)+shine*.83+down*13+warm*19+top*59+edge*edgeB+lightB*light+sun*.41);
+   // The same mahogany to gold as the shader, once per vertex.
+   if(material===27){
+    const low=ease(f/.52),high=ease((f-.5)/.5),burnt=scorch(m)[i/12],keep=1-.12*rim;
+    out[k+3]=keep*(1-.34*burnt)*(128+117*low+10*high)+shine;
+    out[k+4]=keep*(1-.62*burnt)*(43+79*low+64*high)+shine*.86;
+    out[k+5]=keep*(1-.78*burnt)*(14+15*low+45*high)+shine*.58;
+   }
+   if(hen&&!lit){
+    // Fire on one side, moonlit hatches on the other, shade underneath.
+    const glow=rim*sqrt(max(0,1+nz)),fire=glow*ease((.25*ny-nx-.1)/.8),moon=glow*ease((nx+.35*ny-.15)/.8),low=.5*ease((-ny-.15)/.8);
+    out[k+3]=(out[k+3]+130*fire+36*moon)*(1-.26*low);out[k+4]=(out[k+4]+63*fire+60*moon)*(1-.34*low);out[k+5]=(out[k+5]+19*fire+112*moon)*(1-.08*low);
+    // The same dark edge on a player's scarf as the shader.
+    if(link===10&&material===0&&!skin.ride){const dark=.85*ease((nz+.5)/.22);out[k+3]+=dark*(34-out[k+3]);out[k+4]+=dark*(14-out[k+4]);out[k+5]+=dark*(32-out[k+5]);}
+   }
    // Match the house enamel and dyed cloth on the live arena models.
    // Sample folds at the undeformed vertex, so the weave moves with it.
    if(field&&enamel){
@@ -265,7 +300,7 @@ function create(fetchMesh){
   }
  }
  // Interpolate colour and depth in the orthographic camera's screen space.
- function raster(idx){
+ function raster(idx,shell){
   const p=points,limit=w-1,zBuffer=depth,pixels=buffer,stride=w,wet=water;
   triangles+=idx.length/3;
   for(let i=0;i<idx.length;i+=3){
@@ -276,7 +311,8 @@ function create(fetchMesh){
    const y0=max(0,ceil(min(ay,by,cy)-.5)),y1=min(limit,floor(max(ay,by,cy)-.5));
    if(y0>y1)continue;
    const det=(bx-ax)*(cy-ay)-(by-ay)*(cx-ax);
-   if(abs(det)<.00001)continue;
+   // Every hen part is a closed shell, so her far side is never worth filling.
+   if(abs(det)<.00001||shell&&det>0)continue;
    const du=(cy-ay)/det,dv=(ay-by)/det,su=(ax-cx)/det,sv=(bx-ax)/det;
    const az=p[a+2],bz=p[b+2],cz=p[c+2];
    const ar=p[a+3],br=p[b+3],cr=p[c+3];
@@ -323,6 +359,19 @@ function create(fetchMesh){
    }
   }
  }
+ // Hens are pale and so is the floor. Rule a soft dark line round the outside,
+ // one pixel wide, so she reads without any antialiasing from the device.
+ function contour(){
+  const d=depth,far=Infinity;
+  for(let y=1;y<w-1;y++)for(let p=y*w+1,last=p+w-2;p<last;p++){
+   if(d[p]!==far)continue;
+   const side=(d[p-1]!==far)+(d[p+1]!==far)+(d[p-w]!==far)+(d[p+w]!==far);
+   const n=side||(d[p-w-1]!==far||d[p-w+1]!==far||d[p+w-1]!==far||d[p+w+1]!==far?.45:0);
+   if(!n)continue;
+   const off=p*4;
+   buffer[off]=34;buffer[off+1]=14;buffer[off+2]=32;buffer[off+3]=min(235,n<1?105:165+35*n);
+  }
+ }
  // Only soften silhouette transitions. The depth buffer is immutable
  // here, so coverage cannot spread to neighbouring pixels in this pass.
  function feather(){
@@ -350,9 +399,10 @@ function create(fetchMesh){
   }
   const tile=tiles.get(size);
   buffer=tile.image.data;depth=tile.depth;buffer.fill(0);depth.fill(Infinity);
-  skin=pose;actor=e;joints=mat;w=size;half=size*.5;unit=half/(2.56+.67*(skin.wide?1:skin.ride));
-  eye=.91+.67*skin.ride;slope=detail?.225:.42;projected=sqrt(1-slope*slope);
-  palette[0]=parse(e.color);palette[8]=parse(skinTone);
+  skin=pose;actor=e;joints=mat;w=size;half=size*.5;unit=half/(skin.tight?1.56:2.56+.67*(skin.wide?1:skin.ride));
+  eye=skin.tight?1.16:.91+.67*skin.ride;slope=detail?.225:.42;projected=sqrt(1-slope*slope);
+  coat=skin.coat?parse(skin.coat[0]):0;trim=skin.coat?parse(skin.coat[1]):0;
+  palette[0]=parse(e.color);palette[8]=parse(skinTone);tuft=parse(e.tuft||skinTone);
   const metal=e.regimentBot&&e.house==='custardia'?0xb78653:e.kit?.metal==='dark'?0x514765:e.kit?.metal==='gold'?0xeca943:0x96a7bc;
   for(const key of parts){
    // Clustering the two sides of a thin blade or cape can weld their
@@ -360,9 +410,9 @@ function create(fetchMesh){
    const exact=player&&/^(forged|blade_|cape)/.test(key);
    const m=mesh(key,exact?0:lod);if(!m)continue;
    palette[1]=palette[2]=key.startsWith('blade_')||key==='forged'||key.startsWith('held_')?0xadb9d4:metal;
-   project(m);raster(m.idx);
+   project(m);raster(m.idx,/^(bird|lite)_/.test(key));
   }
-  if(player||detail&&size>336)feather();
+  if(skin.tight)contour();else if(player||detail&&size>336)feather();
   ctx.putImageData(tile.image,x,y);casts++;actor=null;
  }
  return {sheet,surface,paint,stats:()=>({casts,triangles,meshes:meshes.size})};

@@ -23,6 +23,7 @@
  const slot=(mode,length)=>LOW.has(mode)||['lks','hotpie','kotp','heist'].includes(mode)?mode:mode+':'+(length||180);
  const better=(mode,a,b)=>b===undefined||(LOW.has(mode)?a<b:a>b);
  const show=(mode,n)=>LOW.has(mode)?n.toFixed(1)+' seconds':n+' '+(n===1?({KOs:'KO',points:'point',pies:'pie'})[UNIT[mode]]||UNIT[mode]:UNIT[mode]||'points');
+ const plural=(n,one,many=one+'s')=>n===1?one:many,count=(n,one,many)=>n+' '+plural(n,one,many);
  // round: {id,mode,length,map,mapKey,players:[{name,mark,won,title}],deeds:[{you,name}]}
  function apply(raw,round){
   const t=normalize(raw),out={table:t,applied:false,news:null,rival:null,fresh:[]};
@@ -54,5 +55,10 @@
  }
  // Who to put on the card: the bot you most need to deal with, then the closest.
  function nemesis(raw){const rows=Object.entries(normalize(raw).rivals).filter(([,r])=>r.you+r.them>=3).sort((a,b)=>(b[1].them-b[1].you)-(a[1].them-a[1].you)||(b[1].them+b[1].you)-(a[1].them+a[1].you));return rows[0]?{name:rows[0][0],...rows[0][1]}:null}
- return {KEY,normalize,read,write,apply,slot,show,grudge,nemesis,LOW};
+ // Story keeps its own save. The ledger only reads it, so chapters finished long ago count too.
+ function story(save){
+  const all=Object.values(obj(obj(save).results)),spoons=all.map(r=>Array.isArray(r?.spoons)?r.spoons.filter(s=>s===true).length:0),add=l=>l.reduce((n,v)=>n+v,0);
+  return {done:all.filter(r=>r?.spoons?.[0]===true).length,spoons:add(spoons),tries:add(all.map(r=>whole(r?.attempts)))};
+ }
+ return {story,KEY,normalize,read,write,apply,slot,show,plural,count,grudge,nemesis,LOW};
 });

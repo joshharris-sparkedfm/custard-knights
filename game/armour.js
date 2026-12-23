@@ -3,7 +3,7 @@
    before the existing depth-sorted world pass. No per-frame image readbacks. */
 (function(root){
 'use strict';
-const kit=root.CKArmourKit,parts={},locations={},outfits=new Map();
+const kit=root.CKArmourKit,parts={},outlines={},locations={},outfits=new Map();
 const {sin,cos,PI}=Math,clamp=x=>Math.min(1,Math.max(0,x)),ease=x=>(x=clamp(x),x*x*(3-2*x));
 const surface=document.createElement('canvas');
 let gl,program,offline=false,fault='',draws=0,batches=0,frames=new WeakMap(),resolution=0;
@@ -46,7 +46,9 @@ uniform float thrust;
 uniform float bird;
 uniform vec4 motion;
 uniform float pitch;
-out vec3 N;
+uniform vec2 lens;
+uniform float ink;
+centroid out vec3 N;
 out vec3 P;
 out vec3 local;
 flat out int material;
@@ -100,15 +102,18 @@ void main(){
  altitude=p.z;
  P=camera*p;
  N=normalize(camera*mat3(m)*normalLocal);
- float halfSize=2.56+.67*max(mounted,thrust);
- gl_Position=vec4(P.x/halfSize,(P.y-.91-.67*mounted)/halfSize,P.z/5.,1.);
+ gl_Position=vec4(P.x/lens.x,(P.y-lens.y)/lens.x,P.z/5.,1.);
+ // The contour sits behind the whole bird, so it never draws lines across her.
+ if(material==63){gl_Position.xy+=normalize(N.xy+vec2(0.,.0001))*ink;gl_Position.z=ink>0.?.995:9.;}
 }`;
 const fragment=`#version 300 es
 precision highp float;
 in float cavity;
 in float altitude;
 uniform float waterDepth;
-in vec3 N;
+uniform vec3 coat;
+uniform vec3 accent;
+centroid in vec3 N;
 in vec3 P;
 in vec3 local;
 flat in int material;
@@ -117,6 +122,7 @@ uniform float bird;
 uniform float mounted;
 uniform vec3 team;
 uniform vec3 plumage;
+uniform vec3 tuft;
 uniform vec3 alloy;
 uniform float sunset;
 uniform float pitch;
@@ -128,21 +134,27 @@ uniform vec3 skylight;
 uniform vec2 pool;
 uniform vec4 motion;
 out vec4 result;
-const vec3 colors[27]=vec3[27](
+const vec3 colors[33]=vec3[33](
 vec3(.83,.24,.25),vec3(.68,.73,.83),vec3(.43,.51,.65),vec3(.265,.282,.38),vec3(.39,.18,.125),
 vec3(1.,.67,.13),vec3(1.,.90,.68),vec3(.95,.58,.14),vec3(.91,.12,.1),vec3(.69,.36,.156),
 vec3(.95,.61,.28),vec3(.11,.62,.74),vec3(1.,.93,.8),vec3(.85,.13,.18),vec3(.06,.035,.104),vec3(1.),vec3(.06,.01,.1),
 vec3(.33,.143,.157),vec3(.96,.35,.33),vec3(.13,.38,.48),vec3(.76,.43,.184),vec3(.999,.972,.91),
-vec3(.301,.216,.37),vec3(.471,.322,.49),vec3(1.,.74,.16),vec3(.046,.031,.104),vec3(.215,.137,.287));
+vec3(.301,.216,.37),vec3(.471,.322,.49),vec3(1.,.74,.16),vec3(.046,.031,.104),vec3(.215,.137,.287),
+vec3(.98,.50,.12),vec3(.45,.17,.07),vec3(.97,.75,.33),vec3(.27,.49,.18),vec3(.68,.63,.27),vec3(.90,.72,.50));
 void main(){
+ if(material==63){result=vec4(.135,.055,.125,1.)*.86;return;}
  int m=material;
- vec3 base=m==0?team:m==8?plumage:colors[clamp(m,0,26)];
- if(link>=10&&bird>0.&&m==6)base=bird>2.?vec3(.98,.58,.11):bird>1.?vec3(1.,.85,.20):vec3(.98,.91,.80);
+ bool hen=bird>0.&&(link>=10||mounted==0.);
+ vec3 base=m==0?team:m==8?(link==9?tuft:plumage):colors[clamp(m,0,32)];
+ if(hen&&m==6)base=coat;
+ if(hen&&m==10)base=accent;
  if(m==1&&link!=6)base=alloy;
  if(m==2&&link!=6)base=alloy*vec3(.65,.69,.81);
  if(link==8&&(m==0||m==6)&&motion.w==1.)base=m==6?vec3(.11,.31,.51):vec3(.95,.83,.64);
  if(link==8&&(m==0||m==6)&&motion.w==2.)base=m==6?vec3(.24,.11,.09):vec3(.68,.33,.15);
- vec3 n=normalize(N);if(n.z>.0)n=-n;
+ // Just past the silhouette, fold the normal back at the edge. Turning it right
+ // round lit the far side and left bright specks along a round body and under boots.
+ vec3 n=normalize(N);if(n.z>.0)n=n.z<.5&&link!=8?vec3(n.xy,-n.z):-n;
  vec3 V=vec3(0.,0.,-1.),L=normalize(vec3(-.59,.84,-.53));
  float f=max(0.,dot(n,L));
  float rim=pow(1.-max(dot(n,V),0.),3.);
@@ -160,6 +172,27 @@ void main(){
   color+=vec3(.54,.63,.93)*pow(max(dot(n,normalize(vec3(.82,.47,-.40))),0.),18.)*.52;
   color+=vec3(.42,.31,.24)*smoothstep(.83,.92,abs(R.x))*(.35+.65*f);
   if(link==6&&m!=7)color+=vec3(.28,.34,.42)*(.42+.58*abs(n.x));
+ }
+ // Crackling. Gold where the light lands, mahogany where it turns away, with
+ // blisters that break up the shine and darker patches that caught the heat.
+ if(m==27){
+  vec3 s=local*27.+1.9*sin(local.yzx*8.);
+  n=normalize(n+.17*vec3(cos(s.x)*sin(s.y),cos(s.y)*sin(s.z),cos(s.z)*sin(s.x)));
+  vec3 w=local*7.3+1.6*sin(local.yzx*5.1+vec3(0.,2.1,4.2));
+  float heat=smoothstep(.16,.62,sin(w.x)*sin(w.y)*sin(w.z)),lit=smoothstep(-.34,.94,dot(n,L));
+  color=mix(vec3(.50,.17,.055),vec3(.96,.48,.115),smoothstep(0.,.52,lit));
+  color=mix(color,vec3(1.,.73,.29),smoothstep(.50,1.,lit));
+  color=mix(color,color*vec3(.76,.49,.32),heat*.62);
+  color=mix(color,color*vec3(.66,.38,.22),clamp(cavity*1.45,0.,.9));
+  vec3 H=normalize(L+V);float h=max(dot(H,n),0.);
+  color+=vec3(1.,.86,.58)*(.78*pow(h,58.)+.20*pow(h,11.));
+  color+=vec3(.60,.62,.72)*.42*pow(max(dot(normalize(V+vec3(.74,.55,-.30)),n),0.),44.);
+ }
+ // Gravy and burnt edges. Dark, and very shiny.
+ if(m==28){
+  float h=max(dot(normalize(L+V),n),0.);
+  color=mix(color,color*vec3(.80,.50,.30),clamp(cavity*1.5,0.,.85));
+  color+=vec3(1.,.80,.52)*(.62*pow(h,46.)+.12*pow(h,9.));
  }
  // Distinguish the three orders even with team-dyed tabards. Keep the
  // player's base alloy, weapon, visor and cloth unchanged.
@@ -220,8 +253,22 @@ void main(){
   float beam=max(0.,dot(n,normalize(vec3(-.66,.71,-.4))));
   color*=1.+pool.x*(.09+.17*beam);
   color+=mix(vec3(1.,.61,.23),skylight,pool.y)*pool.x*(.16*beam+(shiny?.135:.035)*rim);
-  color*=1.-.49*cavity;
-  color*=1.-.47*rim;
+  color*=1.-(hen?.40:m==27?.22:.49)*cavity;
+  color*=1.-(hen?.12:.47)*rim;
+  if(hen&&m!=15&&m!=16){
+   // Down is soft. Shade it in broad overlapping scallops, then let the
+   // fire catch one side and the moonlit hatches the other.
+   if((m==6||m==10)&&(link==10||link==13||link==14)){
+    vec2 q=vec2(local.y*6.4,atan(local.x,local.z-.62)*3.4);
+    q.y+=.5*mod(floor(q.x),2.);
+    vec2 s=fract(q)-vec2(0.,.5);
+    float tip=length(vec2(s.x,s.y*1.25)),seen=1.-smoothstep(.16,.42,max(fwidth(q.x),fwidth(q.y)));
+    color*=1.+seen*(.05-.17*smoothstep(.60,.80,tip)*(1.-smoothstep(.80,1.02,tip)));
+   }
+   float glow=pow(clamp(1.+n.z,0.,1.),1.8);
+   color+=glow*(vec3(.62,.30,.09)*smoothstep(.1,.9,-n.x+.25*n.y)+vec3(.16,.27,.52)*smoothstep(.15,.95,n.x+.35*n.y));
+   color=mix(color,color*vec3(.74,.66,.92),.55*smoothstep(.15,.95,-n.y));
+  }
   // A grazing reflection on the lit side of a unit. Keep the shadow
   // side dark between two adjacent helmets, even in warm sunlight.
   if(link!=6&&link<9)color+=field*team*rim*(.075+.22*sideLight);
@@ -243,7 +290,7 @@ void main(){
    // Recede the chestnut coat under the brighter enamel of the rider.
    float value=dot(color,vec3(.2126,.7152,.0722));
    color=mix(color,vec3(value),.35)*(.86-.075*cavity);
-  }else if(field>.5&&link>=10&&m!=24){
+  }else if(field>.5&&link>=10&&m!=24&&m!=27){
    float value=dot(color,vec3(.2126,.7152,.0722));
    color=mix(color,vec3(value),.13)*(.95-.088*cavity);
   }
@@ -286,6 +333,8 @@ void main(){
   color=mix(color,vec3(.14,.51,.62),fringe*.72*waterDepth);
   color+=vec3(.28,.43,.4)*waterDepth*(1.-smoothstep(.0,.026,abs(altitude-waterline)));
  }
+ // A player's scarf can be the very colour of the bird, so its folds turn dark at the edge.
+ if(bird>0.&&mounted==0.&&link==10&&m==0)color=mix(color,vec3(.135,.055,.125),.85*smoothstep(.5,.72,1.+n.z));
  result=vec4(color,1.);
 }`;
 const bytes=s=>Uint8Array.from(atob(s),x=>x.charCodeAt(0));
@@ -325,13 +374,14 @@ function initialise(){
   gl.attachShader(program,shader);gl.deleteShader(shader);
  }
  gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
- gl.useProgram(program);
- gl.disable(gl.SCISSOR_TEST);
- for(const key of ['joint[0]','bowPull','mounted','thrust','bird','motion','pitch','team','plumage','alloy','sunset','houseFinish','skylight','pool','field','keyLight','counterLight','waterDepth'])locations[key]=gl.getUniformLocation(program,key);
+ gl.useProgram(program);sent.clear();
+ gl.disable(gl.SCISSOR_TEST);gl.disable(gl.CULL_FACE);
+ for(const key of ['joint[0]','bowPull','mounted','thrust','bird','motion','pitch','team','plumage','tuft','alloy','sunset','houseFinish','skylight','pool','field','keyLight','counterLight','waterDepth','lens','ink','coat','accent'])locations[key]=gl.getUniformLocation(program,key);
  const buffers=[];let offset=0;
  for(const key of Object.keys(kit.parts)){
   const {v,idx}=readMesh(key);
   parts[key]=Uint32Array.from(idx,x=>x+offset);buffers.push(v);offset+=v.length/12;
+  if(/^(lite|bird)_(?!face)/.test(key)){const line=silhouette(v,idx,key.startsWith('lite')?860:430);outlines[key]=Uint32Array.from(line.idx,x=>x+offset);buffers.push(line.v);offset+=line.v.length/12;}
  }
  const vertices=gl.createBuffer();
  function abortUpload(){
@@ -353,10 +403,15 @@ surface.addEventListener('webglcontextlost',event=>{event.preventDefault();if(ro
 surface.addEventListener('webglcontextrestored',()=>{if(root.location?.protocol==='custard:')console.info('CK_CONTEXT cast restored');
  outfits.clear();offline=false;program=null;fault='';cpu=null;cpuFault='';retained.length=0;frames=new WeakMap();
  probeAt=Infinity;failures=0;checkUpload=true;
+ // The browser hands back a sheet that takes every draw and shows none of them. Sizing it again gives it a real one.
+ surface.width=surface.width;
 });
+// The flock wears lighter copies of the same feathers.
+const light={};
+const lite=k=>light[k]??=kit.parts[k.replace('bird_','lite_')]?k.replace('bird_','lite_'):k;
 // Archers stow the buckler while drawing, then bring it back for a block.
 const twoHandBow=e=>e.wpn?.kind==='bow'&&!e.blocking&&!(e.swing>0);
-function outfit(e,mount,inspect){
+function outfit(e,mount,inspect,flock){
  if(e.visitor)return packed(['visitor',...(e.load==='bun'?[e.half?'halfBun':'portion']:e.load==='spoon'?['blade_spoon']:[])]);
  if(e.chef!=null)return packed(['cook','cook'+staff[e.chef].name,...(e.parcel?[e.parcel]:[])]);
  if(e.scenery==='relic'||e.scenery==='lodged')return packed(['blade_spoon']);
@@ -425,15 +480,35 @@ function outfit(e,mount,inspect){
  if(mount==='bird'||mount==='steve'){
   if(mount==='bird')arr.length=0;
   else arr.push('rooster_saddle');
-  const k=mount==='steve'?'rooster':e.chickSkin;
-  arr.push('bird_base',k==='rooster'?'bird_rtail':'bird_tail',k==='knight'?'bird_helm':'bird_comb');
+  const k=mount==='steve'?'steve':e.chickSkin,cock=k==='rooster'||k==='steve';
+  arr.push('bird_base',...(e.broodQueen?[]:[cock?'bird_rtail':'bird_tail']),k==='knight'?'bird_helm':cock?'bird_crest':'bird_comb');
+  if(mount==='bird'&&k==='knight')arr.push('bird_plate');
+  if(mount==='bird'&&e.kit&&k!=='steve')arr.push('bird_scarf');
   if(k==='custard')arr.push('bird_custard');
   if(e.broodQueen)arr.push('bird_mother');
   if(mount==='bird'&&e.bundle)arr.push('bird_kindling');
+  // The face goes last. The contour pass stops before it.
+  arr.push(k==='steve'?'bird_stare':'bird_face');
+  if(flock)return packed(arr.map(lite));
  }
  if(inspect)inspect(arr);
  if((e.assist!=null||e.rescue||twoHandBow(e))&&!bran)return packed(arr.filter(k=>k!=='shield'&&k!=='edging'&&!k.startsWith('emb_')));
  return packed(arr);
+}
+// A pale hen on pale stone needs an edge. This makes the shape behind her that
+// shows as one. Only its rim is ever seen, so join corners that sit together and
+// face the same way. Thin legs keep their two sides because those face apart.
+const LINE=63; // The contour is not a colour, so it lives well past the end of the colour list.
+// The flock's own line is looser still, because nobody sees her bigger than a thumb.
+function silhouette(v,idx,snug=430){
+ const view=new DataView(v.buffer,v.byteOffset,v.byteLength),near=new Map(),kept=[],out=[];
+ const join=i=>{const at=i*12,cell=o=>Math.round(view.getInt16(at+o,true)/snug),side=o=>view.getInt8(at+o)>0?1:0;
+  const key=[v[at+7],cell(0),cell(2),cell(4),side(8),side(9),side(10)].join();
+  if(!near.has(key)){near.set(key,kept.length);kept.push(i);}return near.get(key);};
+ for(let i=0;i<idx.length;i+=3){const a=join(idx[i]),b=join(idx[i+1]),c=join(idx[i+2]);if(a!==b&&b!==c&&c!==a)out.push(a,b,c);}
+ const copy=new Uint8Array(kept.length*12);
+ kept.forEach((i,n)=>{copy.set(v.subarray(i*12,i*12+12),n*12);copy[n*12+6]=LINE;});
+ return {v:copy,idx:out};
 }
 function packed(arr){
  if(offline)return arr;
@@ -441,6 +516,8 @@ function packed(arr){
  let entry=outfits.get(id);
  if(entry){outfits.delete(id);outfits.set(id,entry);return entry;}
  const list=arr.map(k=>parts[k]).filter(Boolean);
+ // The line round a hen follows her in the same draw. It leaves the face alone.
+ if(/_face$/.test(arr[arr.length-1]))for(const k of arr)if(outlines[k])list.push(outlines[k]);
  const merged=new Uint32Array(list.reduce((n,d)=>n+d.length,0));let at=0;
  for(const d of list){merged.set(d,at);at+=d.length;}
  const buffer=gl.createBuffer();
@@ -463,7 +540,10 @@ function times(a,b){
  m[15]=1;return m;
 }
 function pivot(parent,x,y,z,rx,ry,rz){
- return times(times(parent,pose(x,y,z,rx,ry,rz)),pose(-x,-y,-z));
+ const m=times(parent,pose(x,y,z,rx,ry,rz));
+ // The way back is a plain slide, so only the last column moves.
+ for(let k=0;k<3;k++)m[k+12]=m[k]*-x+m[k+4]*-y+m[k+8]*-z+m[k+12];
+ return m;
 }
 // Orient a rigid cuff along the line from the actual shoulder to the
 // requested grip, then place the centre of the closed glove on that grip.
@@ -499,15 +579,36 @@ function reachGrip(arm,goal,w,x,y,z,sign=-1){
 }
 const joints=new Float32Array(19*16);
 // One rig drives both the GPU and the software z-buffer.
-const skin={ride:0,bird:0,pull:-1,t:0,speed:0,sway:0,cloth:0};
+const skin={ride:0,bird:0,pull:-1,t:0,speed:0,sway:0,cloth:0,tight:false,coat:null};
+// Half the width of a cell and the height of its centre, in model units. A hen
+// is barely half as wide as a knight with his sword out, so she gets a closer view.
+function lens(s){return s.tight?[1.56,1.16]:[2.56+.67*(s.wide?1:s.ride),.91+.67*s.ride];}
+// Every breed keeps her own coat and trim, on both renderers. Steve is his own
+// bird: white, whatever colour the runners are this week.
+const breeds={hen:['#fff3dd','#eab676'],steve:['#fff6e6','#edc281'],rooster:['#ea6f2c','#ffb941'],knight:['#ecbd6c','#8a5430'],custard:['#fff3dd','#ffcf3a'],rubber:['#ffd933','#ff9a2c'],golden:['#fa941c','#ffd75e'],queen:['#fff1dc','#c9652c']};
+const breed=(e,mount)=>mount==='steve'?breeds.steve:breeds[e.broodQueen?'queen':e.chickSkin]||breeds.hen;
+// The shader keeps what it was last told, and a crowd shares most of its settings.
+// Send a value only when it is a new one.
+const sent=new Map();
+function tell(name,v){
+ if(sent.get(name)===v)return;
+ sent.set(name,v);gl.uniform1f(locations[name],v);
+}
 function sendRig(t,speed,sway,cloth){
  skin.t=t;skin.speed=speed;skin.sway=sway;skin.cloth=cloth;
  if(offline)return;
- gl.uniform1f(locations.thrust,skin.wide?1:0);
- gl.uniform1f(locations.mounted,skin.ride);gl.uniform1f(locations.bird,skin.bird);
- gl.uniform1f(locations.bowPull,skin.pull);
+ tell('thrust',skin.wide?1:0);
+ const [half,eye]=lens(skin);if(sent.get('half')!==half||sent.get('eye')!==eye){sent.set('half',half);sent.set('eye',eye);gl.uniform2f(locations.lens,half,eye);}
+ tell('mounted',skin.ride);tell('bird',skin.bird);tell('bowPull',skin.pull);
  gl.uniformMatrix4fv(locations['joint[0]'],false,joints);
  gl.uniform4f(locations.motion,t,speed,sway,cloth);
+}
+// Where a hat sits, from the same head joint the helm is drawn with. In radii from
+// the feet, for the shape in the view, so toppings lean with a dash, a hit or a stun.
+function hatSpot(bird,pitch){
+ const j=(bird?17:9)*16,up=Math.sqrt(1-pitch*pitch),[y,z]=bird?[-.45,1.66]:[0,1.973];
+ const at=i=>joints[j+12+i]+y*joints[j+4+i]+z*joints[j+8+i];
+ return {x:1.28*at(0),y:.72-1.28*(pitch*at(1)+up*at(2)),lean:Math.atan2(joints[j+8],pitch*joints[j+9]+up*joints[j+10])};
 }
 function tumble(e,t){
  // Rotate the very same visor and plume about the crown's centre of mass.
@@ -546,6 +647,34 @@ function castOrigin(sidearm,angle,r,mount,t=0,e={}){
  }else point=times(pose(0,0,.047*Math.abs(cos(e.walk||0))*travel,0,0,yaw),pose(x,y,z));
  const height=.42*point[13]+Math.sqrt(1-.42*.42)*point[14];
  return {x:u*point[12],y:r*.72-u*height};
+}
+// Stretch a joint without moving its anchor. Keeps the volume of the bird.
+function squash(parent,x,y,z,k){
+ const wide=1/Math.sqrt(k);
+ return times(parent,[wide,0,0,0,0,wide,0,0,0,0,k,0,x*(1-wide),y*(1-wide),z*(1-k),1]);
+}
+// A hen has one plan and it shows. Heavy lids while she runs, saucer eyes when
+// somebody interrupts, and a bill that opens for both.
+const brow=[[-1,-.80],[1,.80]];
+function face(e,t,skull,dizzy,peck,wind,prep,run){
+ const seed=(Number(e.id)||0)*1.37;
+ const shock=clamp(Math.max((e.flash||0)*7.2,(e.stun||0)*3.4,e.shove?1:0,e.startled||0));
+ const blink=shock||prep||wind?1:clamp((Math.abs(((t+seed)%2.9)-1.45)-.03)*15);
+ // Wide eyes grow away from the skull. A blink closes them on the line of the lid.
+ const s=1+.30*shock+.08*wind,lid=Math.max(.12,blink);
+ joints.set(times(skull,[s,0,0,0,0,s,0,0,0,0,s*lid,0,0,-.36*(1-s),1.325*(1-s*lid)-.02*shock,1]),64);
+ for(const [side,a] of brow){
+  const spin=t*11*side+seed,far=dizzy*(e.stun>.12?1:0);
+  const out=.391+.437*(s-1)+.016*shock;
+  const x=out*sin(a)+.04*far*cos(spin),y=-.40-out*cos(a),z=1.325+.045*far*sin(spin)-.02*shock;
+  const p=(1-.36*shock)*Math.min(1,lid+.05);
+  joints.set(times(skull,times(pose(x,y,z,0,0,0,p),pose(-.391*sin(a),.40+.391*cos(a),-1.316))),side<0?32:80);
+ }
+ // Raised brows for a surprise, a hard frown for the wind-up. In a blink they come
+ // down and in with the lid, because there is no round eye left to sit on.
+ joints.set(times(skull,pose(0,-.03*shock+.060*(1-lid),.115*shock-.035*wind-.03*prep*(1-shock)-.080*(1-lid))),16);
+ const gape=.72*shock+.58*wind*(1-shock)+.42*prep+.10*run*(1+sin(t*13+seed))-.05*peck;
+ joints.set(pivot(skull,0,-.64,1.18,gape,0,0),48);
 }
 function animate(e,t,mount,win,beat){
  // Unfold the light-swing anticipation over the enemy's entire warning.
@@ -626,26 +755,34 @@ function animate(e,t,mount,win,beat){
   // A driven hen tucks its feet and catches its balance with both wings.
   const airborne=e.shove?sin(PI*clamp(e.shove.age/.30)):0;
   const drop=.15*squat+.10*dizzy+.05*peck-.38*airborne;
-  const roll=.045*sin(t*3+gait)+.17*dizzy*sin(t*8);
+  // On foot she waddles, bounces and gives under her own weight. The saddle stays level.
+  const waddle=ride?0:Math.min(1,travel*1.45)*(1-dizzy),bounce=waddle*Math.abs(sin(gait));
+  const jolt=ride?0:clamp((e.flash||0)*7.2);
+  const give=ride?1:1+.19*waddle*(Math.abs(sin(gait))-.55)-.19*squat+.17*airborne+.10*wind-.09*peck+.15*jolt*cos((e.flash||0)*44)+.028*(1-travel)*sin(t*3.1+(Number(e.id)||0));
+  const roll=.045*sin(t*3+gait)+.17*dizzy*sin(t*8)+.15*waddle*sin(gait);
   const lean=.048*travel*cos(gait)+.22*peck-.18*wind+.20*dizzy+.115*squat+.14*rushBird-.64*airborne;
-  const base=pose(0,0,hoofLift+.042*travel-drop,lean,roll,yaw,ride?1.14:1.03);
+  const base=pose(0,0,hoofLift+.042*travel-drop+.17*bounce,lean,roll,yaw,ride?1.14:1.03);
+  const high=ride?base:times(base,pose(0,0,.62*(give-1)));
   // Blender sockets keep the eyes, beak, visor and crown rigid through the lunge.
   // Counter-rotate the head on the running cycle to steady the sight line.
   const nod=.046*idle-.095*travel*cos(gait)+.51*peck-.21*wind+.32*dizzy-.19*squat+.07*rushBird;
-  const neck=pivot(base,0,-.30,1.10,nod,-roll*.64,.075*idle+.23*dizzy*sin(6*t));
-  joints.set(times(neck,pose(0,-.105*peck+.06*wind-.046*travel*sin(gait),.04*wind)),17*16);
-  joints.set(pivot(base,0,.46,.82,.22*peck-.15*wind+.085*idle+.16*travel*sin(gait-.4)-.26*dizzy+.22*squat,0,.09*sin(t*4)),18*16);
+  const neck=pivot(high,0,-.30,1.10,nod,-roll*.64,.075*idle+.23*dizzy*sin(6*t));
+  const skull=times(neck,pose(0,-.105*peck+.06*wind-(ride?.046*travel*sin(gait):.085*waddle*sin(2*gait-.5)),.04*wind));
+  joints.set(skull,17*16);
+  joints.set(pivot(high,0,.46,.82,.22*peck-.15*wind+.085*idle+.16*travel*sin(gait-.4)-.26*dizzy+.22*squat,0,.09*sin(t*4)+.16*waddle*sin(gait)),18*16);
   if(ride)seat=times(base,pose(0,.055,.966,0,0,0,1/1.14));
-  joints.set(base,160);
+  joints.set(ride?base:squash(base,0,.05,.30,give),160);
   for(let i=0;i<2;i++){
    const a=gait+PI*i,sign=i?1:-1;
    const foot=pivot(base,.2*sign,0,.36,.54*sin(a)*travel,0,-sign*(.42*dizzy+.15*squat+.58*airborne));
    plant(foot,contact.bird_base[i],.12*Math.max(0,cos(a))**2*travel+.48*airborne);
    joints.set(foot,16*(11+i));
    const flare=ride?.14+(.27+.24*sin(2*gait))*travel:
-    (.16+(.47+.43*sin(2*gait))*travel+.94*flutter+.69*wind)*(1-dizzy)-.15*dizzy+1.38*airborne;
-   joints.set(pivot(base,sign*.52,.07,.97,-.39*dizzy,-sign*flare,0),16*(13+i));
+    (.16+(.47+.43*sin(2*gait))*travel+.94*flutter+.69*wind+.42*bounce)*(1-dizzy)-.15*dizzy+1.38*airborne;
+   joints.set(pivot(high,sign*.52,.07,.97,-.39*dizzy,-sign*flare,0),16*(13+i));
   }
+  // Nobody is riding this one. Her own face uses the joints of his arms.
+  if(!ride){skin.pull=-1;face(e,t,skull,dizzy,peck,wind,prep,waddle);sendRig(t,speed,0,0);return;}
  }
  const kneel=clamp(e.kneel||0);
  const rootM=seat||pose(0,0,rise+.047*Math.abs(step)-.06*guard-.083*draw-.162*kneel-.079*throwThrough,0,0,yaw);
@@ -959,10 +1096,12 @@ function animate(e,t,mount,win,beat){
  if(e.samplePart==='emblem')joints[12]+=8;
  sendRig(t,ride?travel:speed,mount==='pony'?.067*travel*sin(2*gait):.12*phase+.23*spin,e.cape==='teaTowel'?1:e.cape==='burntToast'?2:0);
 }
-function rgb(slot,color){
+function rgb(name,color){
+ if(color&&sent.get(name)===color)return;
+ sent.set(name,color);
  let v=parseInt(String(color).replace('#',''),16);
  if(!Number.isFinite(v))v=0xffc353;
- gl.uniform3f(slot,((v>>16)&255)/255,((v>>8)&255)/255,(v&255)/255);
+ gl.uniform3f(locations[name],((v>>16)&255)/255,((v>>8)&255)/255,(v&255)/255);
 }
 // Cooks share the knight projection, colour grading, depth test and context recovery.
 // z = 0 is the sole of a clog. Walk phase comes from the simulation, never wall time.
@@ -1215,11 +1354,103 @@ function coopPose(e,t,motion){
  skin.wide=true;skin.pull=-1;skin.bird=0;skin.ride=0;
  sendRig(0,0,0,0);
 }
-function poseActor(e,t,mount,options){
-   skin.wide=false;
+// The Sunday Roast waddles, squats, leaps like a wrestler off the top rope and
+// lands on its belly. Then it rolls over with both drumsticks in the air. The
+// leap height is drawn by the arena, so the shadow stays on the floor.
+// The body turns freely. The face is a separate set of joints that slides round
+// the round breast towards the camera, so it is never out of sight.
+const ROAST=1.25,NOWHERE=pose(0,0,0,0,0,0,0);
+function lookOut(turn,pitch,most){
+ // Camera in body space, then the short way round from the resting face.
+ const cy=-Math.sqrt(1-pitch*pitch),y0=-cos(.14),z0=sin(.14);
+ const x=turn[1]*cy+turn[2]*pitch,y=turn[5]*cy+turn[6]*pitch,z=turn[9]*cy+turn[10]*pitch;
+ let a=y0*z-z0*y,b=z0*x,c=-y0*x;const n=Math.hypot(a,b,c);
+ if(n<1e-4)return pose();
+ a/=n;b/=n;c/=n;
+ const w=Math.min(most,.82*Math.atan2(n,y0*y+z0*z)),k=cos(w),s=sin(w),q=1-k;
+ // Lower down the breast is fuller. Ride up over it, and over the string.
+ const down=z0*k+(a*y0)*s,out=.15*clamp(.1-down);
+ return times(times(pose(0,-out*.8,1.44-out*.4),[k+a*a*q,b*a*q+c*s,c*a*q-b*s,0,a*b*q-c*s,k+b*b*q,c*b*q+a*s,0,a*c*q+b*s,b*c*q-a*s,k+c*c*q,0,0,0,0,1]),pose(0,0,-1.44));
+}
+function roastPose(e,t,motion,pitch){
+ const face=e.face||0,heading=Math.atan2(-Math.sin(face)/.42,Math.cos(face))+PI/2,still=motion?1:0;
+ const dx=sin(heading),dy=-cos(heading),side=dx<0?-1:1;
+ const beaten=!!e.fed,down=e.stun>0,span=e.stunFor||1.7,lain=beaten?9:down?Math.max(0,span-e.stun):0;
+ const tell=e.state==='tell'?ease(clamp(1-(e.timer||0)/(e.windFor||.8))*1.5):0;
+ const spring=e.state==='tell'?ease(clamp(1-(e.timer||0)/.16)):0;
+ const air=e.state==='air'?clamp(1-(e.timer||0)/(e.airFor||.85)):0,flying=e.state==='air';
+ const star=ease(air/.26),dive=ease((air-.66)/.34),spin=e.bounced&&flying?air:0;
+ const wind=down?0:ease(e.peckWind||0),strike=down?0:ease(e.peckStrike||0);
+ const walk=down||flying?0:1-tell,away=flying||down?1:tell,phase=(e.walk||0)*1.7,step=walk*sin(phase),bob=walk*Math.abs(cos(phase));
+ // Splat on its front, over onto its back, and up again in the last third of a second.
+ const up=down&&!beaten?1-ease(clamp(e.stun/.34)):0,rolled=ease((lain-.34)/.26);
+ const flat=down&&e.flopped?(1-rolled)*(1-up):0,over=down?(e.flopped||beaten?rolled:ease(lain/.2))*(1-up):0;
+ // Dinner wobbles. A big one after a landing and a small one for every slice.
+ const quake=-still*(down&&e.flopped?Math.exp(-4.4*lain)*cos(lain*31):0),slice=still*clamp((e.flash||0)*7)*sin(t*58);
+ const wobble=.20*quake+.055*slice+.022*still*over*sin(t*9);
+ const tall=1-.27*tell+.36*spring+.05*walk*cos(2*phase)+(flying?.20*(1-star)+.05*dive:0)-.30*flat*Math.exp(-7*lain)-.08*flat+wobble-.07*strike;
+ const wide=1/Math.sqrt(Math.max(.4,tall)),jelly=wobble*.8,shiver=still*tell*(1-spring)*.028*sin(t*47);
+ const base=[ROAST*wide*(1+jelly),0,0,0,0,ROAST*wide*(1-jelly),0,0,ROAST*(.05*step+shiver+.10*slice),0,ROAST*tall,0,0,0,0,1];
+ // Half turned to the camera at all times. It is a show-off.
+ const yaw=.98*dx*(1-away*(1-up)*(.58+.16*over));
+ let lean=-.16*tell+.10*spring+(flying?-.10+.42*star+.86*dive:0)+1.18*flat-(beaten?1.02:.98)*over;
+ if(spin)lean=.1+1.08*dive;
+ const drive=.42*strike-.30*wind,bank=.12*step+shiver+(flying&&!spin?side*(.10+.26*star-.22*dive):0)+spin*side*PI*2+(beaten?-.10:0);
+ const height=.62+.82*(flying||down?1:0);
+ const sink=-.30*tell*(1-spring)+.07*bob*still+(flying?-.62*dive:0)-.62*flat-.60*over;
+ const turn=times(pose(0,0,0,-drive*dy,drive*dx+bank,0),pose(0,0,0,lean,0,yaw));
+ const body=times(times(base,times(pose(0,0,height+sink),turn)),pose(0,0,-height));
+ joints.set(body,160);
+ // On its back the string slips down out of the way of the chin.
+ const slip=1-.24*over;
+ joints.set(times(times(body,pose(0,0,.90-.20*over)),times([slip,0,0,0,0,slip,0,0,0,0,1,0,0,0,0,1],pose(0,0,-.90))),0);
+ // Teeth gritted until it leaps, then a roar all the way down.
+ const dizzy=down&&(beaten||lain<span-.42||e.stun>.42)?1:0;
+ const jaw=clamp(.10*bob+wind+.9*spring+(flying?1:0)+.55*flat+dizzy*(.55+.2*still*sin(t*7))-strike);
+ const scared=spin?1:0,brow=scared*.17+.03*still*sin(t*5)*walk-.035*tell+.08*dizzy,frown=.10*tell+.12*wind+.10*(flying?1:0)-1.15*scared-.85*dizzy;
+ const head=times(body,lookOut(turn,pitch,1.2));
+ joints.set(head,96);
+ joints.set(pivot(head,0,0,1.44,.34*jaw,0,0),112);
+ for(const s of [-1,1])joints.set(pivot(pivot(head,0,0,1.44,-brow,0,0),s*.23,-.68,1.79,0,-s*frown,0),s<0?48:64);
+ joints.set(dizzy?NOWHERE:pivot(head,0,0,1.44,flying?.09:.03*still*sin(t*3),0,walk*.05*still*sin(t*1.7)),80);
+ joints.set(dizzy?head:NOWHERE,16);
+ joints.set(dizzy?times(pivot(head,0,0,1.44,.16+.05*still*sin(t*7),0,.05*sin(t*5)*still),pose(0,-.13,0)):jaw>.4?pivot(head,0,0,1.44,-.06,0,0):NOWHERE,32);
+ for(const s of [-1,1]){
+  // Drumsticks. Stamping, folded, spread like a star, then waving for help.
+  const kick=still*over*sin(t*(beaten?3.2:15)+s*1.5)*(beaten?.08:.30),paddle=still*star*(1-dive)*.16*sin(t*24+s);
+  const swing=-s*.66*step*still-.62*tell*(1-spring)+.20*star+.35*dive+.42*flat-(beaten?1.80:1.86)*over+kick+paddle;
+  const spread=.05+.34*tell*(1-spring)+.62*star-.14*dive+.62*flat+.10*over;
+  let hip=pivot(body,s*.45,.05,1.12,swing,-s*spread,s*(beaten?.98:.94)*over);
+  if(walk||tell)hip=times(hip,pose(0,0,.15*Math.max(0,s*step)*still+.30*tell*(1-spring)));
+  joints.set(hip,s<0?176:192);
+  // Arms pump, wind up behind, reach for the rafters, then go out wide.
+  const flap=still*(star*(1-dive)*.20*sin(t*24-s)+over*(beaten?.04*sin(t*3):.42*sin(t*13+s*1.9)));
+  const raise=walk*(-.72+.10*bob)+.95*wind-.5*strike+tell*(-.55+1.7*spring)+(flying?1.15-.92*star-.10*dive:0)+.02*flat+over*(beaten?-.30:.10)+up*-.7+flap;
+  const reach=walk*(.40*s*step+.22)+.9*strike-.5*wind-.85*tell*(1-spring)+.30*dive+.15*flat-.35*over;
+  joints.set(pivot(body,s*.70,-.03,1.57,0,-s*raise,-s*reach),s<0?208:224);
+ }
+ // The gravy boat is only resting there. It comes along a moment later.
+ const land=clamp(lain/.42),hop=(flying?.12*star+.30*sin(PI*air)+.26*dive:0)+(down&&e.flopped?.38*(1-land)+.85*sin(PI*land):0)+.03*bob;
+ // In a cartwheel it goes its own way, and is there to land on its head.
+ const loose=spin?1-dive:0,x=body[8]*2.13*(1-loose)+body[12],y=body[9]*2.13*(1-loose)+body[13],z=(body[10]*2.13+body[14])*(1-loose)+ROAST*(2.5+.35*sin(PI*air))*loose;
+ const level=flying||flat?.34:over?.55:.9;
+ const seat=times(times(pose(x,y,z+hop*ROAST),pose(0,0,0,level*(lean+drive*-dy),level*(drive*dx+(spin?spin*side*PI*4:bank))+.10*still*sin(phase-.8)*walk+.07+.08*over*still*sin(t*13)+(beaten?.34:0),yaw*.8,ROAST)),pose(0,0,-2.15));
+ joints.set(seat,272);
+ joints.set(pivot(seat,-.08,.08,2.58,.30*(flying?star:0)-.2*tell+.12*quake,.10*still*sin(t*3.4)-.22*step*still+.3*wobble,0),288);
+ skin.wide=true;skin.pull=-1;skin.bird=0;skin.ride=0;
+ sendRig(0,0,0,0);
+}
+// The two bosses too broad for a hen's snug frame.
+const broad=e=>!!e.broodBoss&&(e.id==='coop'||e.id==='roast');
+function poseActor(e,t,mount,options,far){
+   skin.wide=false;skin.brow=null;skin.tight=!far&&mount==='bird'&&!broad(e);
    if(e.id==='coop'&&e.broodBoss){
     coopPose(e,t,options.motion!==false);
     return packed(['siegeCoop']);
+   }
+   if(e.id==='roast'&&e.broodBoss){
+    roastPose(e,t,options.motion!==false,options.detail?.225:.42);
+    return packed(['sundayRoast']);
    }
    // On the last shot combat immediately clears inventory. Finish the
    // release on a render-only copy until the next attack starts.
@@ -1249,8 +1480,10 @@ function poseActor(e,t,mount,options){
      actor={...actor,face,castAge:age,emptyGrip:regrip<=0,regrip};
     }
    }
-   const entry=outfit(actor,mount,options.inspect);
+   const entry=outfit(actor,mount,options.inspect,skin.tight&&!e.broodBoss&&!e.kit);
    if(e.droppedHelm)tumble(e,t);else if(e.visitor)visitorPose(e,t);else if(e.chef!=null)cookPose(e,t);else if(e.scenery)stagePose(e);else animate(actor,t,mount,options.winner(e),e.swing>0?options.beat(e):null);
+   skin.coat=skin.bird?breed(e,mount):null;
+   skin.brow=e.droppedHelm||e.visitor||e.chef!=null||e.scenery?null:hatSpot(mount==='bird',options.detail?.225:.42);
    // The opening's bun uses the tip of Blender mesh cbeak on head joint 17.
    // Project the joint before drawing another actor reuses the pose buffer.
    if(mount==='bird'&&options.beak){
@@ -1277,6 +1510,32 @@ function partyCells(actors,options,used,side,height=1440){
   if(cells.size===4)break;
  }
  return cells;
+}
+// Hens are drawn at anything from 60 to 500 pixels. A fixed cell was shrunk to a
+// quarter of its pixels by a filter that only reads four, and the edges broke into
+// steps. Give each bird a cell just larger than she will appear, on shared shelves.
+function flocks(actors,detail,options){
+ if(detail)return {rest:actors,flock:[]};
+ const rest=[],flock=[];
+ for(const e of actors)(options.mounted(e)==='bird'?flock:rest).push(e);
+ return {rest,flock};
+}
+const magnify=1.3,seen=(e,density)=>(e.r||22)*1.28*2*density*(broad(e)?(e.id==='roast'?.87:.62)*lens({wide:true})[0]:magnify*lens({tight:true})[0]);
+function flockCells(flock,top,bottom,density){
+ const wide=surface.width;
+ const order=flock.map((e,i)=>({e,i,size:seen(e,density)})).sort((a,b)=>b.size-a.size||a.i-b.i);
+ // A sharp screen has pixels enough. An ordinary one gets a few to spare.
+ for(let k=density>1.3?1.02:1.25;k>.04;k*=.92){
+  const cells=new Map(),sharp=new Map();let x=0,y=top,shelf=0,fits=true;
+  for(const {e,size} of order){
+   const side=Math.max(24,Math.min(640,Math.ceil(size*k)));
+   if(x+side>wide){x=0;y+=shelf+2;shelf=0;}
+   if(y+side>bottom){fits=false;break;}
+   cells.set(e,{x,y,side});sharp.set(e,side/size);x+=side+2;shelf=Math.max(shelf,side);
+  }
+  if(fits)return {cells,sharp,bottom:Math.min(bottom,y+shelf+2)};
+ }
+ return null;
 }
 function software(actors,clock,detail,options){
  if(!root.CKCastRaster||!kit?.parts?.body||!actors.length)return false;
@@ -1315,11 +1574,12 @@ function software(actors,clock,detail,options){
   cpuBatch++;
   for(let i=0;i<actors.length;i++){
    const e=actors[i],mount=options.mounted(e),hero=party&&party.get(e);
-   const size=hero?hero.side:e===large?256:side;
+   const hen=!detail&&mount==='bird'&&!e.broodBoss;
+   const size=hero?hero.side:e===large?256:hen?Math.min(side,Math.max(56,8*Math.ceil(seen(e,options.density||1.2)/8))):side;
    const x=hero?hero.x:e===large?cpu.sheet.width-size:i%columns*side;
    const y=hero?hero.y:e===large?cpu.sheet.height-size:Math.floor(i/columns)*side;
-   const stack=poseActor(e,Number.isFinite(clock)?clock:0,mount,options);
-   const phase=actors.length>58?4:actors.length>28?3:2;
+   const stack=poseActor(e,Number.isFinite(clock)?clock:0,mount,options,detail);
+   const phase=actors.length>58?4:actors.length>28||hen?3:2;
    const old=retained[i];
    // Only distant, passive bodies may share their previous pose. Camera
    // position is always current, and action or inventory changes draw now.
@@ -1333,7 +1593,7 @@ function software(actors,clock,detail,options){
    }
    const shade=e.chef!=null?staff[e.chef].skin:e.house==='angel'?'#ff76a9':e.house==='rice'?'#85d3ff':e.factionSpriteCache?'#c53326':e.color;
    cpu.paint(e,stack,skin,joints,detail,x,y,size,shade,detail||e.broodBoss?0:hero?320:actors.length>28?715:365,lamp,!!hero);
-   const frame={sheet:target,x,y,side:size,ride:!!skin.ride,wide:skin.wide};
+   const frame={sheet:target,x,y,side:size,ride:!!skin.ride,wide:skin.wide,tight:skin.tight,brow:skin.brow};
    frames.set(e,frame);
    if(canReuse)retained[i]=safe?{frame,key,time:clock,face:e.face}:null;
   }
@@ -1356,57 +1616,77 @@ function prepare(actors,clock,detail,options){
   // actor would cause a single-character retry to erase every staged pose.
   // A rider occupies 6.46 units rather than 5.12. Keep the same
   // texel density for small mounted parties without growing the atlas.
-  const mountedParty=!detail&&actors.length<=56&&actors.some(e=>{
-   const mount=options.mounted(e);
-   return mount==='pony'||mount==='steve';
-  });
-  const limit=detail?4:mountedParty?56:100,edge=detail?720:mountedParty?182:144;
-  let side=edge,columns=detail?2:mountedParty?8:10,rows=detail?2:mountedParty?7:10;
-  // Give the charging boss extra pixels without reallocating a GPU surface.
-  if(!detail&&actors.length<=36&&actors.some(e=>e.broodBoss)){
-   side=240;columns=6;rows=6;
-  }
-  if(actors.length>limit){
-   side=Math.min(edge,Math.floor(1440/Math.ceil(Math.sqrt(actors.length))));
-   if(side<1)return false;
-   columns=Math.floor(1536/side);rows=Math.floor(1440/side);
-  }
-  if(!resolution){surface.width=1536;surface.height=1440;resolution=side;}
+  let {rest,flock}=flocks(actors,detail,options),side,columns,rows,used,party,coop;const border=2;
+  const grid=()=>{
+   const mountedParty=!detail&&rest.length<=56&&rest.some(e=>{
+    const mount=options.mounted(e);
+    return mount==='pony'||mount==='steve';
+   });
+   const limit=detail?4:mountedParty?56:100,edge=detail?720:mountedParty?182:144;
+   side=edge;columns=detail?2:mountedParty?8:10;rows=detail?2:mountedParty?7:10;
+   // Give the charging boss extra pixels without reallocating a GPU surface.
+   // The oven's defenders get the same on a sharp screen, where 144 looked soft.
+   if(!detail&&rest.length<=36&&(actors.some(e=>e.broodBoss)||flock.length&&rest.length<=12&&options.density>1.3)){
+    side=240;columns=6;rows=6;
+   }
+   // A brawl leaves most of the sheet empty. Rivals get those pixels, so they are as crisp as you are.
+   else if(!detail&&!flock.length&&side<240&&rest.length<=24){side=240;columns=6;rows=4;}
+   else if(!detail&&!flock.length&&side<192&&rest.length<=40){side=192;columns=8;rows=5;}
+   if(rest.length>limit){
+    side=Math.min(edge,Math.floor(1440/Math.ceil(Math.sqrt(rest.length))));
+    columns=Math.floor(1536/side);rows=Math.floor(1440/side);
+   }
+   used=side*Math.min(rows,Math.ceil(rest.length/columns));
+   party=!detail&&partyCells(rest,options,used,gpuSeat);
+   coop=flock.length?flockCells(flock,used+border,surface.height-(party?gpuSeat+4:0),options.density||1.2):null;
+  };
+  if(!resolution){surface.width=1536;surface.height=1440;}
+  grid();
+  // No shelf left beside a full army. Everyone shares the plain grid, hens included.
+  if(flock.length&&!coop){rest=actors;flock=[];grid();}
+  if(side<1)return false;
+  resolution||=side;
   // A filtered Canvas draw can sample just beyond the fractional edge of
   // a source rectangle. Clear a narrow border too, so a smaller formation
   // cannot pick up a line of the previous menu portrait or boss batch.
   gl.enable(gl.SCISSOR_TEST);
-  const used=side*Math.min(rows,Math.ceil(actors.length/columns)),border=2;
   gl.scissor(0,surface.height-used-border,columns*side+border,used+border);
   gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-  const party=!detail&&partyCells(actors,options,used,gpuSeat);
+  if(coop){gl.scissor(0,surface.height-coop.bottom,surface.width,coop.bottom-used);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);}
   if(party){
    gl.scissor(0,0,party.size*(gpuSeat+4),gpuSeat+4);
    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   }
-  gl.uniform1f(locations.pitch,detail?.225:.42);
+  tell('pitch',detail?.225:.42);
   const field=!!options.world&&!detail;
-  gl.uniform1f(locations.field,field?1:0);
-  rgb(locations.skylight,sky[options.scene]||'#b8c0ff');
-  for(let i=0;i<Math.min(actors.length,columns*rows);i++){
-   const e=actors[i],hero=party&&party.get(e);
+  tell('field',field?1:0);
+  rgb('skylight',sky[options.scene]||'#b8c0ff');
+  const cast=coop?[...rest.slice(0,columns*rows),...flock]:rest;
+  for(let i=0;i<(coop?cast.length:Math.min(cast.length,columns*rows));i++){
+   const e=cast[i],hero=coop?.cells.get(e)||party&&party.get(e);
    const x=hero?hero.x:i%columns*side,y=hero?hero.y:Math.floor(i/columns)*side,size=hero?hero.side:side;
    gl.viewport(x,surface.height-size-y,size,size);
    gl.scissor(x,surface.height-size-y,size,size);
    const t=Number.isFinite(clock)?clock:0;
    const mount=options.mounted(e);
-   const entry=poseActor(e,t,mount,options);
-   gl.uniform1f(locations.sunset,e.storyPose?1:0);
-   gl.uniform1f(locations.waterDepth,e.waterDepth||0);
-   gl.uniform1f(locations.keyLight,field?e.meleeLight||0:0);
-   gl.uniform1f(locations.counterLight,field?clamp((e.riposte||0)*5):0);
+   const entry=poseActor(e,t,mount,options,detail||!coop);
+   if(skin.bird){rgb('coat',skin.coat[0]);rgb('accent',skin.coat[1]);}
+   tell('sunset',e.storyPose?1:0);
+   tell('waterDepth',e.waterDepth||0);
+   tell('keyLight',field?e.meleeLight||0:0);
+   tell('counterLight',field?clamp((e.riposte||0)*5):0);
    const trim=e.visitor||e.scenery||e.chef!=null||e.marshal||e.crossingGuard||e.broodBoss?0:e.house==='angel'?3:e.house==='rice'?2:1;
-   gl.uniform1f(locations.houseFinish,trim);
+   tell('houseFinish',trim);
    gl.uniform2f(locations.pool,incident(e,options.world),['ice','bog','ctf'].includes(options.scene)?1:0);
-   rgb(locations.team,e.color);rgb(locations.plumage,e.chef!=null?staff[e.chef].skin:e.house==='angel'?'#ff76a9':e.house==='rice'?'#85d3ff':e.factionSpriteCache?'#c53326':e.color);
-   rgb(locations.alloy,e.regimentBot&&e.house==='custardia'?'#b78653':e.kit?.metal==='dark'?'#514765':e.kit?.metal==='gold'?'#eca943':'#96a7bc');
-   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,entry.buffer);gl.drawElements(gl.TRIANGLES,entry.count,gl.UNSIGNED_INT,0);
-   frames.set(e,{x,y,side:size,ride:mount==='pony'||mount==='steve',wide:skin.wide});draws++;
+   rgb('team',e.color);const plumage=e.chef!=null?staff[e.chef].skin:e.house==='angel'?'#ff76a9':e.house==='rice'?'#85d3ff':e.factionSpriteCache?'#c53326':e.color;rgb('plumage',plumage);rgb('tuft',e.tuft||plumage);
+   rgb('alloy',e.regimentBot&&e.house==='custardia'?'#b78653':e.kit?.metal==='dark'?'#514765':e.kit?.metal==='gold'?'#eca943':'#96a7bc');
+   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,entry.buffer);
+   // Hens are made of closed shells. Their far sides never need shading.
+   // The line keeps its weight at every size.
+   if(skin.tight!==!!sent.get('cull')){sent.set('cull',skin.tight);gl[skin.tight?'enable':'disable'](gl.CULL_FACE);}
+   tell('ink',skin.tight?2*1.35*coop.sharp.get(e)/size:0);
+   gl.drawElements(gl.TRIANGLES,entry.count,gl.UNSIGNED_INT,0);
+   frames.set(e,{x,y,side:size,ride:mount==='pony'||mount==='steve',wide:skin.wide,tight:skin.tight,brow:skin.brow});draws++;
   }
   gl.disable(gl.SCISSOR_TEST);
   // Validate all newly uploaded outfits together before exposing any
@@ -1420,7 +1700,7 @@ function prepare(actors,clock,detail,options){
 // Keep depth ordering. Reuse the posed atlas cells as alpha masks, so a
 // knight shows through a nearer body only where the two actually overlap.
 // Matrices are captured at the blit, after camera, mount and foot placement.
-let fight=null,patch=null,reveals=0;
+let fight=null,cut=null,reveals=0;
 function beginFight(c,locals){
  fight=locals.length?{c,locals,order:[]}:null;
 }
@@ -1435,77 +1715,87 @@ function trackBody(c,e,frame,w,top,r){
  const pose=c.getTransform().translateSelf(-w/2,top).scaleSelf(w/frame.side);
  fight.order.push({e,frame,mine,pose,w,top,r});
 }
-function overlapLayer(side){
- if(!patch){
+// Every covered player gets a row with two places on one cutting sheet: their outline, then
+// the piece that shows through. The sheet is painted once a frame, however many are covered.
+// Repainting a canvas that has just been shown costs the graphics card a fresh copy each time.
+function cuttingSheet(w,h){
+ if(!cut){
   const canvas=document.createElement('canvas');
-  patch=canvas.getContext('2d');
-  if(!patch)return null;
+  cut=canvas.getContext('2d');
+  if(!cut)return null;
+  canvas.width=canvas.height=512;
  }
- if(patch.canvas.width<side||patch.canvas.height<side){
-  patch.canvas.width=patch.canvas.height=Math.max(256,side);
- }
- patch.resetTransform();
- patch.globalCompositeOperation='source-over';patch.globalAlpha=1;
- patch.clearRect(0,0,patch.canvas.width,patch.canvas.height);
- return patch;
+ if(cut.canvas.width<w)cut.canvas.width=w;
+ if(cut.canvas.height<h)cut.canvas.height=h;
+ cut.resetTransform();cut.clearRect(0,0,w,h);
+ return cut;
+}
+function onSheet(s,x,y,side,paint){
+ s.save();s.setTransform(1,0,0,1,x,y);s.beginPath();s.rect(0,0,side,side);s.clip();paint();s.restore();
 }
 // Trace a covered player's whole silhouette in their own colour, so the
 // body showing through reads as one knight and not as part of the rival.
-let trace=null;
-function outlineBody(c,a){
- const {frame,pose,e}=a,side=frame.side;
- if(!trace){const canvas=document.createElement('canvas');trace=canvas.getContext('2d');if(!trace)return;}
- if(trace.canvas.width<side||trace.canvas.height<side)trace.canvas.width=trace.canvas.height=Math.max(256,side);
- const body=(dx,dy)=>trace.drawImage(frame.sheet||surface,frame.x,frame.y,side,side,dx,dy,side,side);
- trace.resetTransform();trace.globalCompositeOperation='source-over';trace.clearRect(0,0,trace.canvas.width,trace.canvas.height);
- const w=2.6*side/a.w;
+function outlineBody(s,a){
+ const {frame,e}=a,side=frame.side,w=2.6*side/a.w;
+ const body=(dx,dy)=>s.drawImage(frame.sheet||surface,frame.x,frame.y,side,side,dx,dy,side,side);
  for(let i=0;i<12;i++)body(Math.cos(i*Math.PI/6)*w,Math.sin(i*Math.PI/6)*w);
- trace.globalCompositeOperation='source-in';trace.fillStyle=e.color||'#ffd23f';trace.fillRect(0,0,side,side);
- trace.globalCompositeOperation='destination-out';body(0,0);
- c.save();c.setTransform(pose);c.globalAlpha=.96;c.drawImage(trace.canvas,0,0,side,side,0,0,side,side);c.restore();
+ s.globalCompositeOperation='source-in';s.fillStyle=e.color||'#ffd23f';s.fillRect(0,0,side,side);
+ s.globalCompositeOperation='destination-out';body(0,0);
 }
 function endFight(){
  const pass=fight;fight=null;
  if(!pass)return;
- const {order,c}=pass;
+ const {order,c}=pass,covered=[];
  for(let i=0;i<order.length-1;i++){
   const a=order[i];
   if(!a.mine)continue;
-  const {frame,pose,e}=a,side=frame.side;
-  let mask,inverse;
+  const {pose,e}=a,over=[];
+  let inverse;
   for(let j=i+1;j<order.length;j++){
    const b=order[j],other=b.e;
    if(!closeBodies(e,other))continue;
    inverse??=pose.inverse();
    const relative=inverse.multiply(b.pose);
    if(!Number.isFinite(relative.a))continue;
-   mask??=overlapLayer(side);
-   if(!mask)return;
-   mask.setTransform(relative);
-   const f=b.frame;
-   mask.drawImage(f.sheet||surface,f.x,f.y,f.side,f.side,0,0,f.side,f.side);
+   over.push([b.frame,relative]);
   }
-  if(!mask)continue;
-  outlineBody(c,a);
-  mask.resetTransform();mask.globalCompositeOperation='source-in';
-  mask.drawImage(frame.sheet||surface,frame.x,frame.y,side,side,0,0,side,side);
-  // Keep the local helm clear but let the rival's face and weapon
-  // come through under the cloak. The bottom of the boot stays in depth.
-  const foot=(-a.top+a.r*.72)*side/a.w;
-  const fall=mask.createLinearGradient(0,foot-a.r*2.6*side/a.w,0,foot);
-  fall.addColorStop(0,'#fff');fall.addColorStop(.63,'#ffffffee');fall.addColorStop(1,'#ffffff30');
-  mask.globalCompositeOperation='destination-in';
-  mask.fillStyle=fall;mask.fillRect(0,0,side,side);
-  c.save();c.setTransform(pose);c.globalAlpha=.91;
-  c.drawImage(mask.canvas,0,0,side,side,0,0,side,side);c.restore();
-  reveals++;
+  if(over.length)covered.push({a,over});
  }
+ if(!covered.length)return;
+ const cell=Math.max(...covered.map(v=>Math.ceil(v.a.frame.side)))+2,sheet=cuttingSheet(cell*2,cell*covered.length);
+ if(!sheet)return;
+ covered.forEach(({a,over},row)=>{
+  const {frame}=a,side=frame.side,y=row*cell;
+  onSheet(sheet,0,y,side,()=>outlineBody(sheet,a));
+  onSheet(sheet,cell,y,side,()=>{
+   for(const [f,m] of over){
+    sheet.setTransform(m.a,m.b,m.c,m.d,m.e+cell,m.f+y);
+    sheet.drawImage(f.sheet||surface,f.x,f.y,f.side,f.side,0,0,f.side,f.side);
+   }
+   sheet.setTransform(1,0,0,1,cell,y);sheet.globalCompositeOperation='source-in';
+   sheet.drawImage(frame.sheet||surface,frame.x,frame.y,side,side,0,0,side,side);
+   // Keep the local helm clear but let the rival's face and weapon
+   // come through under the cloak. The bottom of the boot stays in depth.
+   const foot=(-a.top+a.r*.72)*side/a.w;
+   const fall=sheet.createLinearGradient(0,foot-a.r*2.6*side/a.w,0,foot);
+   fall.addColorStop(0,'#fff');fall.addColorStop(.63,'#ffffffee');fall.addColorStop(1,'#ffffff30');
+   sheet.globalCompositeOperation='destination-in';
+   sheet.fillStyle=fall;sheet.fillRect(0,0,side,side);
+  });
+ });
+ covered.forEach(({a},row)=>{
+  const side=a.frame.side,y=row*cell;
+  c.save();c.setTransform(a.pose);
+  c.globalAlpha=.96;c.drawImage(sheet.canvas,0,y,side,side,0,0,side,side);
+  c.globalAlpha=.91;c.drawImage(sheet.canvas,cell,y,side,side,0,0,side,side);
+  c.restore();reveals++;
+ });
 }
 function draw(c,e,r,flash){
  const frame=frames.get(e);if(!frame)return false;
  // Undo the wider projection without shifting the foot anchor or moving
  // the camera up to saddle height for a knight who is still on foot.
- const {x,y,side,ride,wide}=frame,u=r*1.28,w=u*(ride||wide?6.46:5.12),top=r*.72-u*(ride?4.81:wide?4.14:3.47);
+ const {x,y,side}=frame,[half,eye]=lens(frame),u=r*1.28,w=u*half*2,top=r*.72-u*(half+eye);
  if(fight?.c===c)trackBody(c,e,frame,w,top,r);
  c.drawImage(frame.sheet||surface,x,y,side,side,-w/2,top,w,w);
  if(e.flash>0&&flash){c.save();c.globalCompositeOperation='lighter';c.globalAlpha*=.36;c.drawImage(frame.sheet||surface,x,y,side,side,-w/2,top,w,w);c.restore();}
@@ -1529,5 +1819,5 @@ function shieldSparks(c,kind,x,y,age,seed,still){
  }
  c.restore();
 }
-root.CKArmour={castOrigin,shieldSparks,liveRig:()=>!offline||probeAt!==Infinity&&Date.now()>=probeAt||!!root.CKCastRaster&&(!cpuFault||Date.now()>=retryAfter),visitor,cook,stage,prepare,draw,beginFight,endFight,has:e=>frames.has(e),stats:()=>({renderer:offline?'fallback':program?'webgl2':'cold',fault,draws,batches,reveals,outfits:outfits.size,cpu:cpu?.stats(),cpuFault,reuses})};
+root.CKArmour={castOrigin,shieldSparks,liveRig:()=>!offline||probeAt!==Infinity&&Date.now()>=probeAt||!!root.CKCastRaster&&(!cpuFault||Date.now()>=retryAfter),visitor,cook,stage,prepare,draw,beginFight,endFight,has:e=>frames.has(e),brow:e=>frames.get(e)?.brow,stats:()=>({renderer:offline?'fallback':program?'webgl2':'cold',fault,draws,batches,reveals,outfits:outfits.size,cpu:cpu?.stats(),cpuFault,reuses})};
 })(window);

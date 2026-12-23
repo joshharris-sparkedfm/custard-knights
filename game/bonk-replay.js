@@ -32,7 +32,7 @@
   if(k.revenge)add(24,'Cold Custard',`${by} got ${by==='You'?'your':'their'} own back`);
   if(k.sky)add(30,'Mind How You Go',`${who} ${was} last seen heading north`);
   if(k.power>900)add(22,'Proper Bonk',`${who} travelled some distance`);
-  if(!reasons.length)add(8,k.src==='heavy'?'Wound Up and Let Go':'A Tidy Bonk',by?`${by} on ${who}`:`${who} never saw it coming`);
+  if(!reasons.length)add(8,k.src==='heavy'?'Wound Up and Let Go':'A Tidy Bonk',by?`${by} on ${me?'you':who}`:`${who} never saw it coming`);
   reasons.sort((a,b)=>b.score-a.score);
   const said=reasons.find(r=>!stale.includes(r.title)),name=said||reasons[0];
   const extra=reasons.slice(1).reduce((n,r)=>n+r.score*.45,0);
@@ -40,15 +40,22 @@
   return {score:(reasons[0].score+extra)*(k.byHuman||k.victimHuman?1:.7)+(k.byHuman?48:0)+(k.victimHuman?30:0)+(TOYS.has(k.src)?6:0)-(said?0:24),title:name.title,line:name.line};
  }
  function create(stale=[]){
-  let frames=[],effects=[],recent=[],next=0,best=null,waiting=[];
+  let frames=[],effects=[],recent=[],next=0,best=null,waiting=[],told=null;
   // The whistle can cut the match short. The knight still finishes the flight.
   const take=k=>({start:Math.max(k.t-BEFORE,frames[0]?.cl??k.t),end:k.t+AFTER,
    frames:frames.filter(f=>f.cl>=k.t-BEFORE-GAP*1.5&&f.cl<=k.t+AFTER+GAP*1.5),effects:effects.filter(f=>f.t>=k.t-BEFORE&&f.t<=k.t+AFTER)});
+  const whole=clip=>clip.frames.length>=12&&clip.end-clip.start>.8;
+  // A guest shows the knockout its host chose, from its own pictures of it.
+  function follow(h){
+   const k=h&&recent.find(r=>r.victimId===h.victimId&&Math.abs(r.t-h.t)<1),clip=k&&take(k);
+   if(clip&&whole(clip))told={...k,byId:h.byId,host:h.t,...clip,verdict:{score:99,title:h.title,line:h.line}};
+  }
+  const same=h=>!!told&&told.victimId===h.victimId&&Math.abs(told.host-h.t)<.02;
   function settle(clock,all=false){
    for(const k of waiting.slice())if(all||clock>=k.t+AFTER+GAP*2){
     waiting.splice(waiting.indexOf(k),1);
     if(best&&k.verdict.score<best.verdict.score)continue;
-    const clip=take(k);if(clip.frames.length>=12&&clip.end-clip.start>.8)best={...k,...clip};
+    const clip=take(k);if(whole(clip))best={...k,...clip};
    }
   }
   return {
@@ -63,7 +70,9 @@
    ko(k){recent=recent.filter(r=>k.t-r.t<30&&k.t>=r.t);const verdict=judge(k,recent,stale);recent.push(k);
     // A second knockout retitles the pair it completes, not a stale single.
     if(!best||verdict.score>=best.verdict.score)waiting.push({...k,verdict});if(waiting.length>6)waiting.shift()},
-   finish(clock){settle(clock,true);return best},
+   follow,
+   // h is what the host showed: null for nothing, and nothing at all for an older host.
+   finish(clock,h){settle(clock,true);if(h===undefined)return best;if(h===null)return null;if(!same(h))follow(h);return same(h)?told:best},
    get best(){return best}
   };
  }
@@ -77,5 +86,22 @@
   const near=clamp((t-clip.start)/Math.max(.2,clip.t-clip.start),0,1),ease=near*near*(3-2*near);
   return {zoom:1+1.05*ease,x:(from.x+to.x)/2,y:(from.y+to.y)/2,ease};
  }
- return {judge,create,pace,pair,shot,BEFORE,AFTER,GAP};
+ // Which corner hides the least of the two knights. spots come in the order we
+ // like them, each with the rows of words that would sit there. Everything is in
+ // screen pixels, over the seconds the words are up. A box counts the share of
+ // itself that is hidden, times its worth, so a knight who is mostly out of
+ // shot cannot excuse covering the other one.
+ function caption(boxes,spots,stage,looks=boxes.length){
+  // Only what is in shot can be hidden, between the two black bars.
+  const top=stage.h*.11,bottom=stage.h*.89;
+  const shared=(b,r)=>Math.max(0,Math.min(r.x+r.w,b.x+b.w,stage.w)-Math.max(r.x,b.x,0))*Math.max(0,Math.min(r.y+r.h,b.y+b.h,bottom)-Math.max(r.y,b.y,top));
+  let best='',least=Infinity;
+  spots.forEach(({name,rows},i)=>{
+   // A lower corner has to be clearly worse before the words go up top.
+   const over=boxes.reduce((n,b)=>n+rows.reduce((m,r)=>m+shared(b,r),0)/(b.w*b.h||1)*(b.worth??1),0)/(looks||1)+[0,.004,.02,.022][i];
+   if(over<least-1e-9){least=over;best=name}
+  });
+  return best;
+ }
+ return {judge,create,pace,pair,shot,caption,BEFORE,AFTER,GAP};
 });

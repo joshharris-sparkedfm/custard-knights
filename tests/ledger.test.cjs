@@ -44,3 +44,64 @@ test('every title can be written to the ledger',()=>{
  for(const t of A.TITLES){const r=L.apply(null,round({players:[{name:'You',mark:1,title:t.id}]}));assert.equal(L.normalize(r.table).titles[t.id],1)}
  assert.equal(new Set(A.TITLES.map(t=>t.id)).size,A.TITLES.length);
 });
+const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),page=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8').replaceAll('\r',''),css=fs.readFileSync(path.join(__dirname,'../game/ledger.css'),'utf8');
+test('one of a thing is one round and one win',()=>{
+ assert.deepEqual([0,1,2].map(n=>L.plural(n,'round')),['rounds','round','rounds']);assert.equal(L.plural(1,'win'),'win');
+ const open=page.slice(page.indexOf('function openLedger('),page.indexOf('\nfunction finalResults('));
+ assert.doesNotMatch(open,/\[t\.rounds,'rounds'\]|\[sum\(t\.wins\),'wins'\]/);assert.match(open,/plural\(t\.rounds,'round'\)/);assert.match(open,/plural\(sum\(t\.wins\),'win'\)/);assert.match(open,/plural\(t\.wins\[m\],'win'\)/);
+});
+test('every title has its own seal in the picture, in wax and pressed',()=>{
+ // Eight across, three rows of wax and the same three pressed into paper.
+ assert.ok(A.TITLES.length<=24,'draw more seals before adding a title');
+ const file=fs.readFileSync(path.join(__dirname,'../game/seals.webp')),at=file.indexOf('VP8X');assert.ok(at>0);
+ const wide=1+file.readUIntLE(at+12,3),high=1+file.readUIntLE(at+15,3);assert.equal(wide/8,high/6,'square cells, 8 by 6');
+ assert.match(css,/calc\(8\*var\(--s\)\) calc\(6\*var\(--s\)\)/);
+ for(const f of ['parchment.webp','seals.webp'])assert.ok(css.includes('url('+f+')'),f);
+});
+test('a rival is painted once, looks the same every time and never like the next one',()=>{
+ const code=page.slice(page.indexOf('const COURT={'),page.indexOf('\nfunction openLedger(')).replace('const COURT=','var COURT='),one=n=>page.match(new RegExp('const '+n+'=(\\[.*?\\]);'))[1];
+ const drawn=[],walls=[],c={window:{devicePixelRatio:2},NAMES:eval(one('NAMES')),ctx:null,live:true,liveCast:()=>c.live,stageCast(){},mkKnight:o=>o,
+  drawKnight:e=>drawn.push(e),document:{createElement:()=>({setAttribute(){},getContext:()=>({createRadialGradient:()=>({addColorStop(){}}),fillRect(){if(typeof this.fillStyle==='string')walls.push(this.fillStyle)},setTransform(){}})})}};
+ vm.createContext(c);vm.runInContext(code,c);
+ const all=c.NAMES,first=c.rivalFace(all),again=c.rivalFace(all);
+ assert.equal(drawn.length,all.length,'the second look costs nothing');assert.equal(first(all[0]),again(all[0]));
+ assert.equal(new Set(drawn.map(e=>e.house+JSON.stringify(e.kit)+e.color)).size,all.length);
+ assert.equal(c.ctx,null,'the game canvas is handed back');
+ // Told apart at a glance, 50 px across: another wall behind them, and another
+ // pudding, helm or metal on their head. The old ones shared all of it.
+ const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),apart=(a,b)=>Math.hypot(...rgb(a).map((v,i)=>v-rgb(b)[i]));
+ assert.deepEqual(Object.keys(c.COURT).sort(),[...all].sort(),'one look for every bot');assert.equal(walls.length,all.length);
+ for(const [i,a] of all.entries())for(const [j,b] of all.entries())if(i<j){
+  const [x,y]=[c.COURT[a],c.COURT[b]],head=[0,1,3].filter(k=>x[k]!==y[k]).length;assert.ok(apart(walls[i],walls[j])>=45,a+' and '+b+' share a wall '+apart(walls[i],walls[j]).toFixed());assert.ok(head>=1&&(x[0]!==y[0]||x[1]!==y[1]),a+' and '+b);
+ }
+ const trio=['Earl Grey','Count Custard','Baron Von Bap'].map(n=>c.COURT[n]);for(const k of [0,1,3,7])assert.equal(new Set(trio.map(t=>t[k])).size,3,'the three who used to look alike');
+});
+test('ink on the parchment is dark enough to read',()=>{
+ const lum=h=>{const v=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255).map(n=>n<=.04045?n/12.92:((n+.055)/1.055)**2.4);return .2126*v[0]+.7152*v[1]+.0722*v[2]};
+ const paper=lum('#d9c08e');// the darkest part of a page that carries words
+ for(const name of ['ink','faint','red']){const c=css.match(new RegExp('--'+name+':(#[0-9a-f]{6})'))[1],ratio=(paper+.05)/(lum(c)+.05);assert.ok(ratio>=4.5,name+' '+ratio.toFixed(2))}
+});
+test('Films wears the crimson and gold of the ledger',()=>{
+ const rules=page.split('\n').filter(l=>/^(#cinema|\.ck-reel|@media.*\.ck-reel)/.test(l)).join('\n');
+ assert.ok(rules.length>800);assert.match(rules,/great-hall\.webp/);assert.match(rules,/#bd8750/);
+ // The frame must not cost the film any size: these are what it had before. --big is only set by Large text.
+ assert.doesNotMatch(page,/(?:^|\n):root\{[^}]*--big:/);const normal=rules.replaceAll('/var(--big,1)','');
+ for(const room of ['216px','156px'])assert.ok(normal.includes('calc((100vh - '+room+')*1.778)'),room);
+ assert.match(rules,/\.ck-reel\{display:grid;grid-template-columns:minmax\(0,1fr\)/,'nothing may push the page sideways');
+ for(const old of ['#51314a','#160f22','#392650','#af8395','#ffcf62'])assert.ok(!rules.includes(old),old);
+ // No colour in these rules may be a purple: blue must never lead red, near black aside.
+ for(const [hex] of rules.matchAll(/#[0-9a-f]{6}/g)){const [r,,b]=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));assert.ok(b<=r+4,hex)}
+});
+test('Story chapters, spoons and tries reach the ledger page, old saves included',()=>{
+ const C=require('../game/campaign.js'),win=(id,spoons,attempts)=>[id,{spoons,attempts,best:60,assisted:false}];
+ const save=C.normalize({results:Object.fromEntries([win('banquet',[true,true,false],3),win('puddings',[true,false,false],1),win('guard',[false,false,false],2)])});
+ assert.deepEqual(L.story?.(save),{done:2,spoons:3,tries:6});
+ for(const bad of [undefined,null,{},{results:null},{results:{banquet:null,guard:{spoons:'yes',attempts:-4}}}])assert.deepEqual(L.story(bad),{done:0,spoons:0,tries:0});
+ const page=require('node:fs').readFileSync(require('node:path').join(__dirname,'../index.html'),'utf8').replaceAll('\r','');
+ const node=()=>({kids:[],get children(){return this.kids},append(...k){this.kids.push(...k)},replaceChildren(...k){this.kids=k},style:{setProperty(){}},get words(){return [this.textContent,...this.kids.map(k=>k.words)].filter(Boolean).join(' ')}}),boxes={};
+ const start=page.indexOf('function openLedger('),run=new Function('$','document','localStorage','CKLedger','CKWatchRecords','CKHorde','CKAwards','CKCampaign','MODES','MAPS','ADVENTURE','showScreen','rivalFace',page.slice(start,page.indexOf('\n}',start)+2)+'\nopenLedger();');
+ const kept={},storage={getItem:k=>kept[k]??null,setItem(){throw Error('opening the ledger must not write')}};kept[L.KEY]=JSON.stringify(L.apply(L.apply(null,round()).table,round({players:[{name:'You',mark:2}]})).table);
+ run(id=>boxes[id]??=node(),{createElement:node},storage,L,{read:()=>({}),rows:()=>[{wave:0}]},{SPICES:[{name:'Mild'},{name:'Hot'},{name:'Extra hot'}]},A,C,{ffa:{name:'Free-for-all'}},{courtyard:1},{campaign:{save}},()=>{},()=>node);
+ assert.ok(boxes.ledgerBest.kids.some(r=>r.words==='Story 2/8 chapters 3 spoons'),boxes.ledgerBest.words);
+ assert.match(boxes.ledgerSum.words,/^8 rounds 3 wins /);
+});

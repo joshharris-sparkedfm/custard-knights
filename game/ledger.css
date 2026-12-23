@@ -1,40 +1,88 @@
 /* Results: a daft title beside each name, and how close that was to your best. */
-#end #board li .silly{margin-left:10px;font:italic 700 max(12px,.82em)/1 Nunito,sans-serif;color:#ffc979;white-space:nowrap}
+/* The title goes beside the name if it fits, under it if not, and never into the score. */
+#end #board li>span:nth-child(3){display:flex;flex-wrap:wrap;align-items:baseline;column-gap:10px;min-width:0}
+#end #board li .silly{min-width:0;font:italic 700 max(12px,.82em)/1.15 Nunito,sans-serif;color:#ffc979}
 #end #board li .silly em{margin-left:8px;font-style:normal;font-weight:700;color:#f3dcc6;opacity:.85}
 #ledgerLine{margin:4px 0 0;display:flex;flex-wrap:wrap;gap:4px 14px;font:800 clamp(13px,1.8vh,17px)/1.3 Nunito,sans-serif;color:#f1d9c0}
 #ledgerLine[hidden]{display:none}
 #ledgerLine .best{color:#ffd35a}
 #ledgerLine .best::before{content:"★ "}
-/* The ledger page */
+/* The ledger page: an open book on the hall floor. The cover is the border of
+   the panel, so it stays put while the pages scroll inside it. */
 #ledger{position:fixed;inset:0;background:linear-gradient(110deg,#100811ce,#24091788 62%,#160b16ac),url(great-hall.webp) 69% center/cover}
 #stage:has(#ledger:not([hidden])) #muteBtn{display:none}
-#ledger>.panel{width:min(1120px,100%);max-height:100%;overflow-y:auto;overscroll-behavior:contain;padding:clamp(14px,3vh,34px) clamp(14px,2.6vw,38px);gap:clamp(10px,1.8vh,18px);background:linear-gradient(130deg,#421a22ed,#23111af7 45%,#140c16f7);border:1px solid #bd8750;border-radius:5px;box-shadow:0 20px 55px #0a050b91,inset 0 0 0 4px #13091380;scrollbar-width:thin;scrollbar-color:#bb8051 #24121e}
+#ledger>.panel{
+ --ink:#36180f;--faint:#6b4227;--red:#8f1c28;--gild:#ffe9ad 0 3px,#d9a04a 5px 27px,#ffe2a0 28px,#7d4a1d 30px,#0000 31px;
+ width:min(1180px,100%);max-height:100%;overflow:hidden auto;overscroll-behavior:contain;padding:0;gap:0;color:var(--ink);
+ border:clamp(8px,1.7vh,15px) solid transparent;border-radius:10px;
+ background:linear-gradient(#e9d3a4,#e9d3a4) padding-box,
+  radial-gradient(circle at 0 0,var(--gild)) 0 0/34px 34px no-repeat border-box,radial-gradient(circle at 100% 0,var(--gild)) 100% 0/34px 34px no-repeat border-box,radial-gradient(circle at 0 100%,var(--gild)) 0 100%/34px 34px no-repeat border-box,radial-gradient(circle at 100% 100%,var(--gild)) 100% 100%/34px 34px no-repeat border-box,
+  linear-gradient(130deg,#7c2431,#4a121f 45%,#641b29) border-box;
+ box-shadow:0 0 0 1px #2a0a10,0 26px 60px #0a050bb0,inset 0 0 0 1px #6a3a1b;
+ scrollbar-width:thin;scrollbar-color:#a36a3b #dcc18e;
+}
 #ledger>.panel::before{display:none}
-#ledger>.panel>*{flex-shrink:0}
-#ledger .head{border-bottom:1px solid #d8a55f65;padding-bottom:clamp(6px,1vh,12px);margin:0}
-#ledger .head h2{margin:0;font:400 clamp(24px,4.35vh,46px)/1.09 "Lilita One",sans-serif;color:#ffebc7}
-#ledger .head .btn{border:1px solid #c888547a;border-radius:4px;box-shadow:none;background:linear-gradient(110deg,#48202a,#30151f);color:#fff0d0;font-weight:800;min-height:44px}
-#ledgerSum{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
-#ledgerSum div{display:flex;align-items:baseline;justify-content:center;gap:9px;padding:9px 6px;background:#160c1480;border:1px solid #b37b4760;border-radius:5px}
-#ledgerSum b{font:400 clamp(22px,3.8vh,38px)/1 "Lilita One",sans-serif;color:#ffd35a}
-#ledgerSum span{font:800 clamp(12px,1.7vh,16px)/1.1 Nunito,sans-serif;color:#eed3b8}
-.ledgerCols{display:grid;grid-template-columns:1.15fr 1fr 1.1fr;gap:clamp(14px,2.2vw,30px);align-items:start}
-.ledgerCols h3{margin:0 0 6px;font:400 clamp(17px,2.4vh,23px)/1.1 "Lilita One",sans-serif;color:#ffce89;display:flex;justify-content:space-between;align-items:baseline}
-.ledgerCols h3 small{font:800 12px/1 Nunito,sans-serif;color:#d9b999}
-.ledgerCols ul{list-style:none;margin:0;padding:0}
-#ledgerBest li,#ledgerRivals li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 10px;padding:6px 2px;border-bottom:1px solid #b87b4b48;font:700 clamp(14px,1.9vh,17px)/1.25 Nunito,sans-serif;color:#fff0d8}
-#ledgerBest li{grid-template-columns:minmax(0,1fr) auto 62px}
-#ledgerBest li span{color:#ffd98a;font-weight:900}
-#ledgerBest li small{text-align:right;color:#dcbd9f;font-size:.82em}
-#ledgerBest li.empty span{color:#b8988a;font-weight:700}
-#ledgerRivals span{font-weight:900;font-variant-numeric:tabular-nums}
-#ledgerRivals i{grid-column:1/-1;height:6px;border-radius:3px;background:linear-gradient(90deg,#e9b24c var(--you),#8f2a3b var(--you))}
-#ledgerRivals .owed span{color:#ff9d86}
-#ledgerRivals .ahead span{color:#ffd35a}
-#ledgerTitles{display:flex;flex-wrap:wrap;gap:6px}
-#ledgerTitles li{padding:5px 10px;border-radius:5px;background:#6e2432;border:1px solid #e0a659;color:#fff0d2;font:800 clamp(12px,1.65vh,15px)/1.2 Nunito,sans-serif}
-#ledgerTitles li.empty{min-width:26px;text-align:center;background:#1b101a;border:1px dashed #8d6350;color:#b58d74}
-@media(max-width:760px){.ledgerCols{grid-template-columns:1fr}#ledgerSum{grid-template-columns:repeat(2,1fr)}#end #board li .silly em{display:none}}
+#ledger .book{
+ position:relative;flex-shrink:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(6px,1.3vh,14px) clamp(44px,6vw,84px);
+ padding:clamp(10px,2.4vh,26px) clamp(20px,3vw,42px) clamp(14px,3vh,32px);
+ background:
+  repeating-linear-gradient(90deg,#b58f5c 0 1px,#f4e4c0 1px 3px) 0 0/9px 100% no-repeat,
+  repeating-linear-gradient(90deg,#b58f5c 0 1px,#f4e4c0 1px 3px) 100% 0/9px 100% no-repeat,
+  linear-gradient(90deg,#6b3d1c66 9px,#6b3d1c00 46px,#fff5d800 24%,#fff5d85c 38%,#8a552a00 45%,#7a451f73 49.2%,#2c1108d9 50%,#7a451f66 50.8%,#8a552a00 55%,#fff5d85c 62%,#fff5d800 76%,#6b3d1c00 calc(100% - 46px),#6b3d1c66 calc(100% - 9px)),
+  linear-gradient(#6b3d1c3d,#6b3d1c00 26px calc(100% - 34px),#6b3d1c4d),
+  url(parchment.webp) 0 0/384px;
+}
+#ledger .head{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0;padding:0;border:0}
+#ledger .head h2{margin:0;font:400 min(7.2vw,clamp(25px,4.7vh,46px))/1.05 "Lilita One",sans-serif;color:var(--red);text-shadow:0 1px #fff3d2}
+#ledger .head .btn{border:1px solid #e4b066;border-radius:4px;box-shadow:0 2px 5px #4a1f0c66;background:linear-gradient(110deg,#8c2531,#5c1623);color:#fff0d0;font-weight:800;min-height:44px;padding:6px 20px}
+#ledger .head .btn:hover{background:#a52d38}
+#ledger .head .btn:focus-visible{outline:3px solid #6b1421;outline-offset:2px}
+#ledger .leaf{min-width:0;display:flex;flex-direction:column}
+#ledger h3{margin:0 0 4px;padding-bottom:4px;border-bottom:2px solid #8f1c2880;font:400 clamp(17px,2.6vh,24px)/1.1 "Lilita One",sans-serif;color:var(--red);display:flex;justify-content:space-between;align-items:baseline}
+#ledger h3 small{font:800 13px/1 Nunito,sans-serif;color:var(--faint)}
+#ledger ul{list-style:none;margin:0;padding:0}
+#ledger .note{margin:6px 0 12px;font-weight:700;color:var(--faint)}
+#ledgerSum{display:grid;grid-template-columns:.8fr .8fr 1.25fr 1fr;margin-bottom:clamp(8px,1.8vh,18px)}
+#ledgerSum div{padding:0 4px 0 13px;border-left:1px solid #8f1c2866}
+#ledgerSum div:first-child{padding-left:0;border:0}
+#ledgerSum b{display:block;font:400 clamp(22px,4vh,38px)/1 "Lilita One",sans-serif;color:var(--ink)}
+#ledgerSum span{font:800 clamp(13px,1.8vh,16px)/1.2 Nunito,sans-serif;color:var(--faint)}
+/* The rows open up to fill the page when the one beside it is longer. */
+#ledger #ledgerBest{flex:1;display:grid;grid-auto-rows:minmax(min-content,42px)}
+#ledgerBest li{align-content:center;display:grid;grid-template-columns:minmax(0,1fr) auto 62px;gap:1px 10px;align-items:baseline;padding:clamp(4px,.85vh,8px) 0;border-bottom:1px solid #a0703f59;font:700 clamp(14px,2.35vh,19px)/1.25 Nunito,sans-serif}
+#ledgerBest li b{font-weight:800}
+#ledgerBest li span{color:var(--red);font-weight:900}
+#ledgerBest li small{text-align:right;color:var(--faint);font-size:max(13px,.82em)}
+#ledgerBest li.empty span{color:var(--faint);font-weight:700}
+#ledger #ledgerRivals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(6px,1.2vh,12px) 20px;margin:clamp(6px,1.2vh,12px) 0 clamp(12px,2.4vh,24px)}
+#ledger #ledgerRivals:has(.note){display:block}
+#ledgerRivals li{display:grid;grid-template-columns:50px minmax(0,1fr) auto;grid-template-rows:auto auto;gap:3px 9px;align-items:center;font:800 clamp(14px,1.9vh,17px)/1.1 Nunito,sans-serif}
+/* One small portrait each, in a gilt frame. */
+#ledgerRivals canvas{grid-row:1/3;width:50px;height:50px;box-sizing:border-box;border-radius:50%;border:2px solid #b67d34;background:#3a2140;box-shadow:0 0 0 1px #5e3513,0 2px 4px #4a1f0c80}
+#ledgerRivals b{align-self:end;overflow-wrap:anywhere}
+#ledgerRivals span{align-self:end;font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap}
+#ledgerRivals i{grid-column:2/-1;align-self:start;height:7px;border-radius:4px;border:1px solid #5e3513a6;background:linear-gradient(90deg,#d79a35 var(--you),#8f1c28 var(--you))}
+/* A debt goes in the book in red, the way debts do. */
+#ledgerRivals .owed span{color:#ad1525}
+#ledgerTitles{display:flex;flex-wrap:wrap;gap:clamp(4px,.8vh,9px) 6px;}
+#ledger #ledgerTitles{margin:clamp(5px,1vh,10px) 0}
+#ledger #ledgerTitles:empty{display:none}
+#ledgerTitles li{flex:0 0 clamp(76px,6.6vw,88px);display:flex;flex-direction:column;align-items:center;gap:1px;text-align:center;font:800 13px/1.08 Nunito,sans-serif}
+#ledgerTitles b{font-weight:800}
+#ledgerTitles small{font:inherit;color:var(--red);white-space:nowrap}
+:is(#ledgerTitles,#ledgerBare) i{display:block;--s:clamp(48px,7.4vh,58px);width:var(--s);height:var(--s);transform:rotate(var(--turn));background:url(seals.webp) calc(var(--x)*-1*var(--s)) calc(var(--y)*-1*var(--s))/calc(8*var(--s)) calc(6*var(--s))}
+#ledger #ledgerBare{display:grid;grid-template-columns:repeat(auto-fill,minmax(clamp(40px,6vh,46px),1fr));gap:4px 3px;margin-top:8px}
+#ledger #ledgerBare i{--s:clamp(38px,5.8vh,46px);transform:none}
+@media(max-width:1000px){#ledger #ledgerRivals{grid-template-columns:1fr}}
+/* Held upright, the book turns too: one page above the other. */
+@media(max-width:700px){
+ #ledger .book{grid-template-columns:minmax(0,1fr);gap:12px;padding:12px 18px 20px;
+  background:repeating-linear-gradient(90deg,#b58f5c 0 1px,#f4e4c0 1px 3px) 100% 0/7px 100% no-repeat,linear-gradient(90deg,#6b3d1c66,#6b3d1c00 26px calc(100% - 34px),#6b3d1c66 calc(100% - 7px)),url(parchment.webp) 0 0/384px}
+ #ledger .leaf+.leaf{border-top:1px solid #6b3d1c80;box-shadow:0 -14px 16px -14px #6b3d1c99;margin:4px -18px 0;padding:14px 18px 0}
+ #ledgerSum{grid-template-columns:.75fr .75fr 1.2fr 1fr}
+ #ledgerSum div{padding-left:9px}
+}
+@media(max-width:760px){#end #board li .silly em{display:none}}
 /* The hall keeps its small buttons on one row, with Quit on the desktop build. */
 #menu.home-ov .home-utilities{grid-template-columns:repeat(5,minmax(0,1fr))}
 #menu.home-ov .home-utilities:has(#tQuit[hidden]){grid-template-columns:repeat(4,minmax(0,1fr))}

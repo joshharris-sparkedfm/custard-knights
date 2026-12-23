@@ -52,3 +52,16 @@ test('every round after the first choice counts towards a goal nobody had to pin
  assert.deepEqual([...s.owned].sort(),C.items.map(i=>i.id).sort());assert.equal(C.aim(s).pinned,null);
 });
 test('a goal the player pinned is never swapped for another',()=>{assert.equal(C.aim(C.pin({},'rooster-crown')).pinned,'rooster-crown')});
+test('keeping the look you have is remembered, and the first costume waits in the Wardrobe',()=>{
+ const make=()=>{const n={children:[],textContent:'',append(...k){n.children.push(...k);},replaceChildren(...k){n.children=[...k];}};return n;};
+ const c={document:{createElement:make}};c.CKCollection=require('../game/collection.js');c.globalThis=c;
+ require('node:vm').runInNewContext(require('node:fs').readFileSync(require('node:path').join(__dirname,'../game/collection-ui.js'),'utf8'),c);
+ const state={completed:1},a={getState:()=>state,setState(){throw Error('nothing was chosen');},getProfile:()=>({}),saveProfile(){throw Error('nothing was worn');}},box=make();
+ const words=()=>box.children.map(n=>n.textContent);
+ c.CKCollectionUI.reward(box,a);assert.equal(words()[0],'Choose your first costume');
+ box.children.find(n=>n.textContent==='Keep current look').onclick();assert.deepEqual(words(),['It will be waiting in the Wardrobe.']);
+ c.CKCollectionUI.reward(box,a);assert.deepEqual(words(),[],'the next results do not ask again');
+ // Something earned later is still offered, and turning that down is only for that one.
+ const item=c.CKCollection.items[3],won={...a,getState:()=>({completed:5,choice:c.CKCollection.items[0].id,owned:[item.id]})};
+ for(let i=0;i<2;i++){c.CKCollectionUI.reward(box,won,[item.id]);assert.equal(words()[0],'New costume earned');box.children.at(-1).onclick();assert.deepEqual(words(),[]);}
+});

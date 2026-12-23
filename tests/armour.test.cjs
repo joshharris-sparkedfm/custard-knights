@@ -61,8 +61,11 @@ test('rig export contains weighted mesh geometry, valid indices and attached hel
   assert.ok(bytes.length>0&&bytes.length%12===0,key);assert.ok(indices.length>0&&indices.length%6===0,key);
   for(let j=0;j<bytes.length;j+=12){
    const joint=bytes[j+7];
-   const flock={bird_kindling:[10],bird_base:[10,11,12,13,14,17],bird_mother:[10,13,14,17,18],
-    bird_tail:[18],bird_rtail:[18],bird_helm:[17],bird_comb:[17],bird_custard:[17]};
+   const flock={bird_kindling:[10],bird_base:[10,11,12,13,14,17],bird_mother:[10,17,18],
+    // A hen on foot has no rider, so her brows, pupils, bill and eyes move on his arm joints.
+    bird_face:[1,2,3,4,5],bird_stare:[17],bird_crest:[17],bird_plate:[10],bird_scarf:[10],
+    lite_base:[10,11,12,13,14,17],lite_face:[1,2,3,4,5],lite_tail:[18],lite_rtail:[18],lite_comb:[17],lite_crest:[17],lite_helm:[17],lite_plate:[10],
+    bird_tail:[18],bird_rtail:[18],bird_helm:[17],bird_comb:[17],bird_custard:[17],sundayRoast:[0,1,2,3,4,5,6,7,10,11,12,13,14,17,18]};
    assert.ok(bytes[j+6]<kit.m.length&&(flock[key]?flock[key].includes(joint):joint<=14),key);
    if(key==='angel'||key==='grains'){
     assert.ok(Math.abs(bytes.readInt16LE(j))<4096&&Math.abs(bytes.readInt16LE(j+2))<1600);
@@ -75,16 +78,19 @@ test('rig export contains weighted mesh geometry, valid indices and attached hel
 
 test('lost knight context releases old poses and restoration permits fresh buffers',()=>{
  const listeners={},window={CKArmourKit:{parts:{}}};
- const surface={addEventListener(key,fn){listeners[key]=fn;}};
+ let sized=0;const surface={addEventListener(key,fn){listeners[key]=fn;},get width(){return 1536;},set width(w){assert.equal(w,1536);sized++;}};
  vm.runInNewContext(fs.readFileSync(path.resolve(__dirname,'../game/armour.js'),'utf8'),{window,document:{createElement:()=>surface}});
  let prevented=false;
  listeners.webglcontextlost({preventDefault(){prevented=true;}});
  assert.ok(prevented);
  assert.equal(window.CKArmour.stats().renderer,'fallback');
  assert.equal(window.CKArmour.prepare([{}],0,false,{}),false);
- listeners.webglcontextrestored();
+ assert.equal(sized,0);listeners.webglcontextrestored();
  assert.equal(window.CKArmour.stats().renderer,'cold');
  assert.equal(window.CKArmour.stats().fault,'');
+ // Chrome gives back a sheet that shows nothing, so every knight was invisible until the page was reloaded.
+ assert.equal(sized,1,'the sheet is sized again');
+ assert.match(fs.readFileSync(path.resolve(__dirname,'../game/gilded.js'),'utf8'),/'webglcontextrestored',\(\)=>\{[\s\S]{0,260}gpuCanvas\.width=gpuCanvas\.width;/);
 });
 
 test('the last witness directs a different five-second scene after the tray returns',()=>{

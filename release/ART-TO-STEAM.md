@@ -1,6 +1,6 @@
 # Custard Knights • Windows production and launch brief
 
-22 December 2026 | Sparked FM Ltd | 0.3.0-beta.145 | PRIVATE PLAYTEST · STEAM HOLD
+23rd December 2026 | Sparked FM Ltd | 0.3.0-beta.148 | PRIVATE PLAYTEST · STEAM HOLD
 This is the working record. The October beta.5 handoff describes an earlier export.
 
 ## Continue the current build
@@ -2878,3 +2878,41 @@ The first three probes include model preparation and drawing. The last isolates 
 - **Checks.** 803 tests passed. The Windows package, restart, recovery, two-player Brawl and Faction Front pairs, and five packaged runs passed. Checked by eye at 1280 by 720 and 844 by 390.
 - **Limits.** AI testers and scripted players only. No real phone, pad or iPhone was used. At 667 by 375 some text is still about 9 px. The intermittent crash remains open.
 - **Next.** Rate this build again. Give experts a reason to fear Extra hot. The Sunday Roast boss waits on its own branch for approval of its look.
+
+## Loop 382 - Louder, rowdier and fairer
+
+[The shouts](../docs/shouts.webp) · [Hens that fight back](../docs/hens-fight.webp) · [The Sunday Roast](../docs/sunday-roast.webp) · [Team marks](../docs/team-marks.webp) · [Try it](PLAYTEST.md#hear-the-shouts)
+
+- **Why.** The owner asked for deep knockout shouts and for enemies that attack. AI testers of Beta 147 wanted a fairer couch, clearer teams and rivals worth fearing.
+- **The Herald.** Twelve knockout shouts, fourteen match calls and seven Faction Front calls in one deep voice, picked by the owner. He opens the match, calls the last half minute and the last two knights, and has the last word. One voice at a time. A result waits for a shout to finish. [How the voice was made](voice/herald.json).
+- **Hens fight back.** On Hot and Extra hot a cross hen flies at you, some boot eggs and a gang piles on. A well timed swing swats a pile-on. Extra hot hens crunch through barricades, so it stays the hardest heat whatever you buy. Mild plays exactly as before.
+- **The Sunday Roast.** A guest boss from the second watch. It can only be hurt on its back after a belly flop, one helping a flop. With defences built it now lasts 16 to 37 seconds with one scripted player. It was 6 to 9 when nobody played. From the sixth flop it hurries and its crackling softens. A weak scripted player beside three idle seats finished all 84 fights in 55 seconds or less. Before that, over half ran past a minute.
+- **Rivals.** The top bots read a repeated swing and punish it. Mixing block, dash and thrust still beats them.
+- **Friends.** Just us, or a few bots. A Duel button. Everyone on the sofa is named on the results. Online guests now get the host's result. A dead phone or laptop no longer strands the room, and a friend who rejoins a Cup under the same name gets their seat and points back. A phone that falls asleep between rounds keeps its place. Swings left over from a match no longer skip the results or throw a guest out of the room.
+- **Clear view.** A shout, a notice, a tip and the thumb buttons keep off your own knight and off each other, on a desktop and on three phone sizes.
+- **No more invisible knights.** When a browser restarted its graphics, every knight vanished until the page was reloaded. Beta 147 did it too. They now come straight back.
+- **Checks.** 1418 tests passed. The Windows package, restart, recovery and two-player pairs passed. Each piece was checked by a second AI tester who did not build it.
+- **Limits.** AI testers and scripted players only. No real phone, pad, Mac or person has tried it. In one check Horde drew about 10% slower than Beta 147 on a slowed phone, still inside the time allowed on a PC. Beginners will rarely win on Extra hot. The intermittent crash remains open.
+- **Next.** Real phones and Safari. Save or share the Bonk of the Match. A room code for Faction Front with friends.
+
+## Sunday Roast branch - A guest boss for the Horde
+
+22nd December 2026. The owner approved the look, and it went in with Beta 148.
+
+**What it is.** A roast chicken in a gravy boat helmet. It never comes to a first watch. After that the run's own seed gives it wave 5 or wave 10, and one boss wave in three in the Long Night. It never takes Motherclukka's place. The save format did not change.
+
+**The fight.** It squats over a fixed landing mark for 0.8 seconds, leaves the floor for 0.85, and flattens every knight and hen underneath for 2. Stepping out of the shadow is always safe. A held shield costs guard. A timed block bounces it into the biggest crowd of hens in reach, once per leap. It leaves gravy that sends knights and hens sliding, then lies on its back and takes double damage. Each third of its health lost puts it back on its feet, cross, and it leaps again. Beaten, it is served on a platter and each hungry knight nearby gets one heart.
+
+**Measured, not played by people.** 64 fights, jumping straight to the wave with a full oven, 8 seeds a row. All 64 were won. Mean life on wave 5 was 5.8 to 10.4 seconds and on wave 10 it was 7.6 to 22.0. Helpers never block, so these figures say nothing about how often a person will manage the bounce.
+
+**With Horde heat.** Main's Beta 147 is merged into this branch. The same rows ran again on Mild, Hot and Extra hot: 192 fights, all won. An unhelped crew in a bare kitchen on wave 10 needed 22.0, 23.6 and 25.9 seconds, with 4.4, 5.3 and 5.5 knockouts. The Mild rows match the first run. 814 tests passed.
+
+**A longer fight, 22nd December 2026.** Helpers and the cannon did most of the work, so with defences built it was over in 6 to 9 seconds if you never touched a key. Its crackling now turns every blow while it is on its feet, and says so. On its back one splat gives up one helping: 29% of its strength, of which helpers and the kitchen can take 16.5%. Then it rolls up. Its strength has not changed. On Hot and Extra hot with defences built, one scripted player now takes 16 to 37 seconds and three to six flops, four players take 16 to 23, and nobody touching a key takes 28 to 42. Without defences everyone who tried still won, in 17 to 31 seconds. Five fights a row, scripted players only.
+
+**Second look, 22nd December 2026.** The first model was a photo-like mesh with its face painted on the front, so in the leap it dived face first at the floor and read as a brown lump. The boss is now modelled in Blender 5.2 by `art/blender/sunday_roast.py`, with no bought art and no credits. Its face is its own set of parts: eyes, brows, crosses, tongue and jaw. `lookOut` in `game/armour.js` slides the face round the breast towards the camera, so it glares at the player from every angle and in every move. `tests/sunday-roast.test.cjs` holds it to that for 16 directions. It leaps like a wrestler off the top rope, lands in a star, wobbles, and sees crosses on its back. The helmet is an upright gravy boat, full to the brim. The skin is crisp and glossy with burnt patches. The software renderer colours by corner, so its patches are softer. `trimmings` in `game/oven-watch.js` adds steam, gravy, stars and the white flag. With flash or shake off, the burst, the ear jets and the speed lines go and the steam holds still. The rules, the timings and the balance did not change: one seeded fight, filmed for 292 frames on the old build and the new, plays out the same way with every hit, heart and message in the same frame. 816 tests passed.
+
+**Rebuild.** `blender -b --factory-startup -P art/blender/roast_export.py` writes this one part into `game/armour-kit.js` in about ten seconds. The full `armour.py` export calls the same code, but it has not been run since this change.
+
+**First model, no longer used.** `art/blender/sunday-roast.glb` and `art/blender/prepare_roast.py` are kept only as a record. Concept image from Meshy nano-banana-pro, task 01a29cb0-2332-7318-929a-5459d5e850d7, 9 credits. Model from Meshy T2.5 smart topology, 8,000 face target, task 01a29cb0-86ef-7565-bf73-b82ed4685394, 15 credits. Blender 5.2 then removed the texture, sorted the faces into the game's flat materials, cut the model into seven moving parts and added the browning. No bought rig or animation: the squat, leap, flop, kicking legs and gravy boat wobble are drawn in `roastPose` in `game/armour.js`. Custom Blender attributes survive a glTF export only if the name starts with an underscore, which is why the part tag is `_JOINT`. Prompt follows.
+
+> Comic video game boss character "The Sunday Roast": a huge plump golden-brown roast chicken that has climbed out of the oven for revenge, standing upright on two chunky drumstick legs. Round barrel-shaped glossy roasted body, no neck and no separate head: a big furious cartoon face sits directly on the front of the breast, with two large round white eyes with black pupils, thick crispy dark eyebrows angled down, and a wide grumpy mouth stuffed with sage and onion stuffing. On top it wears an upturned white china gravy boat with a gold rim as a helmet, with a sprig of green rosemary as its plume. Two short stubby roast wings as arms held straight out to the sides, crispy darker tips. A roast potato strapped on each shoulder as armour. White paper chop frills round both ankles, ending in rounded bone stumps for feet. One band of butcher's string tied round the belly. Chunky simple toy-like shapes, clean smooth surfaces, few details, painted vinyl toy look, warm honey, amber and toasted brown colours, cream and red accents. Full body, front view, centred, plain light grey background, even lighting, no text, no plate, no props.

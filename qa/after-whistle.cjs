@@ -17,7 +17,7 @@ module.exports=async({send,run,snap,sleep,errors})=>{
   window.clickText=(box,t)=>[...box.querySelectorAll('button')].find(n=>n.textContent===t).click();
   window.joinTest=()=>{
    hall.querySelector('[data-pick=size] [data-piece="4"]').click();
-   hall.querySelector('.ck-battle-online').open=true;
+   hall.querySelector('.ck-battle-friends').open=hall.querySelector('.ck-battle-online').open=true;
    const select=hall.querySelector('[aria-label="Online playlist"]');
    select.value='ranked';select.dispatchEvent(new Event('change'));
    hall.querySelector('[aria-label="Player access key"]').value='fixture';
@@ -44,6 +44,8 @@ module.exports=async({send,run,snap,sleep,errors})=>{
   await sleep(700);
   if(test==='confirmed')await run("peer.receive({type:'rating',ranked:true,room:'test',eligible:true,changes:{before:1000,after:991,delta:-9}});peer.drop();0");
   if(test==='quiet')await sleep(6200);
+  // The Herald finishes his line before the result comes up.
+  for(let i=0;i<40&&!await run("!modal.hidden&&!!modal.querySelector('.ck-triumph')");i++)await sleep(100);
   await sleep(140);
   const row=await run(`(()=>{
    const text=modal.textContent,c=modal.querySelector('.ck-battle-card'),r=c.getBoundingClientRect();

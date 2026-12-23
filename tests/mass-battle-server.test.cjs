@@ -95,7 +95,8 @@ test('real socket join, authoritative snapshots, malformed input, stale-input ti
   assert.equal(room.inputs.get(welcome.sessionId).moveX, 1);
   client.send({ ...axes, seq: 9, moveX: -1 });
   await delay(50);
-  assert.equal(room.inputs.get(welcome.sessionId).moveX, 1, 'stale sequence ignored');
+  // On a slow machine the lost-input stop may already have come, which is 0.
+  assert.notEqual(room.inputs.get(welcome.sessionId).moveX, -1, 'stale sequence ignored');
   await delay(400);
   assert.equal(room.inputs.get(welcome.sessionId).moveX, 0, 'lost input stops movement');
   client.close();

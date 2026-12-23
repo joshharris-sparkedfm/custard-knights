@@ -6,6 +6,8 @@ const cap=(x,a,b)=>Math.min(b,Math.max(a,x)),distance=(a,b)=>Math.hypot(a.x-b.x,
 const lanes=[240,440,640],colour='#ffdc88',cream='#ffefdb',rose='#ff9583';
 const atOven=(s,b)=>b.hp>0&&distance(b,s.oven)<169;
 const waveTargets=s=>s.boss?[s.boss,...s.hens]:s.hens;
+// Everything the flock leaves on the floor, dinner included. Drawing only.
+const onFloor=s=>s.feast?[...waveTargets(s),s.feast]:waveTargets(s);
 // Presentation state is deliberately separate from cooldowns, save data
 // and the seeded hatch stream. A stoke must not reset the last animation.
 const movement=new WeakMap();
@@ -19,7 +21,10 @@ function turnTo(gun,p,target,dt){
  const d=angle-gun.angle;
  gun.angle+=cap(Math.atan2(Math.sin(d),Math.cos(d)),-dt*9,dt*9);
 }
+// The whole crew is on one side here, so everybody wears the cape they chose.
+function ownCapes(g){for(const e of g.ents||[])if(e.ownCape){e.cape=e.ownCape;delete e.ownCape;}}
 function reset(g,seed=Math.floor(Math.random()*4294967296)){
+ ownCapes(g);
  const s=g.horde=rules.create({x:206,y:440},[
   {x:510,y:240,kind:'wall'},{x:510,y:640,kind:'wall'},
   {x:401,y:440,kind:'cannon'},{x:683,y:440,kind:'trap'},
@@ -47,8 +52,10 @@ function pack(g){
  return JSON.stringify({v:1,...night,...(s.menu?{menu:s.menu.seed}:null),...(s.spice?{spice:s.spice}:null),id:g.roundId,wave:s.wave,seed:s.seed,next:s.nextId,
   oven:s.oven.hp,wood:s.wood,earned:s.earned,kills:s.kills,builds:s.builds,repairs:s.repairs,stokes:s.stokes||0,
   sites:s.sites.map(b=>b.hp),books:[s.picks[6]||null,s.picks[11]||null],
-  crew:g.ents.map(e=>[e.human||0,e.score||0,e.work||0,e.deaths||0])});
+  crew:g.ents.map(e=>[e.human||0,e.score||0,e.work||0,e.deaths||0]),...lessons(s)});
 }
+// The hen lessons this crew has had. Left out until there is one, so older versions and older saves agree.
+function lessons(s){const had=root.CKHenAttacks?.learned(s);return had?{lessons:had}:null}
 // Gate boards count runners twice and armoured hens three times for
 // planning. Helpers see only what the crew saw at the break.
 const gateWeight=r=>r.total+r.runner+2*r.heavy+(r.perCall||0);
@@ -58,6 +65,7 @@ function briefing(s){
  const boss=rules.now(s).boss;
  const mood=rules.MOODS[rules.mood(s)];
  const rows=rules.forecast(s),names=['top','middle','bottom'];
+ if(boss?.id==='roast')return 'Stay out of its shadow. Time a block to bounce it.';
  if(boss?.id==='peck')return 'Lure '+boss.name+' into a barricade, then strike.';
  if(rows[0].perCall)return boss.name+' calls '+rows[0].perCall+' hens per side. '+(boss.id==='coop'?'Parry its ram.':'Dodge her charge.');
  if(mood&&s.oven.hp>12)return mood.warning;
@@ -117,16 +125,22 @@ function unpack(raw,paid=[]){
   }
   for(const k of ['wood','earned','kills','builds','repairs','stokes','wave'])s[k]=data[k];
   s.oven.hp=data.oven;s.nextId=data.next;s.completed=s.wave-1;
+  // Beta 147 had no hens that fight back, so a save without this has everything still to learn, once.
+  if(data.lessons!==undefined)root.CKHenAttacks?.recall(s,data.lessons);
   s.time=rules.recipes(s).length?30:20;
   s.show=4;s.message=briefing(s);
   return {id:data.id,crew:data.crew,state:s};
  }catch{return null}
 }
 function resume(g,checkpoint){
+ ownCapes(g);
  const s=g.horde=checkpoint.state;g.roundId=checkpoint.id;
  if(g.ents.every((e,i)=>(e.human||0)===checkpoint.crew[i][0])){
   g.ents.forEach((e,i)=>{const [,score,work,deaths]=checkpoint.crew[i];Object.assign(e,{score,work,deaths})});
- }else s.changedCrew=true;
+ }else{
+  // Everybody starts a fresh score, so the hens go easy: as many falls as the worst of the last lot had.
+  s.changedCrew=true;s.falls=Math.max(1,...checkpoint.crew.filter(row=>row[0]).map(row=>row[3]));
+ }
 }
 function read(paid){
  try{return unpack(root.localStorage.getItem(saveKey),paid)}catch{return null}
@@ -139,20 +153,63 @@ function remember(g){
   return true;
  }catch{return false}
 }
+// A lesson learned half way through a wave joins the break already on the shelf, so leaving now does not repeat it.
+function jot(g){
+ try{
+  const raw=root.localStorage.getItem(saveKey);
+  if(unpack(raw)?.id!==g.roundId)return;
+  root.localStorage.setItem(saveKey,JSON.stringify({...JSON.parse(raw),...lessons(g.horde)}));
+ }catch{}
+}
 function clear(id){
  try{if(read()?.id===id)root.localStorage.removeItem(saveKey)}catch{}
 }
+// The Sunday Roast. It picks a landing place as it squats and never steers in
+// the air. A timed shield anywhere under it sends it somewhere better.
+const LEAP=Object.freeze({wind:.8,air:.85,height:178,radius:112,rest:1.9});
+const GRAVY=Object.freeze({life:9,most:4});
+// Crackling as thick as plate armour. On its feet nothing gets through, so the fight is always about the next flop.
+// On its back, one splat is one helping and then it rolls up cross. Helpers and the kitchen only ever nibble at
+// theirs, so the more of it you carve the sooner it is served. Shares of its whole strength, however big it is,
+// and a little smaller for each friend at the table. From the sixth flop it hurries, its crackling softens and every blow takes
+// more, so one slow knight in a kitchen full of idle ones still gets dinner on the table.
+const HELPING=Object.freeze({splat:.29,parry:.1,staff:.165,friend:.12,flops:5,soften:1,cross:2.6,rest:4.4,plain:38});
+const helping=(b,share)=>Math.ceil(b.max*share-1e-9);
+const tender=b=>1+HELPING.soften*Math.max(0,(b.flops||0)-HELPING.flops),staffShare=b=>helping(b,HELPING.staff*tender(b));
+const crisp=b=>b.id==='roast'&&(!(b.stun>0)||(b.nibbled||0)>=staffShare(b));
+const greasy=(g,e)=>!!g.horde?.gravy?.some(p=>Math.hypot(p.x-e.x,(p.y-e.y)*1.35)<p.r*Math.min(1,p.life/1.2));
 function install(api){
- function message(s,txt,t=2){s.message=txt;s.show=t}
+ function message(s,txt,t=2,must){if(!must&&fury?.hush(s))return false;s.message=txt;s.show=t;return true}
+ // What a boss is about to do always gets said. A lesson about hens gives way, and waits until it is over.
+ function warn(s,txt,t=2){fury?.giveWay(s);s.message=txt;s.show=s.loud=t}
  function spawn(s){
   const w=rules.now(s);
   if(s.boss){
    s.doors[1].hold=1.25;
    const b=s.boss;
-   Object.assign(b,{broodBoss:true,broodQueen:b.id==='mother',x:1154,y:440,r:b.id==='mother'?55:45,face:Math.PI,vx:0,vy:0,walk:0,flash:0,color:'#ffdb76',chick:true,chickSkin:b.id==='mother'?'hen':'knight',fx:{},batch:0,special:3,state:'walk'});
+   Object.assign(b,{broodBoss:true,broodQueen:b.id==='mother',x:1154,y:440,r:b.id==='mother'?55:b.id==='roast'?50:45,face:Math.PI,vx:0,vy:0,walk:0,flash:0,color:'#ffdb76',chick:true,chickSkin:b.id==='mother'?'hen':'knight',fx:{},batch:0,special:b.id==='roast'?2.2:3,state:'walk'});
   }
   api.sound('crow');api.music(w.boss?'marshal':'factory');
-  message(s,w.boss||!s.sites.some(p=>p.hp)||s.wave>=3?w.warning:'Block + Swing by a defence to stoke it for 1 wood',3.6);
+  (w.boss?warn:message)(s,w.boss||!s.sites.some(p=>p.hp)||s.wave>=3?w.warning:'Block + Swing by a defence to stoke it for 1 wood',3.6);
+ }
+ // What a blow takes off the Sunday Roast. Nothing, most of the time. See HELPING.
+ const serve=(g,b,share)=>{b.serves=helping(b,share*tender(b)*(1-HELPING.friend*Math.max(0,g.ents.filter(e=>e.human).length-1)));b.lost=b.nibbled=0};
+ function carve(b,hp,e){
+  const big=Math.max(1,b.max/HELPING.plain);
+  if(b.bounced)return hp*big;
+  const most=b.serves||0,mine=!!e?.human;
+  const left=Math.min(most-(b.lost||0),mine?Infinity:staffShare(b)-(b.nibbled||0));
+  if(!(b.stun>0)||left<=0)return 0;
+  const cost=Math.min(left,Math.round(hp*2*big*tender(b)));
+  b.lost=(b.lost||0)+cost;if(!mine)b.nibbled=(b.nibbled||0)+cost;
+  if(b.lost>=most){b.stun=Math.min(b.stun,.34);b.special=Math.min(b.special,HELPING.cross);}
+  return cost;
+ }
+ function shrug(s,b,e){
+  if(b.pinged>s.time)return;
+  b.pinged=s.time+1.1;b.pings=(b.pings||0)+1;
+  api.float(b.x,b.y-b.r*2.2,['Too crispy!','Crunch!','Clonk!'][b.pings%3],cream);
+  if(e?.human&&!b.told&&!(s.loud>0))b.told=message(s,'Too crispy! Dodge the flop, then carve it.',2);
  }
  // Each defender debounces independently on the wave clock. Traps,
  // shells and wall charges already have one impact of their own.
@@ -164,18 +221,26 @@ function install(api){
    until[player.id]=s.time+.16;
   }
   if(hp&&player&&b===s.boss&&rules.has(s,'mustard'))hp++;
-  b.hp-=b===s.boss&&b.stun>0?hp*2:hp;if(hp)b.flash=.14;
+  const cost=b.id==='roast'?carve(b,hp,player||credit):b===s.boss&&b.stun>0?hp*2:hp;
+  if(hp&&!cost){hp=0;shrug(s,b,player||credit);}
+  b.hp-=cost;if(hp)b.flash=.14;
   if(b!==s.boss)b.stun=Math.max(b.stun||0,b.type==='runner'?.10:.19);
   api.spark(b.x,b.y-12);
   if(cut&&hp&&player.cutStep&&api.cut){
    if(api.cut(player))api.sound(player.cutStep===3?'finish':'hit',player.cutStep-1);
    if(b.hp<=0)api.sound('bawk');
   }else api.sound(b.hp<=0?'bawk':hp?'hit':'clang');
+  if(player)fury?.struck(s,b,player,hp);
   if(b.hp<=0){
-   api.pluck?.(b.x,b.y,b===s.boss?46:b.type==='heavy'?20:13,player?Math.atan2(b.y-player.y,b.x-player.x):null);
-   s.kills++;if(credit)credit.score++;
-   if(b===s.boss){s.boss=null;message(s,b.name+' retreats!',2.5)}
-   else if(s.kills%9===0&&s.wood<rules.WOOD_LIMIT){s.wood++;api.float(b.x,b.y-35,'+1 wood',colour)}
+   if(b.id==='roast'&&b===s.boss){
+    // Beaten, basted and on a silver platter. Hungry knights get a heart each.
+    s.feast={id:'roast',broodBoss:true,chick:true,x:b.x,y:b.y,r:b.r,face:b.face,vx:0,vy:0,walk:0,state:'walk',stun:1,stunFor:2.6,fx:{},hp:0,life:12,age:0,size:1,fed:[]};
+    api.serve?.(b.x,b.y);
+   }
+   else api.pluck?.(b.x,b.y,b===s.boss?46:b.type==='heavy'?20:13,player?Math.atan2(b.y-player.y,b.x-player.x):null);
+   s.kills++;if(credit){credit.score++;api.felled?.(credit);}
+   if(b===s.boss){s.boss=null;warn(s,b.name+(b.id==='roast'?' is served!':' retreats!'),2.5)}
+   else if(s.kills%(rules.lean(s)?.every||9)===0&&s.wood<rules.WOOD_LIMIT){s.wood++;api.float(b.x,b.y-35,'+1 wood',colour)}
   }
   return true;
  }
@@ -233,15 +298,16 @@ function install(api){
     e.work=(e.work||0)+1;
     e.hitLanded=true;api.sound('clang');api.spark(p.x,p.y);
     api.float(p.x,p.y-53,'−1 wood',colour);
-    message(s,{wall:'Hot iron burns the next '+p.fuel+' attackers',trap:p.fuel+' sticky pies slow the flock',cannon:p.fuel+' hot shots burst on impact'}[p.kind]);
+    message(s,{wall:'Hot iron burns the next '+p.fuel+' attackers',trap:p.fuel+' sticky pies slow the flock',cannon:p.fuel+' hot shots burst on impact'}[p.kind],2,true);
     return;
    }
   }
+  fury?.bat(s,e,range);
   const targets=waveTargets(s);
   const order=e.riposte>0?targets.slice().sort((a,b)=>distance(e,a)-distance(e,b)||(a.id>b.id?1:a.id<b.id?-1:0)):targets;
   for(const b of order){
    const d=distance(e,b);
-   if(d>range+b.r||e.hitSet.includes(b.id))continue;
+   if(b.state==='air'||d>range+b.r||e.hitSet.includes(b.id)||fury?.spares(b,e))continue;
    const angle=api.angle(Math.atan2(b.y-e.y,b.x-e.x),a0),pad=Math.asin(Math.min(1,b.r/Math.max(1,d)));
    if(!(angle>=-pad&&angle<=a1-a0+pad)&&(d>b.r+e.r+6||e.swingKind==='stab'||e.swingKind==='bash'))continue;
    if(hit(s,b,dmg,e,e,true)){
@@ -252,7 +318,7 @@ function install(api){
     }
     if(e.human&&e.swingKind==='bash'&&rules.holdCall(s,b)){
      api.sound('gateBell',2);
-     message(s,(b.state==='tell'?'Dodge now!  ':'')+'Both side gates delayed  +'+rules.callHold+'s',1.15);
+     warn(s,(b.state==='tell'?'Dodge now!  ':'')+'Both side gates delayed  +'+rules.callHold+'s',1.15);
     }
     const counter=api.counter?.(e);
     if(b.hp>0&&b!==s.boss&&kb>0){
@@ -288,8 +354,32 @@ function install(api){
   }
   team.forEach((e,i)=>posts.set(e.id,selected[i]??1));
  }
+ // Helpers do look up. Some of them take a moment to believe it.
+ function scatter(s,e){
+  const b=s.boss;
+  if(b?.id!=='roast'||b.bounced||b.state!=='air'&&b.state!=='tell'||b.state==='tell'&&b.timer>.35)return null;
+  if(e.id%3===2&&(b.state==='tell'||b.timer>.42))return null;
+  const dx=e.x-b.mark.x,dy=e.y-b.mark.y,d=Math.hypot(dx,dy);
+  if(d>LEAP.radius+34)return null;
+  const a=d>4?Math.atan2(dy,dx):e.id*2.1;
+  return {mx:Math.cos(a),my:Math.sin(a),faceTo:a,atk:false,block:false,dash:false};
+ }
+ // In reach of a hen, but is this helper going to do anything about it? See nerve() in horde.js.
+ function brave(s,e){
+  const wait=rules.nerve(s)*(.7+.2*e.id);
+  if(!wait||!fury||fury.led(s))return true; // Somebody is out there swinging. That is all the courage they need.
+  if(!(e.eyed<=s.time)||s.time-e.eyedLast>.5)e.eyed=s.time;
+  e.eyedLast=s.time;
+  if(s.time-e.eyed<wait){
+   if(!(e.polite>s.time&&e.polite<=s.time+4)){e.polite=s.time+4;api.float(e.x,e.y-72,['After you.','No, after you!','I insist.','You first.'][(e.id+Math.floor(s.time/4))%4],cream)}
+   return false;
+  }
+  e.eyed=1e9;return true;
+ }
  function bot(g,e){
-  const s=g.horde,post=assignments.get(s)?.get(e.id);
+  const run=scatter(g.horde,e);if(run)return run;
+  const s=g.horde,post=assignments.get(s)?.get(e.id),duck=fury?.helper(g,e);
+   if(duck)return duck;
   const lane=post??(e.id+2)%3,home={x:470+e.id*32,y:lanes[lane]};
   if(s.phase==='build'){
    home.x=622;
@@ -310,7 +400,7 @@ function install(api){
   // Keep distant birds in the next lane from pulling every helper
   // off post. Close threats, a charge and stragglers past the wall
   // still need immediate attention.
-  threat??=waveTargets(s).filter(b=>b.hp>0&&b.x<762&&(
+  threat??=waveTargets(s).filter(b=>b.hp>0&&!crisp(b)&&(b.x<762||fury?.stray(b))&&!fury?.leave(b)&&(
    post===undefined||b.lane===lane||b===s.boss||b.x<510||distance(e,b)<94
   )).sort((a,b)=>pressure(a)-pressure(b))[0];
   const goal=threat||home,dx=goal.x-e.x,dy=goal.y-e.y,d=Math.hypot(dx,dy)||1;
@@ -319,7 +409,7 @@ function install(api){
   // or a swing for the gesture, and leave a boss's opening tell clear.
   e.watchRaise=post!==undefined&&!s.boss&&!threat&&d<=stop&&s.time>1.7&&s.time<2.6
    ?Math.sin((s.time-1.7)*Math.PI/.9)**2:0;
-  return {mx:d>stop?dx/d:0,my:d>stop?dy/d:0,faceTo:!threat&&post!==undefined&&d<=stop?0:Math.atan2(dy,dx),atk:!!threat&&d<stop+14&&e.atkCd<=0&&e.swing<=0&&!e.atkWas,block:false,dash:false};
+  return {mx:d>stop?dx/d:0,my:d>stop?dy/d:0,faceTo:!threat&&post!==undefined&&d<=stop?0:Math.atan2(dy,dx),atk:!!threat&&d<stop+14&&e.atkCd<=0&&e.swing<=0&&!e.atkWas&&brave(s,e),block:false,dash:false};
  }
  function hen(s,data,x){
   if(!data)return;
@@ -378,36 +468,100 @@ function install(api){
    return;
   }
  }
- function strike(g,b,target,amount,boss){
+ function strike(g,b,target,amount,boss,how){
   const s=g.horde;
   // Late flocks are big enough to empty the oven in one breath. At night only
   // so many beaks fit round it, which leaves the crew time to fight back.
   if(target===s.oven&&s.night&&!boss&&s.heat>0)return;
   if(target.kind){
    mechanics(target).age=0;
-   target.hp=Math.max(0,target.hp-amount);api.sound('clang');api.spark(target.x,target.y-14);
+   const chew=target.kind==='wall'&&!boss?rules.chew(s):1;
+   if(chew>1&&target.hp<=amount*chew)api.float(target.x,target.y-46,'Crunch!',cream);
+   target.hp=Math.max(0,target.hp-amount*chew);api.sound('clang');api.spark(target.x,target.y-14);
    if(target.kind==='wall'&&target.fuel>0){
     target.fuel=target.hp?target.fuel-1:0;hit(s,b,2);api.spark(b.x,b.y);
    }else if(target.kind==='wall'&&!boss&&rules.has(s,'glaze')){hit(s,b,1);api.spark(b.x,b.y);}
-   if(target===s.oven){s.heat=.28;if(s.boss?.state!=='tell')message(s,'Hens at the oven!',1.1)}
+   if(target===s.oven){s.heat=.28;if(!['tell','air'].includes(s.boss?.state))message(s,'Hens at the oven!',1.1)}
    return;
   }
-  if(!exposed(target))return;
+  if(!exposed(target)||!boss&&fury?.worn(s,target))return;
   if(api.blocks(target,b.x,b.y)){
    const t=boss?.36:1,parry=api.parry(target);
    if(!parry)target.guard=Math.max(0,target.guard-.28);
    api.block(target,target.x+(b.x-target.x)*t,target.y+(b.y-target.y)*t,parry);
    if(parry){
-    b.stun=boss?2:1.2;b.state='walk';target.riposte=api.riposteTime??1.5;g.stats.parries++;
+    b.stun=b.stunFor=boss?2:1.2;b.flopped=false;serve(g,b,HELPING.parry);b.state='walk';target.riposte=api.riposteTime??1.5;g.stats.parries++;
     api.sound('parry');
     // Parry damage grants credit without starting a sword hit lock.
     if(!boss)hit(s,b,1,null,target);
-    else message(s,b.name+' is stunned!');
+    else warn(s,b.name+' is stunned!');
    }
    return;
   }
-  api.damage(target,null,amount,{dx:target.x-b.x,dy:target.y-b.y,kb:boss?455:245,src:'peck',how:boss?'was flattened by '+b.name:'was chased out by hens'});
+  api.damage(target,null,amount,{dx:target.x-b.x,dy:target.y-b.y,kb:boss?455:245,src:'peck',how:how||(boss?'was flattened by '+b.name:'was chased out by hens')});
  }
+ // It wants the oven, but it will not sit on it. Land beside the bricks.
+ function landing(s,x,y){
+  let p={x:cap(x,150,1150),y:cap(y,205,690)};
+  const d=distance(p,s.oven),least=LEAP.radius+66;
+  if(d<least){
+   const a=d>1?Math.atan2(p.y-s.oven.y,p.x-s.oven.x):0;
+   p={x:cap(s.oven.x+Math.cos(a)*least,150,1150),y:cap(s.oven.y+Math.sin(a)*least,205,690)};
+   if(distance(p,s.oven)<least)p={x:s.oven.x+least,y:p.y};
+  }
+  return p;
+ }
+ function launch(b,mark,bounced){
+  b.from={x:b.x,y:b.y};b.mark=mark;
+  b.state='air';b.timer=LEAP.air;b.bounced=!!bounced;b.windTarget=null;b.vx=b.vy=0;
+ }
+ // Send it at the biggest crowd of hens in reach, or the way the shield faces.
+ function bounce(g,b,e){
+  const s=g.horde;let best=null,most=0;
+  for(const p of s.hens){
+   const d=distance(p,e);
+   if(p.hp<=0||d<120||d>430||distance(p,s.oven)<230)continue;
+   const n=s.hens.filter(q=>q.hp>0&&distance(q,p)<LEAP.radius).length;
+   if(n>most){most=n;best=p;}
+  }
+  let to=best||{x:e.x+Math.cos(e.face)*270,y:e.y+Math.sin(e.face)*270};
+  b.stun=0;launch(b,landing(s,to.x,to.y),true);b.batter=e.id;
+  api.sound('parry');api.sound('spring');
+  e.riposte=api.riposteTime??1.5;g.stats.parries++;
+  warn(s,(e.human?'P'+e.human+' b':'B')+'ounced the Roast!',1.6);
+ }
+ function flop(g,b){
+  const s=g.horde,owner=g.ents.find(e=>e.id===b.batter),near=o=>Math.hypot(o.x-b.x,(o.y-b.y)*1.12);
+  b.state='walk';b.flopped=true;b.stun=b.stunFor=b.bounced?2.7:LEAP.rest;
+  b.flops=(b.flops||0)+1;b.special=tender(b)>1?HELPING.cross:HELPING.rest;serve(g,b,HELPING.splat);
+  api.sound('boom');api.sound('slip');api.thud?.(b.x,b.y,LEAP.radius);
+  if(!b.bounced){
+   // A timed shield saves everyone under it. The nearest one takes the credit.
+   const hero=g.ents.filter(e=>api.alive(e)&&exposed(e)&&e.blocking&&api.parry(e)&&near(e)<LEAP.radius).sort((p,q)=>near(p)-near(q)||p.id-q.id)[0];
+   if(hero){bounce(g,b,hero);return;}
+   for(const e of g.ents){
+    if(!api.alive(e)||!exposed(e)||near(e)>=LEAP.radius)continue;
+    const dx=e.x-b.x||1,dy=e.y-b.y;
+    if(e.blocking){e.guard=Math.max(0,e.guard-.9);api.block(e,e.x,e.y,false);continue;}
+    api.damage(e,null,2,{dx,dy,kb:470,src:'flop',how:'was flattened by '+b.name});
+   }
+   for(const p of s.sites)if(p.hp>0&&near(p)<LEAP.radius*.86)strike(g,b,p,3,true);
+  }else if(owner)hit(s,b,3,owner);
+  // A stoked barricade underneath can finish it on the way down.
+  if(b.hp<=0||s.boss!==b)return;
+  // It has never looked where it is landing. Its own flock pays for that.
+  for(const p of s.hens){
+   if(p.hp<=0||near(p)>=LEAP.radius)continue;
+   const a=Math.atan2(p.y-b.y,p.x-b.x);
+   hit(s,p,b.bounced?4:2,null,b.bounced?owner:null);fury?.tumble(p);
+   p.shove={x:Math.cos(a)*620,y:Math.sin(a)*620,age:0,owner:b.batter,bash:false};p.windTarget=null;p.stun=.6;
+  }
+  s.gravy=[...(s.gravy||[]),{x:b.x,y:b.y,r:LEAP.radius*.9,life:GRAVY.life,seed:Math.round(b.x*7+b.y*3)}].slice(-GRAVY.most);
+  b.bounced=false;b.batter=null;
+  warn(s,'Legs in the air! Carve it!',1.5);
+ }
+ // Hot and Extra hot hens have ideas of their own. See hen-attacks.js.
+ const fury=root.CKHenAttacks?.install({api,hit,strike,message,exposed});
  function walk(g,b,dt){
   const s=g.horde,boss=s.boss===b,ram=boss&&b.id==='coop',warning=ram?.4:.22;
   if(ram)b.signal=Math.max(0,(b.signal||0)-dt/.92);
@@ -416,9 +570,32 @@ function install(api){
   b.peckStrike=b.peck/.24;
   b.peckWind=0;
   b.flutter=b.state==='tell'?.95:b.state==='rush'?.6:Math.min(1,(b.peck||0)*3);
+  // Nobody is told to carve it once it is rolling back over.
+  if(boss&&b.id==='roast'&&b.stun<=.34&&s.show>.12&&/^Legs in the air|is stunned!$/.test(s.message)){s.show=.12;s.loud=0;}
   if(b.hp<=0||b.stun>0){b.vx=b.vy=0;b.windTarget=null;b.peckStrike=b.peck=0;return}
   b.flop=false;
-  if(boss){
+   if(fury?.walk(g,b,dt))return;
+  if(boss&&b.id==='roast'){
+   if(b.state==='tell'){
+    b.timer-=dt;
+    if(b.timer<=0){launch(b,b.mark);api.sound('spring');}
+    return;
+   }
+   if(b.state==='air'){
+    b.timer=Math.max(0,b.timer-dt);
+    const u=1-b.timer/LEAP.air;
+    b.x=b.from.x+(b.mark.x-b.from.x)*u;b.y=b.from.y+(b.mark.y-b.from.y)*u;
+    if(!b.timer)flop(g,b);
+    return;
+   }
+   if(!b.special&&b.windTarget==null){
+    const target=g.ents.filter(e=>api.alive(e)&&distance(e,b)<560).sort((a,c)=>distance(a,b)-distance(c,b)||a.id-c.id)[0];
+    const aim=target||{x:b.x-250,y:lanes[b.lane??1]},d=Math.max(1,distance(aim,b)),reach=Math.min(d,430)/d;
+    b.mark=landing(s,b.x+(aim.x-b.x)*reach,b.y+(aim.y-b.y)*reach);
+    b.face=Math.atan2(b.mark.y-b.y,b.mark.x-b.x);b.state='tell';b.timer=LEAP.wind;b.vx=b.vy=0;
+    api.sound('crow');warn(s,'Belly flop! Get out of its shadow!',1.5);return;
+   }
+  }else if(boss){
    if(b.state==='tell'){
     b.timer-=dt;
     if(b.timer<=0){b.state='rush';b.timer=.5;api.sound('crow')}
@@ -428,7 +605,7 @@ function install(api){
     b.timer-=dt;
     b.x+=Math.cos(b.face)*dt*504;b.y+=Math.sin(b.face)*dt*504;b.walk+=dt*17;
     const wall=s.sites.find(p=>p.kind==='wall'&&p.hp>0&&distance(p,b)<b.r+35);
-    if(wall){strike(g,b,wall,3,true);if(b.hp<=0)return;b.stun=1.9;b.state='walk';message(s,'Beak stuck! Strike now.',b.stun);return}
+    if(wall){strike(g,b,wall,3,true);if(b.hp<=0)return;b.stun=1.9;b.state='walk';warn(s,'Beak stuck! Strike now.',b.stun);return}
     rush(g,b);if(b.stun)return;
     if(b.timer<=0||b.x<180||b.x>1170||b.y<175||b.y>704){b.state='walk';b.stun=1.45}
     return;
@@ -437,14 +614,14 @@ function install(api){
     b.special=b.id==='mother'?7.4:5.6;
     const called=rules.rally(s);
     if(called&&ram){
-     b.signal=1;api.sound('clang');message(s,'The bell! Hens at both side gates!',1.9);
+     b.signal=1;api.sound('clang');warn(s,'The bell! Hens at both side gates!',1.9);
     }
     if(b.id!=='coop'){
      const target=g.ents.filter(api.alive).sort((a,c)=>distance(a,b)-distance(c,b))[0]||s.oven;
      // Aim and call the same lane once. Dodging never steers the charge.
      b.chargeSeat=target.human||0;
      b.face=Math.atan2(target.y-b.y,target.x-b.x);b.state='tell';b.timer=1.12;b.rushed=[];b.vx=b.vy=0;
-     message(s,b.id==='mother'?(called?'Dodge '+b.name+'! Hens at both side gates!':b.name+' charges! Dodge now.'):b.name+' is lining up a charge!',1.1);return;
+     warn(s,b.id==='mother'?(called?'Dodge '+b.name+'! Hens at both side gates!':b.name+' charges! Dodge now.'):b.name+' is lining up a charge!',1.1);return;
     }
    }
   }
@@ -458,7 +635,7 @@ function install(api){
    const fixture=ram&&typeof b.windTarget==='string';
    const mark=fixture?(b.windTarget==='oven'?s.oven:s.sites.find(p=>'wall:'+p.id===b.windTarget)):
     g.ents.find(e=>e.id===b.windTarget&&api.alive(e));
-   b.windTarget=null;b.peckWind=0;b.peck=.24;b.peckStrike=1;b.cd=boss?1.24:1.18;
+   b.windTarget=null;b.peckWind=0;b.peck=.24;b.peckStrike=1;b.cd=boss?1.24:1.18*(!fixture&&mark&&fury?.terms(s,mark)?.nip||1);
    if(fixture){
     if(mark?.hp>0&&distance(b,mark)<=b.r+(mark===s.oven?45:31)&&!cover(g,b,mark))strike(g,b,mark,4,true);
    }else if(mark&&distance(b,mark)<=b.r+27){
@@ -468,7 +645,7 @@ function install(api){
    return;
   }
   const wall=s.sites.find(p=>p.kind==='wall'&&p.hp>0&&Math.abs(p.y-b.y)<87&&b.x>p.x-30);
-  const player=b.type==='runner'?null:g.ents.filter(e=>api.alive(e)&&distance(e,b)<(boss?126:70)).sort((a,c)=>distance(a,b)-distance(c,b))[0];
+  const player=b.type==='runner'?null:g.ents.filter(e=>api.alive(e)&&distance(e,b)<(boss?126:fury?.terms(s,e)?.reach||70)).sort((a,c)=>distance(a,b)-distance(c,b))[0];
   const goal=player||wall||(b.x>439?{x:391,y:lanes[b.lane??1]}:s.oven);
   const d=distance(goal,b)||1;
   b.face=Math.atan2(goal.y-b.y,goal.x-b.x);
@@ -495,7 +672,8 @@ function install(api){
  function step(g,dt){
   const s=g.horde;
   for(const p of s.sites)mechanics(p).age+=dt;
-  s.show=Math.max(0,s.show-dt);s.heat=Math.max(0,(s.heat||0)-dt);
+  s.show=Math.max(0,s.show-dt);s.heat=Math.max(0,(s.heat||0)-dt);s.loud=Math.max(0,(s.loud||0)-dt);
+  fury?.step(g,dt);if(s.fury?.news){s.fury.news=false;api.saveLessons?.(g)}
   if(s.phase==='attack'){
    if(!assignments.has(s))deploy(g);
    hen(s,rules.sideHatch(s),1158);
@@ -508,7 +686,7 @@ function install(api){
     if(trap&&p.cd)continue;
     // Track before the bird enters range. The original nearest target
     // and 400-pixel firing limit remain authoritative, even behind us.
-    const nearby=foes.filter(b=>b.hp>0&&distance(b,p)<(trap?74:520)).sort((a,b)=>distance(p,a)-distance(p,b));
+    const nearby=foes.filter(b=>b.hp>0&&!crisp(b)&&!(trap&&b.state==='air')&&distance(b,p)<(trap?74:520)).sort((a,b)=>distance(p,a)-distance(p,b));
     if(!nearby.length)continue;
     if(!trap){
      if(pose.age>.18)turnTo(pose,p,nearby[0],dt);
@@ -519,8 +697,8 @@ function install(api){
     const hot=p.fuel>0;
     if(hot)p.fuel--;
     if(p.kind==='trap'){
-     const caught=hot?foes.filter(b=>b.hp>0&&distance(b,p)<158):nearby;
-     if(!hot&&rules.has(s,'toffee'))for(const b of foes)if(b.hp>0&&distance(b,p)<118)b.sticky=2.2;
+     const caught=hot?foes.filter(b=>b.hp>0&&b.state!=='air'&&distance(b,p)<158):nearby;
+     if(!hot&&rules.has(s,'toffee'))for(const b of foes)if(b.hp>0&&b.state!=='air'&&distance(b,p)<118)b.sticky=2.2;
      caught.forEach(b=>{
       if(hot){b.sticky=2.8;api.spark(b.x,b.y)}
       if(!hot||distance(b,p)<74)hit(s,b,3);
@@ -534,7 +712,7 @@ function install(api){
     p.hp--;
    }
    for(const shot of s.shots){
-    const target=foes.find(b=>b.id===shot.enemy&&b.hp>0);
+    const target=foes.find(b=>b.id===shot.enemy&&b.hp>0&&b.state!=='air');
     // When a teammate lands the kill, finish the flight at the last
     // tracked point. Only a hot bun can catch the neighbouring flock.
     const aim=shot.aim;
@@ -545,7 +723,7 @@ function install(api){
      else if(!shot.hot)api.spark(aim.x,aim.y);
      if(shot.hot){
       api.sound('boom');
-      for(const b of foes)if(b!==target&&b.hp>0&&distance(aim,b)<128)hit(s,b,2);
+      for(const b of foes)if(b!==target&&b.hp>0&&b.state!=='air'&&distance(aim,b)<128)hit(s,b,2);
       api.spark(shot.x,shot.y);
      }
      shot.life=0;continue;
@@ -560,7 +738,7 @@ function install(api){
     const b=s.hens[i];
     for(let j=0;j<i;j++){
      const a=s.hens[j],d=distance(a,b),r=a.r+b.r;
-     if(d<r){const force=(r-d)*.42/(d||1),dx=(a.x-b.x)*force,dy=(a.y-b.y)*force;
+     if(d<r&&!(a.lift>8||b.lift>8)){const force=(r-d)*.42/(d||1),dx=(a.x-b.x)*force,dy=(a.y-b.y)*force;
       a.x+=dx;b.x-=dx;a.y+=dy;b.y-=dy}
     }
     b.x=cap(b.x,64,1216);b.y=cap(b.y,151,738);
@@ -578,6 +756,24 @@ function install(api){
    d.lift=cap(d.lift+dt*(open?5.6:bar?-6.5:-3.6),0,1);
    d.brace=bar&&!open&&!d.lift?Math.min((d.brace||0)+dt*7,1,(call.delay-.36)*7):0;
   }
+  const dish=s.feast;
+  if(dish){
+   dish.age+=dt;dish.life-=dt;
+   for(const e of g.ents)if(dish.age>.4&&api.alive(e)&&!dish.fed.includes(e.id)&&distance(e,dish)<88&&api.feed?.(e))dish.fed.push(e.id);
+   dish.size+=(1-.19*dish.fed.length-dish.size)*Math.min(1,dt*9);
+   if(dish.life<=0)s.feast=null;
+  }
+  if(s.gravy){
+   for(const p of s.gravy)p.life-=dt;
+   s.gravy=s.phase==='attack'?s.gravy.filter(p=>p.life>0):null;
+   // Hens have no grip at all. One skid sends a bird spinning past its mark.
+   if(s.gravy)for(const b of s.hens){
+    b.greased=Math.max(0,(b.greased||0)-dt);
+    if(b.greased||b.shove||b.stun>0||b.lift>8||!greasy(g,b))continue;
+    b.greased=2.4;b.windTarget=null;b.stun=.75;fury?.tumble(b);
+    const a=b.face+(b.id%2?.7:-.7);b.shove={x:Math.cos(a)*430,y:Math.sin(a)*430,age:0,owner:null,bash:false};
+   }
+  }
   const event=rules.tick(s,dt);
   if(event==='start'){spawn(s);deploy(g);}
   if(event==='build'){
@@ -594,7 +790,7 @@ function install(api){
  }
  return {step,swing,bot};
 }
-root.CKWatch={install,reset,briefing,waveTargets,atOven,mechanism:p=>movement.get(p),art,lanes,pack,unpack,resume,read,remember,clear};
+root.CKWatch={install,reset,briefing,greasy,LEAP,HELPING,crisp,waveTargets,onFloor,atOven,mechanism:p=>movement.get(p),art,lanes,pack,unpack,resume,read,remember,jot,clear};
 })(globalThis);
 
 (function(root){
@@ -616,11 +812,30 @@ function label(c,x,y,t,tint=cream,size=18){
 function prop(c,i,x,y,w){
  if(art.naturalWidth)c.drawImage(art,i%3*512,Math.floor(i/3)*512,512,512,x-w*.5,y-w*.71,w,w);
 }
+// A hen touches the floor in one small place. Keep a dark patch right under her
+// feet inside a wide soft one, and let both thin out as she leaves the ground.
+let underfoot;
+function perch(c,b,size,lift){
+ if(!underfoot){
+  underfoot=document.createElement('canvas');underfoot.width=128;underfoot.height=64;
+  const k=underfoot.getContext('2d');k.scale(1,.5);
+  for(const [r,a,b] of [[63,'#1a0a22b0','#1a0a2200'],[36,'#0c0412cc','#0c041200']]){
+   const g=k.createRadialGradient(64,64,0,64,64,r);g.addColorStop(0,a);g.addColorStop(.45,a);g.addColorStop(1,b);k.fillStyle=g;k.fillRect(0,0,128,128);
+  }
+ }
+ // Her feet stand below the middle of the circle the rules use for her.
+ const w=size*(1.12-.22*lift),y=b.y+size*.62;
+ const was=c.globalAlpha;c.globalAlpha=was*(1-.38*lift);c.drawImage(underfoot,b.x-w+size*.08,y-w*.46,w*2,w*.92);c.globalAlpha=was;
+}
+// Every shadow is the same soft disc at another size, so one mix of ink does for them all.
+let ink=null;
 function shadow(c,x,y,w){
  c.save();c.translate(x,y);c.scale(w,w*.42);
- const g=c.createRadialGradient(0,0,0,0,0,1);
- g.addColorStop(0,'#140920d9');g.addColorStop(.62,'#200e1b83');g.addColorStop(1,'#20081200');
- c.fillStyle=g;c.fillRect(-1,-1,2,2);c.restore();
+ if(!ink){
+  ink=c.createRadialGradient(0,0,0,0,0,1);
+  ink.addColorStop(0,'#140920d9');ink.addColorStop(.62,'#200e1b83');ink.addColorStop(1,'#20081200');
+ }
+ c.fillStyle=ink;c.fillRect(-1,-1,2,2);c.restore();
 }
 // Stage the kitchen crew in the same depth pass as the defenders.
 watch.kitchen=function(g,t){
@@ -674,7 +889,7 @@ function hutch(c,s,t){
   const x=1180,y=watch.lanes[i],d=s.doors[i],opening=d.lift;
   const held=d.brace>0&&braces.naturalWidth===1536;
   const frame=held?(t?Math.round(d.brace*7):7):t?Math.round(opening*7):opening>.45?7:0;
-  c.save();shadow(c,x,y-9,104);
+  c.save();c.imageSmoothingQuality='high';shadow(c,x,y-9,104);
   if(hatches.naturalWidth)c.drawImage(held?braces:hatches,384*(frame%4),384*Math.floor(frame/4),384,384,x-114,y-148,228,228);
   if(opening){
    c.save();c.globalCompositeOperation='screen';
@@ -714,22 +929,33 @@ function hutch(c,s,t){
    else plaque(c,xx-79,mid-(tall?42:30),158,tall?84:60);
    label(c,xx,mid+shift-(special||call?10:0),line,hot?gold:cream,22);
    if(special)label(c,xx,mid+12+shift,special,cream,16);
+   // An egg for every hen that means to throw some.
+   for(let j=0;j<(r.throwers||0);j++)root.CKHenAttacks?.boardEgg(c,xx+(j-(r.throwers-1)/2)*21,mid+(tall?47:35));
    if(call)label(c,xx,mid+(tall?23:12),call,gold,18);
   }
   c.restore();
  }
 }
+// Soft round lights, painted once each. Building the same gradients every frame
+// was a tenth of the cost of a busy night.
+const lamps=new Map();
+function lamp(key,near,...stops){
+ let out=lamps.get(key);if(out)return out;
+ out=document.createElement('canvas');out.width=out.height=128;
+ const c=out.getContext('2d'),g=c.createRadialGradient(64,64,near,64,64,64);
+ stops.forEach(([at,colour])=>g.addColorStop(at,colour));c.fillStyle=g;c.fillRect(0,0,128,128);
+ lamps.set(key,out);return out;
+}
 // The hearth casts light on the floor and gutters as the oven takes damage.
 watch.light=function(c,g,t){
+ root.CKHenAttacks?.floor(c,g,t);
  hutch(c,g.horde,t);
  const {oven}=g.horde,fire=oven.hp/oven.max;
  c.save();
  c.translate(oven.x,oven.y-22);c.scale(1.25,.84);
  c.globalCompositeOperation='screen';
  c.globalAlpha=fire?(.15+.62*fire)*(1+Math.sin(t*9)*.052+Math.sin(t*16)*.04):0;
- const glow=c.createRadialGradient(22,0,4,22,0,174);
- glow.addColorStop(0,'#ff9b37');glow.addColorStop(.36,'#b14011');glow.addColorStop(1,'rgba(135,54,8,0)');
- c.fillStyle=glow;c.fillRect(-162,-180,360,360);
+ if(fire)c.drawImage(lamp('hearth',1.5,[0,'#ff9b37'],[.36,'#b14011'],[1,'rgba(135,54,8,0)']),-152,-174,348,348);
  if(t>0&&hearth.naturalWidth===1536){
   // The first hit to the arch tips the flue. The next brings it down.
   const row=hearthStage(oven),startX=[24,31,29,29][row],startY=[-121,-119,-98,-98][row];
@@ -737,10 +963,8 @@ watch.light=function(c,g,t){
   for(let j=0;j<7;j++){
    const u=(j/7+t*.47)%1,sz=6+u*17;
    const ex=startX+27*u+7*Math.sin(u*5+t)*u,ey=startY-u*88;
-   const smoke=c.createRadialGradient(ex,ey,0,ex,ey,sz);
-   smoke.addColorStop(0,row<2?'#ffe4b8':'#231628');smoke.addColorStop(1,row<2?'#ffe4b800':'#23162800');
    c.globalAlpha=(.23+.16*row)*Math.sin(u*Math.PI);
-   c.fillStyle=smoke;c.fillRect(ex-sz,ey-sz,sz*2,sz*2);
+   c.drawImage(row<2?lamp('steam',0,[0,'#ffe4b8'],[1,'#ffe4b800']):lamp('soot',0,[0,'#231628'],[1,'#23162800']),ex-sz,ey-sz,sz*2,sz*2);
   }
   c.restore();
  }else if(t>0&&fire<.7){
@@ -774,7 +998,8 @@ watch.paintProp=function(c,g,p,t=0){
   }
   return;
  }
- c.save();shadow(c,x,y,49);
+ // These pictures are more than twice the size they are drawn. Read every pixel.
+ c.save();c.imageSmoothingQuality='high';shadow(c,x,y,49);
  if(p.kind==='recipe'){
   const i=p.index,r=rules.RECIPES[i];
   const night=i-4,sheet=night<0?books:nightBooks,wide=night<0?2:3,cell=night<0?i:night;
@@ -857,10 +1082,159 @@ watch.paintOffers=function(c,g,least=0){
  }
  c.restore();
 };
+// Height of the Sunday Roast above the floor, in court pixels.
+const LEAP=watch.LEAP;
+const lift=b=>b.state==='air'?LEAP.height*4*(1-b.timer/LEAP.air)*(b.timer/LEAP.air):0;
+// Gravy and the landing shadow lie on the floor, under every pair of boots.
+function pool(c,p,grow){
+ const n=18,at=i=>{const a=i/n*Math.PI*2,r=p.r*grow*(.9+.10*Math.sin(a*3+p.seed)+.07*Math.sin(a*5+p.seed*1.7));return [p.x+Math.cos(a)*r,p.y+Math.sin(a)*r*.66]};
+ c.beginPath();
+ for(let i=0;i<=n;i++){
+  const [x,y]=at(i),[u,v]=at(i+1);
+  if(i)c.quadraticCurveTo(x,y,(x+u)/2,(y+v)/2);else c.moveTo((x+u)/2,(y+v)/2);
+ }
+ c.closePath();
+}
+// Everything loose about the Roast: steam, slops, a crown of gravy where it
+// lands and the stars it sees afterwards. All of it is worked out from the
+// boss itself, so a paused, slowed or quiet screen always agrees with it.
+let mist=null;
+function steam(c,x,y,r,a){
+ if(!mist){
+  mist=document.createElement('canvas');mist.width=mist.height=64;const m=mist.getContext('2d'),g=m.createRadialGradient(32,32,2,32,32,32);
+  g.addColorStop(0,'rgba(255,246,228,.95)');g.addColorStop(.45,'rgba(255,240,220,.5)');g.addColorStop(1,'rgba(255,236,214,0)');m.fillStyle=g;m.fillRect(0,0,64,64);
+ }
+ c.globalAlpha=a;c.drawImage(mist,x-r,y-r,2*r,2*r);
+}
+function blob(c,x,y,r,dx,dy){
+ const long=Math.min(1.9,1+Math.hypot(dx,dy)/420),a=Math.atan2(dy,dx);
+ c.fillStyle='#4a1d0a';c.beginPath();c.ellipse(x,y,r*long+1.6,r/Math.sqrt(long)+1.6,a,0,7);c.fill();
+ c.fillStyle='#9c4d1d';c.beginPath();c.ellipse(x,y,r*long,r/Math.sqrt(long),a,0,7);c.fill();
+ c.fillStyle='#ffd9a0';c.beginPath();c.arc(x-r*.3,y-r*.35,r*.28,0,7);c.fill();
+}
+function star(c,x,y,r,turn,col){
+ c.beginPath();for(let i=0;i<10;i++){const a=turn+i*Math.PI/5,d=i%2?r*.46:r;c[i?'lineTo':'moveTo'](x+Math.sin(a)*d,y-Math.cos(a)*d)}
+ c.closePath();c.fillStyle=col;c.strokeStyle='#4b2216';c.lineWidth=2;c.lineJoin='round';c.stroke();c.fill();
+}
+function trimmings(c,b,t,front,motion){
+ const r=b.r,down=b.stun>0,lain=down?Math.max(0,(b.stunFor||1.7)-b.stun):9,fresh=down&&b.flopped&&motion;
+ c.save();
+ if(!front){
+  // A comic burst, then the plume it leaves in the air on the way down.
+  if(fresh&&lain<.16){
+   const k=lain/.16;c.globalAlpha=.92*(1-k*k);
+   for(const [size,col] of [[1.13,'#f0913a'],[1,'#fff0c8']]){
+    c.fillStyle=col;c.beginPath();
+    for(let i=0;i<30;i++){const a=i/30*Math.PI*2,d=(i%2?1.5:2.3+.3*Math.sin(i*2.7))*size*r*(.8+.4*k);c[i?'lineTo':'moveTo'](Math.cos(a)*d,-.5*r+Math.sin(a)*d*.72)}
+    c.closePath();c.fill();
+   }
+  }
+  if(b.state==='air'&&motion&&b.from&&b.mark){
+   const u=1-b.timer/LEAP.air;c.lineCap='round';c.strokeStyle='#ffe3b4';
+   for(let i=0;i<7;i++){const x=(i-3)*r*.42,n=(26+(i*37)%40)*Math.min(1,u*3),y=-lift(b)-r*(u<.5?-.2:2.1)-(i*53)%30;
+    c.globalAlpha=.34*Math.min(1,u*4);c.lineWidth=2+i%3;c.beginPath();c.moveTo(x,y);c.lineTo(x-(b.mark.x-b.from.x)*.06,y-(u<.5?-n:n));c.stroke();}
+  }
+ }
+ // Gravy goes up in a crown and comes down as rain. Far side first.
+ if(fresh&&lain<.78)for(let i=0;i<22;i++){
+  const a=i/22*Math.PI*2+.3*Math.sin(i*5.1),away=Math.sin(a)<0;if(away===front)continue;
+  const v=150+(i*61)%130,up=250+(i*97)%210,z=up*lain-560*lain*lain;if(z<4)continue;
+  const d=r*1.4+v*lain;blob(c,Math.cos(a)*d,Math.sin(a)*d*.6-z,(3.2+(i*7)%4)*(1-.45*lain),Math.cos(a)*v,-(up-1120*lain));
+ }
+ if(front&&b.state==='air'&&motion&&b.from&&b.mark){
+  // The boat slops all the way across the kitchen.
+  const u=1-b.timer/LEAP.air;
+  for(let i=0;i<8;i++){const born=.10+i*.085,age=(u-born)*LEAP.air;if(age<0||age>.42)continue;
+   const z=LEAP.height*4*born*(1-born)+2.7*r+60*age-520*age*age;blob(c,(b.mark.x-b.from.x)*(born-u)+(i%2?1:-1)*(10+i*3),(b.mark.y-b.from.y)*(born-u)-z,3.4+i%3,0,1040*age-60);}
+ }
+ if(front){
+  // Hot from the oven, and out of both ears when it loses its temper.
+  const cross=b.state==='tell'?Math.min(1,(1-b.timer/LEAP.wind)*2.4):0,high=lift(b);
+  for(let i=0;i<5;i++){
+   const u=motion?(t*.42+i*.2)%1:.2+i*.15,s=i%2?1:-1;
+   steam(c,s*r*(.30+.16*i)+Math.sin(u*5+i*2)*7,-high-r*(down?.8:1.5)-u*58,8+u*19,.44*Math.sin(Math.PI*u)*(b.state==='air'?.4:1));
+  }
+  if(cross&&motion)for(let i=0;i<10;i++){const u=(t*2.3+i*.1)%1,s=i%2?1:-1;steam(c,s*r*(.86+u*1.35),-r*1.34-u*24+Math.sin(i*9)*5,6+u*17,.72*cross*(1-u));}
+ }
+ if(down&&lain>.46&&(b.stun>.36||b.fed))for(let i=0;i<4;i++){
+  const a=i*Math.PI/2+(motion?t*4.2:.6);if(Math.sin(a)>0!==front)continue;
+  const x=Math.cos(a)*r*1.02,y=-r*1.95+Math.sin(a)*r*.27,k=1+.18*Math.sin(a);c.globalAlpha=1;
+  if(i%2)star(c,x,y,9*k,motion?t*3+i:.2*i,'#ffd35c');
+  else{c.fillStyle='#38511f';c.beginPath();c.arc(x,y,6.4*k,0,7);c.fill();c.fillStyle='#9cc152';c.beginPath();c.arc(x-.8,y-.9,4.9*k,0,7);c.fill();}
+ }
+ c.restore();
+}
+watch.paintFloor=function(c,g,t){
+ const s=g.horde,b=s.boss;
+ for(const p of s.gravy||[]){
+  const grow=Math.min(1,(9-p.life)*5+.35),fade=Math.min(1,p.life/1.2);
+  c.save();c.globalAlpha=fade*.94;
+  pool(c,{...p,y:p.y+4},grow);c.fillStyle='#2c1009';c.fill();
+  pool(c,p,grow);const wet=c.createRadialGradient(p.x-p.r*.25,p.y-p.r*.2,4,p.x,p.y,p.r);
+  wet.addColorStop(0,'#a75a24');wet.addColorStop(.55,'#7b3a16');wet.addColorStop(1,'#5a260f');c.fillStyle=wet;c.fill();
+  c.globalAlpha=fade*.30;pool(c,{...p,x:p.x-p.r*.07,y:p.y-p.r*.08,r:p.r*.78},grow);c.fillStyle='#d98a45';c.fill();c.globalAlpha=fade*.30;pool(c,{...p,x:p.x-p.r*.01,y:p.y+p.r*.02,r:p.r*.76},grow);c.fillStyle='#6b3013';c.fill();
+  c.globalAlpha=fade*.5;c.strokeStyle='#ffd59a';c.lineCap='round';c.lineWidth=3.4;
+  c.beginPath();c.ellipse(p.x-p.r*.2,p.y-p.r*.13,p.r*.48,p.r*.24,0,3.4,4.7);c.stroke();
+  c.lineWidth=2.2;c.beginPath();c.ellipse(p.x+p.r*.22,p.y+p.r*.17,p.r*.3,p.r*.13,0,.2,1.3);c.stroke();
+  // Two peas, for honesty.
+  for(let i=0;i<3;i++){const a=p.seed+i*2.3,x=p.x+Math.cos(a)*p.r*.5*grow,y=p.y+Math.sin(a)*p.r*.3*grow;
+   c.globalAlpha=fade;c.fillStyle='#38511f';c.beginPath();c.arc(x,y+1.5,4.6,0,7);c.fill();c.fillStyle='#8fb04a';c.beginPath();c.arc(x-.6,y-.6,3.9,0,7);c.fill();}
+  c.restore();
+ }
+ if(b?.id==='roast'&&b.mark&&(b.state==='tell'||b.state==='air')){
+  const k=b.state==='tell'?.42*(1-b.timer/LEAP.wind):.42+.58*(1-b.timer/LEAP.air),r=LEAP.radius*(.35+.65*k);
+  c.save();c.translate(b.mark.x,b.mark.y);c.scale(1,.66);
+  const dark=c.createRadialGradient(0,0,0,0,0,r);
+  dark.addColorStop(0,'rgba(18,6,16,'+(.35+.5*k)+')');dark.addColorStop(.72,'rgba(24,8,18,'+(.25+.45*k)+')');dark.addColorStop(1,'rgba(24,8,18,0)');
+  c.fillStyle=dark;c.beginPath();c.arc(0,0,r,0,7);c.fill();
+  c.globalAlpha=.35+.6*k;c.strokeStyle=b.bounced?'#8ff0dd':'#ffb052';c.lineWidth=4;c.setLineDash([17,13]);c.lineDashOffset=-t*46;
+  c.beginPath();c.arc(0,0,LEAP.radius,0,7);c.stroke();c.restore();
+ }
+};
+// The best silver, out of the cupboard for once.
+function platter(c,b,t,motion){
+ const drop=motion?Math.max(0,1-b.age*4.5):0,pop=motion?1+.16*Math.sin(Math.min(1,b.age*3.2)*Math.PI):1;
+ c.save();c.globalAlpha=Math.min(1,b.life/.7);shadow(c,b.x,b.y+6,b.r*1.9);c.translate(b.x,b.y+4);
+ const w=b.r*1.62,h=w*.56;
+ c.fillStyle='#4b4a68';c.beginPath();c.ellipse(0,6,w,h,0,0,7);c.fill();
+ const rim=c.createLinearGradient(-w,-h,w,h);
+ rim.addColorStop(0,'#fffaf0');rim.addColorStop(.38,'#c3c9dc');rim.addColorStop(.62,'#8e94b2');rim.addColorStop(1,'#f4efe4');
+ c.fillStyle=rim;c.beginPath();c.ellipse(0,0,w,h,0,0,7);c.fill();
+ c.strokeStyle='#ffffffb0';c.lineWidth=2;c.beginPath();c.ellipse(0,-1,w*.95,h*.94,0,3.3,5.6);c.stroke();
+ c.fillStyle='#9ba1bd';c.beginPath();c.ellipse(0,1,w*.8,h*.77,0,0,7);c.fill();
+ c.fillStyle='#d9dcea';c.beginPath();c.ellipse(0,3,w*.77,h*.73,0,0,7);c.fill();
+ for(let i=0;i<14;i++){
+  const a=i/14*Math.PI*2+.2,x=Math.cos(a)*w*.66,y=3+Math.sin(a)*h*.6,pea=i%3;
+  c.fillStyle=pea?'#38511f':'#a8641c';c.beginPath();c.arc(x,y+1.6,pea?4.4:7.4,0,7);c.fill();
+  c.fillStyle=pea?'#8fb04a':'#f2c25c';c.beginPath();c.arc(x-.8,y-.7,pea?3.7:6.5,0,7);c.fill();
+ }
+ const size=b.r*1.0*b.size*pop;
+ c.translate(0,-.10*b.r-drop*70);
+ if(root.CKArmour.has(b)){trimmings(c,b,t,false,motion);c.save();c.translate(0,-.30*b.r);root.CKArmour.draw(c,b,size*.80,false);c.restore();trimmings(c,b,t,true,motion);}
+ // It knows when it is done.
+ const wave=motion?Math.sin(t*5):.4,x=b.r*(1.62+.06*wave),y=-b.r*2.15;
+ c.lineCap='round';c.strokeStyle='#5d3a20';c.lineWidth=5;c.beginPath();c.moveTo(b.r*1.46,-b.r*.52);c.lineTo(x,y);c.stroke();c.strokeStyle='#e0b06a';c.lineWidth=2.4;c.stroke();
+ c.fillStyle='#fffaf0';c.strokeStyle='#5d3a20';c.lineWidth=2;c.lineJoin='round';c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+13,y-5*wave-3,x+26,y+3+4*wave);c.quadraticCurveTo(x+22,y+11,x+27,y+20+4*wave);c.quadraticCurveTo(x+13,y+13-5*wave,x-1,y+19);c.closePath();c.fill();c.stroke();
+ c.restore();
+}
+const riders=[];
 watch.paintEnemy=function(c,g,b,fallback,motion=true){
- const boss=g.horde.boss===b;
- c.save();shadow(c,b.x,b.y,b.r*1.66);c.translate(b.x,b.y);
+ const boss=g.horde.boss===b,high=lift(b),extra=!boss&&g.horde.spice>0&&g.horde.feast!==b?root.CKHenAttacks:null;
+ if(g.horde.feast===b){platter(c,b,g.clock,motion);return;}
+ // Your own knight is drawn over the crowd. Hens on a helmet have to wait until after that.
+ if(extra?.doing(b,'pile','on')&&riders.last!==b){riders.push([b,fallback]);return}
+ const size=b.r*(b.r<20?1.34:b.r<30?1.22:1.17),hop=Math.min(1,(b.lift||0)/45+(b.shove?Math.sin(Math.PI*Math.min(1,b.shove.age/.30)):.35*Math.min(1,Math.hypot(b.vx||0,b.vy||0)/155)*Math.abs(Math.sin((b.walk||0)*1.44))));
+ c.save();if(b.id==='coop'||b.id==='roast')shadow(c,b.x,b.y,b.r*(1.66-.7*high/LEAP.height));else perch(c,b,size,hop);c.translate(b.x,b.y);if(extra){c.save();extra.before(c,g,b,motion)}
   if(b.flop&&b.stun>0)c.rotate(-1.25*Math.min(1,b.stun*6)); // Flat on its beak until it finds its feet.
+ if(b.id==='roast'){
+  if(root.CKArmour.has(b)){
+   trimmings(c,b,g.clock,false,motion);
+   c.save();c.translate(0,-high-.36*b.r);root.CKArmour.draw(c,b,b.r*.87,motion);c.restore();
+   trimmings(c,b,g.clock,true,motion);
+  }
+  else{c.translate(0,-high);if(b.stun>0)c.scale(1,-1);c.scale(b.r/10,b.r/10);fallback({x:0,y:-6,p:b.walk||0,vx:b.vx});}
+  c.restore();return;
+ }
  if(b.state==='tell'){
   const wind=Math.min(1,Math.max(0,1-b.timer/1.12));
   if(motion){
@@ -885,10 +1259,14 @@ watch.paintEnemy=function(c,g,b,fallback,motion=true){
    root.CKArmour.draw(c,b,radius,motion);
   }else prop(c,5,0,motion?Math.sin(g.clock*7)*3:0,168);
  }
- else if(root.CKArmour.has(b))root.CKArmour.draw(c,b,b.r*1.17,true);
+ else if(root.CKArmour.has(b))root.CKArmour.draw(c,b,size,true);
  else{c.save();c.scale(b.r/10,b.r/10);fallback({x:0,y:-6,p:b.walk||0,vx:b.vx});c.restore()}
- if(!boss&&b.max>1&&b.hp<b.max)meter(c,-20,-60,40,b.hp/b.max,rose);
+ if(extra){extra.after(c,g,b,motion);c.restore()}
+ if(!boss&&b.max>1&&b.hp<b.max)meter(c,-20,-60-(b.lift||0),40,b.hp/b.max,rose);
  c.restore();
+ // Round the head, wherever a drooping boss has put it. A small hen's stars go above her, clear of the crowd.
+ const at=boss?{x:.95*Math.cos(b.face),y:-1.05+.5*Math.sin(b.face)}:b.flop?{x:-1.2,y:-.9}:{x:0,y:-2.5};
+ if(b.stun>.12&&b.id!=='coop')root.CKFlockFx?.dizzy(c,b.x+at.x*b.r,b.y+at.y*b.r,b.r*.9,g.clock,Math.min(1,(b.stun-.12)*6),!motion);
 };
 // When defenders stand shoulder to shoulder the front player's number
 // can hide the rear player's health. Keep each colour, seat and guard
@@ -917,6 +1295,7 @@ watch.coverPlates=function(live,headTop,left,right,ceiling){
 watch.warning=function(g){
  const s=g.horde,b=s.boss;
  if(!b||b.stun>0)return '';
+ if(b.id==='roast')return b.state==='tell'||b.state==='air'?b.bounced?'Boing!':'Time Block or get clear':'';
  if(b.state==='tell')return b.chargeSeat?'P'+b.chargeSeat+' · Dodge the charge':'Dodge the charge';
  if(b.id!=='coop'||b.windTarget==null)return '';
  if(b.windTarget==='oven')return 'Ram aimed at the oven';
@@ -929,7 +1308,7 @@ watch.warning=function(g){
 };
 watch.hud=function(c,g){
  const s=g.horde,w=rules.now(s),build=s.phase==='build';
- c.save();root.CKMatchRibbon.band(c);
+ const {band,board}=root.CKMatchRibbon,jobs=[];
  const offer=build&&rules.recipes(s).length;
  const callLesson=build&&['coop','mother'].includes(w.boss?.id);
  const candidate=!build&&!s.boss&&g.ents.find(e=>e.human&&rules.stokeTarget(s,e));
@@ -937,18 +1316,16 @@ watch.hud=function(c,g){
  const counter=s.boss?.stun>0;
  const warning=watch.warning(g);
  const action=counter?'Strike now · '+(Math.ceil(s.boss.stun*10)/10).toFixed(1)+'s':
-  warning|| (offer?'Choose a recipe':callLesson?'On the call, bash the boss':build?'Build or repair':s.boss?'Protect the oven':candidate?'Stoke a defence':'Keep the flock out');
- const centre=(x,y,t,px,w,tint=cream)=>{
-  c.textAlign='center';c.textBaseline='middle';c.fillStyle=tint;
-  c.font=px+'px "Lilita One",sans-serif';c.fillText(t,x,y,w);
- };
+  warning|| (offer?'Choose a recipe':callLesson?'On the call, bash the boss':build?'Build or repair':s.boss?s.boss.id==='roast'?'Too crispy! Wait for the flop':'Protect the oven':candidate?'Stoke a defence':'Keep the flock out');
+ const centre=(x,y,t,px,w,tint=cream)=>jobs.push([root.CKMatchRibbon.words,t,x,y,px,tint,'center',w]);
+ const gauge=(...a)=>jobs.push([meter,...a]);
  centre(186,25,s.night?'Long Night   /   Wave '+s.wave+(s.best>rules.LAST?'   ·   Best '+s.best:''):(s.spice?rules.spice(s).name:'Oven')+' Watch   /   Wave '+s.wave+' of '+rules.LAST,23,322,gold);
  centre(186,51,action,19,322,counter?gold:cream);
  centre(485,25,'Oven   '+s.oven.hp+' / '+s.oven.max,21,196);
- meter(c,394,47,182,s.oven.hp/s.oven.max,s.oven.hp<12?rose:gold);
+ gauge(394,47,182,s.oven.hp/s.oven.max,s.oven.hp<12?rose:gold);
  if(s.boss&&!build){
   centre(728,25,s.boss.name,23,248);
-  meter(c,614,47,228,s.boss.hp/s.boss.max,rose);
+  gauge(614,47,228,s.boss.hp/s.boss.max,rose);
  }else if(build){
   centre(728,25,offer?'Swing to choose':w.boss?'Next up    '+w.boss.name:rules.MOODS[rules.mood(s)]?.name||'Ring the bell',20,250);
   centre(728,51,offer?'Skip for 3 extra wood':callLesson?'Block + Swing delays hens':'Swing at a plot to build',17,250,gold);
@@ -957,24 +1334,29 @@ watch.hud=function(c,g){
   const runner=!candidate&&!rescue&&s.hens.find(b=>b.bundle);
   const dry=s.kindling==='dry'&&s.sites.some(p=>p.hp>0&&p.stoked!==s.wave);
   const who=candidate&&g.ents.filter(e=>e.human).length>1?'P'+candidate.human+'   ':'';
-  const title=candidate||rescue?who+'Block + Swing':runner?'Hit the wood runner':dry?'Dry wood ready':'Watch the beak';
-  const tip=candidate?(dry?'1 wood · +1 charge':'Stoke for 1 wood'):rescue?'Bash hens into each other':
+  // Wood first, both ways round. Attack tips only fill the gaps, and only the first few times.
+  const trouble=candidate||runner||dry?null:root.CKHenAttacks?.advice(g),pair=g.ents.filter(e=>e.human).length>1;
+  const title=trouble?(pair?'P'+trouble[2]+'   ':'')+trouble[0]:candidate||rescue?who+'Block + Swing':runner?'Hit the wood runner':dry?'Dry wood ready':'Watch the beak';
+  const tip=trouble?trouble[1]:candidate?(dry?'1 wood · +1 charge':'Stoke for 1 wood'):rescue?'Bash hens into each other':
    runner?['Top gate','Middle gate','Bottom gate'][runner.lane]+' · 1 wood early':dry?'Next stoke +1 charge':'Block as it lifts';
   centre(728,25,title,20,243,gold);
   centre(728,51,tip,18,243);
  }
  const hens=s.pending+s.hens.length+(s.brood?.left||0);
  centre(1008,25,build?Math.ceil(s.time)+'s to prepare':hens===1?'1 hen':!hens&&s.boss?'Boss only':hens+' hens',22,227);
- const canCover=warning&&(typeof s.boss.windTarget==='string'||g.ents.filter(e=>e.human&&!e.dead).length>1);
+ const canCover=warning&&s.boss.id!=='roast'&&(typeof s.boss.windTarget==='string'||g.ents.filter(e=>e.human&&!e.dead).length>1);
  centre(1008,51,canCover?'Time Block to cover':s.wood+' wood',canCover?18:20,227,gold);
+ c.save();board(c,'watch',jobs,band);
  if(s.show>0){
   c.font='19px "Lilita One",sans-serif';
-  const width=c.measureText(s.message).width+34;
+  const width=watch.words=c.measureText(s.message).width+34; // How wide they are, so a life bar can keep out from under them.
   c.globalAlpha=Math.min(1,s.show*4);plaque(c,640-width/2,82,width,33);label(c,640,99,s.message,gold,19);
  }
  c.restore();
 };
 watch.paintShots=function(c,g,motion=true){
+ for(const [b,fallback] of riders.splice(0)){riders.last=b;watch.paintEnemy(c,g,b,fallback,motion);riders.last=null}
+ root.CKHenAttacks?.air(c,g,motion);
  for(const b of g.horde.shots){
   let x=b.x,y=b.y;
   const launch=watch.mechanism(b);

@@ -21,7 +21,7 @@ function setup(){
   const c=canvas.getContext('2d'),m=c.getTransform();
   return m.isIdentity&&c.globalAlpha===1&&c.globalCompositeOperation==='source-over';
  };
- const sample=()=>({time:Number(read().dataset.time),playback:read().dataset.playback,line:story.querySelector('.campaign-captions span').textContent,enabled:!button(3).disabled,picture:read().dataset.picture});
+ const sample=()=>({time:Number(read().dataset.time),playback:read().dataset.playback,line:story.querySelector('.campaign-captions span').textContent,enabled:read().dataset.playback==='complete',picture:read().dataset.picture});
  const until=async test=>{for(let i=0;i<160;i++){if(test())return;await sleep(30);}throw Error('Wait for '+test);};
  globalThis.storyTest={id,sleep,story,ui,read,slider,button,seek,fault,clean,sample,until};
 }

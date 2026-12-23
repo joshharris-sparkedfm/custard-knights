@@ -1,7 +1,7 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path'),crypto=require('node:crypto');
 function boot(){
- const window={},tiles=[],edges=[],events={},clock={now:()=>100},fault={fail:false};
+ const window={},last={},tiles=[],edges=[],events={},clock={now:()=>100},fault={fail:false};
  const context=vm.createContext({window,atob,Date:clock,document:{createElement:()=>({
    addEventListener:(name,fn)=>events[name]=fn,
    getContext:type=>type==='2d'?{
@@ -17,7 +17,7 @@ function boot(){
       if(pixel<w||pixel>=w*(w-1)||pixel%w===0||pixel%w===w-1)border++;
       visible++;
      }
-     edges.push({w,partial,border,visible});
+       edges.push({w,partial,border,visible});last.paint=data.slice();
      tiles.push({ink:data.filter((v,i)=>i%4===3&&v===255).length,hash:crypto.createHash('sha256').update(data).digest('hex')});
     }
    }:null
@@ -25,7 +25,7 @@ function boot(){
  for(const src of ['armour-kit','cast-raster','armour']){
   vm.runInContext(fs.readFileSync(path.resolve(__dirname,'../game/'+src+'.js'),'utf8'),context);
  }
- return {rig:window.CKArmour,tiles,edges,events,fault,clock};
+ return {rig:window.CKArmour,last,tiles,edges,events,fault,clock};
 }
 test('missing WebGL uses live kit geometry and does not carry the previous rider into a prop',()=>{
  const {rig,tiles}=boot();
@@ -168,4 +168,25 @@ test('a parried blade changes the steel alone, fades and leaves no stale softwar
  const clean=draw(0),armed=draw(1.5),ending=draw(.06);
  assert.equal(clean.ink,armed.ink);assert.equal(new Set([clean.hash,armed.hash,ending.hash]).size,3);
  assert.deepEqual(draw(0),clean);
+});
+// The plume and the whipped pudding are the same stuff, so only the plume may turn.
+test('a tuft colours the plume alone, in both renderers, and the ledger gives every rival theirs',()=>{
+ const {rig,last}=boot(),opts={mounted:()=>'',winner:()=>false};
+ const paint=(house,color,tuft)=>{assert.ok(rig.prepare([{id:1,hero:1,house,color,tuft,kit:{helm:'horned',plume:'flame',metal:'dark'},face:1.4,x:0,y:0}],0,true,opts));return last.paint};
+ const mean=(px,at)=>[0,1,2].map(c=>at.reduce((n,i)=>n+px[i+c],0)/at.length),every=px=>{const at=[];for(let i=0;i<px.length;i+=4)if(px[i+3]===255)at.push(i);return at};
+ for(const [house,own] of [['angel','#ff76a9'],['rice','#85d3ff'],['custardia','#2b2530']]){
+  const usual=paint(house,'#2b2530'),black=paint(house,'#2b2530','#16101a'),green=paint(house,'#2b2530','#9BE564');
+  assert.deepEqual(paint(house,'#2b2530',own),usual,house+' in a match is as it always was');
+  const turned=every(green).filter(i=>usual[i]!==green[i]||usual[i+1]!==green[i+1]||usual[i+2]!==green[i+2]),w=Math.sqrt(usual.length/4),low=Math.max(...turned.map(i=>(i>>2)/w|0)),all=every(usual).map(i=>(i>>2)/w|0),top=Math.min(...all),foot=Math.max(...all);
+  assert.ok(turned.length>150,house+' has a plume to see: '+turned.length);assert.ok(low<top+(foot-top)*.4,house+' and nothing below the crown moved, '+low);
+  const [r,g,b]=mean(green,turned),dark=mean(black,turned);assert.ok(g>r&&g>b,house+' plume is green '+[r,g,b]);assert.ok(Math.max(...dark)<110,house+' plume is nearly black '+dark);
+  if(house==='angel'){const pink=px=>every(px).filter(i=>px[i]>150&&px[i]>px[i+1]*1.35&&px[i+2]>px[i+1]).length;assert.ok(pink(black)>pink(usual)*.3,'and the pudding under it stays pink: '+pink(black)+' of '+pink(usual));}
+ }
+ const read=f=>fs.readFileSync(path.resolve(__dirname,'..',f),'utf8').replaceAll('\r',''),gl=read('game/armour.js'),page=read('index.html');
+ assert.match(gl,/uniform vec3 tuft;/);assert.match(gl,/m==8\?\(link==9\?tuft:plumage\)/);assert.match(gl,/'plumage','tuft',/);assert.match(gl,/rgb\('tuft',e\.tuft\|\|plumage\)/);
+ const from=page.indexOf('const COURT={'),cast=[],scope={window:{devicePixelRatio:1},NAMES:['Baron Von Bap','Lady Bug'],mkKnight:o=>o,stageCast:list=>cast.push(...list),liveCast:()=>true,ctx:null,drawKnight(){},document:{createElement:()=>({setAttribute(){},getContext:()=>({fillRect(){},setTransform(){},createRadialGradient:()=>({addColorStop(){}})})})}};
+ vm.createContext(scope);vm.runInContext(page.slice(from,page.indexOf('\nfunction openLedger('))+';this.COURT=COURT',scope);scope.rivalFace(Object.keys(scope.COURT));
+ assert.equal(cast.length,12);Object.values(scope.COURT).forEach((c,i)=>assert.equal(cast[i].tuft,c[5]));assert.ok(new Set(cast.map(k=>k.tuft)).size>=9,'and they are not all alike');
+ // The drawn knights, for a browser with neither renderer, wear it too.
+ const cols=new Function('G','shade',page.match(/function plumeCols\(e\)\{.*\}/)[0]+'return plumeCols')({},c=>c);assert.equal(cols({color:'#fff',tuft:'#16101a'})[0],'#16101a');assert.equal(cols({color:'#fff'})[0],'#fff');
 });

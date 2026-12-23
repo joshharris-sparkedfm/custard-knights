@@ -7,6 +7,10 @@ const BOSSES=Object.freeze({
  10:{id:'coop',name:'The Siege Coop',hp:23,warning:'Parry the ram. Its bell calls hens through both side gates.'},
  15:{id:'mother',name:'Motherclukka',hp:30,warning:'Guard the oven. Parry her peck to stun her.'}
 });
+// A guest at the table. It borrows the strength of the boss whose wave it
+// takes, and needs more of it: it spends half the fight lying on its back.
+const HEARTY=1.65;
+const ROAST=Object.freeze({id:'roast',name:'The Sunday Roast',warning:'Too crispy to cut! Dodge its flop, then carve it on its back.'});
 const TYPES=Object.freeze({
  wall:{name:'Barricade',cost:3,max:12},
  trap:{name:'Pie trap',cost:4,max:6},
@@ -32,12 +36,30 @@ const RECIPES=Object.freeze([
 const has=(s,id)=>Object.values(s.picks).includes(id);
 // How hot the crew asked for it. Mild is the watch everybody played before there was a choice, so older
 // saves and records keep their meaning. Hotter sends more hens sooner. Nobody hits harder or lives longer.
+// Extra hot never has more than twelve out at once: every one of them is trouble, and small phones have to keep up.
 const SPICES=Object.freeze([
  {name:'Mild',birds:0,pace:1,crowd:0,pay:1},
- {name:'Hot',birds:5,pace:.8,crowd:2,pay:1.25},
- {name:'Extra hot',birds:10,pace:.6,crowd:5,pay:1.5}
+ {name:'Hot',birds:5,pace:.8,crowd:2,pay:1.25,nerve:.25},
+ {name:'Extra hot',birds:7,pace:.6,crowd:4,most:12,pay:1.5,lean:Object.freeze({every:50,break:1}),nerve:.55,chew:3}
 ]);
 const spice=s=>SPICES[s.spice]||SPICES[0];
+// Extra hot runs a leaner kitchen, or a bigger flock simply pays for a bigger wall. Only until the Long Night.
+const lean=s=>s.wave<=LAST?spice(s).lean:null;
+// Extra hot hens have a taste for barricades, so two cheap walls cannot hold a flock that only comes twelve at a time.
+const chew=s=>s.wave<=LAST?spice(s).chew||1:1;
+// Seconds a helper dithers before each swing when nobody is leading. Hens that fight back put the wind up the
+// kitchen staff, so the hotter it gets the more a watch needs you in it. A cannon or two behind them settles
+// anybody. Not in the Long Night.
+const nerve=s=>s.wave<=LAST?(spice(s).nerve||0)*Math.max(0,1-s.sites.filter(p=>p.kind!=='wall'&&p.hp>0).length/2):0;
+// Hotter flocks fight back. Hot gives each trick a wave to itself before the next one turns up.
+// Extra hot hurries them. Mild has none, ever, so it stays the watch everybody already knows.
+// The seeded hatch decides who carries eggs, so the gate boards can count them.
+const TRICKS=Object.freeze([
+ null,
+ Object.freeze({cross:2,eggs:4,pile:6,shells:2,every:6}),
+ Object.freeze({cross:1,eggs:2,pile:3,shells:3,every:5})
+]);
+const trick=(s,k)=>{const t=TRICKS[s.spice];return !!t&&s.wave>=t[k]};
 // The Long Night. Wave 15 is a complete win and always pays first. A crew that
 // stays keeps its kitchen and faces waves without end, so every night is lost
 // eventually and the score is how long the oven stayed lit.
@@ -67,6 +89,16 @@ function special(s,n){
  if(n!==early&&n!==late)return null;
  const keys=Object.keys(MOODS),first=deal(seed,3)%keys.length;
  return keys[n===early?first:(first+1+deal(seed,4)%(keys.length-1))%keys.length];
+}
+// The Sunday Roast never comes to a first watch. After that it takes wave 5 or
+// 10, fixed by the run's own seed. In the Long Night it takes one of every
+// three boss waves, and never Motherclukka's.
+function guest(s,n=s.wave){
+ if(n%5)return false;
+ if(n<=LAST)return !!s.menu&&n===(deal(s.menu.seed,7)%2?5:10);
+ if(!s.night)return false;
+ const k=(n-LAST)/5-1,round=Math.floor(k/3);
+ return k%3===deal(s.night.seed+round*17,9)%2;
 }
 function menu(s,seed=s.seed){
  if(s.wave===1&&s.phase==='build'&&!s.menu)s.menu={seed:(seed^0x3c6ef372)>>>0};
@@ -111,27 +143,29 @@ function earnings(s){
  return Math.round((Math.min(LAST,s.completed)+Math.floor(s.completed/5)*3+(s.phase==='won'?6:0))*spice(s).pay);
 }
 const RANKS=['Sergeant','Captain','Major','Colonel','General','Field Marshal'];
-function nightBoss(n){
+const SERVINGS=['','The Bank Holiday Roast','The Christmas Dinner','The Second Helping','The Third Helping'];
+function nightBoss(n,visit=false){
  const base=BOSSES[(n-1)%LAST+1],round=Math.floor((n-1)/LAST);
  if(!base)return null;
+ if(visit)return {...ROAST,name:SERVINGS[round]||'Endless Leftovers',hp:Math.round(base.hp*HEARTY*(1+.5*round))};
  const name=base.id==='peck'?(RANKS[round]||RANKS.at(-1))+' Peck':
   base.id==='coop'?'Siege Coop Mark '+(['','','II','III','IV','V','VI'][round+1]||'VII'):
   (round>1?'Great-':'')+'Grandmotherclukka';
  return {...base,name,hp:Math.round(base.hp*(1+.5*round)),
   warning:base.warning.replace('Parry her peck',"Parry Grandma's peck")};
 }
-function nightWave(n,kind){
- const boss=nightBoss(n),k=n-LAST;
+function nightWave(n,kind,visit){
+ const boss=nightBoss(n,visit),k=n-LAST;
  return {number:n,boss,total:Math.round(boss?22+k*1.6:(36+k*3.4)*(kind==='feathers'?1.4:kind==='iron'?.8:1)),
   interval:Math.max(.17,.33-k*.008)*(boss?1.34:1),cap:Math.min(34,20+k),
   warning:boss?boss.warning:MOODS[kind]?.warning||'The Long Night goes on.'};
 }
 // The Long Night is the same for every crew, whatever heat got them there.
-function wave(number,kind=null,hot=SPICES[0]){
- if(Number.isInteger(number)&&number>LAST&&number<=NIGHT_LAST)return nightWave(number,kind);
+function wave(number,kind=null,hot=SPICES[0],visit=false){
+ if(Number.isInteger(number)&&number>LAST&&number<=NIGHT_LAST)return nightWave(number,kind,visit);
  if(!Number.isInteger(number)||number<1||number>LAST)throw RangeError('Unknown wave');
- const boss=BOSSES[number]||null;
- return {number,boss,total:Math.round((4+number*2+hot.birds)*(kind==='feathers'?1.35:kind==='iron'?.85:1)),interval:Math.max(.34,1.36-number*.073)*(boss?1.34:1)*hot.pace,cap:5+number+hot.crowd,
+ const usual=BOSSES[number]||null,boss=usual&&visit?{...ROAST,hp:Math.round(usual.hp*HEARTY)}:usual;
+ return {number,boss,total:Math.round((4+number*2+hot.birds)*(kind==='feathers'?1.35:kind==='iron'?.85:1)),interval:Math.max(.34,1.36-number*.073)*(boss?1.34:1)*hot.pace,cap:Math.min(5+number+hot.crowd,hot.most||99),
   warning:boss?boss.warning:MOODS[kind]?MOODS[kind].warning:number<3?'Stop the hens reaching the oven.':number===3?'Runners take two hits. Bash one into another hen!':number===4?'Block + Swing knocks hens into each other.':'Armoured hens take three hits.'};
 }
 function create(oven,sockets,seed=136){
@@ -196,11 +230,11 @@ function stoke(s,e){
 function stay(s,seed=s.seed){
  if(s.phase!=='won'||s.night)return false;
  s.night={seed:seed>>>0};s.phase='build';s.wave=LAST+1;s.time=30;
- s.hens=[];s.shots=[];s.boss=null;s.brood=null;s.pending=0;s.kindling=null;
+ s.hens=[];s.shots=[];s.boss=null;s.brood=null;s.gravy=null;s.pending=0;s.kindling=null;
  pay(s,10);
  return true;
 }
-const now=s=>wave(s.wave,mood(s),spice(s));
+const now=s=>wave(s.wave,mood(s),spice(s),guest(s));
 function start(s){
  if(s.phase!=='build')return false;
  const w=now(s);
@@ -224,7 +258,9 @@ function peek(s,order=s.hatched||0,seed=s.seed,lanes=3){
   kind==='iron'?(order%5===4||order%5===1?'heavy':order%3===2?'runner':'hen'):
   kind==='feathers'?(order%12===11?'heavy':order%4===2?'runner':'hen'):
   s.wave>=4&&order%5===4?'heavy':s.wave>=3&&order%3===2?'runner':'hen';
- return {lane,type,seed,bundle:s.wave%5===4&&order===5&&type==='runner'};
+ const row={lane,type,seed,bundle:s.wave%5===4&&order===5&&type==='runner'};
+ if(type==='hen'&&trick(s,'eggs')&&order%TRICKS[s.spice].every===1)row.eggs=TRICKS[s.spice].shells;
+ return row;
 }
 // The boss calls from both side doors independently of the wave seed.
 const calls=Object.freeze({
@@ -243,6 +279,7 @@ function forecast(s){
   const next=peek(s,(build?0:s.hatched||0)+j,seed);
   seed=next.seed;
   if(next.bundle)rows[next.lane].bundle=true;
+  if(next.eggs)rows[next.lane].throwers=(rows[next.lane].throwers||0)+1;
   rows[next.lane].total++;rows[next.lane][next.type]++;
  }
  return rows;
@@ -280,13 +317,14 @@ function sideHatch(s){
 function hatch(s,lanes=3){
  if(s.phase!=='attack'||s.spawnIn>0||!s.pending||s.hens.length>=now(s).cap)return null;
  const w=now(s),order=s.hatched||0;
- const {seed,lane,type,bundle}=peek(s,order,s.seed,lanes);
+ const {seed,lane,type,bundle,eggs}=peek(s,order,s.seed,lanes);
  s.seed=seed;s.hatched=order+1;
  // Mild waits until wave 4 before the hens arrive in threes. Hotter watches do it from the first bell.
  const bunch=s.wave>=4||s.spice>0;
  s.pending--;s.spawnIn=bunch&&order%3!==2?.21:w.interval*(s.wave>=10?1.92:bunch?1.55:1);
  const b=bird(s,lane,type);
  if(bundle)b.bundle=true;
+ if(eggs)b.eggs=eggs;
  return b;
 }
 function bird(s,lane,type){
@@ -314,12 +352,12 @@ function tick(s,dt){
  s.completed=s.wave;s.shots.length=0;
  for(const p of s.sites)p.fuel=0;
  if(s.wave===(s.night?NIGHT_LAST:LAST)){s.phase='won';return 'won'}
- const payout=(s.wave%5===0?10:5)+(has(s,'crumbs')?3:0);
+ const payout=(s.wave%5===0?10:lean(s)?lean(s).break:5)+(has(s,'crumbs')?3:0);
  pay(s,payout-(s.kindling?1:0));s.kindling=null;s.wave++;
  if(has(s,'leftovers'))s.oven.hp=Math.min(s.oven.max,s.oven.hp+3);
  s.phase='build';s.time=recipes(s).length?30:20;
  return 'build';
 }
-const api={SPICES,spice,LAST,NIGHT_LAST,MOODS,mood,menu,stay,now,has,LAST_ORDERS,WOOD_LIMIT,intercept,BOSSES,TYPES,RECIPES,recipes,choose,earnings,wave,create,quote,build,stokeTarget,stoke,start,peek,forecast,hatch,rally,firstPair,holdCall,callHold,sideHatch,tick};
+const api={SPICES,spice,lean,chew,nerve,TRICKS,trick,LAST,NIGHT_LAST,MOODS,ROAST,guest,mood,menu,stay,now,has,LAST_ORDERS,WOOD_LIMIT,intercept,BOSSES,TYPES,RECIPES,recipes,choose,earnings,wave,create,quote,build,stokeTarget,stoke,start,peek,forecast,hatch,rally,firstPair,holdCall,callHold,sideHatch,tick};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.CKHorde=api;
 })(globalThis);

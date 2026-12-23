@@ -1,0 +1,319 @@
+{
+ "schema_version": 2,
+ "date": "2026-12-22",
+ "what": "The Herald: twelve knockout shouts, fourteen match calls and seven big battle calls",
+ "status": "voice_picked_by_the_owner",
+ "generation": {
+  "model": "ElevenLabs Eleven v3 (eleven_v3)",
+  "voice": "Atlas, a stock voice from the ElevenLabs Voice Library",
+  "voice_id": "zfWx5IjUaWGWTId9hv9t",
+  "licence": "Made on a paid ElevenLabs plan. ElevenLabs says paid plans carry a commercial licence that lasts after the plan ends. Checked on 22nd December 2026.",
+  "rules": "Their use policy bars products directed at under 18s without written approval, so do not market this game as a game for children while it uses this voice.",
+  "style": "Every line was asked for as deep and menacing.",
+  "where": "Made online through the ElevenLabs API. Only our own game words were sent.",
+  "imitation": "No person, actor, character or other game was named or copied."
+ },
+ "processing": "Our own code: trim, high-pass at 38 Hz, compression, chest and presence EQ, light saturation with a quiet octave below, short made-up hall, level to about -14 LUFS, limit at -1 dB. No pitch change. Exported as mono MP3 at 112 kbps.",
+ "words": "Our own pudding words. No phrase is taken from another game. For the twelve knockout shouts, US marks, Steam titles and app stores showed no exact match on 22nd December 2026. The UK and EU trade mark registers still need a search by hand before a public Steam release. The match and battle calls were written later that day and have not been searched.",
+ "checks": "Over three of the game's own tunes at the default level, with the gong on the big calls, two speech recognisers got 195 of 198 checks right. The misses were two spellings of Hendemonium and one of We're toast. No person has reviewed the whole set in play yet.",
+ "disclosure": "Pre-generated AI voice. Declare it in the Steam content survey with the music and store art.",
+ "recordings": [
+  {
+   "id": "pielimanjaro",
+   "line": "Pielimanjaro",
+   "seed": 152,
+   "seconds": 1.91,
+   "file": "audio/herald/pielimanjaro.mp3",
+   "bytes": 27572,
+   "sha256": "dc5d5108257109b700dde728d4211f017965c161ee0346fb7639cb5743832420"
+  },
+  {
+   "id": "double",
+   "line": "Double Dollop",
+   "seed": 155,
+   "seconds": 1.77,
+   "file": "audio/herald/double.mp3",
+   "bytes": 25556,
+   "sha256": "19059973a5c4396b5ba8f919ab2852bc69d6b9ad58baf3434fb8095f46285043"
+  },
+  {
+   "id": "triple",
+   "line": "Triple Trifle",
+   "seed": 158,
+   "seconds": 2.06,
+   "file": "audio/herald/triple.mp3",
+   "bytes": 29588,
+   "sha256": "0cf599134a16a28805ac852aed5825a13cc7ec7b879aa078aa68f322353cdcb9"
+  },
+  {
+   "id": "quadruple",
+   "line": "Quadruple Crumble",
+   "seed": 157,
+   "seconds": 2.21,
+   "file": "audio/herald/quadruple.mp3",
+   "bytes": 31604,
+   "sha256": "b1a7a37c13889221296abd8bb18a3393b0ac88d81f6a14f1ffa9b86b4849eeb3"
+  },
+  {
+   "id": "custardgeddon",
+   "line": "Custardgeddon",
+   "seed": 152,
+   "seconds": 1.73,
+   "file": "audio/herald/custardgeddon.mp3",
+   "bytes": 25220,
+   "sha256": "9e14f09448a7be8b6bf6286805c46b09a8b32158d382b21fc09580b594c83a3a"
+  },
+  {
+   "id": "boil",
+   "line": "On the boil",
+   "seed": 153,
+   "seconds": 1.94,
+   "file": "audio/herald/boil.mp3",
+   "bytes": 27908,
+   "sha256": "52e0b56ac15782ed940810b626455ca4e4a90219ff0ba0389126d41f6809980c"
+  },
+  {
+   "id": "boiling",
+   "line": "Boiling over",
+   "seed": 156,
+   "seconds": 1.83,
+   "file": "audio/herald/boiling.mp3",
+   "bytes": 26564,
+   "sha256": "7a2f05c434ffdd6d28501af4e33314fd0901a3126b1c1426b7d7c4316e332f17"
+  },
+  {
+   "id": "smoke",
+   "line": "Smoke alarm",
+   "seed": 155,
+   "seconds": 1.6,
+   "file": "audio/herald/smoke.mp3",
+   "bytes": 23204,
+   "sha256": "a43ca2bce979384bf07665e7064baab2682aa53f9d9202a2674df71774bc3e0c"
+  },
+  {
+   "id": "brigade",
+   "line": "Fetch the fire brigade",
+   "seed": 152,
+   "seconds": 2.1,
+   "file": "audio/herald/brigade.mp3",
+   "bytes": 30260,
+   "sha256": "8149bf6980942fedda647286812cb2138ae983bcf7c57d86d04fc39411b52821"
+  },
+  {
+   "id": "curdled",
+   "line": "That's curdled it",
+   "seed": 155,
+   "seconds": 1.61,
+   "file": "audio/herald/curdled.mp3",
+   "bytes": 23540,
+   "sha256": "fdb201e035b197ac51b64099c059a798f1605e06e6f56494c4d6fc39ef6af5aa"
+  },
+  {
+   "id": "stuffing",
+   "line": "Stuffing knocked out",
+   "seed": 157,
+   "seconds": 2.19,
+   "file": "audio/herald/stuffing.mp3",
+   "bytes": 31604,
+   "sha256": "a2a5ed72679f802f51250556a79e39f9b4021afcaeae20df208ffa78b96bf571"
+  },
+  {
+   "id": "hendemonium",
+   "line": "Total Hendemonium",
+   "seed": 158,
+   "seconds": 2.36,
+   "file": "audio/herald/hendemonium.mp3",
+   "bytes": 33956,
+   "sha256": "3fa774fcab3f2e1962d6b90b9c075805cf6dc071b5225938bb221803b0670112"
+  },
+  {
+   "id": "spoons",
+   "line": "Knights, to your spoons",
+   "seed": 156,
+   "seconds": 2.75,
+   "file": "audio/herald/spoons.mp3",
+   "bytes": 39332,
+   "sha256": "5703475b957a39601457bea2e278cf08fc27aa4dc19e1bcaaaf44fa4fe4e19f8"
+  },
+  {
+   "id": "raise",
+   "line": "Raise your puddings",
+   "seed": 152,
+   "seconds": 1.97,
+   "file": "audio/herald/raise.mp3",
+   "bytes": 28580,
+   "sha256": "6bcaa96a63aff5d36c084d8e4bcf197dc6506c56dbe4519d971275b099f1864a"
+  },
+  {
+   "id": "polite",
+   "line": "Bonk responsibly",
+   "seed": 155,
+   "seconds": 2.49,
+   "file": "audio/herald/polite.mp3",
+   "bytes": 35636,
+   "sha256": "f0b481e9a5c286c1d39d6b8337d41def8e2e793e02e00e792c201dc8839b4b27"
+  },
+  {
+   "id": "duel",
+   "line": "One of you is toast",
+   "seed": 152,
+   "seconds": 2.29,
+   "file": "audio/herald/duel.mp3",
+   "bytes": 32948,
+   "sha256": "c73661ed9c83b843285fbb3ec777b157c9c952ce79b55fc21d753a4acb6a069a"
+  },
+  {
+   "id": "race",
+   "line": "Release the chickens",
+   "seed": 152,
+   "seconds": 2.11,
+   "file": "audio/herald/race.mp3",
+   "bytes": 30260,
+   "sha256": "b69849325049da1df869d1136d32730e9b8327a9f6aa4a049eae16ff585bd932"
+  },
+  {
+   "id": "oven",
+   "line": "Defend the oven",
+   "seed": 152,
+   "seconds": 1.85,
+   "file": "audio/herald/oven.mp3",
+   "bytes": 26900,
+   "sha256": "49e22b8a01bc9f2be9bd35f1c3bfdc9db3ee5ab3c0d85b16d4bc3771c985c2a5"
+  },
+  {
+   "id": "roast",
+   "line": "Dinner is served",
+   "seed": 155,
+   "seconds": 2.19,
+   "file": "audio/herald/roast.mp3",
+   "bytes": 31604,
+   "sha256": "e1be69e64a1d6cf8a305fcfac81b3fe0d1367bbfe2efbe3fe56506677c95c60f"
+  },
+  {
+   "id": "gravy",
+   "line": "Into the gravy",
+   "seed": 156,
+   "seconds": 1.65,
+   "file": "audio/herald/gravy.mp3",
+   "bytes": 23876,
+   "sha256": "8e511890a54baeeb1693c2d61405666bd14a165b7c84ef622922d353287c84fd"
+  },
+  {
+   "id": "orders",
+   "line": "Last orders",
+   "seed": 153,
+   "seconds": 1.55,
+   "file": "audio/herald/orders.mp3",
+   "bytes": 22532,
+   "sha256": "18836cb309413b553338dcc9a2add70d35aeb29d3c910cf42a9044d32b90b83f"
+  },
+  {
+   "id": "two",
+   "line": "Two puddings left",
+   "seed": 153,
+   "seconds": 2.04,
+   "file": "audio/herald/two.mp3",
+   "bytes": 29588,
+   "sha256": "e8f79f124d20b4044a4b4782355858ef94b8f4579a3519e70aae44cf90889257"
+  },
+  {
+   "id": "win",
+   "line": "Victory is served",
+   "seed": 152,
+   "seconds": 2.48,
+   "file": "audio/herald/win.mp3",
+   "bytes": 35636,
+   "sha256": "7401d8fcf8272a9f96b8839d2231206b4c9f47e29f4486a8ceed5457745b56b8"
+  },
+  {
+   "id": "lose",
+   "line": "Better luck next pudding",
+   "seed": 153,
+   "seconds": 2.47,
+   "file": "audio/herald/lose.mp3",
+   "bytes": 35636,
+   "sha256": "202af82ccae50e988f9606c63108500fb9755ab01fb78666b8f651451c82e9b6"
+  },
+  {
+   "id": "level",
+   "line": "Half baked",
+   "seed": 153,
+   "seconds": 1.54,
+   "file": "audio/herald/level.mp3",
+   "bytes": 22532,
+   "sha256": "58e75eee6b3c51e3b736e77fc726feb66f047e375b75a7526f3e31b97ea5c805"
+  },
+  {
+   "id": "ovenwon",
+   "line": "The oven stands",
+   "seed": 152,
+   "seconds": 1.87,
+   "file": "audio/herald/ovenwon.mp3",
+   "bytes": 26900,
+   "sha256": "75817c53155b03276bd7d1f7fda1867657611f0e9afd414292681fbb54919216"
+  },
+  {
+   "id": "goose",
+   "line": "Your goose is cooked",
+   "seed": 155,
+   "seconds": 2.36,
+   "file": "audio/herald/goose.mp3",
+   "bytes": 33956,
+   "sha256": "7d2b4e564bdebfadec51395eabad56be7004ea5d1769301a1dfe062a7fd0f892"
+  },
+  {
+   "id": "scored",
+   "line": "Get in",
+   "seed": 155,
+   "seconds": 1.36,
+   "file": "audio/herald/scored.mp3",
+   "bytes": 19844,
+   "sha256": "29a35ef015ecefb9b8b88ffcc2e514cf71a0604050abaa07b4e2fb49fc27ed91"
+  },
+  {
+   "id": "conceded",
+   "line": "Oh, crumbs",
+   "seed": 158,
+   "seconds": 1.97,
+   "file": "audio/herald/conceded.mp3",
+   "bytes": 28244,
+   "sha256": "4ea07826a1f9de3ca42116cc4fecf10b9c22877cfd1a77b59bcd055279370fa1"
+  },
+  {
+   "id": "won",
+   "line": "That's your lot",
+   "seed": 152,
+   "seconds": 1.55,
+   "file": "audio/herald/won.mp3",
+   "bytes": 22532,
+   "sha256": "2fb2e0992d3f113d5c634dbcc594c2e005a203ae3a3aa150d06809cd8ad14eff"
+  },
+  {
+   "id": "lost",
+   "line": "We're toast",
+   "seed": 157,
+   "seconds": 1.45,
+   "file": "audio/herald/lost.mp3",
+   "bytes": 21188,
+   "sha256": "e8529d14069ff0f393e926ea6d6dc0da344f50a26359b902f84f8808823bd529"
+  },
+  {
+   "id": "drawn",
+   "line": "Honours even",
+   "seed": 155,
+   "seconds": 1.96,
+   "file": "audio/herald/drawn.mp3",
+   "bytes": 28244,
+   "sha256": "c5588fd79c8d9fe2e8be83188287bf4806eaa5c49de7525eae5ee51681c2e607"
+  },
+  {
+   "id": "minute",
+   "line": "Last minute",
+   "seed": 158,
+   "seconds": 1.46,
+   "file": "audio/herald/minute.mp3",
+   "bytes": 21188,
+   "sha256": "5591d47e9b699b9a82d4673a9fc86071a5ceed9de23da9e7d6fb6441937eb579"
+  }
+ ]
+}

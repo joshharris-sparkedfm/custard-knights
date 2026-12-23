@@ -68,8 +68,9 @@ async function main(){
  await stage('guard',()=>fresh.hold('Space',200),'Real keyboard swing advances the swing lesson');
  await stage('dash',()=>fresh.hold('KeyE',450),'Actual held guard advances the guard lesson');
  await stage('ranged',()=>fresh.hold('ShiftLeft',140),'Actual dash advances the dash lesson');
- await step('Ranged waits for aim and genuine fire rather than timer',async()=>{await sleep(1600);return{pass:(await practice())?.stage==='ranged',practice:await practice()};});
- await stage('complete',async()=>{await send('Input.dispatchMouseEvent',{type:'mouseMoved',x:950,y:280});await sleep(120);await send('Input.dispatchMouseEvent',{type:'mouseMoved',x:450,y:650});await sleep(120);await fresh.mouse('left',180);},'Changed mouse aim and real bow fire completes practice');
+ await step('Ranged waits for genuine fire rather than timer',async()=>{await sleep(1600);return{pass:(await practice())?.stage==='ranged',practice:await practice()};});
+ await stage('complete',()=>fresh.mouse('left',180),'The first real bow shot completes practice, with no turn first');
+ await sleep(1100); // The result waits for the arrow.
  await shot('completed-1600x1000');
  await step('Completed practice shows Retry and Leave',async()=>({pass:await visible('practiceResult')&&await run(`!document.getElementById('practiceRetry').disabled&&!document.getElementById('practiceLeave').disabled`),state:await fresh.state()}));
  await step('Completed genuine actions emit no normal-match product events',async()=>{const events=await run('CK.productReport().events');return{pass:JSON.stringify(events)===JSON.stringify(reportBeforePractice),events};});
@@ -123,7 +124,7 @@ async function main(){
   await setup.run('qaPad.axes[0]=1');await sleep(430);await setup.run('qaPad.axes[0]=0');await sleep(100);return{pass:(await setup.run('CK.practice()'))?.stage==='swing',practice:await setup.run('CK.practice()')};
  });
  for(const [button,expected] of [[0,'guard'],[2,'dash'],[1,'ranged']])await setup.step('Synthetic standard pad action '+button+' advances to '+expected,async()=>{await setup.pad(button);return{pass:(await setup.run('CK.practice()'))?.stage===expected,practice:await setup.run('CK.practice()')};});
- await setup.step('Actual right-stick aim and pad shot complete ranged lesson',async()=>{await setup.run('qaPad.axes[2]=1');await sleep(180);await setup.run('qaPad.axes[2]=0;qaPad.axes[3]=1');await sleep(180);await setup.pad(0);return{pass:(await setup.run('CK.practice()'))?.completed===true,practice:await setup.run('CK.practice()')};});
+ await setup.step('The first pad shot completes the ranged lesson',async()=>{await setup.pad(0);await sleep(1100);return{pass:(await setup.run('CK.practice()'))?.completed===true,practice:await setup.run('CK.practice()')};});
  await setup.shot('pad-completed');await setup.click('#practiceLeave');
  await setup.step('Completed Leave returns focus to the How to Play practice trigger',async()=>({pass:await setup.run(`!document.getElementById('howto').hidden&&document.activeElement.id==='practiceStart'`),state:await setup.state()}));
  await setup.click('#practiceStart');await sleep(200);await setup.key('Escape');await setup.click('#quitBtn');if(await setup.run("!document.getElementById('howto').hidden"))await setup.key('Escape');

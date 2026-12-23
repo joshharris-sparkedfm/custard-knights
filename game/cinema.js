@@ -28,7 +28,7 @@
   Object.entries(stories.scenes).forEach(([id,phases],i)=>{
    for(const [phase,s] of Object.entries(phases))clips.push({title:titles[i]+' · '+phase,id,phase,duration:s.duration,music:storyMusic(id,phase)});
   });
-  select.add(new Option('More story scenes…',''));
+  select.add(new Option('More…',''));
   for(const clip of clips.slice(buttons.length))select.add(new Option(clip.title,String(select.length)));
   let currentMusic;
  let source=null,returnTo=null,generation=0,clip,t=0,playing=false,ready=false,frame=0,last=null,still=false;

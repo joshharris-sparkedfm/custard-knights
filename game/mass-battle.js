@@ -201,7 +201,7 @@
       control: { x: 1600, y: 900, radius: 190, progress: 0, owner: null, tick: 0 },
       bell: { x:1600, y:fields[mode].lanes[0], radius:112, lane:0, left:26,
         progress:0, owner:null, contested:false, turns:0 },
-      delivery:null, players: [], flags: [], castles: [], projectiles: [], effects: [],
+      delivery:null, standoff:0, hens:null, players: [], flags: [], castles: [], projectiles: [], effects: [],
       _rng: (number(options.seed, 12345) >>> 0) || 12345, _nextId: 0, _baseBotRating: clamp(legacyRating, 500, 2500) };
     for (const team of TEAMS) {
       s.castles.push({ team, x: team === 'custardia' ? 260 : 2940, y: 900, radius: 110,
@@ -354,6 +354,7 @@
       target.alive = false; target.deaths++; target.respawn = respawnSeconds; target.attack = null; target.guarding = false; target.dashing = false;
       dropFlag(s, target);
       const owner = attacker.owner ? s.players.find(p => p.id === attacker.owner) : attacker;
+      target._by = owner?.id || null; // for this machine's captions, never sent
       if (owner && owner.team === attacker.team) { owner.kills++; owner.score += 100; }
       if (s.mode !== 'ctf') s.scores[attacker.team]++;
       effect(s, 'defeat', target.x, target.y, 45, attacker.team, .6);
@@ -676,7 +677,8 @@
       const escort = away.carrier ? s.players.find(q => q.id === away.carrier) : null;
       // In a 100-player stand-off, leave one squad to escort and send
       // the other two after the missing flag. Nearby allies always help.
-      const recoverSquad=s.teamSize===50&&escort ? p.slot%3!==1 : p.slot%3===0;
+      // Smaller armies do the same once a stand-off has set in.
+      const recoverSquad=escort&&(s.teamSize===50||s.standoff>standoff.storm) ? p.slot%3!==1 : p.slot%3===0;
       if (carrying) {
         // Return to the socket even in a stand-off. The home flag moves with
         // its thief, so following it would pull both carriers into a duel.
@@ -912,7 +914,35 @@
       }
     }
   }
+  // With both flags away from home nobody can score, and an army that hides its
+  // prize in a crowd can keep it that way for minutes. Nearly every fair scrap
+  // is settled in 15 seconds. After that both armies storm, and at 25 the hens
+  // have both flags off both sides on the same tick. They drop them together
+  // on the middle bridge, the same run for everybody.
+  // The carrier's name travels in the ordinary flag record, so older clients cope.
+  const standoff=Object.freeze({storm:15,hens:25,trip:3.2,carrier:'hen'});
+  function fetchFlags(s,dt){
+    const h=s.hens,u=clamp((h.t+=dt)/standoff.trip,0,1),k=u*u*(3-2*u);
+    s.flags.forEach((f,i)=>{
+      // Side by side across the bridge, so neither army has the shorter reach.
+      const to=i?926:874,from=h.from[i];
+      f.x=from.x+(1600-from.x)*k;f.y=from.y+(to-from.y)*k;
+      if(u<1)return;
+      f.x=1600;f.y=to;f.carrier=null;f.dropped=true;f.returnTimer=20;
+      effect(s,'hens',f.x,f.y,60,f.team,.9);
+    });
+    if(u>=1)s.hens=null;
+  }
+  function watchStandoff(s,dt){
+    s.standoff=s.flags.every(f=>f.carrier||f.dropped)?s.standoff+dt:0;
+    if(s.standoff<standoff.hens-1e-7)return;
+    s.standoff=0;s.hens={t:0,from:s.flags.map(f=>({x:f.x,y:f.y}))};
+    for(const f of s.flags){f.carrier=standoff.carrier;f.dropped=false;f.returnTimer=0;effect(s,'hens',f.x,f.y,60,f.team,.9);}
+  }
   function advanceFlags(s,dt){
+    if(s.hens){fetchFlags(s,dt);return;}
+    watchStandoff(s,dt);
+    if(s.hens)return;
     // Settle both stands before scoring either run. A same-tick return
     // permits a capture, and a same-tick theft blocks it on either team.
     let returning=null;
@@ -1058,5 +1088,5 @@
       get missed() { return missed; }
     };
   }
-  return Object.freeze({ inputClock, combat, serviceRows, readService, respawnSeconds, houses, matchup, fields, terrain, escorted, deliveryInterval, create, join, leave, step, snapshot, difficulties: DIFFICULTIES, roles: Object.freeze(ROLES), swings: Object.freeze(SWINGS) });
+  return Object.freeze({ inputClock, combat, standoff, serviceRows, readService, respawnSeconds, houses, matchup, fields, terrain, escorted, deliveryInterval, create, join, leave, step, snapshot, difficulties: DIFFICULTIES, roles: Object.freeze(ROLES), swings: Object.freeze(SWINGS) });
 });

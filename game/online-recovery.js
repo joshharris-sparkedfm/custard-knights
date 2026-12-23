@@ -35,5 +35,29 @@
   }
   return '';
  }
- return {create,peerOptions,pathLabel};
+ // The host's verdict at the whistle. Every screen shows this one, whatever its own
+ // last picture of the match was, so nobody is told they lost a game they won.
+ const round2=v=>Math.round((Number(v)||0)*100)/100;
+ const sealBonk=b=>b?[round2(b.t),b.byId,b.victimId,b.verdict.title,b.verdict.line]:null;
+ function readBonk(a){
+  if(!Array.isArray(a)||!Number.isFinite(a[0])||!Number.isInteger(a[1])||!Number.isInteger(a[2])||[a[3],a[4]].some(s=>typeof s!=='string'||!s||s.length>90))return null;
+  return {t:a[0],byId:a[1],victimId:a[2],title:a[3],line:a[4]};
+ }
+ function sealResult(ents,{order,winners,level,titles,bonk}){
+  const ids=list=>(list||[]).map(e=>e.id);
+  return {order:ids(order),winners:ids(winners),level:ids(level),
+   rows:ents.map(e=>[e.score||0,e.deaths||0,e.lives||0,e.chick?1:0,e.laps||0,e.cp||0,round2(e.finished),round2(e.outAt)]),
+   titles:[...(titles||[])].map(([id,t])=>[id,t.id,t.why]),bonk:sealBonk(bonk)};
+ }
+ // Anything out of place and the guest goes by its last picture instead, as it does with an older host.
+ function readResult(raw,ents,names=[]){
+  const n=ents.length,list=a=>Array.isArray(a)&&a.length<=n&&new Set(a).size===a.length&&a.every(id=>Number.isInteger(id)&&ents.some(e=>e.id===id));
+  if(!raw||typeof raw!=='object'||!list(raw.order)||raw.order.length!==n||!list(raw.winners)||!list(raw.level)||!Array.isArray(raw.rows)||raw.rows.length!==n||!raw.rows.every(r=>Array.isArray(r)&&r.length>=8&&r.slice(0,8).every(Number.isFinite)))return null;
+  const who=ids=>ids.map(id=>ents.find(e=>e.id===id)),known=new Map(names.map(t=>[t.id,t.name])),titles=new Map();
+  for(const t of Array.isArray(raw.titles)?raw.titles:[])if(Array.isArray(t)&&known.has(t[1])&&typeof t[2]==='string')titles.set(t[0],{id:t[1],name:known.get(t[1]),why:t[2].slice(0,80)});
+  return {order:who(raw.order),winners:who(raw.winners),level:raw.level.length?who(raw.level):null,
+   rows:raw.rows.map(([score,deaths,lives,chick,laps,cp,finished,outAt])=>({score,deaths,lives,chick:!!chick,laps,cp,finished,outAt})),
+   titles:ents.every(e=>titles.has(e.id))?titles:null,bonk:raw.bonk===null?null:readBonk(raw.bonk)||undefined};
+ }
+ return {create,peerOptions,pathLabel,sealBonk,readBonk,sealResult,readResult};
 });

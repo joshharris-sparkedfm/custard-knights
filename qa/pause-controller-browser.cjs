@@ -23,6 +23,11 @@ async function main(){
  await run('CK.sprLoadAll()');
  await run(`window.pauseTestPad={index:0,id:'Synthetic pause acceptance pad',mapping:'standard',connected:true,axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))};Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>[pauseTestPad]});`);
  const launches={arena:'CK.cfg.players=1;CK.start()',story:"CK.adventure.launch('banquet')",cup:'CK.cfg.players=1;CK.startCup()'};
+ // Restart is one press from the pause menu, and it is a new round with the same knights.
+ await run('CK.toMenu();'+launches.arena);await sleep(100);const first=await run('({id:CK.G().roundId,names:CK.G().ents.length})');await pad(9);await pad(13);
+ for(let i=0;i<2&&await run("document.activeElement.id!=='pauseRestart'");i++)await pad(14);
+ check('D-pad reaches Restart',await run("document.activeElement.id==='pauseRestart'"));await pad(0);await sleep(150);
+ check('A on Restart starts a fresh round',await run(`document.getElementById('pause').hidden&&!CK.G().demo&&!CK.G().over&&CK.G().roundId!==${JSON.stringify(first.id)}&&CK.G().ents.length===${first.names}`));
  for(const [format,launch]of Object.entries(launches)){
   await run('CK.toMenu();'+launch);await sleep(100);
   check(format+' starts a live match',await run(`!CK.G().demo&&!CK.G().over&&${format==='story'?"CK.G().mode==='campaign'":format==='cup'?'!!CK.cup()':'true'}`));
@@ -32,7 +37,12 @@ async function main(){
   await sleep(100);check(format+' simulation resumes',await run('CK.G().time')<before);
   await pad(9);await pad(1);check(format+' B resumes without quitting',await run("document.getElementById('pause').hidden&&!CK.G().demo"));
   await pad(9);await pad(9);check(format+' Menu resumes without quitting',await run("document.getElementById('pause').hidden&&!CK.G().demo"));
-  await pad(9);await pad(13);check(format+' D-pad down selects Quit without activating it',await run("document.activeElement.id==='quitBtn'&&!document.getElementById('pause').hidden"));await pad(14);check(format+' D-pad left selects Options',await run("document.activeElement.id==='matchOptions'"));
+  // Restart and Change setup are only offered where they make sense. Every button on show must be one the D-pad can reach.
+  await pad(9);const buttons=await run("[...document.querySelectorAll('#pause button')].filter(b=>b.getClientRects().length).map(b=>b.id)"),wanted=format==='arena'?['resumeBtn','pauseRestart','pauseSetup','matchOptions','quitBtn']:['resumeBtn','matchOptions','quitBtn'];
+  report[format+'Buttons']=buttons;check(format+' pause offers '+wanted.join(', '),buttons.join()===wanted.join());
+  const round=await run('CK.G().roundId'),walked=[];for(let i=0;i<4&&walked.at(-1)!=='quitBtn'&&walked.at(-1)!=='matchOptions';i++){await pad(13);walked.push(await run('document.activeElement.id'));}report[format+'Down']=walked;
+  if(format==='arena')check('arena D-pad down passes Restart or Change setup on the way',['pauseRestart','pauseSetup'].includes(walked[0]));
+  await pad(15);check(format+' D-pad reaches Quit without activating anything',await run(`document.activeElement.id==='quitBtn'&&!document.getElementById('pause').hidden&&CK.G().roundId===${JSON.stringify(round)}`));await pad(14);check(format+' D-pad left selects Options',await run("document.activeElement.id==='matchOptions'"));
   await pad(15);check(format+' D-pad right from Options selects Quit',await run("document.activeElement.id==='quitBtn'&&!document.getElementById('pause').hidden"));
   check(format+' controller selection has a visible focus outline',await run("document.body.dataset.input==='pad'&&parseFloat(getComputedStyle(document.activeElement).outlineWidth)>=3"));
   fs.writeFileSync(path.join(OUT,format+'-quit-focused.png'),Buffer.from((await send('Page.captureScreenshot',{format:'png'})).data,'base64'));

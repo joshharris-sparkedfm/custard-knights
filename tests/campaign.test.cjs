@@ -37,6 +37,41 @@ test('all story difficulties preserve health, objectives, checkpoints and legacy
  }
  assert.equal(C.normalize({difficulty:'__proto__'}).difficulty,'medium');
 });
+// One thumb swings, blocks and dashes, so a phone lost the Shield wall far more often than a keyboard did.
+test('by touch the shield wall guards take turns and warn for longer, and keys and pads are as they were',()=>{
+ const wall=byTouch=>{
+  const h=harness('rind');h.api.byTouch=()=>byTouch;h.c.run.boss.hp=4;h.tick(.01);
+  const guards=h.g.ents.filter(e=>e.campaignRole==='shield'),out={most:0,cuts:[],tell:[],sweep:0};
+  const since={};guards.forEach((e,i)=>Object.assign(e,{x:h.p.x+(i?90:-90),y:h.p.y,protect:0}));
+  for(let i=0;i<60*24;i++){
+   h.c.run.elapsed+=1/60;
+   for(const e of guards){const was=e.campaignTell,cut=h.c.input(e,1/60).atk;if(!was&&e.campaignTell)since[e.id]=i;if(cut){out.cuts.push([i/60,e.id]);out.tell.push((i+1-since[e.id])/60);}}
+   out.most=Math.max(out.most,guards.filter(e=>e.campaignTell).length);
+  }
+  h.p.x=100;h.p.y=100;h.tick(2.5);out.sweep=h.c.run.boss.timer;return out;
+ };
+ const keys=wall(false),touch=wall(true),near=(a,b)=>assert.ok(Math.abs(a-b)<.03,a+' and '+b);
+ assert.equal(keys.most,2,'both at once, as before');keys.tell.forEach(t=>near(t,.65));near(keys.sweep,1.15);
+ assert.equal(touch.most,1,'one at a time');assert.ok(touch.cuts.length>3);touch.tell.forEach(t=>near(t,.8));near(touch.sweep,1.4);
+ for(let i=1;i<touch.cuts.length;i++)assert.ok(touch.cuts[i][0]-touch.cuts[i-1][0]>1.3,'time to get back to Block');
+ // A guard used to swing while Rind's warning was up: one to block and one to dash, with one thumb.
+ for(const byTouch of [false,true]){
+  const h=harness('rind');h.api.byTouch=()=>byTouch;h.c.run.boss.hp=4;h.tick(.01);
+  const e=h.g.ents.find(e=>e.campaignRole==='shield'),b=h.c.run.boss;Object.assign(e,{x:h.p.x+90,y:h.p.y,protect:0});
+  const lifts=(step,timer)=>{Object.assign(b,{step,timer});Object.assign(e,{campaignTell:false,windLock:0});h.c.run.elapsed=2.4-e.id*.35;h.c.input(e,1/60);return !!e.campaignTell;};
+  assert.deepEqual([lifts('stalk',2),lifts('stalk',.6),lifts('warn',1),lifts('exhausted',2)],byTouch?[true,false,false,true]:[true,true,true,true]);
+ }
+ // Only this round changes. The first one is as it was on every device.
+ const first=harness('rind');first.api.byTouch=()=>true;first.tick(2.5);near(first.c.run.boss.timer,1.15);
+});
+// The rule above is only as good as what the page tells it.
+test('the page tells the campaign it is touch on a phone, and never for keys or a pad',()=>{
+ const page=require('node:fs').readFileSync(require.resolve('../index.html'),'utf8').replace(/\r/g,''),from=page.indexOf('ADVENTURE=CKCampaignIntegration.connect({'),body=page.slice(from,page.indexOf('\n});',from));assert.ok(from>0);
+ const told=/(?:^|[,\s])byTouch:(\(\)=>[^,\n]+)/.exec(body);assert.ok(told,'the page says nothing');
+ assert.deepEqual(['touch','kbm','pad'].map(INPUT=>new Function('INPUT','return ('+told[1]+')()')(INPUT)),[true,false,false]);
+ // And the campaign is handed what the page says, and nothing in between.
+ assert.match(require('node:fs').readFileSync(require.resolve('../game/campaign-integration.js'),'utf8'),/function connect\(engine,[^]*campaign\.begin\(id,g,engine,/);
+});
 test('story STEVE keeps readable fixed boss tells and punish windows; Easy gives longer windows',()=>{
  const windows=[];
  for(const difficulty of ['easy','medium','hard','steve']){
@@ -97,6 +132,44 @@ test('the instructor raises the bow before firing on the correct side, including
  }
 });
 test('arrow trial counts actual reflections, grants extra-feat window, keeps archer alive',()=>{const h=harness('biscuit');h.tick(2);assert.equal(h.g.proj.length,1);h.g.ents[1].dead=true;h.c.event('ko',{v:1,a:0,src:'bow'});assert.equal(h.g.ents[1].dead,false);for(let i=0;i<3;i++)h.c.event('reflect',{id:0});h.tick(.1);assert.equal(h.c.run.status,'playing');assert.ok(h.c.run.exitT>h.c.run.elapsed);for(let i=0;i<2;i++)h.c.event('reflect',{id:0});h.tick(.1);assert.equal(h.finished[0].won,true);assert.equal(h.finished[0].spoons[1],true);});
+test('three returned arrows win the Biscuit Test, whatever the extra seconds bring',()=>{
+ const ends={
+  bonked:h=>{h.p.hp=0;h.p.dead=true;h.c.event('ko',{v:0,a:1,src:'bow'});},
+  'out of time':h=>{h.g.time=0;h.tick(.1);},
+  'told to give up':h=>h.c.finish(false,'Left.'),
+ };
+ for(const [name,end] of Object.entries(ends)){
+  const h=harness('biscuit');delete h.c.save.results.biscuit;h.c.event('hit',{v:0,a:1,damage:1,src:'bow'});
+  for(let i=0;i<3;i++)h.c.event('reflect',{id:0});h.tick(.1);assert.equal(h.g.banner.title,'PRACTICE COMPLETE');
+  end(h);assert.equal(h.finished.length,1,name);assert.equal(h.finished[0].won,true,name);
+  assert.deepEqual(h.finished[0].spoons,[true,false,false],name);assert.deepEqual(h.c.save.results.biscuit.spoons,[true,false,false],name);
+ }
+ for(const [name,go] of Object.entries({'back to the map':h=>h.c.stop(),'try again':h=>h.c.begin('biscuit',h.g,h.api)})){
+  const h=harness('biscuit');delete h.c.save.results.biscuit;for(let i=0;i<3;i++)h.c.event('reflect',{id:0});h.tick(.1);
+  go(h);assert.deepEqual(h.c.save.results.biscuit?.spoons,[true,false,false],name);assert.equal(h.finished.length,0,name);
+  assert.deepEqual(C.normalize(JSON.parse(h.storage.data)).results.biscuit.spoons,[true,false,false],name);
+ }
+ const short=harness('biscuit');delete short.c.save.results.biscuit;for(let i=0;i<2;i++)short.c.event('reflect',{id:0});short.p.dead=true;short.c.event('ko',{v:0,a:1,src:'bow'});
+ assert.equal(short.finished[0].won,false,'two arrows is still a loss');
+});
+test('a Biscuit Test win is saved the moment it is won, and counted once when the run ends',()=>{
+ const kept=h=>C.normalize(JSON.parse(h.storage.data));
+ for(const [name,before] of Object.entries({'first win':undefined,'been here before':{spoons:[true,false,false],attempts:2,best:1,assisted:false}})){
+  const played=before?before.attempts:0,start=()=>{const h=harness('biscuit');if(before)h.c.save.results.biscuit={...before};else delete h.c.save.results.biscuit;h.c.select('biscuit');return h;};
+  const h=start();h.c.event('reflect',{id:0});h.c.event('reflect',{id:0});h.tick(.1);
+  assert.equal(kept(h).results.biscuit?.attempts||0,played,name+': two arrows save nothing');
+  h.c.event('reflect',{id:0});h.tick(.1);assert.equal(h.c.run.status,'playing');assert.equal(h.finished.length,0);
+  // The tab closes here: whatever is on the disk now is all there will ever be.
+  assert.deepEqual(kept(h).results.biscuit.spoons,[true,false,false],name);assert.equal(kept(h).results.biscuit.attempts,played+1,name);
+  h.tick(1);assert.equal(kept(h).results.biscuit.attempts,played+1,name+': saved once, not every frame');
+  h.c.event('reflect',{id:0});h.c.event('reflect',{id:0});h.tick(.1);
+  assert.equal(h.finished.length,1);assert.deepEqual(h.finished[0].added,before?[1,2]:[0,1,2],name+': the results still name every new spoon');
+  const end=kept(h);assert.deepEqual(end.results.biscuit.spoons,[true,true,true],name);assert.equal(end.results.biscuit.attempts,played+1,name+': one run, one attempt');
+  assert.equal(end.receipts.filter(r=>r===h.finished[0].receipt).length,1);if(before)assert.equal(end.results.biscuit.best,1);
+  const left=start();for(let i=0;i<3;i++)left.c.event('reflect',{id:0});left.tick(.1);left.c.stop();
+  assert.equal(kept(left).results.biscuit.attempts,played+1,name+': leaving does not count it twice');
+ }
+});
 test('bridge sequential checkpoints survive falls; third fall fails',()=>{const h=harness('bridge');h.p.x=1100;h.tick(.1);assert.equal(h.c.run.route,0);h.p.x=440;h.tick(.1);assert.equal(h.c.run.route,1);h.p.dead=true;h.c.event('ko',{v:0,src:'pit'});assert.equal(h.c.run.status,'playing');h.p.dead=false;h.c.event('respawn',{id:0});assert.equal(h.p.x,440);for(let i=0;i<2;i++)h.c.event('ko',{v:0,src:'pit'});assert.equal(h.finished[0].won,false);});
 test('bridge cannot finish by skipping gates; dash feat requires crossing the whole gap',()=>{const h=harness('bridge');h.p.x=300;h.p.dashT=.12;h.tick(.1);assert.notEqual(h.c.run.gapDash,true);h.p.x=380;h.tick(.1);assert.equal(h.c.run.gapDash,true);for(const x of [440,760,1100]){h.p.x=x;h.tick(.1);}h.tick(3);assert.equal(h.finished[0].won,true);assert.deepEqual(h.finished[0].spoons,[true,true,true]);});
 function advanceTools(h){for(let i=0;i<100&&h.c.run.phase===0;i++){h.p.x=h.c.run.tools.x;h.p.y=h.c.run.tools.y;h.tick(.1);}assert.equal(h.c.run.phase,1);}
@@ -276,6 +349,20 @@ test('the bakery promise protects exactly the chosen cook for one blow and survi
  }
 });
 
+// A block shoves both knights apart. The next swing used to fall short, so a good block counted for nothing.
+test('Bran and Whisk step back into reach as they swing, and other shields keep their distance',()=>{
+ const lean=(h,e)=>{Object.assign(e,{x:h.p.x+82,y:h.p.y,protect:0,campaignTell:true,windElapsed:.1});h.c.run.elapsed=2.4-e.id*.35;return h.c.input(e,.01);};
+ const bran=harness('guard');assert.ok(lean(bran,bran.c.run.guard).mx<-.5);assert.equal(bran.c.run.guard.campaignTell,true);
+ bran.c.run.guard.x=bran.p.x+58;assert.equal(bran.c.input(bran.c.run.guard,.01).mx||0,0,'close enough, so no shoving');
+ const mill=harness('stirling');advanceTools(mill);assert.ok(lean(mill,mill.c.run.whisk).mx<-.5);
+ const rind=harness('rind');rind.c.run.boss.hp=4;rind.tick(.01);const wall=rind.g.ents.find(e=>e.campaignRole==='shield');
+ assert.equal(lean(rind,wall).mx||0,0,'the shield wall is as it was');
+});
+test('the arrow lesson counts to five once three are home, never four out of three',()=>{
+ const h=harness('biscuit');assert.match(h.c.objective(),/0\/3 sent back/);
+ for(let i=0;i<3;i++)h.c.event('reflect',{id:0});h.tick(.1);h.c.event('reflect',{id:0});
+ assert.match(h.c.objective(),/^Extra spoon: 4\/5 sent back/);assert.doesNotMatch(h.c.objective(),/\/3/);
+});
 test('a prepared campaign cut drops guard, cancels on stun or range loss and gives one full warning on re-entry',()=>{
  const h=harness('guard'),r=h.c.run,e=r.guard;
  e.x=h.p.x+118;e.y=h.p.y;

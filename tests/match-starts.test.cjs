@@ -76,7 +76,7 @@ test('after that match Rematch and Change setup still show it, and still keep on
 test('a friend says which version they have, so the host may leave seats empty',()=>{
  const said=[],guest=page(),conn={peer:'pal',send:m=>said.push(m),on:(name,f)=>{if(name==='open')f();}};
  Object.assign(guest,{peer:1,conn});guest.NET.peer=1;vm.runInContext(line("  conn.on('open',()=>{if(NET.peer!==peer){conn.close();return;}try{conn.send({t:'hello'"),guest);assert.equal(said[0]?.t,'hello');
- const host=(hello)=>{const c=page();c.NET={role:'host',players:[{id:'host'}],conns:new Map()};vm.runInContext(line('function oldRoomGuest('),c);Object.assign(c,{d:hello,conn:{peer:'pal',send(){},close(){}}});vm.runInContext('(()=>{'+line(" if(d.t==='hello')")+'})()',c);assert.equal(c.NET.players.length,2);return c.oldRoomGuest();};
+ const host=(hello)=>{const c=page();c.NET={role:'host',players:[{id:'host'}],conns:new Map()};vm.runInContext(line('function oldRoomGuest(')+line('function dropOldLine('),c);Object.assign(c,{d:hello,conn:{peer:'pal',send(){},close(){}}});vm.runInContext('(()=>{'+line(" if(d.t==='hello')")+'})()',c);assert.equal(c.NET.players.length,2);return c.oldRoomGuest();};
  assert.equal(host(JSON.parse(JSON.stringify(said[0]))),false);
  const {rosterVersion,...old}=said[0];assert.equal(rosterVersion,1);assert.equal(host(old),true,'a friend on an old version still gets a full house');
 });

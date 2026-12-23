@@ -7131,17 +7131,30 @@ async function hostOnline(){
  try{open();}catch(e){if(onlineRecovery.isCurrent(token))onlineFailure('Could not open online play. Try again or play locally.');}
 }
 // A device that dies says nothing. The browser waits about 15 seconds before it calls the line failed, and PeerJS
-// does not listen for that. A hiccup of a few seconds comes back by itself, so nobody is thrown out for one.
-function whenLineDies(conn,gone){const line=conn.peerConnection;line?.addEventListener?.('connectionstatechange',()=>{if(line.connectionState==='failed')gone();});}
+// does not listen for that. The same line often comes back when a phone wakes, so outside a match there is time for
+// it to. A guest in the lobby waits longest, because a host may only have gone to send somebody the room code.
+const lineWait=()=>G&&!G.demo&&!G.over?0:NET.role==='client'&&!$('lobby').hidden?180:45,quietLine=conn=>/^(disconnected|failed)$/.test(conn?.peerConnection?.connectionState);
+function whenLineDies(conn,gone,quiet=()=>{}){
+ const line=conn.peerConnection;let timer=0,waited=0;
+ line?.addEventListener?.('connectionstatechange',()=>{
+  if(line.connectionState==='connected'&&timer){clearInterval(timer);timer=0;quiet(false);}
+  if(line.connectionState!=='failed'||timer)return;
+  if(!lineWait()){gone();return;}
+  // Counted a second at a time, so a device that slept through it does not wake up out of patience.
+  waited=0;quiet(true);timer=setInterval(()=>{if(++waited<lineWait())return;clearInterval(timer);timer=0;gone();},1000);
+ });
+}
 function acceptSequence(state,seq){
  // Old peers omit sequence numbers. Once numbered, never fall back mid-round.
  return seq===undefined?state.wireSeq===undefined:Number.isSafeInteger(seq)&&seq>(state.wireSeq||0);
 }
+// The same friend, back on a new line before the old one is given up for dead.
+function dropOldLine(name){const old=NET.players.find(p=>p.name===name&&quietLine(NET.conns.get(p.id))),line=old&&NET.conns.get(old.id);if(line){hostDrop(old.id);line.close();}}
 function hostRecv(conn,d){
  if(!d||typeof d!=='object'||NET.role!=='host'||NET.conns.get(conn.peer)!==conn) return;
  if(d.t==='kit'){const player=NET.players.find(p=>p.id===conn.peer);if(player&&d.kit&&typeof d.kit==='object'&&!Array.isArray(d.kit))player.kit=cleanKit(d.kit);return;}
  if(d.t==='cup-ready'){if(CUP&&d.cupId===CUP.id&&d.round===CUP.round&&typeof d.ready==='boolean'){CKCup.ready(CUP,'peer:'+conn.peer,d.choice,d.ready);syncCup();}return;}
- if(d.t==='hello'){ if(NET.players.some(p=>p.id===conn.peer)) return; if(NET.players.length+cfg.players>8){NET.conns.delete(conn.peer);conn.send({t:'full',why:'That room is full.'});setTimeout(()=>conn.close(),500);return;} NET.players.push({id:conn.peer,name:String(d.name||'Knight').slice(0,14),kit:cleanKit(d.kit),arenaSizeVersion:d.arenaSizeVersion===1?1:0,rosterVersion:d.rosterVersion===1?1:0}); const cup=CUP&&CUP.status!=='complete';if(cup)cupReturn(); sendLobby(); if(G&&!G.demo&&(!cup||cupAllowsPeer(conn.peer)))conn.send({t:'wait',next:true}); if(cup)syncCup(); }
+ if(d.t==='hello'){ if(NET.players.some(p=>p.id===conn.peer)) return; const name=String(d.name||'Knight').slice(0,14);dropOldLine(name);if(NET.players.length+cfg.players>8){NET.conns.delete(conn.peer);conn.send({t:'full',why:'That room is full.'});setTimeout(()=>conn.close(),500);return;} NET.players.push({id:conn.peer,name,kit:cleanKit(d.kit),arenaSizeVersion:d.arenaSizeVersion===1?1:0,rosterVersion:d.rosterVersion===1?1:0}); const cup=CUP&&CUP.status!=='complete';if(cup)cupReturn(); sendLobby(); if(G&&!G.demo&&(!cup||cupAllowsPeer(conn.peer)))conn.send({t:'wait',next:true}); if(cup)syncCup(); }
  else if(d.t==='in'&&G&&!G.demo&&!G.over&&d.roundId===G.roundId&&G.ents.some(e=>e.netId===conn.peer)&&Array.isArray(d.i)&&(d.i.length===7||d.i.length===8)&&d.i.every(Number.isFinite)&&(d.i.length===7||Math.abs(d.i[7])<=Math.PI||d.i[7]===4)){ const i=d.i;
   if(!Number.isSafeInteger(i[5])||i[5]<0||!Number.isSafeInteger(i[6])||i[6]<0)return;
   const L=NET.latch[conn.peer]||(NET.latch[conn.peer]={an:0,dn:0});
@@ -7245,7 +7258,7 @@ async function joinOnline(raw){
  peer.on('open',()=>{
   if(!onlineRecovery.isCurrent(token)||NET.peer!==peer)return;
   let conn;try{conn=peer.connect(PEER_PREFIX+code,{serialization:'json',reliable:true});}catch(e){onlineFailure('Could not connect to room '+code+'. Try again.');return;}NET.conn=conn;
-  conn.on('open',()=>whenLineDies(conn,()=>{if(NET.peer===peer)onlineFailure('Connection to the host was lost. '+onlineRoundStatus(),'disconnected');}));
+  conn.on('open',()=>whenLineDies(conn,()=>{if(NET.peer===peer)onlineFailure('Connection to the host was lost. '+onlineRoundStatus(),'disconnected');},quiet=>{if(NET.peer===peer)lobbyMsg(quiet?'The host has gone quiet. Waiting for them to come back. You can leave at any time.':roomLine());}));
   conn.on('open',()=>{if(NET.peer!==peer){conn.close();return;}try{conn.send({t:'hello',name:myName(),kit:loadProfile(1),arenaSizeVersion:1,rosterVersion:1});lobbyMsg('Room reached. Waiting for the host to admit you… You can cancel.');}catch(e){onlineFailure('Could not reach the host. Try again.');}});
   conn.on('data',d=>{if(NET.peer===peer&&NET.conn===conn)clientRecv(d);});
   conn.on('error',()=>{if(NET.peer===peer)onlineFailure('Connection to the host was lost. '+onlineRoundStatus(),'disconnected');});
@@ -7259,13 +7272,14 @@ function waitLine(){
  const round=CUP.round+1,mine=CUP.players.find(p=>p.peer===NET.peer?.id&&p.connected);
  return `The Custard Cup is on round ${round} of 3. `+(!mine?'You can join the next Cup.':'Your seat '+(mine.points?'and '+some(mine.points,'point')+' are':'is')+' safe.'+(round<3?' You play again in round '+(round+1)+'.':''));
 }
+const roomLine=()=>NET.waiting?waitLine():'Connected. Waiting for the host to start. You can leave at any time.';
 function showWaiting(){NET.waiting||=true;cupUI.hide();showLobby();lobbyMsg(waitLine());}
 function validNetSetupShape(s){ return s&&(s.arenaSize===undefined||s.arenaSize==='classic'||s.arenaSize==='roomier')&&typeof s.roundId==='string'&&s.roundId.length>0&&s.roundId.length<=100&&Object.hasOwn(MAPS,s.mapKey)&&Object.hasOwn(MODES,s.mode)&&Array.isArray(s.ents)&&s.ents.length>=2&&s.ents.length<=8&&s.ents.every(e=>e&&typeof e==='object'&&Number.isInteger(e.human)&&e.human>=0&&e.human<=8)&&(!s.cup||CKCup.validState(s.cup)); }
 function validNetSetup(s){return validNetSetupShape(s)&&s.ents.filter(e=>e.netId===NET.peer.id).length===1;}
 function clientRecv(d){
  if(NET.role!=='client'||!d||typeof d!=='object') return;
  if(d.t==='cup'){receiveCup(d.state);return;}
- if(d.t==='lobby'){admitOnline();productJoinEnd('join_succeeded');NET.code=String(d.code||NET.code);NET.players=(Array.isArray(d.players)?d.players:[]).map(p=>({name:String(p&&p.name||'Knight').slice(0,14)}));renderLobby();lobbyMsg(NET.waiting?waitLine():'Connected. Waiting for the host to start. You can leave at any time.');}
+ if(d.t==='lobby'){admitOnline();productJoinEnd('join_succeeded');NET.code=String(d.code||NET.code);NET.players=(Array.isArray(d.players)?d.players:[]).map(p=>({name:String(p&&p.name||'Knight').slice(0,14)}));renderLobby();lobbyMsg(roomLine());}
  else if(d.t==='full'){onlineFailure(String(d.why||'That room is full.'),'full');}
  else if(d.t==='wait'){ NET.waiting=d.next===true?'next':true;lobbyMsg(waitLine()); }
  else if(d.t==='start'&&validNetSetupShape(d.setup)&&d.setup.cup&&!d.setup.ents.some(e=>e.netId===NET.peer.id)){receiveCup(d.setup.cup);showWaiting();}

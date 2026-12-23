@@ -119,7 +119,7 @@
   function startProductRound(){const me=localPlayer();if(!me||me.bot||!snap||snap.status!=='playing')return;if(productRound&&!productRound.complete)return;award=null;productRound={roundId:productToken(),format:'faction',mode:snap.mode,difficulty:snap.difficulty||'medium',humanCount:snap.players.filter(p=>!p.bot).length,botCount:snap.players.filter(p=>p.bot).length,online,joinedLate:!!(online&&snap.elapsed>1)};report('round_started',{...productRound});}
   function productAction(cmd,pad){if(!productRound||productRound.complete||productRound.action||!snap||snap.status!=='playing'||!localPlayer()?.alive)return;const action=cmd.attack||cmd.heavy?'attack':cmd.dash?'dash':cmd.guard?'block':cmd.ability?'interact':Math.hypot(cmd.moveX||0,cmd.moveY||0)>.18?'move':null;if(!action)return;productRound.action=true;const padUsed=pad&&(Math.hypot(pad.axes[0]||0,pad.axes[1]||0)>.18||[0,1,2,6,7].some(i=>pad.buttons[i]?.pressed));report('first_meaningful_action',{roundId:productRound.roundId,format:'faction',action,input:padUsed?'gamepad':'keyboard'});}
   function finishProductRound(){if(!productRound||productRound.complete)return;const me=localPlayer();if(!me)return;productRound.complete=true;earnHonours(me);const {action,complete,...fields}=productRound;report('round_completed',{...fields,result:snap.winner==='draw'?'draw':snap.winner===me.team?'win':'loss'});}
-  const mapCanvas=el('canvas'),mini=el('canvas'),shadows=el('canvas');let mapKey='';
+  const mapCanvas=el('canvas'),mini=el('canvas'),shadows=el('canvas'),radar=el('canvas');let mapKey='';
   const fieldReady=root.CKRenderer.watch([canvas,mapCanvas,mini],()=>{mapKey=''});
   function button(text,fn,primary){const b=el('button',text,primary?'ck-primary':'');b.type='button';b.onclick=fn;return b;}
   function field(label,n){const l=el('label',label);l.appendChild(n);return l;}
@@ -449,7 +449,7 @@
    ceremony=null;root.CKFactionArt.leave?.();mapKey='';
    // A full terrain canvas alone holds 22 MiB. Return its backing store
    // alongside the decoded image when leaving or returning to setup.
-   for(const surface of [canvas,mapCanvas,mini,shadows]){
+   radarKey='';for(const surface of [canvas,mapCanvas,mini,shadows,radar]){
     if(surface.width>1)surface.width=1;
     if(surface.height>1)surface.height=1;
    }
@@ -905,9 +905,11 @@
    if(online||open)hits.tick(dt);
   }
   // A big blow stops the picture for a moment. The battle itself never waits.
+  let heldAs='';
   function drawHeld(dt){
    const now=snap;if(!hits)return draw(dt);
-   snap=hits.view(now);try{draw(hits.held?0:dt);}finally{snap=now;}
+   const still=hits.held?viewW+'/'+viewH+'/'+dpr:'';if(still&&still===heldAs&&mapKey)return;heldAs=still;
+   snap=hits.view(now);try{draw(still?0:dt);}finally{snap=now;}
   }
   function watchHerald(dt){
    const me=localPlayer(),herald=options.herald;if(!herald||!me)return;
@@ -1114,7 +1116,7 @@
      CKTournamentArt.inlay(ctx,house==='rice'?3:house==='angel'?2:1,cp.x,cp.y,158,121);ctx.restore();
     }
    }
-   (snap.castles||[]).forEach(b=>{ctx.save();hits?.nudge(ctx,'wall/'+b.team,hush);castle(ctx,b);ctx.restore();});for(const f of snap.flags||[]){if((snap.mode||modeSelect.value)!=='ctf')break;const color=TEAM[f.team].color;groundMarks(ctx,f.homeX,f.homeY,43,color);
+   const rocking=hits?.rocking;(snap.castles||[]).forEach(b=>{if(!rocking)return castle(ctx,b);ctx.save();hits.nudge(ctx,'wall/'+b.team,hush);castle(ctx,b);ctx.restore();});for(const f of snap.flags||[]){if((snap.mode||modeSelect.value)!=='ctf')break;const color=TEAM[f.team].color;groundMarks(ctx,f.homeX,f.homeY,43,color);
     if(f.carrier||f.dropped){
      ctx.save();ctx.globalAlpha=.72;CKTournamentArt.inlay(ctx,TEAM[f.team].id==='rice'?3:TEAM[f.team].id==='angel'?2:1,f.homeX,f.homeY,62,46);ctx.restore();
     }
@@ -1184,7 +1186,7 @@
      rig.draw(ctx,cook,cook.size);ctx.restore();
     }
    }
-   for(const p of visible){const color=TEAM[p.team].color;const drawn=drawCache.get(p.id);ctx.save();ctx.translate(drawn.x,drawn.y);hits?.nudge(ctx,p.id,hush);
+   for(const p of visible){const color=TEAM[p.team].color;const drawn=drawCache.get(p.id);ctx.save();ctx.translate(drawn.x,drawn.y);if(rocking)hits.nudge(ctx,p.id,hush);
     const depth=models.get(p)?.waterDepth;
     if(depth)root.CKFactionArt.wake(ctx,p,depth,time,!!p.riding);
     if(mode==='ctf'){
@@ -1244,7 +1246,7 @@
     if(!CKTournamentArt.feast(ctx,0,0,0,175))CKTournamentArt.piece(ctx,7,0,0,154);
     ctx.restore();
    }
-   ctx.restore();drawObjectiveMarkers(me);drawMinimap(w,me);
+   ctx.restore();drawObjectiveMarkers(me);layMinimap(w,me);
    if(me&&!me.alive&&snap.status==='playing'&&me.respawn>0){
     const compact=viewW<600,margin=compact?10:18,mapWidth=minimapWidth();
     const between=thumbs?.active,width=Math.min(448,viewW-(between?380:mapWidth+32+margin));
@@ -1409,7 +1411,19 @@
   // Keep the bell header and map below the knight at the south rail.
   // Camera scale changes twice, independently of the HTML layout.
   function minimapWidth(){return thumbs?.active&&viewH<520?118:viewW<800?140:viewW<1120?172:208;}
-  function drawMinimap(w,me){
+  // The little map is painted on a sheet of its own twenty times a second and laid down every frame.
+  // A knight crosses less than half a pixel of it in that time.
+  let radarTurn=0,radarKey='';
+  function layMinimap(w,me){
+   const width=minimapWidth(),height=width*w.height/w.width,x=viewW-width-16,y=thumbs?.active?(snap.bell?133:104):viewH-height-25,head=snap.bell?57:26;
+   const left=Math.floor((x-9)*dpr)/dpr,top=Math.floor((y-head-3)*dpr)/dpr,wide=Math.ceil((width+20)*dpr),high=Math.ceil((height+head+14)*dpr),key=[left,top,wide,high,!!snap.bell].join();
+   if(key!==radarKey||++radarTurn>2){
+    const c=radar.getContext('2d');radarTurn=0;if(key!==radarKey){radar.width=wide;radar.height=high;radarKey=key;}
+    c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,wide,high);c.setTransform(dpr,0,0,dpr,-left*dpr,-top*dpr);drawMinimap(w,me,c);
+   }
+   ctx.drawImage(radar,left,top,wide/dpr,high/dpr);
+  }
+  function drawMinimap(w,me,ctx){
    const width=minimapWidth(),height=width*w.height/w.width,x=viewW-width-16,y=thumbs?.active?(snap.bell?133:104):viewH-height-25;
    const sx=width/w.width,sy=height/w.height,mode=snap.mode||modeSelect.value,bell=snap.bell;
    const head=bell?57:26;

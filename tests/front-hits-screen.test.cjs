@@ -16,7 +16,7 @@ const SCREENS=[[1280,720,[378,16,864,74],[17,16,378,74],[866,14,1156,74],0],[932
  [740,360,[16,7,456,51],[16,56,202,104],[230,288,500,354],1],[667,375,[16,7,456,51],[16,56,202,104],[186,303,480,369],1],[568,320,[16,7,387,51],[16,56,202,104],[186,248,382,314],1],[390,844,[16,12,265,78],[16,84,202,132],[16,640,374,700],1]];
 function stageUp({screen=SCREENS[0],mode='brawl',size=4,hits=true,seed,shake=1,flash=true,role='vanguard'}={}){
  const [width,height,score,task,foot,thumbs]=screen;
- let now=1000,queue=[],made=null;const nodes=[],listeners={},stage=H.stage(),SET={herald:true,shake,flash},shown=[],captions=[],marks=[],moved=[],sounds=[];
+ let now=1000,queue=[],made=null;const nodes=[],listeners={},stage=H.stage(),SET={herald:true,shake,flash},shown=[],captions=[],marks=[],moved=[],sounds=[],wiped=[];
  const at=([l,t,r,b])=>({left:l,top:t,right:r,bottom:b,width:r-l,height:b-t}),round=(right,bottom,s)=>at([width-right-s,height-bottom-s,width-right,height-bottom]);
  const boxes={'ck-battle-score':at(score),'ck-battle-objective':at(task),'ck-battle-vitals':at(foot),'ck-battle-bottom':at([0,foot[1],width,height]),'ck-battle-tools':at([width-(thumbs?160:116),10,width-12,thumbs?44:74]),
   ...(thumbs?{'ck-thumb ck-thumb-atk':round(14,20,94),'ck-thumb ck-thumb-dash':round(118,12,68),'ck-thumb ck-thumb-block':round(104,92,66),'ck-thumb ck-thumb-skill':round(22,119,62),'ck-thumb-ring':at([16,height-146,146,height-16])}:{})};
@@ -38,7 +38,7 @@ function stageUp({screen=SCREENS[0],mode='brawl',size=4,hits=true,seed,shake=1,f
   contains(x){for(let n=x;n;n=n.parentElement)if(n===this)return true;return false;}
   closest(){return null;}
   matches(){return false;}
-  getContext(){return this.pen||=pen(this.className==='ck-battle-canvas'?{translate:(x,y)=>{moved.push([x,y]);}}:{});}
+  getContext(){return this.pen||=pen(this.className==='ck-battle-canvas'?{translate:(x,y)=>{moved.push([x,y]);}}:{clearRect:(x,y,w)=>{wiped.push(w);}});}
   getClientRects(){return this.hidden||!boxes[this.className]?[]:[1];}
   getBoundingClientRect(){return boxes[this.className]||at([0,0,0,0]);}
   querySelector(s){return this.children.find(c=>c.tagName===s.toUpperCase())||this.children.map(c=>c.querySelector(s)).find(Boolean);}
@@ -70,7 +70,7 @@ function stageUp({screen=SCREENS[0],mode='brawl',size=4,hits=true,seed,shake=1,f
  const wade=()=>{const q=state.players.find(p=>p.alive&&p.team!==me.team&&p.x>500&&p.x<2700);if(q&&me.alive)Object.assign(me,{x:q.x-48,y:q.y});me.hp=me.maxHp;};
  // Everybody else goes to his own corner, so the only blows are the ones a test makes.
  const park=()=>{for(const p of state.players)if(p!==me)Object.assign(p,{x:p.team==='custardia'?200:3000,y:1700});me.hp=me.maxHp;me.protection=0;};
- return {api,state,me,run,park,wade,press:k=>key('keydown',k),lift:k=>key('keyup',k),you,shown,captions,sounds,stage,moved,boxes,nodes,thumbs,width,height,hits:made};
+ return {api,state,me,run,park,wade,press:k=>key('keydown',k),lift:k=>key('keyup',k),you,shown,captions,sounds,stage,moved,wiped,boxes,nodes,thumbs,width,height,hits:made};
 }
 const both=(a,b)=>Math.min(Math.min(a.right,b.right)-Math.max(a.left,b.left),Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top));
 const rect=b=>({left:b.x-b.w/2,right:b.x+b.w/2,top:b.y-b.h/2,bottom:b.y+b.h/2});
@@ -129,6 +129,14 @@ test('with shake or flashing turned off the view is never pushed about',()=>{
   const push=h.moved.filter((m,i)=>i&&h.moved[i-1][0]===h.width/2&&h.moved[i-1][1]===h.height/2&&Math.abs(m[0])<40).map(m=>Math.abs(m[0])),most=Math.max(0,...push);
   assert.equal(most>2,pushed,`shake ${shake}, flashing ${flash}: pushed ${most.toFixed(1)}`);
  }
+});
+test('while the picture is held it is left alone, and the little map is painted one frame in three',()=>{
+ const h=stageUp();Object.assign(h.me,{x:1300,y:900});h.run(9,h.park);h.wiped.length=0;h.run(30,h.park);assert.equal(h.wiped.length,10,'the map, over thirty frames');
+ h.hits.show.add(blow(h,h.me.x+50,h.me.y),h.me);h.run(1,h.park);assert.ok(h.hits.held);h.moved.length=0;let still=0;
+ h.run(12,()=>{h.park();if(h.hits.held)still++;});
+ assert.ok(still>=4,'held for '+still);
+ // Every frame that is drawn moves to the middle of the screen once.
+ const frames=h.moved.filter(m=>m[0]===h.width/2&&m[1]===h.height/2).length;assert.ok(frames>=5&&frames<=12-still+1,`${frames} of 12 frames drawn, ${still} held`);
 });
 test('the thumb button says when to let go',()=>{
  const h=stageUp({screen:SCREENS[2]}),b=h.nodes.find(n=>n.className==='ck-thumb ck-thumb-atk'),thumb=k=>{for(const f of b.on[k])f({pointerId:5,preventDefault(){}});};

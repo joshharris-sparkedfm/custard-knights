@@ -33,7 +33,7 @@
    if(!was||!old||gap<0||gap>1.2||s.mode!==was.mode||was.players.length!==s.players.length){reset(s);return [];}
    const out=[],mine=me.team,fresh=[],news=s.projectiles.filter(b=>b.id>last),slack=clamp((gap-1/60)*220,0,16);
    for(const e of s.effects)if(e.id>last)fresh.push(e);
-   const pairs=[];for(let i=0;i<s.players.length;i++){const q=s.players[i];if(q.team!==mine&&was.players[i].id===q.id&&was.players[i].alive)pairs.push([q,was.players[i]]);}
+   let twos=null;const pairs=()=>{if(!twos){twos=[];for(let i=0;i<s.players.length;i++){const q=s.players[i],o=was.players[i];if(q.team!==mine&&o.id===q.id&&o.alive)twos.push([q,o]);}}return twos;};
    const fell=(q,o)=>!q.alive||q.deaths>o.deaths,lost=(q,o)=>Math.max(0,o.hp-(fell(q,o)?0:q.hp));
    const mark=(q,o,kinds)=>fresh.some(e=>e.team===mine&&kinds.includes(e.kind)&&(e.x===q.x&&e.y===q.y||Math.min(far(e,q),far(e,o))<6+slack*2));
    const near=(kind,team,at,r)=>fresh.find(e=>e.kind===kind&&e.team===team&&far(e,at)<r);
@@ -57,7 +57,7 @@
    }
    function strike(f,strict){
      const landed=[],resting=!a||a.phase==='recovery';let shut=null;
-     for(const [q,o] of pairs){
+     for(const [q,o] of pairs()){
       const dx=o.x-me.x,dy=o.y-me.y,d=Math.min(Math.hypot(dx,dy),far(q,me));
       if(d>190||swing.hit.has(q.id))continue;
       if(!swing.near||d<swing.near.d)swing.near={d,x:q.x,y:q.y};
@@ -89,7 +89,7 @@
    const used=me.abilityCooldown>old.abilityCooldown+.5;
    if(used&&me.role==='vanguard'){
     const hit=[];let close=false;
-    for(const [q,o] of pairs){
+    for(const [q,o] of pairs()){
      const d=Math.min(far(q,me),far(o,me));if(d<190)close=true;
      if(d>SHOVE.reach+slack)continue;
      const took=lost(q,o),turn=Math.atan2(o.y-me.y,o.x-me.x)-me.angle,off=Math.abs(Math.atan2(Math.sin(turn),Math.cos(turn)));
@@ -113,7 +113,7 @@
    if(used&&me.role==='ranger')claim('arrow','power');
    if(used&&me.role==='engineer')claim('bomb','bomb');
    if(a?.kind==='arrow'&&a.phase!=='windup'&&!(old.attack?.kind==='arrow'&&old.attack.phase!=='windup'&&a.progress>=old.attack.progress))claim('arrow','arrow');
-   const flying=new Map();for(const b of s.projectiles)if(shots.has(b.id)||bombs.has(b.id)||b.kind==='bomb'&&b.id>last)flying.set(b.id,b);
+   const flying=new Map();if(shots.size||bombs.size||news.length)for(const b of s.projectiles)if(shots.has(b.id)||bombs.has(b.id)||b.kind==='bomb'&&b.id>last)flying.set(b.id,b);
    for(const [id,k] of shots){
     const b=flying.get(id),gone=!b;
     if(b&&b.team!==mine){shots.delete(id);out.push({type:'sent',how:k.how,key:'p'+id,big:k.how!=='arrow',x:b.x,y:b.y});if(b.kind==='bomb')bombs.set(id,{born:k.born});continue;}
@@ -122,7 +122,7 @@
      if(b){Object.assign(k,{x:b.x,y:b.y,angle:b.angle});continue;}
      shots.delete(id);
      const bang=fresh.filter(e=>e.kind==='blast'&&e.team===mine).sort((p,q)=>far(p,end)-far(q,end))[0]||end,hit=[];
-     for(const [q,o] of pairs){
+     for(const [q,o] of pairs()){
       if(Math.min(far(q,bang),far(o,bang))>BLAST+slack)continue;
       const took=lost(q,o),most=worth(s,q,BOOM);if(!(took>0||mark(q,o,['hit'])))continue;
       hit.push(target(q,o,Math.min(took||most,most),fell(q,o),{...extra(q,o),shut:!fell(q,o)&&took<most*.5&&(o.guarding||q.guarding)}));
@@ -134,7 +134,7 @@
      continue;
     }
     const dx=end.x-k.x,dy=end.y-k.y,long=Math.hypot(dx,dy)||1,hit=[],on=[];
-    for(const [q,o] of pairs){
+    for(const [q,o] of pairs()){
      if(k.hit.has(q.id))continue;
      const u=clamp(((o.x-k.x)*dx+(o.y-k.y)*dy)/(long*long),0,1),d=Math.min(Math.hypot(o.x-k.x-dx*u,o.y-k.y-dy*u),Math.hypot(q.x-k.x-dx*u,q.y-k.y-dy*u));
      if(d>=25+slack||!gone&&k.how!=='power'||!mark(q,o,['hit']))continue;
@@ -156,7 +156,7 @@
     }
    }
    // Your shield sent one back, so from now on it is yours.
-   for(const b of s.projectiles)if(b.team===mine&&b.id<=last&&!shots.has(b.id)){
+   if(me.guarding||old.guarding||a?.kind==='bash')for(const b of s.projectiles)if(b.team===mine&&b.id<=last&&!shots.has(b.id)){
     const o=was.projectiles.find(p=>p.id===b.id);
     if(o&&o.team!==mine&&far(b,me)<100+FAST.arrow*gap&&(me.guarding||old.guarding||a?.kind==='bash')&&(near('volley',mine,me,110)||near('parry',mine,me,60)))
      shots.set(b.id,{how:b.kind==='bomb'?'bomb':'arrow',x:b.x,y:b.y,angle:b.angle,born:s.elapsed,hit:new Set()});
@@ -168,7 +168,7 @@
     const sure=x=>by?.(x[1].id)===me.id?0:1;
     for(const [,t] of kos.sort((x,y)=>sure(x)-sure(y)).slice(kills))t.ko=false;
    }else for(let n=kos.length;n<kills;n++){
-    const spare=pairs.filter(([q,o])=>fell(q,o)&&!kos.some(([,t])=>t.id===q.id)),told=spare.find(([q])=>by?.(q.id)===me.id)||spare.sort((p,q)=>far(p[1],me)-far(q[1],me))[0];
+    const spare=pairs().filter(([q,o])=>fell(q,o)&&!kos.some(([,t])=>t.id===q.id)),told=spare.find(([q])=>by?.(q.id)===me.id)||spare.sort((p,q)=>far(p[1],me)-far(q[1],me))[0];
     if(!told)break;
     const t=target(told[0],told[1],lost(...told),true,extra(...told)),m={type:'land',how:'other',key:'k'+ ++count,x:me.x,y:me.y,targets:[t]};out.push(m);kos.push([m,t]);
    }
@@ -180,7 +180,7 @@
     const foe=k=>k!==mine&&k!==null,bang=fresh.find(e=>e.kind==='blast'&&foe(e.team)&&far(e,old)<BLAST+8+slack);
     if(bang&&took>4){const h=say('bomb',bang);h.shut=shut(BOOM*.75);return h;}
     let near=null;
-    for(const [q,o] of pairs){
+    for(const [q,o] of pairs()){
      const d=Math.min(far(q,me),far(o,old));if(d>SHOVE.reach+30)continue;
      const lent=q.attack&&(q.attack.kind==='heavy'||q.attack.kind==='bash')?q:o.attack&&(o.attack.kind==='heavy'||o.attack.kind==='bash')?o:null;
      if(lent&&(lent.attack.kind==='bash'?me.stun>old.stun+.15:took>=20)){
@@ -309,7 +309,7 @@
    if(m.type==='parry'){reacts.set(me.id,{t:0,max:.4,ux:Math.sign(me.x-m.x)||1,uy:0,push:7,hop:0});speak('parry','steel',3.6,26,m,m);jolt(me.x-m.x,me.y-m.y,4);return [['parry',1]];}
    if(m.type==='sent'){speak('sent','steel',3.5,24,m,m);return [['parry',.8]];}
    if(m.type==='safe'||m.type==='dodge'){speak(m.type,m.type==='safe'?'steel':'pale',3,24,m,m);return m.type==='safe'?[['block',.6]]:[['whiff',1]];}
-   if(m.type==='miss'){if(m.close)speak(m.how==='bomb'?'empty':'miss','pale',3,m.how==='bomb'?26:24,m,m);return m.how==='power'?[['whiff',.7]]:[['whiff',1],['droop',m.close?.4:0]];}
+   if(m.type==='miss'){if(m.close)speak(m.how==='bomb'?'empty':'miss','pale',3,m.how==='bomb'?26:24,m,m);return [['whiff',m.how==='power'?.7:1]];}
    if(m.type==='hurt'){
     hurt={angle:m.angle,how:m.how,t:0,max:1,ko:m.ko};jolt(-Math.cos(m.angle),-Math.sin(m.angle),m.how==='bomb'?9:6);
     if(!m.ko)speak('by'+m.how[0].toUpperCase()+m.how.slice(1),'red',4,24,{x:me.x+Math.cos(m.angle)*74,y:me.y+Math.sin(m.angle)*74,near:true},m);
@@ -338,12 +338,12 @@
  // Beside the knight it is about, never on you, your label, a notice or a button. No room, no word.
  // at: his head and feet on screen. you: your own box, label and all. walls: everything else in the way.
  function place({w,h,at,you,walls,W,H,keep,low,near}){
-  const m=5,hits=(x,y)=>[you,...walls].some(b=>b&&x+w/2+2>b.left&&x-w/2-2<b.right&&y+h/2+2>b.top&&y-h/2-2<b.bottom),out=you&&at.x<(you.left+you.right)/2?-1:1;
+  const m=5,inside=(b,x,y)=>b&&x+w/2+2>b.left&&x-w/2-2<b.right&&y+h/2+2>b.top&&y-h/2-2<b.bottom,hits=(x,y)=>inside(you,x,y)||walls.some(b=>inside(b,x,y)),out=you&&at.x<(you.left+you.right)/2?-1:1;
   const beside=out>0?Math.max(at.x,you?you.right+w/2+4:-1e9):Math.min(at.x,you?you.left-w/2-4:1e9),up=at.top-h/2-4;
   const spots=[[beside,up],[at.x,up],[beside,up-h*.8],[beside,(at.top+at.foot)/2],[beside,at.foot+h/2+6],[at.x,at.foot+h/2+6],[you?you.left+you.right-beside:beside,up],
    ...(you?[[at.x,you.top-h/2-4],[at.x,you.bottom+h/2+4],[you.right+w/2+4,(you.top+you.bottom)/2],[you.left-w/2-4,(you.top+you.bottom)/2]]:[])];
   // A knight on his way over the hedge needs the air above him, so his word goes underneath.
-  const first=low?[4,5,3,0,1,2]:[],order=[...new Set([...(keep>=0&&keep<spots.length?[keep]:[]),...first,...spots.keys()])];
+  const first=low?[4,5,3,0,1,2]:[],order=[...(keep>=0&&keep<spots.length?[keep]:[]),...first,...spots.keys()];
   for(const i of order){
    // On your far side it would point away from the blow.
    if(near&&you&&(i===6||i===(out>0?10:9)))continue;
@@ -380,6 +380,14 @@
   c.strokeStyle=INK;c.lineWidth=size*(burst?.2:.24);c.strokeText(text,0,size*.03);c.fillStyle=ink;c.fillText(text,0,size*.03);
   return {canvas,w,h};
  }
+ // The same for a burst and for the number that comes off a bar. half: how far it reaches from its middle.
+ function stamp(make,wide,high,scale,paint){const canvas=make(),c=canvas.getContext('2d');canvas.width=Math.ceil(wide*scale);canvas.height=Math.ceil(high*scale);c.setTransform(scale,0,0,scale,canvas.width/2,canvas.height/2);paint(c);return {canvas,w:wide,h:high};}
+ function flash(make,small,crumbs){
+  const n=small?6:9;return stamp(make,108,108,2,c=>{c.lineJoin='round';star(c,0,0,50,n,1);c.strokeStyle=INK;c.lineWidth=small?12:8;c.stroke();c.fillStyle=crumbs?'#e8d2ae':'#ffb52e';c.fill();star(c,0,0,29,n,1.3);c.fillStyle='#fffbe0';c.fill();});
+ }
+ function tally(make,n,big,scale){
+  const size=big?24:16;return stamp(make,size*(1.2+.62*String(n).length),size*1.5,scale,c=>{c.font=size+'px "Lilita One", Impact, sans-serif';c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';c.lineWidth=big?5:4;c.strokeStyle=INK;c.strokeText('-'+n,0,1);c.fillStyle=big?'#ffd23f':'#fff6cf';c.fillText('-'+n,0,1);});
+ }
  // What hit you, as a picture: a sword, an arrow, a bomb or a shield.
  function sign(c,how,r){
   c.lineCap=c.lineJoin='round';c.strokeStyle='#fff1dd';c.fillStyle='#fff1dd';c.lineWidth=r*.24;c.beginPath();
@@ -389,12 +397,13 @@
   else{c.moveTo(-r*.5,-r*.52);c.lineTo(r*.5,-r*.52);c.lineTo(r*.46,r*.1);c.quadraticCurveTo(r*.3,r*.5,0,r*.68);c.quadraticCurveTo(-r*.3,r*.5,-r*.46,r*.1);c.closePath();c.fill();}
  }
  function create({Core,canvas,ko}){
-  const read=reader(Core),show=stage(ko),C=Core.combat,plates=new Map();let told={},reach=null;
+  const read=reader(Core),show=stage(ko),C=Core.combat,plates=new Map(),stamps=new Map();let told={},reach=null;
+  const kept=(key,make)=>{let art=stamps.get(key);if(!art){if(stamps.size>40)stamps.clear();stamps.set(key,art=make());}return art;};
   function wedge(c,x,y,r,from,to,inner=0){c.beginPath();if(inner)c.arc(x,y,inner,to,from,true);else c.moveTo(x,y);c.arc(x,y,r,from,to);c.closePath();}
   const api={
    read,show,
-   reset(){read.reset();show.clear();told={};reach=null;plates.clear();},
-   get spoke(){return !!told.ko;},get held(){return show.held;},get settling(){return show.settling;},get loud(){return show.loud;},view:show.view,
+   reset(){read.reset();show.clear();told={};reach=null;plates.clear();stamps.clear();},
+   get spoke(){return !!told.ko;},get held(){return show.held;},get settling(){return show.settling;},get rocking(){return show.reacts.size>0;},get loud(){return show.loud;},view:show.view,
    // One new picture of the field. Says what to play, and which of the battle's own noises that replaces.
    update(s,me,by){
     const sound=[],quiet=[],list=read.read(s,me,by);let kos=0,seen=false;
@@ -411,7 +420,7 @@
     const x=show.reacts.get(id);if(!x)return;const u=x.t/x.max,out=Math.sin(Math.PI*Math.min(1,u*1.05+.12))*(calm?.35:1);
     c.translate(x.ux*x.push*out,x.uy*x.push*out*.8-(calm?0:x.hop*Math.sin(Math.PI*Math.min(1,u))));if(!calm&&x.push>6&&!x.solid)c.rotate(x.ux*.3*Math.sin(u*13+.6)*(1-u)*(x.big?1:.4));
    },
-   dress(models){for(const [p,body] of models){const x=body&&show.reacts.get(p.id);if(x&&x.t<.24&&!p.guarding){body.flash=Math.max(body.flash||0,.2-x.t*.8);body.stun=Math.max(body.stun||0,x.big?.12:.05);}}},
+   dress(models){if(show.reacts.size)for(const [p,body] of models){const x=body&&show.reacts.get(p.id);if(x&&x.t<.24&&!p.guarding){body.flash=Math.max(body.flash||0,.2-x.t*.8);body.stun=Math.max(body.stun||0,x.big?.12:.05);}}},
    // The last you see of a knight you knocked out.
    ghosts(players,seen){
     const out=[];for(const g of show.ghosts){g.p||=seen?.(g.id)||players.find(p=>p.id===g.id);if(g.p&&!players.some(p=>p.id===g.id&&p.alive))out.push(g.body||={...g.p,alive:true,attack:null,guarding:false,dashing:false,charge:0,protection:0,vx:g.ux*300,vy:0,x:g.x,y:g.y,ghost:g});}
@@ -468,9 +477,8 @@
      const u=clamp(b.t/.26,0,1),r=b.size*(calm?.9:.62+.5*ease(Math.min(1,u*2.4)));c.save();c.globalAlpha=Math.min(1,(1-u)*2.4);c.translate(b.x,b.y);
      if(b.shut){c.strokeStyle=INK;c.lineCap='round';for(const [w,col] of [[7,INK],[3.5,'#cdf1ff']]){c.lineWidth=w;c.strokeStyle=col;for(let i=0;i<5;i++){const a=b.seed+i*1.257;c.beginPath();c.moveTo(Math.cos(a)*r*.55,Math.sin(a)*r*.55);c.lineTo(Math.cos(a)*r*1.15,Math.sin(a)*r*1.15);c.stroke();}}}
      else{
-      star(c,0,0,r,b.size>20?9:6,b.seed);c.strokeStyle=INK;c.lineWidth=b.size>20?5:3;c.lineJoin='round';c.stroke();c.fillStyle=b.crumbs?'#e8d2ae':'#ffb52e';c.fill();
-      star(c,0,0,r*.58,b.size>20?9:6,b.seed+.3);c.fillStyle='#fffbe0';c.fill();
-      if(!calm&&b.size>20){c.fillStyle=b.crumbs?'#b99c78':'#ffd23f';c.strokeStyle=INK;c.lineWidth=1.5;for(let i=0;i<7;i++){const a=b.seed+i*.898,d=r*(.9+1.5*u);c.beginPath();c.arc(Math.cos(a)*d,Math.sin(a)*d*.8+50*u*u,3.4*(1-u)+1,0,7);c.fill();c.stroke();}}
+      const small=b.size<=20,art=kept('burst'+small+!!b.crumbs,()=>flash(canvas,small,b.crumbs)),half=r*1.08;c.rotate(b.seed);c.drawImage(art.canvas,-half,-half,half*2,half*2);c.rotate(-b.seed);
+      if(!calm&&!small){c.fillStyle=b.crumbs?'#b99c78':'#ffd23f';c.strokeStyle=INK;c.lineWidth=1.5;for(let i=0;i<7;i++){const a=b.seed+i*.898,d=r*(.9+1.5*u);c.beginPath();c.arc(Math.cos(a)*d,Math.sin(a)*d*.8+50*u*u,3.4*(1-u)+1,0,7);c.fill();c.stroke();}}
      }
      c.restore();
     }
@@ -482,8 +490,8 @@
      }
      // Two numbers are plenty. In a pile the bars do the talking.
      if(x.many){c.restore();continue;}
-     const n='-'+x.took,rise=calm?0:16*ease(clamp(x.t/.5,0,1));c.font=(big?24:16)+'px "Lilita One", Impact, sans-serif';c.textAlign='left';c.textBaseline='middle';c.lineJoin='round';c.lineWidth=big?5:4;c.strokeStyle=INK;
-     const nx=p.x+(x.at?-14:big?40:31),ny=p.top-4-rise*.5;c.strokeText(n,nx,ny);c.fillStyle=big?'#ffd23f':'#fff6cf';c.fillText(n,nx,ny);c.restore();
+     const art=kept(big+'-'+x.took,()=>tally(canvas,x.took,big,3)),rise=calm?0:16*ease(clamp(x.t/.5,0,1));
+     c.drawImage(art.canvas,p.x+(x.at?-art.w/2:big?34:26),p.top-4-rise*.5-art.h/2,art.w,art.h);c.restore();
     }
     const h=show.hurt;
     if(h&&at&&me?.alive){

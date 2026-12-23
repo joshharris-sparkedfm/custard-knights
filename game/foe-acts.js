@@ -505,12 +505,12 @@ function face(kind){
 // foes: {kind: how many}. Drawn along the bottom edge of the board. Returns how wide the row came out.
 function board(c,x,y,foes,scale=1){
  const list=Object.entries(foes||{}).filter(([k,n])=>n>0&&root.CKFoes?.FOES[k]);if(!list.length)return 0;
- const w=list.map(([,n])=>n>1?56:40),all=w.reduce((a,b)=>a+b,0);let left=-all/2;
+ const w=list.map(([,n])=>n>1?58:42),all=w.reduce((a,b)=>a+b,0);let left=-all/2;
  c.save();c.translate(x,y);c.scale(scale,scale);
  for(const [i,[k,n]] of list.entries()){
   const art=face(k);
-  c.fillStyle='#f4dfb6';c.strokeStyle='#210d19';c.lineWidth=2.5;c.beginPath();c.arc(left+20,0,18,0,7);c.fill();c.stroke();
-  if(art)c.drawImage(art,left-3,-25,46,46);
+  c.fillStyle='#d9853f';c.strokeStyle='#210d19';c.lineWidth=3;c.beginPath();c.arc(left+20,0,19,0,7);c.fill();c.stroke();
+  if(art)c.drawImage(art,left-5,-29,50,50);
   if(n>1){c.font='17px "Lilita One",sans-serif';c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';c.lineWidth=4;c.strokeStyle='#210d19';c.fillStyle=cream;c.strokeText('x'+n,left+47,3);c.fillText('x'+n,left+47,3)}
   left+=w[i];
  }

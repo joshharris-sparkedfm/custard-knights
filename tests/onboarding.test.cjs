@@ -77,3 +77,23 @@ test('retry creates a fresh lesson and cannot carry completed actions',()=>{
  const a=onboarding.create(0,0);a.move(60,0,{mx:1});a.action('swing');a.action('guard');a.action('dash');a.action('fire');
  const b=onboarding.create(200,300);assert.equal(b.state().stage,'move');assert.equal(b.state().completed,false);
 });
+test('swings left over from a match never start a rematch or throw a guest out of the room',()=>{
+ const page=require('node:fs').readFileSync(require('node:path').join(__dirname,'../index.html'),'utf8').replace(/\r/g,'');
+ const fn=name=>{const i=page.indexOf('\nfunction '+name+'(')+1,one=page.slice(i,page.indexOf('\n',i));return one.endsWith('}')?one:page.slice(i,page.indexOf('\n}\n',i)+2);};
+ // The results and the end of a replay both start the pause a finished lesson has.
+ assert.match(page,/menuFocus\.delete\('end'\);calmCard\(\);\$\('end'\)\.hidden=false;/);
+ const node=id=>({id,hidden:false,classList:{remove(){}},focus(){c.document.activeElement=this;},scrollIntoView(){},hasAttribute:()=>false,closest:q=>q==='.podiumActions'&&id!=='showPlaces',contains:()=>false});
+ const nodes={},c={Map,menuFocus:new Map(),calmed:0,calmCard(){c.calmed++;},queueMicrotask:f=>f(),document:{activeElement:null},NET:{role:null},bonkShow:{},
+  $:id=>nodes[id]??=node(id),menuControls:()=>[c.$('showPlaces'),c.$('againBtn'),c.$('menuBtn')].filter(b=>!b.hidden)};
+ require('node:vm').runInNewContext(fn('focusScreen')+'\n'+fn('stopBonk'),c);c.$('cupResults').hidden=true;
+ c.stopBonk();assert.equal(c.calmed,1);assert.equal(c.document.activeElement.id,'againBtn','one press from a rematch, once you have stopped swinging');
+ // The only big button a guest has is Leave, so it is never the one already picked.
+ c.NET.role='client';c.$('againBtn').hidden=true;c.focusScreen(c.$('end'));assert.equal(c.document.activeElement.id,'showPlaces');
+ c.bonkShow={};c.$('end').hidden=true;c.stopBonk();assert.equal(c.calmed,1,'a replay that is cut short by a new match pauses nothing');
+});
+test('on a shared sofa the hot pie tip says who has it',()=>{
+ const page=require('node:fs').readFileSync(require('node:path').join(__dirname,'../index.html'),'utf8').replace(/\r/g,''),line=page.split('\n').find(l=>l.startsWith('function pieTip('));
+ const said=[],say=(ents,e)=>{const c={G:{ents},isMine:e=>!!e.human,tip:(k,t)=>said.push([k,t])};require('node:vm').runInNewContext(line,c);c.pieTip(e);return said.at(-1)[1];};
+ const a={name:'Player 1',human:1},b={name:'Player 4',human:2},bot={name:'Bun'};assert.match(say([a,bot],a),/^You have the hot pie\. Whack/);assert.match(say([a,b,bot],b),/^Player 4 has the hot pie\. Whack/);
+ assert.equal(page.split('if(isMine(b)) pieTip(b)').length+page.split('if(isMine(e)) pieTip(e)').length,4);
+});

@@ -5,11 +5,12 @@
 // base: the ordinary bird she borrows her Long Night toughness and her weight from.
 // cost: what she takes out of a wave's allowance. mind: how many extra hens a helper thinks she is worth.
 // most: how many in one wave. gentle: may turn up on Mild. not: kitchens she never visits.
+// shell: nobody feeds an egg, so the menus that pad her base bird do not pad her. See bird() in horde.js.
 const FOES=Object.freeze({
  balloon:{name:'Balloon hen',article:'a balloon hen',base:'hen',hp:1,speed:58,r:16,cost:2,mind:1,most:4,tier:1,gentle:true,not:['hightea'],tip:'Walls are no use. Pop her over her friends.'},
  thief:{name:'Pie thief',article:'a pie thief',base:'runner',hp:2,speed:176,r:16,cost:2,mind:1,most:3,tier:1,gentle:true,tip:'Bonk her and she drops the lot.'},
  piper:{name:'Piper',article:'a piper',base:'hen',hp:2,speed:64,r:17,cost:3,mind:2,most:2,tier:1,gentle:true,tip:'Her tune makes them quick. Burst the bag.'},
- egg:{name:'Big egg',article:'a big egg',base:'heavy',hp:4,speed:150,r:21,cost:2,mind:2,most:3,tier:1,gentle:true,tip:'Block + Swing boots it back down the lane.'},
+ egg:{name:'Big egg',article:'a big egg',base:'heavy',hp:4,speed:150,r:21,cost:2,mind:2,most:3,tier:1,gentle:true,shell:true,tip:'Block + Swing boots it back down the lane.'},
  overbaked:{name:'Overbaked hen',article:'an overbaked hen',base:'hen',hp:1,speed:88,r:18,cost:3,mind:2,most:4,tier:2,tip:'She goes bang. Boot her at the others.'},
  goose:{name:'Goose',article:'a goose',base:'heavy',hp:4,speed:56,r:25,cost:4,mind:3,most:2,tier:2,tip:'Hit her while she breathes in.'}
 });

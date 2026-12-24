@@ -275,9 +275,8 @@ function install(kit){
   }
  }
  function hatch(s,b){
-  const wave=s.wave||1,strong=Math.max(3,b.max-1);
   delete b.foe;delete b.fo;b.loose=false;
-  Object.assign(b,{type:'heavy',chickSkin:'knight',r:24,hp:strong,max:strong,speed:66+Math.min(wave,15)*2.6+Math.max(0,wave-15)*1.1,stun:.45,cd:.7,walk:0,lift:0,flop:false});
+  Object.assign(b,root.CKHorde.breed(s,'heavy'),{chickSkin:'knight',r:24,stun:.45,cd:.7,walk:0,lift:0,flop:false});
   api.pluck?.(b.x,b.y,14);sound('crate');sound('crow');float(b.x,b.y-58,'Ta-dah!',rose);
  }
  function light(s,b,q,who){
@@ -338,6 +337,12 @@ function install(kit){
    return;
   }
  }
+ // On a night with the menu out, Mabel talks first. Once the dish is picked and she has said her bit, the news gets its turn.
+ const spread=new WeakMap();
+ function rest(g){
+  const s=g.horde;if(!s.cast||s.show>0||spread.get(s)===s.wave||root.CKHorde.recipes(s).length)return;
+  spread.set(s,s.wave);const t=news(root.CKHorde.newcomers(s),s.wave);if(t&&s.message!==t)message(s,t,4);
+ }
  function step(g,dt){
   const s=g.horde;stage=g;if(s.phase!=='attack')return;
   for(const b of s.hens)if(b.foe&&up(b)&&!(b.chute>0))acts[b.foe].step?.(g,s,b,own(b),dt);
@@ -368,7 +373,7 @@ function install(kit){
   if(b.foe!=='overbaked')return false;
   return q>0||!!s&&(distance(b,s.oven)<WAYS.overbaked.ring||s.sites.some(p=>p.kind==='wall'&&p.hp>0&&distance(p,b)<WAYS.overbaked.ring));
  }
- return {step,helper,leave,quick,
+ return {step,rest,helper,leave,quick,
   walk:(g,b,dt)=>!!acts[b.foe]?.walk?.(g,g.horde,b,own(b),dt),
   // What a blow does to one of these. undefined means what it always does.
   touch:(s,b,hp,player,credit)=>b.chute>0?undefined:acts[b.foe]?.touch?.(s,b,own(b),hp,player,credit),

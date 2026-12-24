@@ -61,7 +61,7 @@ test('Skittles: every sixth hen is a big egg, and nobody takes the place of the 
 const FLOOR={oven:[206,440],gates:[240,440,640].map(y=>({x:1201,y,way:[-1,0]})),look:762};
 function floor({heat=1,wave=6,kitchen={},alone=false}={}){
  const c=vm.createContext({console,Math,JSON}),k={...FLOOR,...kitchen},gone=(k,b)=>{const g=k.gates[b.lane??1];return (b.x-g.x)*g.way[0]+(b.y-g.y)*g.way[1]};
- c.CKKitchens={of:()=>k,gone,within:()=>true};c.CKHorde={WOOD_LIMIT:60};
+ c.CKKitchens={of:()=>k,gone,within:()=>true};c.CKHorde={WOOD_LIMIT:60,breed:s=>({type:'heavy',hp:3+(s.fed||0),max:3+(s.fed||0),speed:66+s.wave*2.6})};
  for(const f of ['foes','foe-acts'])vm.runInContext(read('game/'+f+'.js').replace(/typeof module/g,'typeof nope'),c,{filename:f});
  const said=[],heardOf=[],hurt=[],blocks=[],struck=[],messages=[],s={phase:'attack',time:0,wave,spice:heat,hens:[],sites:[],oven:{id:'oven',x:206,y:440,hp:36,max:36},wood:10,doors:[{},{},{}],boss:null,pending:alone?0:9,kills:0,nextId:1,show:0,loud:0,fury:{rest:[]}};
  const g={horde:s,clock:0,ents:[],stats:{parries:0}},turn=x=>Math.atan2(Math.sin(x),Math.cos(x)),D=(p,q)=>Math.hypot(p.x-q.x,p.y-q.y);let odd;

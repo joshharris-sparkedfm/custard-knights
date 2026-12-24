@@ -82,7 +82,7 @@ function install(kit){
  function anger(s,b,e,woke){
   if(!heat(s)||!e)return false;
   const p=terms(s,e);
-  if(!rules.trick(s,'cross')||!alive(e)||b===s.boss||b.hp<=0||b.act||b.calm>0)return false;
+  if(!rules.trick(s,'cross')||!alive(e)||b===s.boss||b.foe||b.hp<=0||b.act||b.calm>0)return false;
   if(distance(b,s.oven)<b.r+62)return false; // Beak in the oven. Too busy to take offence.
   if(p.stout&&b.type==='heavy')return false; // Armoured hens do not flounce for a star. They stay put and peck.
   if(!e.human&&b.id%p.ally)return false; // Allies get chased now and then. It is mostly about you.
@@ -276,7 +276,7 @@ function install(kit){
   // People first. An ally only gets one when nobody has had a turn for a while.
   const party=g.ents.filter(e=>open(s,e)&&(e.human||f.lull<-4)).sort((a,b)=>!!b.human-!!a.human||(a.id+f.serial)%4-(b.id+f.serial)%4);
   for(const e of party){
-   const crew=s.hens.filter(b=>b.hp>0&&b.type!=='heavy'&&!b.act&&!b.eggs&&!(b.calm>0)&&!(b.stun>0)&&distance(b,e)<215&&distance(b,e)>40)
+   const crew=s.hens.filter(b=>b.hp>0&&b.type!=='heavy'&&!b.foe&&!b.act&&!b.eggs&&!(b.calm>0)&&!(b.stun>0)&&distance(b,e)<215&&distance(b,e)>40)
     .sort((a,b)=>distance(a,e)-distance(b,e)).slice(0,p.crew);
    if(crew.length<2)continue;
    f.lull=p.lull;book(s,e,p.ready+p.jump+.2);
@@ -398,7 +398,7 @@ function install(kit){
   const s=g.horde,f=own(s);
   for(const e of g.ents){
    if(!e.human||!alive(e)||f.barged[e.id]>0||f.hats[e.id]||e.swing>0||e.slip>0||!(e.dashT>0||Math.hypot(e.vx||0,e.vy||0)>185))continue;
-   const b=s.hens.find(b=>b.hp>0&&!b.act&&!(b.stun>0)&&!(b.calm>0)&&!(b.lift>0)&&distance(b,e)<b.r+(e.r||22)*.7);
+   const b=s.hens.find(b=>b.hp>0&&!b.foe&&!b.act&&!(b.stun>0)&&!(b.calm>0)&&!(b.lift>0)&&distance(b,e)<b.r+(e.r||22)*.7);
    if(!b||!anger(s,b,e))continue;
    f.barged[e.id]=p.rest+.4;
    const side=(b.x-e.x)*e.vy-(b.y-e.y)*e.vx>0?-1:1,way=Math.atan2(e.vy,e.vx)+side*1.1;
@@ -456,7 +456,7 @@ function install(kit){
     }
    }
    // Some of them got out of bed cross.
-   if(p.born&&!b.woke&&!b.act&&!b.eggs&&root.CKKitchens.gone(root.CKKitchens.of(s.kitchen),b)>root.CKKitchens.of(s.kitchen).born&&!(b.chute>0)&&!(b.stun>0)){
+   if(p.born&&!b.foe&&!b.woke&&!b.act&&!b.eggs&&root.CKKitchens.gone(root.CKKitchens.of(s.kitchen),b)>root.CKKitchens.of(s.kitchen).born&&!(b.chute>0)&&!(b.stun>0)){
     b.woke=1;const e=b.id%p.born===1&&mark(g,b,900);
     if(e)anger(s,b,e,true);
    }

@@ -949,9 +949,11 @@ select{font:inherit;font-weight:800;border:3px solid var(--ink);border-radius:12
 <script src="game/kitchens.js"></script>
 <script src="game/kitchen-tricks.js"></script>
 <script src="game/pantry-upgrades.js"></script>
+<script src="game/foes.js"></script>
 <script src="game/horde.js"></script>
 <script src="game/hen-attacks.js"></script>
 <script src="game/boss-acts.js"></script>
+<script src="game/foe-acts.js"></script>
 <script src="game/pantry-powers.js"></script>
 <script src="game/oven-watch.js"></script>
 <script src="game/pantry-art.js"></script>
@@ -6769,7 +6771,7 @@ function start(watch=false,checkpoint=null,replaceId=null,spice=cfg.spice){ cons
   watchKitchen=G.horde.kitchen;CKKitchenMenu.remember(watchKitchen);CKKitchenArt.load(watchKitchen);
   if(checkpoint){CKWatch.resume(G,checkpoint);G.horde.saved=true;}
   // The first watch is dealt the same for everybody. After that each one is different.
-  else{G.horde.spice=spice;if(CKWatchRecords.read(localStorage).watches)CKHorde.menu(G.horde);}
+  else{G.horde.cast=1;G.horde.spice=spice;if(CKWatchRecords.read(localStorage).watches)CKHorde.menu(G.horde);}
   G.horde.shut=CKCookbook.shut();
   G.horde.best=watchMark(cfg.players,G.horde.spice,G.horde.kitchen);
   if(!checkpoint&&replaceId)CKWatch.clear(replaceId);

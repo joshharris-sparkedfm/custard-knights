@@ -20,6 +20,7 @@
   linear-gradient(130deg,#7c2431,#4a121f 45%,#641b29) border-box;
  box-shadow:0 0 0 1px #2a0a10,0 26px 60px #0a050bb0,inset 0 0 0 1px #6a3a1b;
  scrollbar-width:thin;scrollbar-color:#a36a3b #dcc18e;
+ scroll-padding-top:calc(58px + clamp(12px,3vh,32px));
 }
 #ledger>.panel::before{display:none}
 #ledger .book{
@@ -32,7 +33,13 @@
   linear-gradient(#6b3d1c3d,#6b3d1c00 26px calc(100% - 34px),#6b3d1c4d),
   url(parchment.webp) 0 0/384px;
 }
-#ledger .head{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0;padding:0;border:0}
+/* The title and Back stay in reach however far down the book you are. */
+#ledger .head{
+ --up:clamp(10px,2.4vh,26px);--in:clamp(20px,3vw,42px);
+ position:sticky;top:0;z-index:2;grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:12px;
+ margin:calc(-1*var(--up)) calc(9px - var(--in)) 0;padding:var(--up) calc(var(--in) - 9px) clamp(5px,1vh,10px);
+ border:0;border-bottom:1px solid #8f1c2859;background:linear-gradient(#6b3d1c3d,#6b3d1c00 26px),url(parchment.webp) 0 0/384px;box-shadow:0 7px 9px -7px #4a1f0c80;
+}
 #ledger .head h2{margin:0;font:400 min(7.2vw,clamp(25px,4.7vh,46px))/1.05 "Lilita One",sans-serif;color:var(--red);text-shadow:0 1px #fff3d2}
 #ledger .head .btn{border:1px solid #e4b066;border-radius:4px;box-shadow:0 2px 5px #4a1f0c66;background:linear-gradient(110deg,#8c2531,#5c1623);color:#fff0d0;font-weight:800;min-height:44px;padding:6px 20px}
 #ledger .head .btn:hover{background:#a52d38}
@@ -78,6 +85,7 @@
 @media(max-width:700px){
  #ledger .book{grid-template-columns:minmax(0,1fr);gap:12px;padding:12px 18px 20px;
   background:repeating-linear-gradient(90deg,#b58f5c 0 1px,#f4e4c0 1px 3px) 100% 0/7px 100% no-repeat,linear-gradient(90deg,#6b3d1c66,#6b3d1c00 26px calc(100% - 34px),#6b3d1c66 calc(100% - 7px)),url(parchment.webp) 0 0/384px}
+ #ledger .head{--up:12px;--in:18px;margin-left:-18px;padding-left:18px}
  #ledger .leaf+.leaf{border-top:1px solid #6b3d1c80;box-shadow:0 -14px 16px -14px #6b3d1c99;margin:4px -18px 0;padding:14px 18px 0}
  #ledgerSum{grid-template-columns:.75fr .75fr 1.2fr 1fr}
  #ledgerSum div{padding-left:9px}

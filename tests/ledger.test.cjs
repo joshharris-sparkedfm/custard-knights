@@ -105,3 +105,9 @@ test('Story chapters, spoons and tries reach the ledger page, old saves included
  assert.ok(boxes.ledgerBest.kids.some(r=>r.words==='Story 2/8 chapters 3 spoons'),boxes.ledgerBest.words);
  assert.match(boxes.ledgerSum.words,/^8 rounds 3 wins /);
 });
+test('Back and the title stay in view however far down the book you are',()=>{
+ const sheet=css.replaceAll('\r',''),head=sheet.match(/^#ledger \.head\{([\s\S]*?)\}/m)[1];assert.match(head,/position:sticky;top:0;z-index:[2-9]/);assert.match(head,/background:[^;]*parchment/,'the pages must not show through it');
+ assert.match(sheet,/#ledger>\.panel\{[\s\S]*?overflow:hidden auto/);assert.match(sheet,/scroll-padding-top:calc\(58px/,'a tab you step to with a pad must not stop underneath it');
+ assert.match(sheet,/#ledger \.head \.btn\{[^}]*min-height:44px/);
+ const book=page.slice(page.indexOf('<div class="book">'));assert.ok(book.indexOf('data-back')<book.indexOf('<section'),'and it is inside the part that scrolls');
+});

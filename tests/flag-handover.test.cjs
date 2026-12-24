@@ -14,7 +14,7 @@ for(const team of ['rice','custardia']){
    const helper=s.players.find(p=>p!==me&&p.team===team);
    const rival=s.players.find(p=>p.team!==team);
    Object.assign(me,{alive:true,x:home.homeX+38,y:home.homeY});away.carrier=me.id;
-   s.scores[team]=2;
+   s.scores[team]=s.scoreLimit-1;
    if(scenario==='return'||scenario==='expire'){
     Object.assign(home,{x:1600,y:900,dropped:true,returnTimer:scenario==='expire'?.01:15});
     if(scenario==='return')Object.assign(helper,{alive:true,x:home.x,y:home.y});
@@ -25,7 +25,7 @@ for(const team of ['rice','custardia']){
    }
    battle.step(s,1/60);
    const score=scenario==='return'||scenario==='expire';
-   assert.equal(s.scores[team],score?3:2);
+   assert.equal(s.scores[team],s.scoreLimit-(score?0:1));
    assert.equal(s.winner,score?team:null);
    assert.equal(away.carrier,score?null:me.id);
    assert.equal(me.score,score?500:0);

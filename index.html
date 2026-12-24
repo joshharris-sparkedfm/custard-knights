@@ -1876,6 +1876,13 @@ function storyTarget(e,range){
 }
 // The words sit at his feet: on a phone the goal panel covers his head.
 function tooFar(e){G.floaters=G.floaters.filter(f=>f.miss!==e.id);G.floaters.push({miss:e.id,x:e.x,y:e.y+88,text:'STEP CLOSER',col:CREAM,big:true,t:.9});}
+// In a break a swing buys things, but only from close up, and just out of reach looks like right beside. Say which it is.
+const BESIDE=125;
+function shortOfPlot(e){
+ const s=G.horde;if(s?.phase!=='build'||dishes().length&&s.time>29.2)return false; // Cards are not for the first .8 of a second.
+ const stall=[...[s.oven,...s.sites].filter(p=>CKHorde.quote(s,p)&&!CKHorde.covered(s,p)),...CKHorde.recipes(s),CKHorde.logs(s),s.bell].filter(Boolean);
+ return stall.some(b=>Math.hypot(Math.max(0,Math.abs(e.x-b.x)-(b.w||0)/2),Math.max(0,Math.abs(e.y-b.y)-(b.h||0)/2))<BESIDE);
+}
 const rivalNear=e=>G.ents.some(o=>o!==e&&alive(o)&&!isAlly(e,o)&&Math.hypot(o.x-e.x,o.y-e.y)<reach(e)+40+o.r*sizeMul(o));
 // What anyone watching could tell you about how this knight fights.
 function noteHabit(e,what){const l=e[what]||(e[what]=[]);l.push(G.clock);if(l.length>8)l.shift();}
@@ -2658,7 +2665,7 @@ function update(dt){
    else if(e.atkBuf>0&&!e.blocking&&e.atkCd<=0&&e.charge<=0){ e.atkBuf=0; startSwing(e,'light'); }
   }
   if(e.charge>0&&(e.blocking||!canAct)) CKBigSwing.drop(e);
-  if(e.swing>0){ e.swing-=dt; const el=e.swingDur-e.swing; if(el>COMBAT.edge&&el<e.swingDur-COMBAT.edge) doHit(e,el); if(e.swing<=0){ if(e.hitLanded) G.stats.swingHits[hb(e)]++; else { e.whiffT=.25; if(e.human) sfx('whiff'); if(e.prize)tooFar(e); if(e.swingKind==='heavy'){e.whiffT=CKBigSwing.OPEN;e.guardLock=Math.max(e.guardLock,CKBigSwing.OPEN);e.atkCd=Math.max(e.atkCd,CKBigSwing.OPEN);} } } }
+  if(e.swing>0){ e.swing-=dt; const el=e.swingDur-e.swing; if(el>COMBAT.edge&&el<e.swingDur-COMBAT.edge) doHit(e,el); if(e.swing<=0){ if(e.hitLanded) G.stats.swingHits[hb(e)]++; else { e.whiffT=.25; if(e.human) sfx('whiff'); if(e.prize||e.human&&shortOfPlot(e))tooFar(e); if(e.swingKind==='heavy'){e.whiffT=CKBigSwing.OPEN;e.guardLock=Math.max(e.guardLock,CKBigSwing.OPEN);e.atkCd=Math.max(e.atkCd,CKBigSwing.OPEN);} } } }
   if(Math.hypot(e.vx,e.vy)>430&&e.dashT<=0&&!e.fx.ghost&&Math.random()<.4) dust(e.x,e.y+12,1);
   let bx=0,by=0; if(e.dashT<=0&&e.protect<=0){ if(tile==='>')bx=150; else if(tile==='<')bx=-150; }
   if(G.mayhem&&G.mayhem.kind==='gust'&&!e.fx.steve&&e.protect<=0){ bx+=G.mayhem.dx*150; by+=G.mayhem.dy*150; }

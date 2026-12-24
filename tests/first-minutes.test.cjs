@@ -158,7 +158,7 @@ test('a first watch shows the keys and the aim, even to somebody who knows a bra
  // What counts as a first: no finished watch on this device, and not one picked up from a save.
  const rule=page.split('\n').find(l=>l.includes('G.firstWatch=true')).trim();
  for(const watches of [0,1]){const G={horde:{}},dealt=[];vm.runInNewContext('if(0);'+rule,{G,spice:1,localStorage:null,CKWatchRecords:{read:()=>({watches})},CKHorde:{menu:()=>dealt.push(1)}});assert.equal(!!G.firstWatch,!watches);assert.equal(dealt.length,watches);}
- assert.match(page,/if\(checkpoint\)\{CKWatch\.resume\(G,checkpoint\);G\.horde\.saved=true;\}\n[^\n]*\n  else\{G\.horde\.cast=1;G\.horde\.spice=spice;/);
+ assert.match(page,/if\(checkpoint\)\{CKWatch\.resume\(G,checkpoint,CKCookbook\.shut\(\)\);G\.horde\.saved=true;\}\n[^\n]*\n  else\{G\.horde\.cast=1;G\.horde\.spice=spice;/);
 });
 
 /* ---------- 7. a swing beside a plot ---------- */

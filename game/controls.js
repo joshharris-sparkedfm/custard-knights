@@ -23,8 +23,9 @@
   return {...p,heavy:free.length?free:spare===undefined?[]:[spare]};
  }
  function normalize(raw){const out=fresh();if(!raw||raw.version!==VERSION)return out;
-  const kb=raw.keyboard||{},other={kb1:'kb2',kb2:'kb1'};
-  raw={...raw,keyboard:Object.fromEntries(Object.keys(defaults).map(k=>[k,withHeavy(kb[k],defaults[k],keys,Object.values(kb[other[k]]||{}).flat())])),pads:Array.isArray(raw.pads)?raw.pads.map(p=>withHeavy(p,padDefault,buttons)):raw.pads};
+  // Half 2 picks first. Half 1 then picks from what half 2 has left, so they never reach for the same spare.
+  const kb=raw.keyboard||{},used=p=>Object.values(p||{}).flat(),half2=withHeavy(kb.kb2,defaults.kb2,keys,used(kb.kb1));
+  raw={...raw,keyboard:{solo:withHeavy(kb.solo,defaults.solo,keys),kb1:withHeavy(kb.kb1,defaults.kb1,keys,used(half2)),kb2:half2},pads:Array.isArray(raw.pads)?raw.pads.map(p=>withHeavy(p,padDefault,buttons)):raw.pads};
   for(const name of Object.keys(defaults))if(validProfile(raw.keyboard?.[name],defaults[name],keys))out.keyboard[name]=Object.fromEntries(Object.keys(defaults[name]).map(k=>[k,[...raw.keyboard[name][k]]]));if(conflict(keyboard(out,'kb1',true),out.keyboard.kb2)){out.keyboard.kb1=clone(defaults.kb1);out.keyboard.kb2=clone(defaults.kb2);}for(let i=0;i<4;i++)if(validProfile(raw.pads?.[i],padDefault,buttons))out.pads[i]=Object.fromEntries(Object.keys(padDefault).map(k=>[k,[...raw.pads[i][k]]]));return out;}
  function label(code){if(typeof code==='number')return buttonNames[code]||'?';return code.startsWith('Key')?code.slice(3):({ArrowUp:'Up arrow',ArrowDown:'Down arrow',ArrowLeft:'Left arrow',ArrowRight:'Right arrow',Space:'Space',ShiftLeft:'Left Shift',ShiftRight:'Right Shift',ControlLeft:'Left Ctrl',ControlRight:'Right Ctrl'}[code]||'?');}
  // A mount is cosmetic. A binding already used in any seat always wins.

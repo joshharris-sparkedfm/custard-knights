@@ -127,6 +127,16 @@ test('every device has a big swing button, and nothing chosen before Beta 149 ch
  assert.deepEqual(now.pads[0].heavy,[5]);assert.deepEqual(now.pads[0].block,[2,6],'RB was a third Block');
  for(const [name,p] of Object.entries(now.keyboard)){const used=Object.values(p).flat();assert.equal(new Set(used).size,used.length,name);}
 });
+test('two people sharing a keyboard keep every key they chose before Beta 149, Q and U included',()=>{
+ const acts=['up','down','left','right','atk','dash','block'],before=()=>{const s=structuredClone(Controls.fresh());for(const p of [...Object.values(s.keyboard),...s.pads])delete p.heavy;return s;};let tried=0;
+ for(const half of ['kb1','kb2'])for(const act of acts)for(const key of Controls.keys){
+  const old=before();old.keyboard[half][act]=[key];if(Controls.conflict(old.keyboard[half])||Controls.conflict(Controls.keyboard(old,'kb1',true),old.keyboard.kb2))continue;tried++;
+  const now=Controls.normalize(old),what=`${half} ${act} on ${key}`;
+  for(const h of ['kb1','kb2'])for(const a of acts)assert.deepEqual(now.keyboard[h][a],old.keyboard[h][a],what);
+  assert.ok(now.keyboard.kb1.heavy.length&&now.keyboard.kb2.heavy.length,what);assert.equal(Controls.conflict(Controls.keyboard(now,'kb1',true),now.keyboard.kb2),'',what);
+ }
+ assert.ok(tried>200,'only '+tried);
+});
 test('the Faction Front never sees the button and keeps RB for Block',()=>{
  const b=Controls.battleBindings(Controls.fresh());assert.equal(b.kb.heavy,undefined);assert.equal(b.pad.heavy,undefined);assert.deepEqual(b.pad.block,[2,5,6]);assert.equal(b.skill,'KeyQ');
 });

@@ -223,6 +223,10 @@
     return null;
    }
 
+   // Somebody's blow stopped your big one before it came out. Letting go early or raising a shield is your own doing.
+   const winding=old.charge>.1&&!me.charge||old.attack?.kind==='heavy'&&old.attack.phase==='windup';
+   if(winding&&old.alive&&!a&&me.stun>0)out.push({type:'putoff',how:'heavy',key:'o'+ ++count,x:me.x,y:me.y,id:me.id});
+
    /* enemy bombs in the air. The fuse is not sent, so time each from when it appeared */
    for(const b of flying.values())if(b.kind==='bomb'&&b.team!==mine&&!bombs.has(b.id))bombs.set(b.id,{born:s.elapsed});
    for(const [id,k] of bombs){const b=flying.get(id);if(!b||b.team===mine)bombs.delete(id);else Object.assign(k,{x:b.x,y:b.y,angle:b.angle,z:b.z});}
@@ -264,7 +268,7 @@
   power:['SKEWERED!','KEBABBED!','THUNK!'],bomb:['KABLOOEY!','SPLODGED!','GRAVY EVERYWHERE!'],
   guard:['SHIELD SMASHED!'],flag:['DROP IT!'],dropped:['BUTTERFINGERS!'],wall:['MIND THE PLASTER!','CRUMBLED!','THAT WAS LISTED!'],
   ko:['BONKED!','SPLAT!','WALLOPED!','CUSTARDED!','SAT DOWN!','FLATTENED!'],
-  miss:['MISSED!','SWISH!','THIN AIR!'],empty:['NOBODY HOME!'],dodge:['DODGED!'],block:['BLOCKED!'],parry:['PARRIED!'],sent:['RETURN TO SENDER!'],safe:['JUST ARRIVED!'],
+  miss:['MISSED!','SWISH!','THIN AIR!'],empty:['NOBODY HOME!'],dodge:['DODGED!'],block:['BLOCKED!'],parry:['PARRIED!'],sent:['RETURN TO SENDER!'],safe:['JUST ARRIVED!'],putoff:['PUT OFF!'],
   byHeavy:['BIG SWING!'],byPower:['POWER SHOT!'],byBomb:['BOMB!'],byBash:['SHIELD BASH!'],byShove:['BASHED!']
  };
  // hold: how long the picture stops. kick: how far the view jumps. push, hop: how far he is thrown, only to look at.
@@ -337,6 +341,7 @@
    if(m.type==='sent'){speak('sent','steel',3.5,24,m,m);return [['parry',.8]];}
    if(m.type==='safe'||m.type==='dodge'){speak(m.type,m.type==='safe'?'steel':'pale',3,24,m,m);return m.type==='safe'?[['block',.6]]:[['whiff',1]];}
    if(m.type==='miss'){if(m.close)speak(m.how==='bomb'?'empty':'miss','pale',3,m.how==='bomb'?26:24,m,m);return [['whiff',m.how==='power'?.7:1]];}
+   if(m.type==='putoff'){speak('putoff','pale',2,22,m,m);return sound;}
    if(m.type==='hurt'){
     hurt={angle:m.angle,how:m.how,t:0,max:1,ko:m.ko};jolt(-Math.cos(m.angle),-Math.sin(m.angle),m.how==='bomb'?9:6);
     if(!m.ko)speak('by'+m.how[0].toUpperCase()+m.how.slice(1),'red',4,24,{x:me.x+Math.cos(m.angle)*74,y:me.y+Math.sin(m.angle)*74,near:true},m);

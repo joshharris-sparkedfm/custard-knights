@@ -175,6 +175,24 @@ test('the picture stops for a blink and never twice running, however many you hi
  const one=Hits.stage();one.add(land('heavy',[foe('a',50,0)],{full:true}),me);const first={status:'playing'},later={status:'playing'};assert.equal(one.view(first),first);one.tick(1/60);assert.equal(one.view(later),first);
  for(let i=0;i<9;i++)one.tick(1/60);assert.equal(one.view(later),later,'and then it is the live battle again');
 });
+test('a blow that stops your wind-up says so once, and nothing you did yourself does',()=>{
+ for(const online of [false,true]){
+  const cut=duel({online});cut.go(14,{charging:true});cut.go(1,{charging:true},{attack:true});cut.go(24,{charging:true});
+  assert.ok(cut.a.hp<130,'he really was hit');const said=cut.only('putoff');assert.equal(said.length,1,online?'online':'practice');assert.deepEqual([said[0].id,said[0].how],[cut.a.id,'heavy']);
+  // Let go, half wound up. Raised a shield. Threw your Bash. Dashed off.
+  for(const mine of [{},{guard:true},{ability:true},{dash:true},{heavy:true}]){const d=duel({online,gap:400});d.go(14,{charging:true});d.go(4,mine);d.go(40);assert.deepEqual(d.only('putoff'),[],Object.keys(mine)[0]||'let go');}
+  const calm=duel({online});calm.go(1,{},{attack:true});calm.go(24);assert.ok(calm.a.hp<130);assert.deepEqual(calm.only('putoff'),[],'nothing was winding up');
+  const gone=duel({online});gone.a.hp=5;gone.go(14,{charging:true});gone.go(1,{charging:true},{attack:true});gone.go(24,{charging:true});assert.equal(gone.a.alive,false);assert.deepEqual(gone.only('putoff'),[],'a knockout has a card of its own');
+ }
+ // Your sword was already on its way.
+ const late=duel();late.go(40,{charging:true});late.go(1,{heavy:true});assert.equal(late.a.attack.phase,'windup');late.a.stun=.1;late.go(3);assert.equal(late.only('putoff').length,1);
+});
+test('PUT OFF! is small, sits by you, and gives way to anything bigger',()=>{
+ const put={type:'putoff',how:'heavy',key:'o1',x:0,y:0,id:'me'},s=Hits.stage();s.add(put,me);assert.deepEqual([s.word.text,s.word.tone,s.word.id,s.held,!!s.kick],['PUT OFF!','pale','me',false,false]);
+ assert.ok(s.word.size<24,'smaller than a miss');const hurt={type:'hurt',how:'heavy',key:'h',x:0,y:0,angle:0,took:36};
+ s.add(hurt,me);assert.equal(s.word.kind,'byHeavy');s.add({...put,key:'o2'},me);assert.equal(s.word.kind,'byHeavy');
+ const ko=Hits.stage();ko.add(land('heavy',[foe('a',50,0,{ko:true,hp:0})],{key:'k'}),me);ko.add(put,me);assert.equal(ko.word.tone,'ko');
+});
 test('the words are short, ours and plain',()=>{
  for(const [kind,list] of Object.entries(Hits.WORDS))for(const w of list){assert.ok(w.length<=18,w+' is long');assert.match(w,/^[A-Z' ]+!$/,kind);}
 });

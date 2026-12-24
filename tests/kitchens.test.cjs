@@ -309,6 +309,14 @@ test('each card shows the best for this heat and this many people',()=>{
  const store=shelf();mark(store,{id:'1',wave:6,kitchen:'hightea',spice:2});mark(store,{id:'2',wave:11,kitchen:'hightea',spice:2,players:3});const m=menu(store.m),line=id=>m.card(id).querySelector('.kitchenMark').textContent;
  m.deal({spice:2});a.match(line('hightea'),/wave 6$/);m.deal({spice:2,people:3});a.match(line('hightea'),/three: wave 11$/);m.deal({spice:0});a.equal(line('hightea'),'');a.equal(line('bakehouse'),'');
 });
+test('the heat can be chosen beside the kitchens, and the marks on the cards follow it',()=>{
+ const store=shelf();mark(store,{id:'1',wave:6,kitchen:'hightea',spice:2,players:2});const m=menu(store.m),row=m.el.all(n=>n.dataset.k==='spice'),line=()=>m.card('hightea').querySelector('.kitchenMark').textContent;
+ a.equal(row.length,1);a.deepEqual(row[0].kids.map(b=>[b.tag,b.dataset.v,b.textContent]),[['button','0','Mild'],['button','1','Hot'],['button','2','Extra hot']]);a.ok(m.el.querySelector('.heatSays'),'and it says what that means');
+ m.deal({spice:0,people:2});a.equal(line(),'');m.M.heat(2);a.match(line(),/two: wave 6$/,'for the same crew');m.card('hightea').click();a.deepEqual(m.went,['hightea'],'and the same door');
+ // It has to be on the page before the page wires its choices up.
+ const page=read('index.html'),at=page.indexOf("CKKitchenMenu.mount($('ovenReturn'))");a.ok(at>0&&at<page.indexOf("document.querySelectorAll('.seg[data-k]').forEach(seg=>{ seg.addEventListener"));
+ a.match(page,/if\(!\$\('kitchens'\)\.hidden\)CKKitchenMenu\.heat\(cfg\.spice\)/);
+});
 test('the chooser is laid out for a thumb: three across on a wide screen, one below another on a tall phone',()=>{
  const css=read('game/kitchen-menu.css');a.match(css,/\.kitchenRow\{[^}]*repeat\(3,minmax\(0,1fr\)\)/);a.match(css,/\.kitchenCard\{[^}]*min-height:44px/);a.match(css,/orientation:portrait\)\{[^}]*grid-template-columns:1fr/);a.match(css,/prefers-reduced-motion:reduce/);
 });
@@ -415,7 +423,7 @@ whole('shoves on ice last three times as long, and the floor is only slippery th
 });
 whole('the page puts a knight back beside the oven of his own kitchen',()=>{
  for(const id of Z.IDS){const f=watch(id);for(const i of [0,1,2,3]){const p=f.W.respawn(f.g,{id:i});a.deepEqual([p.x,p.y],plain(f.K.respawn[i]));a.ok(far(p,f.s.oven)<230)}}
- const page=read('index.html');a.match(page,/const p=G\.horde\?CKWatch\.respawn\(G,e\)/);a.match(page,/watchGame\.push\(G\.horde,e\)/);a.match(page,/watchGame\.slick\(G\.horde\)/);
+ const page=read('index.html');a.match(page,/const p=G\.horde\?besideDishes\(e,CKWatch\.respawn\(G,e\)\)/);a.match(page,/watchGame\.push\(G\.horde,e\)/);a.match(page,/watchGame\.slick\(G\.horde\)/);
 });
 whole('a saved break comes back in the same kitchen, old saves are Bakehouse saves, and a strange one is refused',()=>{
  for(const id of Z.IDS){
@@ -455,7 +463,7 @@ test('every number that makes a kitchen harder is in the one block at the top, a
 whole('the first card with the keys on it is one row under the scoreboard in The Cold Shoulder, and stays put everywhere else',()=>{
  const page=read('index.html'),from=page.indexOf('function drawKeyBar('),code=page.slice(from,page.indexOf('\n}',from)+2),me={x:640,y:300,human:1};
  const top=kitchen=>{const G={horde:{kitchen},ents:[me],clock:1},ctx=new Proxy({},{get:(_,k)=>k==='measureText'?()=>({width:40}):()=>{},set:()=>true}),nil=()=>{};
-  vm.runInNewContext(code+';drawKeyBar([me],"",0)',{G,ctx,me,CKKitchens:Z,NET:{},INPUT:'touch',HUD_H:560,hudS:1,hudX:0,hudY:0,offX:0,offY:0,scale:1,NUN:'',CUST:'',CREAM:'',Math,quickKeys:()=>[['A','Move'],['B','Swing']],footTip:()=>({x:640,k:1}),headTop:e=>e.y-60,isMine:()=>true,clamp:(v,l,h)=>Math.min(h,Math.max(l,v)),lgrad:nil,rr:nil,hudPx:n=>n,enlarge:nil});return G.helpY};
+  vm.runInNewContext(code+';drawKeyBar([me],"",0)',{G,ctx,me,CKKitchens:Z,NET:{},INPUT:'touch',HUD_H:560,hudS:1,hudX:0,hudY:0,offX:0,offY:0,scale:1,NUN:'',CUST:'',CREAM:'',Math,quickKeys:()=>[['A','Move'],['B','Swing']],footTip:()=>({x:640,k:1}),headTop:e=>e.y-60,isMine:()=>true,clamp:(v,l,h)=>Math.min(h,Math.max(l,v)),lgrad:nil,rr:nil,hudPx:n=>n,enlarge:nil,keysLeft:()=>1});return G.helpY};
  const y=top('shoulder');a.ok(y-23>=78,'clear of the scoreboard');a.ok(y+23<=134,'clear of the price on the cannon, on a phone');
  a.ok(top('hightea')>280);a.equal(top('hightea'),top(undefined));
  a.match(page,/drawKeyBar\(mine,G\.horde\?\.kitchen&&CKKitchens\.of\(G\.horde\.kitchen\)\.keysUp\?'':hint,promptY\)/);

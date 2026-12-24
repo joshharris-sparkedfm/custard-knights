@@ -196,13 +196,15 @@ test('on a phone the story panel is one strip beside the clock and drops the cou
 });
 test('a long tip along the bottom never covers who bonked whom, and a short one leaves the news where it was',()=>{
  const at=page.indexOf(' if(!G.campaign&&G.feed.length){'),code=page.slice(at,page.indexOf('\n drawCards();',at));assert.ok(at>0);
- const rows=(tip,ev=null)=>{
-  const out=[],G={feed:[{text:'You bonked Duchess Dumpling',t:3,mine:true},{text:'You flattened Sir Cumference',t:3,mine:true}],ents:[{x:300,y:300}],clock:20,tip,tipT:tip?2:0,tipY:560-52,ev};
-  vm.runInNewContext(page.split('\n').find(l=>l.startsWith('const bottomBars='))+code,{G,W,H:560,HUD_H:560,hudX:0,hudY:0,hudS:1,scale:.7,offX:0,offY:0,INPUT:'kbm',NUN:'x',CUST:'',CREAM:'',isMine:()=>true,hudPx:n=>n,
+ const rows=(tip,ev=null,keys=false,helpY=520)=>{
+  const out=[],G={helpY,feed:[{text:'You bonked Duchess Dumpling',t:3,mine:true},{text:'You flattened Sir Cumference',t:3,mine:true}],ents:[{x:300,y:300}],clock:20,tip,tipT:tip?2:0,tipY:560-52,ev};
+  vm.runInNewContext(page.split('\n').find(l=>l.startsWith('const bottomBars='))+code,{keysShown:()=>keys,G,W,H:560,HUD_H:560,hudX:0,hudY:0,hudS:1,scale:.7,offX:0,offY:0,INPUT:'kbm',NUN:'x',CUST:'',CREAM:'',isMine:()=>true,hudPx:n=>n,
    ctx:{save(){},restore(){},fill(){},measureText:t=>({width:t.length*8.6}),fillText:(t,x,y)=>out.push(y)},rr(){}});return out;
  };
  const long='Crossbow: one fast bolt pierces a line of knights. Aim carefully: the reload is slower than a bow. Blocks reflect it.';
  assert.deepEqual(rows(null),[530,504]);assert.deepEqual(rows('Dash to hop over it.'),[530,504]);
+ // The key card is as wide as a long tip, and now it can stay up while people are being bonked. Not when it has moved out of the way.
+ for(const y of rows(null,null,true))assert.ok(y+12<=560-17-66,'the news at '+y+' clears the keys');assert.deepEqual(rows(null,null,true,150),[530,504]);
  for(const [ev,lift] of [[null,0],[{kind:'x'},30]])for(const y of rows(long,ev))assert.ok(y+12<=560-52-lift-20,'the news at '+y+' clears the tip');
 });
 // Horde shows the whole room, so on a phone the words under the ribbon hang right over the top lane.
@@ -216,7 +218,7 @@ function hordeRoom(w,h,{touch=true,message='Stay out of its shadow. Carve it whi
  const X=x=>(w-1280*scale)/2+scale*x,Y=y=>(h-800*scale)/2+scale*y,hudX=(w-1280*hudS)/2;
  const c={W:1280,H:800,OY:80,G:g,stW:w,stH:h,scale,offX:X(0),offY:Y(0),hudS,hudX,hudY:0,HUD_H,CKWatch:room.CKWatch,ctx:px,SET:{},NET:{},INPUT:touch?'touch':'kbm',NUN:'',INK:'',TOM:'',TEAL:'',CUST:'',CREAM:'',LIVES_MODES:new Set(),isMine:e=>!!e.human,maxHp:()=>3,crossingOpponent:()=>null,isTeams:()=>false,youLabel:()=>'YOU',seatInk:()=>'',headTop:e=>e.y-84,rr(){},clamp:(v,a,b)=>Math.max(a,Math.min(b,v)),CKChapterArt:{status(){}},
   CKTournamentArt:{health:(_,x,y,wide)=>{at.bar=[X(x-wide/2),Y(y-2),X(x+wide/2),Y(y+8)]},marker:(_,x,y,label,ink,below)=>{const [mx,my,k]=move,top=below?-32:-23,foot=below?-6:4;at.you=[X(mx-14*k),Y(my+top*k),X(mx+14*k),Y(my+foot*k)];at.below=below}}};
- vm.createContext(c);Object.assign(c,{sided:()=>false,markFoot:()=>0,CKHerald:Herald,LIL:'',HUD_W:1280});c.SET.shake=1;
+ vm.createContext(c);Object.assign(c,{sided:()=>false,markFoot:()=>0,CKHerald:Herald,LIL:'',HUD_W:1280,dishes:()=>[]});c.SET.shake=1;
  vm.runInContext('const BIG_TEXT=1.2;'+page.split('\n').find(l=>l.startsWith('const bottomBars='))+cut('let noticeHalf=',';\n')+'let ownTags=null;'+cut('function ownBox(')+cut('function placeShout(')+cut('function underWords(')+cut('const youSize=',';')+cut('function drawOverhead(')+cut('function drawYou(e){'),c);room.CKWatch.hud(px,g);
  const half=room.CKWatch.words/2,words=message?[hudX+hudS*(640-half),hudS*82,hudX+hudS*(640+half),hudS*115]:null;
  return {c,g,at,words,show(e){e.fx={};g.ents=[e];c.who=e;vm.runInContext('drawOverhead(who);drawYou(who)',c);return at},shout(call){c.shout={call,by:0,n:3,t:.3,max:2,who:''};const o=vm.runInContext('placeShout(shout,'+touch+')',c);if(!o)return null;const wide=Herald.reach(px,c.shout,{...o,big:'',small:'',phone:touch});return [o.x-wide,c.shout.y-c.shout.half,o.x+wide,c.shout.y+c.shout.half]},onHud:([a,b,d,e])=>[(a-hudX)/hudS,b/hudS,(d-hudX)/hudS,e/hudS]};

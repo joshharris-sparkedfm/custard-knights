@@ -455,19 +455,21 @@
    }
   }
   let skillKey=null;
-  function guide(pad,charged=false){
+  function guide(pad,charged=false,touch=false){
    const role=localPlayer()?.role||roleSelect.value;
    const full=charged&&localPlayer()?.charge>=Core.combat.fullDraw;
-   const key=full?'full':charged?'charged':(pad?'pad':'keys')+role;
+   const key=full?'full':charged?'charged':(touch?'touch':pad?'pad':'keys')+role;
    if(controlHelp.dataset.device===key)return;
    controlHelp.dataset.device=key;skillKey=null;
    if(charged){controlHelp.textContent=full?'Full reach · Release Swing':'Release Swing for a heavy strike';return;}
    const profile=pad?binds.pad:binds.kb;
    const shortcut=action=>controls.label(profile[action][0]).replace(/^(Left|Right) Shift$/,'Shift');
-   const entries=[[shortcut('atk'),'Swing'],[shortcut('dash'),'Dash'],[shortcut('block'),'Block'],[pad?shortcut('shout'):controls.label(binds.skill),skills[role]||'Ability']];
+   // The arena has a button for this one. The Front does not, so say it before anybody goes looking. Thumbs can read their own buttons.
+   const big=role==='ranger'?[]:[['Hold '+(touch?'Swing':shortcut('atk')),'Big swing']],skill=[pad?shortcut('shout'):controls.label(binds.skill),skills[role]||'Ability'];
+   const entries=touch?big:[[shortcut('atk'),'Swing'],...big,[shortcut('dash'),'Dash'],[shortcut('block'),'Block'],skill];
    controlHelp.replaceChildren(...entries.map(([key,name],i)=>{
     const item=el('span'),cap=el('kbd',key);
-    if(i===3){skillKey=cap;cap.className='ck-ability-key';}
+    if(entries[i]===skill){skillKey=cap;cap.className='ck-ability-key';}
     item.append(cap,el('span',name));return item;
    }));
   }
@@ -836,10 +838,11 @@
    if(!thumbs?.active)using(preferPad?'pad':'keys');
    const now=performance.now();
    if(preferPad!==oldPad)guideUntil=now+3000;
-   else if(keyboardAction||padAction)guideUntil=Math.min(guideUntil,now+1450);
-   const canRelease=blade.ready(player);
-   guide(preferPad,canRelease);
-   const hide=!!thumbs?.active||!player?.alive||(!canRelease&&now>guideUntil);
+   // Walking off to the fight does not mean you have read it. Using your hands does.
+   else if((keyboardAction||padAction)&&(mouseAttack||mouseGuard||['atk','dash','block'].some(k=>key(k)||action(k))||held(binds.skill)||action('shout')))guideUntil=Math.min(guideUntil,now+1450);
+   const canRelease=blade.ready(player),touch=!!thumbs?.active;
+   guide(preferPad,canRelease&&!touch,touch);
+   const hide=!player?.alive||(touch?player.role==='ranger'||now>guideUntil:!canRelease&&now>guideUntil);
    if(controlHelp.hidden!==hide)controlHelp.hidden=hide;
    return {moveX:mx,moveY:my,aimX:aim.x/len,aimY:aim.y/len,attack:mouseAttack||pendingTaps.has('Mouse0')||key('atk')||action('atk')||tapped('atk'),heavy:false,guard:mouseGuard||pendingTaps.has('Mouse2')||key('block')||action('block')||tapped('block'),dash:key('dash')||action('dash')||tapped('dash'),ability:held(binds.skill)||action('shout')||tapped('skill')};
   }

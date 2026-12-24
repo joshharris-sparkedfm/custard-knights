@@ -84,7 +84,7 @@
 }
 @media(max-width:760px){#end #board li .silly em{display:none}}
 /* The hall keeps its small buttons on one row, with Quit on the desktop build. */
-#menu.home-ov .home-utilities{grid-template-columns:repeat(5,minmax(0,1fr))}
-#menu.home-ov .home-utilities:has(#tQuit[hidden]){grid-template-columns:repeat(4,minmax(0,1fr))}
+#menu.home-ov .home-utilities{grid-template-columns:repeat(6,minmax(0,1fr))}
+#menu.home-ov .home-utilities:has(#tQuit[hidden]){grid-template-columns:repeat(5,minmax(0,1fr))}
 #plateGoal{color:#ffd98a}
 #plateGoal[hidden]{display:none}

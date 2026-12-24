@@ -472,5 +472,5 @@ whole('the page opens the chooser before a new watch, and carries the kitchen ev
  const page=read('index.html'),once=s=>a.equal(page.split(s).length-1,1,s);
  for(const s of ['game/kitchens.js','game/kitchen-tricks.js','game/kitchen-art.js','game/kitchen-menu.js','game/kitchen-menu.css'])once('"'+s+'"');
  const at=f=>page.indexOf('"game/'+f+'.js"');a.ok(at('kitchens')<at('kitchen-tricks')&&at('kitchen-tricks')<at('horde')&&at('horde')<at('oven-watch')&&at('oven-watch')<at('kitchen-art')&&at('kitchen-art')<at('kitchen-menu'),['kitchens','kitchen-tricks','horde','oven-watch','kitchen-art','kitchen-menu'].map(at).join());
- a.match(page,/const SCREENS=\['menu','kitchens',/);a.match(page,/if\(!checkpoint\)\{pickKitchen\(couch\);return;\}/);a.match(page,/CKWatch\.reset\(G,[^\n]*checkpoint\?checkpoint\.state\.kitchen:watchKitchen\);/);a.match(page,/spice:s\.spice,kitchen:s\.kitchen\}/);a.match(page,/'New kitchen: '/);
+ a.match(page,/const SCREENS=\['menu','kitchens',/);a.match(page,/if\(checkpoint\)warmWatch\(couch,checkpoint,from\);else pickKitchen\(couch,from\);/);a.match(page,/CKWatch\.reset\(G,[^\n]*checkpoint\?checkpoint\.state\.kitchen:watchKitchen\);/);a.match(page,/spice:s\.spice,kitchen:s\.kitchen\}/);a.match(page,/'New kitchen: '/);
 });

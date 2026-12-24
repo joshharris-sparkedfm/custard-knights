@@ -6127,22 +6127,23 @@ function launchWatch(couch,checkpoint=null,replaceId=null){
 }
 // The kitchen the next watch is in. Nothing for the Bakehouse. A save brings its own.
 let watchKitchen;
-function pickKitchen(couch,replaceId=null){
- // Starting again goes back to wherever the saved watch was opened from.
- screenReturn.set('kitchens',couch?'party':replaceId?screenReturn.get('ovenReturn'):'quickRoute');
- menuFocus.set('kitchens',CKKitchenMenu.deal({spice:cfg.spice,people:couch?PARTY.seats.filter(Boolean).length:1,pick:id=>{watchKitchen=id==='bakehouse'?undefined:id;launchWatch(couch,null,replaceId);}}));
+// Every kitchen keeps its own saved run. Picking one with a run in it asks first. Any other starts at once and wipes nothing.
+function pickKitchen(couch,from){ // from: where Back leads. Never the continue screen, or the two would send you round in circles.
+ screenReturn.set('kitchens',from);
+ menuFocus.set('kitchens',CKKitchenMenu.deal({spice:cfg.spice,people:couch?PARTY.seats.filter(Boolean).length:1,saves:CKWatch.saved(PROG.receipts),pick:id=>{const run=CKWatch.read(PROG.receipts,id);if(run)warmWatch(couch,run,'kitchens');else startKitchen(couch,id);}}));
  showScreen('kitchens');cueMusic('bakery');
 }
-function watchChoice(asking,wave){
- $('warmNew').textContent=asking?'Keep save':'New watch';
+function startKitchen(couch,id,replaceId=null){watchKitchen=id==='bakehouse'?undefined:id;launchWatch(couch,null,replaceId);}
+function watchChoice(asking,wave,here){
+ $('warmNew').textContent=asking?'Keep save':here?'Start again':'New watch';
  $('warmBack').hidden=asking;
  $('warmReplace').hidden=!asking;
- $('warmWarning').textContent=asking?'Erase wave '+wave+' and restart at wave 1?':'Starting again replaces this save. Next watch: '+CKHorde.SPICES[cfg.spice].name+'.';
+ $('warmWarning').textContent=asking?'Erase wave '+wave+' and restart at wave 1?':here?'Starting again replaces this save. Next watch: '+CKHorde.SPICES[cfg.spice].name+'.':'Each kitchen keeps its own save.';
 }
 function cancelReplacement(){
  if($('ovenReturn').hidden||$('warmReplace').hidden)return false;
  const focus=document.activeElement===$('warmReplace');
- watchChoice(false);
+ watchChoice(false,0,screenReturn.get('ovenReturn')==='kitchens');
  if(focus)$('warmNew').focus();
  return true;
 }
@@ -6151,8 +6152,12 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelRepla
 function chooseWatch(couch){
  if(NET.role)return;
  const checkpoint=CKWatch.read(PROG.receipts);
- if(!checkpoint){pickKitchen(couch);return;}
- const s=checkpoint.state;
+ const from=couch?'party':visibleScreen()?.id==='menu'?'menu':'quickRoute';
+ if(checkpoint)warmWatch(couch,checkpoint,from);else pickKitchen(couch,from);
+}
+// Opened from the Horde button it shows the last run, and New watch leads to the kitchens. Opened from a kitchen, it is about that one.
+function warmWatch(couch,checkpoint,from){
+ const s=checkpoint.state,here=from==='kitchens';
  $('warmOven').textContent=s.oven.hp+' / '+s.oven.max;$('warmWood').textContent=s.wood;
  $('warmWorks').textContent=s.sites.filter(p=>p.hp>0).length+' / '+s.sites.length;
  $('warmRecap').textContent=CKWatch.briefing(s);
@@ -6163,19 +6168,20 @@ function chooseWatch(couch){
  $('warmResume').textContent='Return to wave '+s.wave+(s.spice?' · '+CKHorde.spice(s).name:'')+(s.kitchen?' · '+CKWatch.K(s).name:'');
  $('warmResume').onclick=()=>launchWatch(couch,checkpoint);
  // Never turn the button under a finger into a destructive action.
- watchChoice(false);
+ watchChoice(false,0,here);
  $('warmNew').onclick=()=>{
   if(cancelReplacement())return;
+  if(!here){pickKitchen(couch,from);return;}
   watchChoice(true,s.wave);
   $('warmNew').focus();
  };
  $('warmReplace').onclick=()=>{
   if($('ovenReturn').hidden||$('warmReplace').hidden)return;
-  watchChoice(false);
-  pickKitchen(couch,checkpoint.id);
+  watchChoice(false,0,here);
+  startKitchen(couch,s.kitchen||'bakehouse',checkpoint.id);
  };
  menuFocus.delete('ovenReturn');
- screenReturn.set('ovenReturn',couch?'party':'quickRoute');
+ screenReturn.set('ovenReturn',from);
  showScreen('ovenReturn');cueMusic('bakery');
 }
 $('quickHorde').onclick=$('tHorde').onclick=()=>chooseWatch(false);

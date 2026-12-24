@@ -30,12 +30,12 @@ menu.mount=function(before){
  box.append(head,row);screen.append(box);before.before(screen);return screen;
 };
 // Fill the cards in for this heat and this crew. Hands back the one the cursor should start on.
-menu.deal=function({spice=0,people=1,pick:then}){
- const R=root.CKWatchRecords,table=R.read(localStorage),seat=Math.min(4,Math.max(1,people))-1;pick=then;dealt={people,pick:then};
+menu.deal=function({spice=0,people=1,saves={},pick:then}){
+ const R=root.CKWatchRecords,table=R.read(localStorage),seat=Math.min(4,Math.max(1,people))-1;pick=then;dealt={people,saves,pick:then};
  screen.classList.add('dealt'); // The pictures are only fetched once somebody gets this far.
  for(const b of cards){
-  const id=b.dataset.kitchen,k=Z.LIST[id],open=menu.open(id,table),best=R.rows(table,spice,id)[seat].wave,been=[0,1,2].some(n=>R.rows(table,n,id).some(r=>r.wave));
-  b.setAttribute('aria-disabled',String(!open));b.classList.toggle('fresh',open&&!been&&id!=='bakehouse');
+  const id=b.dataset.kitchen,k=Z.LIST[id],open=menu.open(id,table),best=R.rows(table,spice,id)[seat].wave,run=open&&saves[id]?.state.wave,been=[0,1,2].some(n=>R.rows(table,n,id).some(r=>r.wave));
+  b.setAttribute('aria-disabled',String(!open));b.classList.toggle('fresh',open&&!been&&!run&&id!=='bakehouse');b.classList.toggle('kept',!!run);b.querySelector('.kitchenNew').textContent=run?'Saved: wave '+run:'New';
   b.querySelector('.kitchenMark').textContent=!open?'Get past wave '+k.open+' in any kitchen.':best?(people>1?'Your best with '+['','two','three','four'][seat]:'Your best')+': wave '+best:'';
  }
  const last=menu.last();return cards.find(b=>b.dataset.kitchen===last&&b.getAttribute('aria-disabled')!=='true')||cards[0];

@@ -141,10 +141,7 @@ test('it says there is a watch to go back to, on a phone too',()=>{
 });
 test('it opens the same doors as the Horde button in Quick Brawl, and Back goes to the page you came from',()=>{
  const click=page.match(/^\$\('quickHorde'\)\.onclick=.*$/m)[0];assert.equal(click,"$('quickHorde').onclick=$('tHorde').onclick=()=>chooseWatch(false);");
- const back=new Map(),shown=[],c={screenReturn:back,menuFocus:new Map(),cfg:{spice:1},CKKitchenMenu:{deal:()=>null},launchWatch(){},cueMusic(){},showScreen:id=>shown.push(id),watchKitchen:undefined,PARTY:{seats:[]}};
- vm.createContext(c);vm.runInContext(block('function pickKitchen('),c);
- back.set('ovenReturn','menu');c.pickKitchen(false,'old');assert.equal(back.get('kitchens'),'menu','a new watch over a saved one');back.set('ovenReturn','quickRoute');c.pickKitchen(false,'old');assert.equal(back.get('kitchens'),'quickRoute');
- c.pickKitchen(true,'old');assert.equal(back.get('kitchens'),'party');assert.equal(shown.at(-1),'kitchens');
+ // Where Back leads after that is walked through in tests/kitchen-saves.test.cjs.
  // Coming straight from the front page, showScreen itself remembers it.
  assert.match(line('function showScreen('),/\['menu','quickRoute','friendsRoute','lobby'\]\.includes\(from\.id\)&&id!=='menu'\)screenReturn\.set\(id,from\.id\)/);
 });
@@ -161,5 +158,5 @@ test('a first watch shows the keys and the aim, even to somebody who knows a bra
  // What counts as a first: no finished watch on this device, and not one picked up from a save.
  const rule=page.split('\n').find(l=>l.includes('G.firstWatch=true')).trim();
  for(const watches of [0,1]){const G={horde:{}},dealt=[];vm.runInNewContext('if(0);'+rule,{G,spice:1,localStorage:null,CKWatchRecords:{read:()=>({watches})},CKHorde:{menu:()=>dealt.push(1)}});assert.equal(!!G.firstWatch,!watches);assert.equal(dealt.length,watches);}
- assert.match(page,/if\(checkpoint\)\{CKWatch\.resume\(G,checkpoint\);G\.horde\.saved=true;\}\n[^\n]*\n  else\{G\.horde\.spice=spice;/);
+ assert.match(page,/if\(checkpoint\)\{CKWatch\.resume\(G,checkpoint\);G\.horde\.saved=true;\}\n[^\n]*\n  else\{G\.horde\.cast=1;G\.horde\.spice=spice;/);
 });

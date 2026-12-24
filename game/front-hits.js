@@ -23,6 +23,10 @@
     swept:C.sweep(spec,Math.min(a.progress,end)),begun:a.progress>EDGE/spec.dur-1e-6,over:a.progress>=end-1e-6,close:a.kind==='bash'||a.kind==='stab'?0:36};
   };
   const worth=(s,q,n)=>n*(Core.escorted(s,q)?.75:1);
+  // What a single blow takes, bare or through a shield. In a crush two people often hit one knight between
+  // two pictures, so a loss is only called yours if your own amount fits into it. 32 is two arrows, not a power shot.
+  const SHUT=.3,each=[SHOVE.hurt,POWER,PLAIN,BOOM],AMOUNTS=[...each,...each.map(n=>n*SHUT),...Object.values(Core.roles).flatMap(r=>[r.damage,r.damage*1.8])];
+  const fits=(n,due,most=24)=>{const rest=n-due;return rest>-.3&&(rest<.3||rest>most||AMOUNTS.some(k=>Math.abs(rest-k)<.3));};
   // One target of one blow. took is what came off his bar.
   const target=(q,o,took,ko,extra)=>({id:q.id,x:o.x,y:o.y,took:Math.round(took),hp:q.alive?q.hp:0,from:o.hp,maxHp:q.maxHp,ko,...extra});
 
@@ -38,40 +42,52 @@
    const mark=(q,o,kinds)=>fresh.some(e=>e.team===mine&&kinds.includes(e.kind)&&(e.x===q.x&&e.y===q.y||Math.min(far(e,q),far(e,o))<6+slack*2));
    const near=(kind,team,at,r)=>fresh.find(e=>e.kind===kind&&e.team===team&&far(e,at)<r);
    const holds=id=>s.mode==='ctf'&&was.flags.some(f=>f.carrier===id&&f.team===mine);
+   // A Support or the bell can mend him in the same moment.
+   const eased=q=>near('heal',q.team,q,190+slack)?32:s.bell&&s.bell.owner!==was.bell?.owner&&s.bell.owner===q.team?18:0;
+   // Was some of what he lost yours? A knight on his last legs loses less than your blow is worth.
+   const yours=(q,o,due)=>{
+    const n=lost(q,o);if(fell(q,o))return n>0&&me.kills>old.kills;
+    return fits(n,due)||holds(q.id)&&n>=due*.75-.3||eased(q)>0&&fits(o.hp-q.hp+eased(q),due);
+   },shutOut=(q,o,due)=>!fell(q,o)&&(o.guarding||q.guarding)&&!yours(q,o,due)&&fits(lost(q,o),due*SHUT,1e9);
+   // Something hit him in your moment, but it cannot be told apart from a friend's blow. Better to say nothing than to guess.
+   const muddle=(q,o)=>lost(q,o)>0||q.stun>o.stun-gap+.004||mark(q,o,['hit','finish','riposte']);
    const extra=(q,o)=>({carrier:holds(q.id),guard:!!near('guardBreak',q.team,q,34+slack*2)||(q.guardLock||0)>(o.guardLock||0)+.3});
+
+   const turned=()=>me.stun>old.stun+.2&&fresh.find(e=>e.kind==='parry'&&e.team!==mine&&far(e,me)<110+slack);
 
    /* your sword and shield */
    const a=me.attack;
    if(a&&a.kind!=='arrow'){
-    if(!swing||a.kind!==swing.kind||a.progress<swing.progress-1e-6)swing={key:'s'+ ++count,kind:a.kind,progress:0,hit:new Set(),done:false,near:null,dodge:null,safe:null};
+    if(!swing||a.kind!==swing.kind||a.progress<swing.progress-1e-6)swing={key:'s'+ ++count,kind:a.kind,progress:0,hit:new Set(),done:false,near:null,dodge:null,safe:null,muddled:false};
     const f=fan(me);swing.progress=a.progress;swing.fan=f;if(a.finish===1)swing.third=true;
     if(f&&f.begun&&!swing.done){strike(f);if(f.over&&!swing.done)close(f);}
    }else if(swing){
     // Your swing was cut short. A parry turns it back on you, and any other stun says so itself.
     // Online, one that landed and was cut short between two pictures still counts.
-    const f=swing.fan,spot=me.stun>old.stun+.2&&fresh.find(e=>e.kind==='parry'&&e.team!==mine&&far(e,me)<110+slack);
+    const f=swing.fan,spot=turned();
     if(f&&!swing.done&&(spot||gap>.03))strike({...f,swept:C.sweep(f.spec,Math.min(swing.progress+gap/f.spec.dur,(f.spec.dur-EDGE)/f.spec.dur))},true);
     if(!swing.done&&spot)out.push({type:'parry',how:swing.kind,key:swing.key,x:spot.x,y:spot.y});
     else if(!swing.done&&!swing.hit.size&&!(me.stun>0)&&me.alive&&f)close(f);
     swing=null;
    }
    function strike(f,strict){
-     const landed=[],resting=!a||a.phase==='recovery';let shut=null;
+     const landed=[],resting=!a||a.phase==='recovery',due=Core.roles[me.role].damage*(f.kind==='heavy'?1.8:1);let shut=null;
      for(const [q,o] of pairs()){
       const dx=o.x-me.x,dy=o.y-me.y,d=Math.min(Math.hypot(dx,dy),far(q,me));
       if(d>190||swing.hit.has(q.id))continue;
       if(!swing.near||d<swing.near.d)swing.near={d,x:q.x,y:q.y};
-      const touch=C.contact(q.x-me.x,q.y-me.y,15+slack,f.reach,f.start,f.swept,f.close)||fell(q,o)&&C.contact(dx,dy,15+slack,f.reach,f.start,f.swept,f.close);
-      if(!touch)continue;
       const took=lost(q,o),stunned=f.kind==='bash'&&q.stun<=.2201&&q.stun>.215-gap&&Math.abs(q.stun-o.stun+gap)>.004;
+      // A big one may have knocked him out of reach before the next picture of him.
+      const touch=C.contact(q.x-me.x,q.y-me.y,15+slack,f.reach,f.start,f.swept,f.close)||(stunned||f.kind==='heavy'||fell(q,o))&&C.contact(dx,dy,15+slack,f.reach,f.start,f.swept,f.close);
+      if(!touch)continue;
       const stopped=near('block',q.team,q,24+slack*2);
       if(stopped&&resting&&f.kind!=='heavy'&&f.kind!=='bash'){shut=q;swing.hit.add(q.id);continue;}
-      const seen=mark(q,o,['hit','finish','riposte']);
-      if(strict||shut?seen&&took>0||stunned:took>0||stunned||seen){
-       const most=worth(s,q,Core.roles[me.role].damage*(f.kind==='heavy'?1.8:1));
+      if(f.spec.dmg?yours(q,o,due)&&(!(strict||shut)||mark(q,o,['hit','finish','riposte'])):stunned){
+       const most=worth(s,q,due);
        swing.hit.add(q.id);landed.push(target(q,o,f.kind==='bash'?0:Math.min(took||most,most),fell(q,o),{...extra(q,o),counter:mark(q,o,['riposte'])}));
       }else if(q.protection>0)swing.safe=q;
       else if(q.dashing)swing.dodge=q;
+      else if(muddle(q,o))swing.muddled=true;
      }
      if(shut){swing.done=true;out.push({type:'block',how:f.kind,key:swing.key,x:shut.x,y:shut.y});}
      const wall=s.mode==='siege'&&f.spec.dmg&&!swing.hit.has('wall')&&fort(s,me,k=>C.contact(k.x-me.x,k.y-me.y,k.radius+15,f.reach,f.start,f.swept,f.close?k.radius+36:0));
@@ -79,7 +95,7 @@
      if(landed.length)out.push({type:'land',how:f.kind==='light'&&swing.third?'finish':f.kind,key:swing.key,big:f.kind==='heavy'||f.kind==='bash',full:f.full,x:me.x,y:me.y,targets:landed});
    }
    function close(f){
-    swing.done=true;if(swing.hit.size||f.kind!=='heavy'&&f.kind!=='bash')return;
+    swing.done=true;if(swing.hit.size||swing.muddled||f.kind!=='heavy'&&f.kind!=='bash')return;
     const q=swing.safe||swing.dodge,mid=f.start+f.arc/2;
     if(q)out.push({type:swing.safe?'safe':'dodge',how:f.kind,key:swing.key,x:q.x,y:q.y});
     else out.push({type:'miss',how:f.kind,key:swing.key,x:me.x+Math.cos(mid)*f.reach,y:me.y+Math.sin(mid)*f.reach,close:!!swing.near});
@@ -88,15 +104,19 @@
    /* a Vanguard's bash, and anything you threw or shot */
    const used=me.abilityCooldown>old.abilityCooldown+.5;
    if(used&&me.role==='vanguard'){
-    const hit=[];let close=false;
+    const hit=[];let close=false,muddled=false;
     for(const [q,o] of pairs()){
      const d=Math.min(far(q,me),far(o,me));if(d<190)close=true;
      if(d>SHOVE.reach+slack)continue;
      const took=lost(q,o),turn=Math.atan2(o.y-me.y,o.x-me.x)-me.angle,off=Math.abs(Math.atan2(Math.sin(turn),Math.cos(turn)));
-     if(off<=SHOVE.arc+.12+slack/60&&(q.stun>.5-gap||took>0&&mark(q,o,['hit'])))hit.push(target(q,o,Math.min(took,worth(s,q,SHOVE.hurt)),fell(q,o),extra(q,o)));
+     if(off>SHOVE.arc+.12+slack/60)continue;
+     if(!(fell(q,o)||q.stun>.5-gap)||!yours(q,o,SHOVE.hurt)&&!shutOut(q,o,SHOVE.hurt))muddled||=muddle(q,o);
+     else hit.push(target(q,o,Math.min(took,worth(s,q,SHOVE.hurt)),fell(q,o),extra(q,o)));
     }
-    if(hit.length)out.push({type:'land',how:'shove',key:'a'+ ++count,big:true,x:me.x,y:me.y,targets:hit});
-    else out.push({type:'miss',how:'shove',key:'a'+ ++count,x:me.x+Math.cos(me.angle)*60,y:me.y+Math.sin(me.angle)*60,close});
+    const spot=!hit.length&&turned();
+    if(spot)out.push({type:'parry',how:'shove',key:'a'+ ++count,x:spot.x,y:spot.y});
+    else if(hit.length)out.push({type:'land',how:'shove',key:'a'+ ++count,big:true,x:me.x,y:me.y,targets:hit});
+    else if(!muddled)out.push({type:'miss',how:'shove',key:'a'+ ++count,x:me.x+Math.cos(me.angle)*60,y:me.y+Math.sin(me.angle)*60,close});
    }
    const shotAt=b=>{const dx=b.x-me.x,dy=b.y-me.y,cos=Math.cos(b.angle),sin=Math.sin(b.angle),turn=b.angle-me.angle;return {along:dx*cos+dy*sin,off:Math.abs(dx*sin-dy*cos),turn:Math.abs(Math.atan2(Math.sin(turn),Math.cos(turn)))};};
    function claim(kind,how){
@@ -121,16 +141,16 @@
     if(k.how==='bomb'){
      if(b){Object.assign(k,{x:b.x,y:b.y,angle:b.angle});continue;}
      shots.delete(id);
-     const bang=fresh.filter(e=>e.kind==='blast'&&e.team===mine).sort((p,q)=>far(p,end)-far(q,end))[0]||end,hit=[];
+     const bang=fresh.filter(e=>e.kind==='blast'&&e.team===mine).sort((p,q)=>far(p,end)-far(q,end))[0]||end,hit=[];let muddled=false;
      for(const [q,o] of pairs()){
       if(Math.min(far(q,bang),far(o,bang))>BLAST+slack)continue;
-      const took=lost(q,o),most=worth(s,q,BOOM);if(!(took>0||mark(q,o,['hit'])))continue;
-      hit.push(target(q,o,Math.min(took||most,most),fell(q,o),{...extra(q,o),shut:!fell(q,o)&&took<most*.5&&(o.guarding||q.guarding)}));
+      const shut=shutOut(q,o,BOOM);if(!shut&&!yours(q,o,BOOM)){muddled||=muddle(q,o);continue;}
+      hit.push(target(q,o,Math.min(lost(q,o)||BOOM,worth(s,q,BOOM)*(shut?SHUT:1)),fell(q,o),{...extra(q,o),shut}));
      }
      const wall=fort(s,me,c=>far(c,bang)<c.radius+90);
      if(wall)out.push({...wall,how:'bomb',key:'p'+id,big:true});
      if(hit.length)out.push({type:hit.every(t=>t.shut)?'block':'land',how:'bomb',key:'p'+id,big:true,x:bang.x,y:bang.y,targets:hit});
-     else if(!wall&&!k.patch)out.push({type:'miss',how:'bomb',key:'p'+id,x:bang.x,y:bang.y,close:true});
+     else if(!wall&&!k.patch&&!muddled)out.push({type:'miss',how:'bomb',key:'p'+id,x:bang.x,y:bang.y,close:true});
      continue;
     }
     const dx=end.x-k.x,dy=end.y-k.y,long=Math.hypot(dx,dy)||1,hit=[],on=[];
@@ -139,20 +159,18 @@
      const u=clamp(((o.x-k.x)*dx+(o.y-k.y)*dy)/(long*long),0,1),d=Math.min(Math.hypot(o.x-k.x-dx*u,o.y-k.y-dy*u),Math.hypot(q.x-k.x-dx*u,q.y-k.y-dy*u));
      if(d>=25+slack||!gone&&k.how!=='power'||!mark(q,o,['hit']))continue;
      // A friend's arrow can land beside yours. Yours takes a known amount, less through a shield.
-     const n=lost(q,o),due=worth(s,q,k.how==='power'?POWER:PLAIN);
-     if(n>due*.8||n>0&&(fell(q,o)||n<due*.32&&(o.guarding||q.guarding)))on.push({q,o,u});
+     const due=k.how==='power'?POWER:PLAIN,shut=shutOut(q,o,due);if(shut||yours(q,o,due))on.push({q,o,u,due,shut});else k.muddled=true;
     }
     on.sort((p,q)=>p.u-q.u);
-    for(const {q,o} of on.slice(0,k.how==='power'?2-k.hit.size:1)){
-     const most=worth(s,q,k.how==='power'?POWER:PLAIN),took=lost(q,o);k.hit.add(q.id);
-     hit.push(target(q,o,Math.min(took,most),fell(q,o),{...extra(q,o),shut:!fell(q,o)&&took<most*.5&&(o.guarding||q.guarding)}));
+    for(const {q,o,due,shut} of on.slice(0,k.how==='power'?2-k.hit.size:1)){
+     k.hit.add(q.id);hit.push(target(q,o,Math.min(lost(q,o)||due,worth(s,q,due)*(shut?SHUT:1)),fell(q,o),{...extra(q,o),shut}));
     }
     if(hit.length)out.push({type:hit.every(t=>t.shut)?'block':'land',how:k.how,key:'p'+id,big:k.how==='power',x:k.x,y:k.y,targets:hit});
     if(b)Object.assign(k,{x:b.x,y:b.y,angle:b.angle});
     else{
      shots.delete(id);const wall=!k.hit.size&&fort(s,me,c=>far(c,end)<c.radius+24);
      if(wall)out.push({...wall,how:k.how,key:'p'+id,big:k.how==='power'});
-     else if(!k.hit.size&&k.how==='power')out.push({type:'miss',how:'power',key:'p'+id,x:end.x,y:end.y,close:true});
+     else if(!k.hit.size&&!k.muddled&&k.how==='power')out.push({type:'miss',how:'power',key:'p'+id,x:end.x,y:end.y,close:true});
     }
    }
    // Your shield sent one back, so from now on it is yours.
@@ -166,7 +184,9 @@
    const kos=out.filter(m=>m.type==='land').flatMap(m=>m.targets.filter(t=>t.ko).map(t=>[m,t])),kills=Math.max(0,me.kills-old.kills);
    if(kos.length>kills){
     const sure=x=>by?.(x[1].id)===me.id?0:1;
-    for(const [,t] of kos.sort((x,y)=>sure(x)-sure(y)).slice(kills))t.ko=false;
+    // Not your knockout. Unless he lost more than your blow is worth, he was already down when it came.
+    for(const [m,t] of kos.sort((x,y)=>sure(x)-sure(y)).slice(kills))m.targets=m.targets.filter(x=>x!==t);
+    for(let i=out.length;i--;)if(out[i].type==='land'&&!out[i].targets.length)out.splice(i,1);
    }else for(let n=kos.length;n<kills;n++){
     const spare=pairs().filter(([q,o])=>fell(q,o)&&!kos.some(([,t])=>t.id===q.id)),told=spare.find(([q])=>by?.(q.id)===me.id)||spare.sort((p,q)=>far(p[1],me)-far(q[1],me))[0];
     if(!told)break;
@@ -177,13 +197,15 @@
    if(old.alive&&(took>0||me.stun>old.stun+.15)){const h=hurt(took);if(h)out.push(h);}
    function hurt(took){
     const shut=n=>old.guarding&&took<n*.5&&took>0,say=(how,p,angle)=>({type:'hurt',how,key:'h'+ ++count,big:true,x:me.x,y:me.y,at:{x:p.x,y:p.y},angle:angle??Math.atan2(p.y-me.y,p.x-me.x),took:Math.round(took),ko:!me.alive,shut:false});
+    // The same test the other way round: a big blow takes a known amount, and small ones added up do not count.
+    const owed=n=>!me.alive&&took>=n*.7||fits(took,worth(s,me,n));
     const foe=k=>k!==mine&&k!==null,bang=fresh.find(e=>e.kind==='blast'&&foe(e.team)&&far(e,old)<BLAST+8+slack);
-    if(bang&&took>4){const h=say('bomb',bang);h.shut=shut(BOOM*.75);return h;}
+    if(bang&&(owed(BOOM)||old.guarding&&fits(took,BOOM*SHUT))){const h=say('bomb',bang);h.shut=shut(BOOM*.75);return h;}
     let near=null;
     for(const [q,o] of pairs()){
      const d=Math.min(far(q,me),far(o,old));if(d>SHOVE.reach+30)continue;
      const lent=q.attack&&(q.attack.kind==='heavy'||q.attack.kind==='bash')?q:o.attack&&(o.attack.kind==='heavy'||o.attack.kind==='bash')?o:null;
-     if(lent&&(lent.attack.kind==='bash'?me.stun>old.stun+.15:took>=20)){
+     if(lent&&(lent.attack.kind==='bash'?me.stun>old.stun+.15:owed(Core.roles[lent.role].damage*1.8))){
       // His blade has to have reached you in this very moment, or it was somebody else's cut.
       const f=fan(lent),b=o.attack&&lent===q&&o.attack.kind===lent.attack.kind&&o.attack.progress<lent.attack.progress?fan(o):null;
       const reaches=(k,by,me,room)=>k.begun&&C.contact(me.x-by.x,me.y-by.y,15+room,k.reach,k.start,k===f&&lent===o?k.arc:k.swept,k.close);
@@ -192,7 +214,7 @@
      if(q.role==='vanguard'&&q.abilityCooldown>o.abilityCooldown+.5&&me.stun>.5-gap-.05&&d<SHOVE.reach+slack&&(!near||d<near.d))near={d,q,how:'shove'};
     }
     if(near)return say(near.how,near.q);
-    if(took<POWER*.72)return null;
+    if(!owed(POWER))return null;
     for(const b of was.projectiles){
      if(b.kind!=='arrow'||b.team===mine)continue;
      const c=Math.cos(b.angle),d=Math.sin(b.angle),along=(old.x-b.x)*c+(old.y-b.y)*d,off=Math.abs((old.x-b.x)*d-(old.y-b.y)*c);

@@ -66,6 +66,24 @@ test("a friend's blow beside you is never called yours",()=>{
  for(let i=0;i<90;i++){Core.step(d.s,1/60,{a:{aimX:1},b:{aimX:-1},c:{aimY:-1,aimX:0,charging:i<40,heavy:i===40}});d.look();}
  assert.ok(d.b.hp<130,'the friend really hit him');assert.deepEqual(d.out,[]);
 });
+test("in a crush a friend's blow on the same knight is not called yours, nor two small ones a big one",()=>{
+ for(const online of [false,true]){
+  // He loses blood to somebody else while your sword is passing him, then yours arrives.
+  for(const [what,amounts,hp,want] of [["a friend's cut",[20],130,[36]],['two arrows',[16,16],130,[36]],["a friend's last blow",[9],9,[]],['a power shot',[35],130,[36]]]){
+   const d=duel({online});if(hp<130)d.b.hp=hp;d.go(40,{charging:true});d.b.protection=9;d.go(1,{heavy:true});d.go(8);
+   for(const n of amounts)d.b.hp-=n;if(d.b.hp<=0)Object.assign(d.b,{hp:0,alive:false,deaths:1,respawn:9});d.go(3);d.b.protection=0;d.go(36);
+   const said=d.only('land').flatMap(m=>m.targets.map(t=>t.took));assert.deepEqual(said,want,`${what}, ${online?'online':'practice'}: said ${said}`);
+  }
+  for(const [what,amounts,want] of [['two arrows',[16,16],0],['an arrow and a cut',[16,20],0],['a power shot',[35],1],['a power shot and an arrow',[35,16],1]]){
+   const d=duel({foe:'ranger',gap:300,online});d.a.hp=130;d.go(3);
+   d.s.projectiles.push({id:++d.s._nextId,owner:'x',team:d.b.team,kind:'arrow',x:d.a.x+30,y:d.a.y,angle:Math.PI,speed:0,radius:5,life:.9,damage:0,hit:[d.a.id]});d.go(3);
+   for(const n of amounts)d.a.hp-=n;d.go(3);assert.equal(d.only('hurt').length,want,`${what} on you, ${online?'online':'practice'}`);
+  }
+ }
+});
+test('a bash that knocks him out of reach between two pictures still counts online',()=>{
+ for(let wait=0;wait<3;wait++){const d=duel({gap:44,online:true});d.go(20+wait,{guard:true});d.go(1,{guard:true,attack:true});d.go(30);assert.deepEqual(d.out.map(m=>m.type),['land'],'starting '+wait+' ticks later');}
+});
 test('a heavy on the keep counts, and so does one on whoever has your flag',()=>{
  const d=duel({mode:'siege',gap:900}),keep=d.s.castles.find(k=>k.team!==d.a.team);Object.assign(d.a,{x:keep.x-keep.radius-30,y:keep.y});Object.assign(d.b,{x:200,y:300});d.look();d.heavy();
  assert.deepEqual(d.out.map(m=>[m.type,m.how,m.took]),[['wall','heavy',22]],'a keep takes less from a small battle');

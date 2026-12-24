@@ -1462,6 +1462,8 @@ function teachBig(){
  const line=bigTip(e,G.back);if(G.horde){taught('big');feed(line,true);}else tip('big',G.keepTip=line);
 }
 function bigTip(e,before=false){const n=NET.role==='client'?1:e.human,k=bigKey(n);return before&&k==='RB'?'RB is your big swing now. Block is on '+blockHint(n,true)+'.':k?'Press '+k+' for a big swing. Two hearts, and off they go.':'Hold Swing for a big one. Let go when it glows.';}
+// Something the Horde only needs to say once. It counts as said when it was really shown.
+function sayOnce(key,say){if(G.demo||TAUGHT.has(key)||!say())return false;taught(key);return true;}
 function pieTip(e){tip('hotpie',(G.ents.filter(isMine).length>1?e.name+' has':'You have')+' the hot pie. Whack anyone to pass it before it blows.');}
 function tip(key,text,now=key==='bounty'||key==='hotpie'){ if(G.demo||G.practice||G.horde||NET.role==='client'&&false) return; if(TAUGHT.has(key)) return; taught(key); if(now){if(G.tip&&G.tip===G.keepTip&&G.tipT>1.3)G.tips.unshift(G.tip);G.tips.unshift(text);G.tipT=G.tipGap=0;}else G.tips.push(text); }
 const nm=(e,mid)=>e.name==='You'&&mid?'you':e.name;
@@ -1919,6 +1921,7 @@ function counterStrike(e){
 }
 const watchGame=CKWatch.install({
  counter:counterStrike,riposteTime:COMBAT.riposteTime,
+ once:sayOnce,
  cut:e=>COMBAT.landCut(e,G.clock),finishPush:COMBAT.finishPush,
  alive,angle:angDiff,sound:sfx,music:cueMusic,blocks:blockedFrom,block:clang,parry:parryOk,damage:hurt,finish:endMatch,
  spark:watchSpark,pluck:watchPluck,float:floater,felled:e=>heraldNote(null,e),picked:d=>CKCookbook.note(d),saveBreak:g=>{findsUI.held(g);return CKWatch.remember(g);},saveLessons:CKWatch.jot,note:logEv,

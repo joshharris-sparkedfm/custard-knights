@@ -82,7 +82,7 @@ test('your own row says why you got the silly title, and nobody else is explaine
 });
 test('the ledger seals won titles in wax with their names, and paints every rival',()=>{
  const d=desk(),won=[A.TITLES[1],A.TITLES[9]],table=L.normalize({v:1,rounds:1,wins:{ffa:1},titles:{[won[0].id]:1,[won[1].id]:3},rivals:{'Earl Grey':{you:1,them:4},'Sir Loin':{you:3,them:1}}}),faces=[];
- const c={...d,localStorage:{getItem:()=>JSON.stringify(table)},CKLedger:L,CKAwards:A,CKCookbook:{page(){}},CKWatchRecords:{read:()=>({}),rows:()=>[{wave:0}]},CKHorde:{SPICES:[{name:'Mild'},{name:'Hot'},{name:'Extra Hot'}]},MAPS:{courtyard:{},frost:{}},MODES:{ffa:{name:'Free-for-all'}},ADVENTURE:{campaign:{save:{}}},CKCampaign:{nodes:[]},showScreen(){},rivalFace:names=>n=>{const f=new Node('canvas');f.of=n;faces.push(n);return f}};
+ const c={...d,localStorage:{getItem:()=>JSON.stringify(table)},CKLedger:L,CKAwards:A,CKCookbook:{page(){}},findsUI:{page(){}},CKWatchRecords:{read:()=>({}),rows:()=>[{wave:0}]},CKHorde:{SPICES:[{name:'Mild'},{name:'Hot'},{name:'Extra Hot'}]},MAPS:{courtyard:{},frost:{}},MODES:{ffa:{name:'Free-for-all'}},ADVENTURE:{campaign:{save:{}}},CKCampaign:{nodes:[]},showScreen(){},rivalFace:names=>n=>{const f=new Node('canvas');f.of=n;faces.push(n);return f}};
  vm.createContext(c);vm.runInContext(between('function openLedger(','\nfunction finalResults('),c);c.openLedger();
  const sealed=d.$('ledgerTitles').children,bare=d.$('ledgerBare').children;
  a.deepEqual(sealed.map(li=>li.textContent),[won[0].name,won[1].name+' ×3']);a.equal(bare.length,A.TITLES.length-2);a.ok(bare.every(li=>!li.textContent),'a locked title keeps its name to itself');

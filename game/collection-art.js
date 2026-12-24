@@ -28,8 +28,22 @@ function helm(c,e,r,t,headY){const k=e.kit&&e.kit.helm;if(!['roosterCrown','rice
 function drawWhisk(c,L,w){c.save();c.strokeStyle=INK;c.lineCap='round';c.lineJoin='round';c.lineWidth=w*.65;c.beginPath();c.moveTo(0,0);c.lineTo(L*.47,0);c.stroke();c.strokeStyle='#C98B25';c.lineWidth=w*.4;c.stroke();
  // Five separate balloon wires meet at the tip and collar; the outline stays inside existing blade reach.
  for(const n of [-1,-.52,0,.52,1]){c.beginPath();c.moveTo(L*.4,0);c.bezierCurveTo(L*.65,w*n*1.3,L*.97,w*n*1.15,L,0);c.bezierCurveTo(L*.97,-w*n*1.15,L*.65,-w*n*1.3,L*.4,0);c.strokeStyle=INK;c.lineWidth=w*.27+1;c.stroke();c.strokeStyle=n===0?'#FFF1AC':'#E5B53E';c.lineWidth=w*.16;c.stroke();}ellipse(c,L*.43,0,w*.23,w*.5,'#D39C2C',0,1.5);c.restore();}
-function pose(c,e,r,t,enabled){if(enabled&&e.pose==='steveStrut'){const phase=t*7+e.id;c.translate(Math.sin(phase)*r*.16,-Math.max(0,Math.sin(phase))*r*.16);c.rotate(Math.sin(phase)*.13);}}
+const FEET=.7;
+// The boots stay where they are: every pose turns about the point they stand on. A page that asks for
+// stillness gets one held moment instead of a movement.
+const POSE={
+ teapot:[1.4,(c,r,p)=>c.rotate(.34*Math.max(0,Math.sin(p*1.1)))],
+ floursack:[2,(c,r,p)=>{const k=p*.16%1;c.rotate(k<.18?k/.18*1.45:k<.55?1.45:k<.8?1.45*(1-(k-.55)/.25):0)}],
+ jelly:[.3,(c,r,p)=>{const w=Math.sin(p*5)*.11;c.scale(1+w,1-w)}],
+ scone:[.5,(c,r,p)=>{const k=Math.min(1,p*.5%3);c.translate(0,-r*1.6*Math.sin(Math.PI*k)-r*.9);c.rotate(k<1?k*2*Math.PI:0);c.translate(0,r*.9)}],
+ toaster:[1.9,(c,r,p)=>{const k=p*.45%1;c.translate(0,k<.7?r*.08:-r*.9*Math.sin(Math.PI*(k-.7)/.3))}],
+ bow:[1,(c,r,p)=>c.rotate(.12*Math.max(0,Math.sin(p*1.6)))]
+};
+// feet: how far below the middle of the knight the boots are drawn, as a share of r. The stages differ a little.
+function act(c,e,r,t,still,feet=FEET){const a=Object.hasOwn(POSE,e.pose||'')?POSE[e.pose]:null;if(!a)return false;c.translate(0,r*feet);a[1](c,r,still?a[0]:t+(e.id||0)*.37);c.translate(0,-r*feet);return true;}
+function pose(c,e,r,t,enabled,still){if(enabled&&act(c,e,r,t,still))return;
+ if(enabled&&e.pose==='steveStrut'){const phase=t*7+e.id;c.translate(Math.sin(phase)*r*.16,-Math.max(0,Math.sin(phase))*r*.16);c.rotate(Math.sin(phase)*.13);}}
 function drawBack(c,e,r,t){if(Math.sin(e.face)>=-.45)cape(c,e,r,t);}
 function drawFront(c,e,r,t,options={}){if(Math.sin(e.face)<-.45)cape(c,e,r,t);helm(c,e,r,t,options.headY);if((options.results||options.preview)&&e.pose==='steveStrut'){c.save();c.strokeStyle=INK;c.lineWidth=3;c.lineCap='round';for(const side of [-1,1]){const lift=Math.max(0,Math.sin(t*7+e.id+side*Math.PI/2))*r*.2;c.beginPath();c.moveTo(side*r*.37,r*.51-lift);c.lineTo(side*r*.61,r*.6-lift);c.stroke();}c.restore();}}
-root.CKCollectionArt={drawBack,drawFront,drawWhisk,pose,isHelm:k=>['roosterCrown','riceGuard'].includes(k),isCape:k=>['teaTowel','burntToast'].includes(k),isBlade:k=>k==='goldenWhisk'};
+root.CKCollectionArt={drawBack,drawFront,drawWhisk,pose,act,isHelm:k=>['roosterCrown','riceGuard'].includes(k),isCape:k=>['teaTowel','burntToast'].includes(k),isBlade:k=>k==='goldenWhisk'};
 })(typeof globalThis!=='undefined'?globalThis:this);

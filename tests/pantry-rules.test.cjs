@@ -130,7 +130,7 @@ test('a kitchen saved in Beta 148 opens with its books, its night and its streng
   const back=W.unpack(q.raw);a.ok(back,name);const s=back.state;
   a.equal(s.oven.max,q.max,name);a.equal(s.respawn,q.respawn,name);a.equal(Object.values(s.picks).join(),q.picks,name);
   a.equal(s.sites.map(p=>p.hp+'/'+p.max).join(' '),q.sites,name);a.ok(H.recipes(s).length>=2,name+' is offered a dish straight away');
-  const g=crew(1);W.resume(g,back);const again=W.unpack(W.pack(g));a.ok(again,name+' saves in the new way');a.equal(JSON.stringify(again.state.picks),JSON.stringify(s.picks));a.equal(ids(again.state).join(),ids(g.horde).join());
+  const g=crew(1);g.ents[0].y=300;W.resume(g,back);a.equal(g.ents[0].y,H.recipes(g.horde).length?470:300,'not stood on the menu');const again=W.unpack(W.pack(g));a.ok(again,name+' saves in the new way');a.equal(JSON.stringify(again.state.picks),JSON.stringify(s.picks));a.equal(ids(again.state).join(),ids(g.horde).join());
  }
 });
 test('coupons take two wood off everything and never make it free',()=>{

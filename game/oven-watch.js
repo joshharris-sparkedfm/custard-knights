@@ -152,6 +152,8 @@ function resume(g,checkpoint){
   // Everybody starts a fresh score, so the hens go easy: as many falls as the worst of the last lot had.
   s.changedCrew=true;s.falls=Math.max(1,...checkpoint.crew.filter(row=>row[0]).map(row=>row[3]));
  }
+ // Come back facing the menu, not stood on it.
+ if(rules.logs(s))for(const e of g.ents)if(e.human&&e.y<470)e.y=470;
 }
 function read(paid){
  try{return unpack(root.localStorage.getItem(saveKey),paid)}catch{return null}

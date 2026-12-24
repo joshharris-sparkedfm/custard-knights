@@ -72,6 +72,10 @@ test('reading the menu changes nothing, one pick feeds everybody and only people
  s.time=29.9;go(g.ents[0],{x:cards[1].x,y:cards[1].y});a.equal(s.picks[8],undefined,'still swinging at the last hen');
  s.time=20;go(g.ents[0],{x:cards[1].x,y:cards[1].y+cards[1].h/2+20});a.equal(s.picks[8],cards[1].id,'standing below a card is near enough');
  a.deepEqual(picked,[cards[1].id]);a.equal(H.recipes(s).length,0);a.equal(H.logs(s),null);
+ // Standing on a pie trap at full strength, under a card, means the card. A broken one is still worth a swing.
+ for(const whole of [true,false]){const q=crew(14),t=at(q.horde,8),pie=t.sites.find(p=>!H.covered(t,p)&&p.kind==='trap'&&p.y===440),list=H.recipes(t);t.time=20;t.wood=30;for(const p of t.sites)p.hp=whole?p.max:0;
+  Object.assign(q.ents[0],{x:pie.x,y:pie.y,hitSet:[]});W.install({alive:()=>true,angle:()=>0,sound:noop,spark:noop,float:noop,music:noop}).swing(t,q.ents[0],48,-.5,.5,1);
+  a.equal(list.some(r=>r.id===t.picks[8]),whole);a.equal(pie.hp,pie.max)}
  // The pile of wood and the bell are the same choice.
  for(const how of ['logs','bell']){const q=crew(13),t=at(q.horde,8),was=t.wood;t.time=20;const p=how==='logs'?H.logs(t):near;
   Object.assign(q.ents[0],{x:p.x,y:p.y,hitSet:[]});W.install({alive:()=>true,angle:()=>0,sound:noop,spark:noop,float:noop,music:noop}).swing(t,q.ents[0],48,-.5,.5,1);
@@ -200,6 +204,11 @@ test('honey never runs over the menu, the good news sits above a card, and every
  const names=text.filter(x=>['Hot buns','Pancake day','Auntie Dough'].includes(x[0]));a.equal(names.length,3);a.ok(names.every(x=>ribbon[1]<x[1]-90),'above the picture and the name');
  const papers=new Set(names.map(x=>x[2]));a.deepEqual(drawn.slice(3).map(n=>papers.has(n)),[true,true,true],'cards last');
  for(const d of P.LIST)a.equal(typeof art.ICONS[d.id],'function',d.id+' has a picture');
+ // Thirty dishes will not fit along the bottom of a phone: the latest stay up and the rest are counted, never squashed.
+ const row=(n,least)=>{const s=at(crew(3).horde,9);for(const d of P.LIST.slice(0,n))s.picks[-1-n+P.LIST.indexOf(d)]=d.id;const own=P.owned(s).length,made=P.made(s).length?1:0,xs=[];log=[];
+  const c=pen('court');c.drawImage=(...v)=>xs.push(v[5]);art.strip(c,{...g,clock:0,horde:s},least,0);const more=log.find(x=>/^\+\d+$/.test(x[0]));return {own,made,shown:xs.length-made,more:more?+more[0].slice(1):0,gap:Math.min(...xs.slice(1).map((x,i)=>x-xs[i]))}};
+ for(const least of [17,26])for(const n of [3,9,20,40]){const r=row(n,least);a.equal(r.own,n);a.equal(r.shown+r.more,n,n+' dishes at '+least);a.ok(r.gap>=24,'squashed to '+r.gap);if(n<10)a.equal(r.more,0)}
+ a.ok(row(40,26).more>20);
  const b={x:600,y:640,r:42,face:0,pal:'steve',wed:true,walk:0};for(const t of [0,1])art.dress(pen('court'),b,{...g,clock:t},true);
 });
 test('with the rolling pin a bash hurts as well as shoves, an ordinary cut is left alone, and a hungry flock is one seventh bigger',()=>{
@@ -210,8 +219,8 @@ test('with the rolling pin a bash hurts as well as shoves, an ordinary cut is le
 });
 test('helpers only learn the first level, the happy couple sweep wider than Steve alone, and nothing trips a boss',()=>{
  const K=kitchen({ids:['staff','crois','crois','crois','onion','chilli'],helpers:1}),k=K.world.CKPantryPowers.look(K.s);a.equal(k.crois,3);a.equal(k.made.size,1);a.equal(k.basic.crois,1);a.equal(k.basic.made.size,0);
- const swept=ids=>{const K=kitchen({ids});K.at(300,640);K.hen(900,440);K.hen(860,440);const wide=K.hen(700,440+108);K.run(9);return wide.max-wide.hp};
- a.equal(swept(['steve']),0);a.ok(swept(['steve','brenda'])>=5);
+ const swept=ids=>{const K=kitchen({ids});K.at(300,640);for(let i=0;i<6;i++)K.hen(860+i*30,440);const wide=K.hen(700,440+108);let came=false,met=false;K.run(6,()=>{const b=K.s.larder?.steve;came||=!!b;met||=!!b?.met.includes(wide.id)});a.ok(came,'Steve turned up');return met};
+ a.equal(swept(['steve']),false);a.equal(swept(['steve','brenda']),true);
  for(const ids of [['oops','oops'],['burp']]){
   const K=kitchen({ids}),b=K.hen(560,440,{type:'boss',state:'approach',timer:0,r:40}),hen=K.hen(520,470);K.s.hens.shift();K.s.boss=b;K.at(500,440).run(.05);
   if(ids[0]==='oops')K.gone(K.me);else K.me.hp--;K.run(.05);

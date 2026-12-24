@@ -57,11 +57,11 @@ const LIST=Object.freeze([
  dish('nose','Chef’s nose','luck','Rare dishes turn up more often.',{rare:1}),
  dish('bank','Savings bun','luck','Every 3 wood you save earns 1 more. Up to 5.',{good:'wood'}),
  // Bargains. The bad half is always written on the card.
- dish('chilli','Ghost chilli','dare','Every swing hits three times as hard.',{bad:'You have one heart less.',good:'boss'}),
- dish('flock','All you can eat','dare','7 more wood after every wave.',{bad:'Every seventh hen brings a friend.'}),
- dish('big','Third helpings','dare','You grow. Huge reach, heavy hits.',{bad:'Too big to dash.',show:true,rare:1,good:'boss'}),
+ dish('chilli','Ghost chilli','dare','Swings hit three times as hard.',{bad:'You have one heart less.',good:'boss'}),
+ dish('flock','All you can eat','dare','7 more wood a wave.',{bad:'1 hen in 7 brings a friend.'}),
+ dish('big','Third helpings','dare','You grow huge and hit hard.',{bad:'Too big to dash.',show:true,rare:1,good:'boss'}),
  dish('cheap','Cheap bricks','dare','20 wood, right now.',{bad:'The oven takes 6 fewer pecks.'}),
- dish('lucky','Pot luck','dare','A surprise rare dish.',{bad:'It costs the oven 8 pecks now.',lock:'special'}),
+ dish('lucky','Pot luck','dare','A surprise rare dish.',{bad:'Costs the oven 8 pecks.',lock:'special'}),
  dish('bite','Big appetite','dare','Every 5 bonks mends a heart.',{bad:'Knocked out? Back 1s later.',good:'life'})
 ]);
 const byId=Object.freeze(Object.fromEntries(LIST.map((d,i)=>[d.id,Object.freeze({...d,index:i})])));

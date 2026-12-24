@@ -177,13 +177,17 @@ function menu(c,g,t,least=0){
 
 /* ---- The strip: what you have, along the bottom of the court ---- */
 function strip(c,g,least,t){
- const s=g.horde,own=P.owned(s);if(!own.length)return;
- const lit=s.larder?.lit||{},made=P.made(s),n=own.length+(made.length?1:0),big=Math.max(35,Math.min(46,least*1.7)),wide=Math.min(least>22?500:860,n*(big+3)),gap=n>1?Math.min(big+3,(wide-big)/(n-1)):0,x0=590-gap*(n-1)/2,y=771;
+ const s=g.horde,all=P.owned(s);if(!all.length)return;
+ const lit=s.larder?.lit||{},made=P.made(s),big=Math.max(35,Math.min(46,least*1.7)),most=least>22?500:860;
+ // A long night cooks more than a phone can show. The latest stay up and the rest are counted. Pause lists the lot.
+ const fits=Math.floor((most-big)/(big*.74))+1-(made.length?1:0),own=all.length>fits?all.slice(1-fits):all,more=all.length-own.length;
+ const n=own.length+(made.length?1:0),wide=Math.min(most,n*(big+3)),gap=n>1?Math.min(big+3,(wide-big)/(n-1)):0,x0=590-gap*(n-1)/2,y=771;
  own.forEach(({dish:d,level:l},i)=>{
   const jump=t?Math.sin(Math.min(1,(lit[d.id]||0)/.5)*Math.PI):0,x=x0+i*gap;
   icon(c,d.id,x,y-jump*9,big*(1+.24*jump));
   if(d.max>1)for(let j=0;j<l;j++){c.beginPath();c.arc(x-(l-1)*4.6+j*9.2,y+big*.47-jump*9,3.9,0,TAU);c.fillStyle='#ffe14a';c.fill();c.lineWidth=1.8;c.strokeStyle=ink;c.stroke()}
  });
+ if(more)words(c,'+'+more,x0-big*.62,y,big*.62,cream,4,0,'right');
  if(made.length){const x=x0+(n-1)*gap;icon(c,'star',x,y,big);words(c,String(made.length),x+big*.3,y+big*.3,big*.44,'#fff',4)}
  const q=s.served; // The one just picked flies down and joins the end of the row.
  if(q&&t){const u=ease(cap(1-(q.t-.45)/.65,0,1)),i=Math.max(0,own.findIndex(o=>o.dish.id===q.id)),x=q.x+(x0+i*gap-q.x)*u,yy=q.y+(y-q.y)*u-Math.sin(u*Math.PI)*70;if(u<1)icon(c,q.id,x,yy,96*(1-u)+big*u)}

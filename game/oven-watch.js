@@ -280,10 +280,13 @@ function install(api){
   hit(g.horde,other,1,null,owner);
   api.sound('clang');
  }
+ const spare=(s,b)=>(b===s.oven||s.sites.includes(b))&&!rules.quote(s,b);
  function swing(s,e,range,a0,a1,dmg,kb){
   if(s.phase==='build'){
    if(!e.human||e.hitSet.includes('bench'))return;
-   const logs=rules.logs(s),site=[...s.sites.filter(p=>!rules.covered(s,p)),s.oven,s.bell,...(logs?[logs]:[]),...rules.recipes(s)].map(b=>[b,gap(b,e)]).filter(q=>q[1]<range+32).sort((a,b)=>a[1]-b[1])[0]?.[0];
+   const logs=rules.logs(s),site=[...s.sites.filter(p=>!rules.covered(s,p)),s.oven,s.bell,...(logs?[logs]:[]),...rules.recipes(s)].map(b=>[b,gap(b,e)]).filter(q=>q[1]<range+32)
+    // Standing on a pie that needs nothing, right under a card? You meant the card.
+    .sort((a,b)=>spare(s,a[0])-spare(s,b[0])||a[1]-b[1])[0]?.[0];
    // Still swinging at the last hen? The cards are not for that. Give them a moment to land.
    if(!site||site.w&&s.time>MENU_REST)return;
    e.hitSet.push('bench');e.hitLanded=true;

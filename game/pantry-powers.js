@@ -10,12 +10,12 @@ const cap=(x,a,b)=>Math.min(b,Math.max(a,x)),distance=(a,b)=>Math.hypot(a.x-b.x,
 const cream='#ffefdb',gold='#ffdc88',mint='#9df0c4',rose='#ff9583',lanes=[240,440,640];
 // Every number worth arguing about, one line a dish. A list goes by level.
 const N=Object.freeze({
- slick:{r:45,life:[3.6,5.8,6.4],stun:1.1,push:620,again:1.5},
+ slick:{r:52,life:[3.6,5.8,6.4],stun:1.5,push:620,again:1.1},
  spoon:{every:3,speed:640,far:[300,440,440],hurt:[1,2,2],r:34,push:520},
  pud:{speed:345,life:[1.25,1.5,1.5],r:[30,46,46],hurt:[2,3,3],push:760,burst:3},
  peas:{every:[.42,.21],speed:560,far:360,hurt:1,mush:3},
  crois:{r:76,turn:3.3,hurt:1,again:.6,push:260},
- oops:{r:[135,190],hurt:[3,4],push:900},
+ oops:{r:[122,168],hurt:[3,3],push:900},
  buns:{life:3.3,every:.8,hurt:1,r:44,catch:92},
  cake:{r:[185,300],hurt:[1,2],stun:1.5},
  ginger:{hp:7,life:[3,5],lure:215,most:4,burst:3},
@@ -26,15 +26,15 @@ const N=Object.freeze({
  corn:{r:112,most:[3,6],hurt:1},
  gas:{every:[8,5.5],r:[205,265],hurt:2,push:900,far:1010,wide:74},
  boing:{r:116,push:1500},
- rise:{wait:2.2,share:.5},
+ rise:{wait:1.5,share:.8},
  honey:{r:[50,68],x:640},
  kettle:{every:[15,10],stun:1.35},
- cook:{mend:[5.2,3],whack:[2.9,1.8],speed:[145,215],hurt:1},
+ cook:{mend:[6,4],whack:[3.6,2.4],speed:[145,215],hurt:1},
  brenda:{speed:185,hurt:1,every:1.15,pie:5.5,blast:78,bang:2},
- steve:{speed:780,hurt:5,r:66,push:1100},
+ steve:{speed:780,hurt:6,r:84,push:1100},
  golden:{wood:4,stay:12,speed:222},
  tart:{every:[11,5],life:9},
- tips:{every:8,most:4},bite:{every:5},
+ tips:{every:6,most:6},bite:{every:4},
  blow:{chilli:3,big:1,pin:2},salute:21
 });
 const at=(list,n)=>Array.isArray(list)?list[Math.min(n,list.length)-1]:list;

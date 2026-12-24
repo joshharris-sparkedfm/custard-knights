@@ -91,14 +91,14 @@ test('money dishes have a lid on them, and nothing is ever free',()=>{
  const K=kitchen({ids:['tips','bank','crumbs','crumbs','golden','coupon'],build:true}),{s}=K;
  for(const p of [s.oven,...s.sites])for(const hp of [0,1]){if(p===s.oven&&!hp)continue;const was=p.hp;p.hp=hp;a.ok(K.H.quote(s,p).cost>=1);p.hp=was}
  s.wood=50;K.ring().at(500,440).run(.1);a.equal(s.wood,50,'the bell pays nobody');
- for(let i=0;i<12;i++){K.me.score+=8;K.run(.05)}
- a.equal(s.wood,50+4,'four tips a wave');
+ for(let i=0;i<12;i++){K.me.score+=6;K.run(.05)}
+ a.equal(s.wood,50+6,'six tips a wave');
 });
 test('the woodshed holds 99: dishes never fill it past that by day, and nothing does by night',()=>{
  const end=(wave,wood,ids=[])=>{const s=at(crew(4,null).horde,wave);if(wave>15)s.night={seed:1};for(const id of ids)P.grant(s,id);s.picks[wave]='wood';s.wood=wood;H.start(s);s.pending=0;s.hens=[];s.boss=null;s.brood=null;a.equal(H.tick(s,1/60),'build');return s.wood};
  const money=['crumbs','crumbs','flock'];
  a.equal(end(9,20),25);a.equal(end(9,20,money),39);
- a.equal(end(9,1,['bank']),6+2,'5 in pay, then 1 for every 3');a.equal(end(9,40,['bank']),45+5,'interest stops at five');a.equal(end(9,1),6);
+ a.equal(end(9,1,['bank']),6+3,'5 in pay, then 1 for every 2');a.equal(end(9,40,['bank']),45+8,'interest stops at eight');a.equal(end(9,1),6);
  a.equal(end(9,97),102,'the ordinary pay by day is as it always was');a.equal(end(9,90,money),99,'5 in pay, then only 4 of the 14 fit');a.equal(end(9,150,money),155);
  a.equal(end(21,20,money),39);a.equal(end(21,97,money),99);a.equal(end(21,140,money),140,'nobody loses what they walked in with');
  a.equal(H.lean({wave:21,wood:98}),null);a.ok(!(9%H.lean({wave:21,wood:99}).every===0),'nor do feathers pay');
@@ -164,6 +164,8 @@ test('the longest save there could ever be still fits with room to spare',()=>{
  s.night={seed:4294967295};at(s,99);Object.assign(s,{seed:4294967295,nextId:99999,wood:1000,earned:1000,kills:99999,builds:9999,repairs:9999,stokes:9999});s.menu={seed:4294967295};
  s.offer={wave:99,ids:['leftovers','mustard','crumbs']};for(const e of g.ents)Object.assign(e,{score:99999,work:9999,deaths:9999});
  const raw=W.pack(g);a.ok(raw.length<1500,raw.length+' characters');a.equal(W.unpack(raw),null,'more levels than there are');s.offer=null;s.picks[98]='wood';a.ok(W.unpack(W.pack(g)),'and it opens');
+ // A full oven with every brick in it is a fair save. One hit more than it can hold is not.
+ const full=crew(5).horde;for(const [w,id] of [[2,'bricks'],[3,'bricks']]){full.picks[w]=id;P.settle(full,id)}a.equal(full.oven.hp,full.oven.max);a.ok(full.oven.max>60);
 });
 test('four dishes are for people who have been before, earned by playing, and the cookbook only ever fills up',()=>{
  const B=P.book,left=(book,records)=>B.shut(book,records).map(l=>l.id).sort().join();

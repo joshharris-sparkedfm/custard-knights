@@ -96,7 +96,7 @@ function unpack(raw,paid=[]){
   if(menu?night!==undefined&&!valid(night,4294967295):night&&(!Array.isArray(night)||night.length>40||!valid(night[0],4294967295)||
    !night.slice(1).every(row=>Array.isArray(row)&&row.length===2&&valid(row[0],rules.NIGHT_LAST,rules.LAST+1)&&row[0]<data.wave)))return null;
   if(!data||!menu&&data.v!==1||typeof data.id!=='string'||!(/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(data.id))||
-   paid.includes(data.id)||!valid(data.wave,count>1000?rules.NIGHT_LAST:rules.LAST,count>1000?rules.LAST+1:2)||!valid(data.oven,menu?60:night||data.menu!==undefined?48:36,1)||data.menu!==undefined&&!valid(data.menu,4294967295)||data.spice!==undefined&&!valid(data.spice,rules.SPICES.length-1)||!valid(data.seed,4294967295)||
+   paid.includes(data.id)||!valid(data.wave,count>1000?rules.NIGHT_LAST:rules.LAST,count>1000?rules.LAST+1:2)||!valid(data.oven,menu?68:night||data.menu!==undefined?48:36,1)||data.menu!==undefined&&!valid(data.menu,4294967295)||data.spice!==undefined&&!valid(data.spice,rules.SPICES.length-1)||!valid(data.seed,4294967295)||
    !valid(data.next,count,1)||!['wood','earned','kills','builds','repairs','stokes'].every(k=>valid(data[k],count)))return null;
   if(!menu&&(!Array.isArray(data.books)||data.books.length!==2)||!Array.isArray(data.sites)||data.sites.length!==6||
    !Array.isArray(data.crew)||data.crew.length!==4||
@@ -516,7 +516,7 @@ function install(api){
    target.hp=Math.max(0,target.hp-amount*chew);api.sound('clang');api.spark(target.x,target.y-14);
    if(target.kind==='wall'&&target.fuel>0){
     target.fuel=target.hp?target.fuel-1:0;hit(s,b,2);api.spark(b.x,b.y);
-   }else if(target.kind==='wall'&&!boss&&rules.has(s,'glaze')){hit(s,b,1);api.spark(b.x,b.y);}
+   }else if(target.kind==='wall'&&!boss&&rules.has(s,'glaze')){hit(s,b,2);api.spark(b.x,b.y);}
    if(target===s.oven){s.heat=.28;if(!['tell','air'].includes(s.boss?.state))message(s,'Hens at the oven!',1.1)}
    return;
   }
@@ -742,7 +742,7 @@ function install(api){
     if(hot)p.fuel--;
     if(p.kind==='trap'){
      const caught=hot?foes.filter(b=>b.hp>0&&b.state!=='air'&&distance(b,p)<158):nearby;
-     if(!hot&&rules.has(s,'toffee'))for(const b of foes)if(b.hp>0&&b.state!=='air'&&distance(b,p)<118)b.sticky=2.2;
+     if(!hot&&rules.has(s,'toffee'))for(const b of foes)if(b.hp>0&&b.state!=='air'&&distance(b,p)<118)b.sticky=4;
      caught.forEach(b=>{
       if(hot){b.sticky=2.8;api.spark(b.x,b.y)}
       if(!hot||distance(b,p)<74)hit(s,b,3);

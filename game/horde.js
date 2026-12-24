@@ -292,11 +292,12 @@ const GREED=Object.freeze([0,.08,.13]),NIGHT_GREED=.035,FULL=14;
 const served=s=>pantry?Object.keys(s.picks).length+(!s.picks[s.wave]&&pantry.plates(s)?1:0):0,menus=s=>Math.min(FULL,served(s));
 const appetite=s=>1+(s.wave>LAST?NIGHT_GREED:GREED[s.spice]||0)*menus(s);
 // At Extra hot they have also been eating well. One more hit for every so many menus, for the ones in armour and the ones that run.
-const HEARTS=Object.freeze([null,null,Object.freeze({heavy:3,runner:8})]);
+const HEARTS=Object.freeze([null,null,Object.freeze({heavy:2,runner:6,hen:11})]);
 // By night they all do, whatever the heat, or a crew with forty dishes would still be there at breakfast.
 const FEAST=Object.freeze({heavy:2,runner:3,hen:5}),SUPPER=13;
 const hearty=(s,type)=>{
  if(s.wave>LAST){const k=Math.max(0,served(s)-SUPPER);return Math.floor(k/FEAST[type]*(1+k/20))}
+ if(s.wave<6)return 0; // The first five waves teach. Nobody meets their first armoured hen with extra padding.
  const every=HEARTS[s.spice]?.[type];return every?Math.floor(menus(s)/every):0;
 };
 function now(s){
@@ -422,7 +423,7 @@ function tick(s,dt){
  s.completed=s.wave;s.shots.length=0;
  for(const p of s.sites)p.fuel=0;
  if(s.wave===(s.night?NIGHT_LAST:LAST)){s.phase='won';return 'won'}
- pay(s,(s.wave%5===0?10:lean(s)?lean(s).break:5)-(s.kindling?1:0));pay(s,3*level(s,'crumbs')+8*level(s,'flock')+(has(s,'bank')?Math.min(5,Math.floor(s.wood/3)):0),true);s.kindling=null;s.wave++;
+ pay(s,(s.wave%5===0?10:lean(s)?lean(s).break:5)-(s.kindling?1:0));pay(s,3*level(s,'crumbs')+8*level(s,'flock')+(has(s,'bank')?Math.min(8,Math.floor(s.wood/2)):0),true);s.kindling=null;s.wave++;
  if(has(s,'leftovers'))s.oven.hp=Math.min(s.oven.max,s.oven.hp+4*level(s,'leftovers'));
  s.phase='build';s.time=recipes(s).length?30:20;
  return 'build';

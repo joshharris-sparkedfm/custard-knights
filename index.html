@@ -4093,7 +4093,10 @@ function brawlLabels(live){
 // In Horde the words hang under the ribbon. Whoever stands behind them gets the label and the life bar
 // below the boots, clear of the words. Says where the label goes, or 0 when nothing is hidden.
 function underWords(e){
- const s=G.horde;if(!s||!(s.show>0)||!CKWatch.words)return 0;
+ const s=G.horde;if(!s)return 0;
+ // Just under one of Mabel's cards, the label would sit on its last line.
+ if(dishes().some(r=>Math.abs(r.x-e.x)<r.w/2+23&&headTop(e)-23-24*youSize()<r.y+r.h/2&&e.y+38>r.y+r.h/2))return e.y+49;
+ if(!(s.show>0)||!CKWatch.words)return 0;
  const x=(offX+scale*e.x-hudX)/hudS,y=(offY+scale*(isMine(e)?headTop(e)-23-24*youSize():Math.max(OY+22,headTop(e))-9)-hudY)/hudS;
  return Math.abs(x-640)<CKWatch.words/2+23*scale/hudS&&y<117?Math.max(e.y+49,(hudY+hudS*118-offY)/scale+32*youSize()):0;
 }

@@ -117,6 +117,13 @@ test('a dish is still one short walk and one swing away',()=>{
  }
 });
 
+test('under a card your label and your life bar go below your boots, so the last line can be read',()=>{
+ const card={x:640,y:240,w:222,h:236},c={G:{horde:{show:0}},CKWatch:{words:0},dishes:()=>c.cards,cards:[card],headTop:e=>e.y-70,isMine:()=>true,OY:0,offX:0,offY:0,scale:1,hudX:0,hudY:0,hudS:1};
+ vm.createContext(c);vm.runInContext(line('const youSize=')+'\n'+block('function underWords('),c);const low=358,at=(x,y)=>c.underWords({x,y});
+ assert.equal(at(640,low+90),low+139,'where the hop leaves you');assert.equal(at(740,low+90),low+139);assert.equal(at(640,low+130),0,'far enough down to read over');assert.equal(at(800,low+90),0,'off to the side');
+ c.cards=[];assert.equal(at(640,low+90),0,'the cards have gone');delete c.G.horde;assert.equal(at(640,low+90),0);
+});
+
 /* ---------- 3. Horde on the front page ---------- */
 const menuHtml=page.slice(page.indexOf('<div id="menu"'),page.indexOf('<div class="home-right"')),row=cls=>[...menuHtml.slice(menuHtml.indexOf('<nav class="'+cls)).split('</nav>')[0].matchAll(/<button class="(\w+)[^>]*id="(\w+)"/g)].map(m=>[m[2],m[1]]);
 test('Horde has a row of its own under Quick Brawl, and Films is a small button',()=>{

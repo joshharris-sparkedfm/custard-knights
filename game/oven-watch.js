@@ -1466,7 +1466,19 @@ watch.warning=function(g){
  const seat=g.ents.find(e=>e.id===b.windTarget)?.human;
  return seat?'P'+seat+' · Parry or dodge':'Ram winding up';
 };
-watch.hud=function(c,g,{taps}={}){
+// Mabel's words hang under the ribbon. With her cards out they would be across the top of them, so they go to the foot of the
+// floor instead, over any tip that is already there. view turns the court into ribbon units: y0 + k * court.
+watch.lane=function(s,{view,big=1}={}){
+ const cards=s.phase==='build'?rules.recipes(s).filter(r=>r.w):[],tall=33*big;if(!view||!cards.length)return 82;
+ const y=v=>view.y0+view.k*v,roof=y(Math.min(...cards.map(r=>r.y-r.h/2))-30),foot=y(Math.max(...cards.map(r=>r.y+r.h/2))+4);
+ if(82+tall<=roof)return 82;
+ let at=Math.min(view.high-8,y(752))-tall;
+ for(const [top,bottom] of view.bars||[])if(at<bottom+6&&at+tall>top-6)at=top-6-tall;
+ return Math.max(foot,at);
+};
+// How far down the words at the top come, for anything that has to keep out from under them.
+watch.wordsFoot=118;
+watch.hud=function(c,g,{taps,view,big=1}={}){
  const s=g.horde,w=rules.now(s),build=s.phase==='build';
  const {band,board}=root.CKMatchRibbon,jobs=[];
  const offer=build&&rules.recipes(s).length;
@@ -1509,9 +1521,10 @@ watch.hud=function(c,g,{taps}={}){
  centre(1008,51,canCover?'Time Block to cover':s.wood+' wood',canCover?18:20,227,gold);
  c.save();board(c,'watch',jobs,band);root.CKBossActs?.card(c,g);
  if(s.show>0){
-  c.font='19px "Lilita One",sans-serif';
-  const width=watch.words=c.measureText(s.message).width+34; // How wide they are, so a life bar can keep out from under them.
-  c.globalAlpha=Math.min(1,s.show*4);plaque(c,640-width/2,82,width,33);label(c,640,99,s.message,gold,19);
+  c.font=19*big+'px "Lilita One",sans-serif';
+  const width=watch.words=Math.min(1230,c.measureText(s.message).width+34*big),at=watch.lane(s,{view,big}); // How wide they are, so a life bar can keep out from under them.
+  watch.wordsFoot=at===82?85+33*big:0;
+  c.globalAlpha=Math.min(1,s.show*4);plaque(c,640-width/2,at,width,33*big);label(c,640,at+17*big,s.message,gold,19*big);
  }
  c.restore();
 };

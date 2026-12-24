@@ -143,6 +143,8 @@ test('a pause holds while friends are still swinging, and whoever pressed it can
  const s=sofa();s.plug(4);await s.match(4);await s.pad(0,'pause');assert.equal(s.run('paused'),true);
  // Three friends who have not looked up yet: swinging, steering and pressing Start for eight seconds.
  for(let i=0;i<60;i++){await s.pad(1,'a');await s.pad(2,i%2?'right':'down');await s.pad(3,i%7?'back':'pause');}
+ // And at the pace people really swing in a fight, a little over once in half a second.
+ for(let i=0;i<20;i++){s.wait(500);await s.pad(1,'a');await s.pad(3,'pause');}
  assert.equal(s.run('paused'),true);assert.equal(s.at(),'pause');assert.equal(s.ring(),'resumeBtn','the ring has not wandered');assert.deepEqual(s.calls,[]);
  await s.pad(0,'a');assert.equal(s.run('paused'),false,'and the one who paused carries on');
  await s.pad(0,'pause');s.wait(900);await s.pad(1,'a');assert.equal(s.run('paused'),false,'a friend who has stopped for a moment may use it too');
@@ -151,7 +153,7 @@ test('hammering friends never lose the results, and somebody alone is never stuc
  const s=sofa();s.plug(2);await s.match(2);s.run("G.over=true;calmCard();showScreen('end')");await s.settle();
  for(let i=0;i<120;i++){await s.pad(0,'a');await s.pad(1,'a','right');}
  assert.deepEqual(s.calls,[]);assert.equal(s.at(),'end');assert.equal(s.ring(),'againBtn');
- s.wait(600);await s.pad(1,'a');assert.deepEqual(s.calls,['start again'],'half a second still is enough');
+ s.wait(900);await s.pad(1,'a');assert.deepEqual(s.calls,['start again'],'one breath is enough');
  const one=sofa();one.plug(1);await one.match(1);one.run("G.over=true;calmCard();showScreen('end')");await one.settle();
  for(let i=0;i<60&&!one.calls.length;i++)await one.pad(0,'a');assert.deepEqual(one.calls,['start again']);
 });

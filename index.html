@@ -6290,7 +6290,7 @@ const STILL_TO_JOIN='Somebody still to join? Press A on that controller. To star
 function partyStarts(i){
  if(document.activeElement!==partyMain()&&!['partyGo','partyHorde','partyCup'].includes(document.activeElement?.id))return true;
  const first=PARTY.seats.findIndex(Boolean),spare=PARTY.seats.some(d=>!d)&&PADS.some(p=>!PARTY.seats.some(d=>d?.dev==='pad'&&d.idx===p.index));
- if(i!==first)PARTY.say='Player '+(first+1)+' starts. Or press Start.';
+ if(i!==first)PARTY.say='You are in. Player '+(first+1)+' starts it, or anybody can press Start.';
  else if(performance.now()-PARTY.joined<700)return false;
  else if(spare&&PARTY.say!==STILL_TO_JOIN)PARTY.say=STILL_TO_JOIN;
  else return true;
@@ -7358,15 +7358,15 @@ function padEdges(){
 addEventListener('gamepaddisconnected',ev=>loseDevice(ev.gamepad.index));
 // Somebody still swinging when a card lands has not read it yet. Presses count again
 // once they stop for a moment, and always after two and a half seconds.
-// On a sofa everybody is counted on their own, for as long as it takes. One friend who never looked up neither presses it nor
-// hurries it away. by: who opened the card, so who may use it at once.
+// On a sofa everybody is counted on their own, for as long as it takes, and with a longer breath: people swing about twice a
+// second. One friend who never looked up neither presses it nor hurries it away. by: who opened the card, so may use it at once.
 let cardAt=0,cardBy='';
 const cardCalm=new Map();
 function calmCard(by=''){cardAt=performance.now();cardBy=by;cardCalm.clear();}
 function stillSwinging(who='keys'){
  const now=performance.now(),until=cardCalm.get(who)??cardAt+700;
  if(!cardAt||who===cardBy||now>=until)return false;
- cardCalm.set(who,Math.max(until,aloneHere()?Math.min(cardAt+2500,now+450):now+450));return true;
+ cardCalm.set(who,Math.max(until,aloneHere()?Math.min(cardAt+2500,now+450):now+900));return true;
 }
 addEventListener('click',ev=>{if(ev.isTrusted&&stillSwinging()){ev.preventDefault();ev.stopImmediatePropagation();}},true);
 function visibleScreen(){ const overlays=[...document.querySelectorAll('.overlay')].filter(o=>!o.hidden);return overlays.find(o=>o.getAttribute('aria-modal')==='true')||overlays.at(-1); }

@@ -511,8 +511,9 @@
      let p=x.at?{x:x.at.x,top:x.at.y-26}:spot(id);if(!p)continue;
      if(!x.at){
       const half=x.big?38:30,tail=x.many?0:x.big?42:32,box=([dx,dy])=>({left:p.x+dx-half,right:p.x+dx+half+tail,top:p.top+dy-(x.many?13:x.big?21:17),bottom:p.top+dy+(x.many?3:6)}),right=mine?Math.max(0,mine.right+half+3-p.x):0,left=mine?Math.min(0,mine.left-half-tail-3-p.x):0;
-      const sides=mine&&p.x<(mine.left+mine.right)/2?[left,right]:[right,left],spots=[...(x.off?[x.off]:[]),[0,0],...[0,-17,17,-28,28,-44,44].flatMap(dy=>sides.map(dx=>[dx,dy])),...[17,28,-60,44].map(dy=>[0,dy])];
-      x.off=spots.find(o=>clear(box(o)))||x.off||[0,0];bars.push(box(x.off));p={x:p.x+x.off[0],top:p.top+x.off[1]};
+      // Up or down a little, or out to his own side of you. On your other side it would be nobody's.
+      const out=mine&&p.x<(mine.left+mine.right)/2?left:right,steps=[0,-17,17,-28,28,-44,44,-60,60],spots=[...(x.off?[x.off]:[]),[0,0],...steps.map(dy=>[out,dy]),...steps.map(dy=>[0,dy])];
+      x.off=spots.find(o=>clear(box(o)));if(!x.off)continue;bars.push(box(x.off));p={x:p.x+x.off[0],top:p.top+x.off[1]};
      }
      const fade=Math.min(1,(x.max-x.t)*5),big=x.big;c.save();c.globalAlpha=fade;
      if(!x.at){

@@ -111,6 +111,8 @@ test('what comes off a rival never hangs under your own name, covers another bar
   h.over(c,{s:{players:[]},me,at,mine,calm:false,spot:id=>{const f=foes.find(f=>f.id===id);return {x:f.x,top:f.y-65};},colour:()=>'#fff'});
   const bars=c.log.filter(b=>b.kind==='bar'),tags=c.log.filter(b=>b.kind==='number'),where=`${crowd} rivals at ${Math.round(a*57)} degrees`;assert.equal(bars.length,crowd);
   for(const b of [...bars,...tags])assert.ok(both(b,mine)<=1,where+': a rival\'s '+b.kind+' under your name');
+  if(crowd===1)for(const b of bars)if(Math.abs(foes[0].x-1000)>8)assert.equal((b.left+b.right)/2>1000,foes[0].x>1000,where+': his bar is on the other side of you');
+  if(crowd>1&&foes.every(f=>f.x>1008))for(const b of bars)assert.ok((b.left+b.right)/2>1000,where+': a bar on the empty side of you');
   bars.forEach((b,i)=>bars.slice(i+1).forEach(k=>assert.ok(both(b,k)<=1,where+': one bar on another')));
   // Your helmet: twenty either side, from your crown to your chin.
   for(const b of c.log.filter(b=>b.kind==='burst'&&crowd===1)){const x=(b.left+b.right)/2,y=(b.top+b.bottom)/2;assert.ok(Math.abs(x-1000)>20||y<836||y>872,where+': the burst is on your own head');}

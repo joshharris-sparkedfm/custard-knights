@@ -2,13 +2,13 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
-const Core=require('../game/mass-battle.js');
+const Core=require('../game/mass-battle.js'),Controls=require('../game/controls.js');
 const source=fs.readFileSync(require.resolve('../game/mass-battle-ui.js'),'utf8');
 
-function harness(wire,qa=false,options={serverUrl:'ws://localhost:8787'}){
+function harness(wire,qa=false,options={serverUrl:'ws://localhost:8787'},more={}){
  const events={},pads=[];
  const nodes=[],sockets=[],timers=new Map();let nextTimer=0,now=0;
- const document={activeElement:null,addEventListener(){},removeEventListener(){}};
+ const document={activeElement:null,addEventListener(name,fn){if(/^key/.test(name))events[name]=fn},removeEventListener(){}};
  class Element{
   constructor(tag){this.tagName=tag.toUpperCase();this.children=[];this.attributes={};this.dataset={};this.listeners={};this.hidden=false;this.value='';this.classList={toggle(){}};nodes.push(this);}
   set textContent(value){this.text=String(value);this.children=[];}
@@ -32,7 +32,7 @@ function harness(wire,qa=false,options={serverUrl:'ws://localhost:8787'}){
   message(data){this.onmessage?.({data:JSON.stringify(data)});}
  }
  const context={document,CKControls:require('../game/controls.js'),CKMassBattleWire:wire,CKFactionArt:require('../game/faction-art.js'),CKRenderer:require('../game/renderer.js'),CKMassBattle:Core,WebSocket:Socket,URL,console,innerWidth:1280,innerHeight:800,performance:{now:()=>now},location:{protocol:'file:',search:qa?'?qa':''},navigator:{getGamepads:()=>pads},CKInputAim:{stick:()=>null},addEventListener(name,fn){events[name]=fn},removeEventListener(){},requestAnimationFrame:()=>1,cancelAnimationFrame(){},setTimeout:(fn,delay)=>{const id=++nextTimer;timers.set(id,{fn,delay});return id;},clearTimeout:id=>timers.delete(id),setInterval:(fn,delay)=>{const id=++nextTimer;timers.set(id,{fn,delay,interval:true});return id;},clearInterval:id=>timers.delete(id)};
- vm.runInNewContext(source,context);const api=context.CKMassBattleUI.connect(options);api.open();
+ Object.assign(context,more);vm.runInNewContext(source,context);const api=context.CKMassBattleUI.connect(options);api.open();
  const find=predicate=>{const result=nodes.find(predicate);assert.ok(result,'UI element exists');return result;};
  const button=text=>{const result=[...nodes].reverse().find(n=>n.tagName==='BUTTON'&&n.textContent===text);assert.ok(result,'Button exists: '+text);return result;};
  const field=label=>find(n=>n.attributes['aria-label']===label);
@@ -44,6 +44,28 @@ function harness(wire,qa=false,options={serverUrl:'ws://localhost:8787'}){
  return {api,nodes,sockets,timers,events,pads,button,field,status,playlist,key,url,chooseRanked,join,snapshot,setNow:value=>now=value,setup:find(n=>n.className==='ck-battle-setup'),modal:find(n=>n.className==='ck-battle-modal'),pauseBanner:find(n=>n.className==='ck-battle-ranked-pause')};
 }
 
+test('the first card in the Front says how to do the big swing, on whatever the player is holding',()=>{
+ const card=h=>h.nodes.filter(n=>n.className==='ck-battle-help'&&n.dataset.device!==undefined&&n.parentElement?.className==='ck-battle-bottom')[0],said=h=>card(h).children.map(s=>s.children.map(c=>c.textContent).join(' = '));
+ const start=(h,role)=>{h.api.qa.startPractice({mode:'ctf',teamSize:4,role});h.api.qa.readInput();return said(h);};
+ const h=harness(undefined,true),lines=start(h,'vanguard');assert.equal(card(h).hidden,false);
+ assert.deepEqual(lines.slice(0,2),['Space = Swing','Hold Space = Big swing']);assert.deepEqual([lines.length,lines.at(-1)],[5,'Q = Bash']);
+ // Their own key.
+ const mine=Controls.fresh();mine.keyboard.solo.atk=['KeyJ'];const own=harness(undefined,true,{controls:()=>mine});assert.deepEqual(start(own,'support').filter(l=>/swing/i.test(l)),['J = Swing','Hold J = Big swing']);
+ // A Ranger who holds Swing goes on shooting. There is no big one to promise.
+ assert.ok(!start(harness(undefined,true),'ranger').some(l=>/Big swing/.test(l)));
+ // On a pad.
+ const p=harness(undefined,true),pad={index:0,connected:true,mapping:'standard',axes:[.9,0,0,0],buttons:Array.from({length:16},()=>({pressed:false}))};p.pads.push(pad);const onPad=start(p,'vanguard'),swing=onPad[0].split(' = ')[0];assert.notEqual(swing,'Space');assert.equal(onPad[1],'Hold '+swing+' = Big swing');
+ // Thumbs have their buttons in front of them, so they only get what no button says.
+ const thumbs={active:true,wake(){},show(){},reset(){},label(){},ready(){},move:()=>({x:0,y:0}),down:()=>false},pads={create:()=>thumbs},t=harness(undefined,true,undefined,{CKThumbPad:pads});assert.deepEqual(start(t,'vanguard'),['Hold Swing = Big swing']);assert.equal(card(t).hidden,false);
+ const bow=harness(undefined,true,undefined,{CKThumbPad:pads});start(bow,'ranger');assert.equal(card(bow).hidden,true);
+ t.setNow(4100);t.api.qa.readInput();assert.equal(card(t).hidden,true,'and it goes by itself');
+});
+test('the card stays for its four seconds while you walk, and goes soon after you use your hands',()=>{
+ const h=harness(undefined,true),card=()=>h.nodes.find(n=>n.className==='ck-battle-help'&&n.parentElement?.className==='ck-battle-bottom'),at=ms=>{h.setNow(ms);h.api.qa.readInput();return !card().hidden;};
+ h.api.qa.startPractice({mode:'ctf',teamSize:4,role:'vanguard'});const key=(name,code)=>h.events[name]({code,key:'',repeat:false,preventDefault(){},stopImmediatePropagation(){},target:null});
+ key('keydown','KeyD');assert.equal(at(100),true);assert.equal(at(3900),true,'walking');assert.equal(at(4100),false);
+ h.api.qa.startPractice({mode:'ctf',teamSize:4,role:'vanguard'});h.setNow(4100);key('keydown','ShiftLeft');assert.equal(at(4200),true);assert.equal(at(5800),false,'dashed');
+});
 test('short pointer and controller taps survive until sampled and reset on departure',()=>{
  const h=harness(undefined,true),q=h.api.qa;
  const field=h.nodes.find(n=>n.className==='ck-battle-canvas');

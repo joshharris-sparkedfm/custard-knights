@@ -456,10 +456,10 @@ test('helpers go after a loaded thief, get out of a cone, and leave a lit hen, a
  a.ok(goes('overbaked',470,400,{step:0,t:0,n:0}));a.ok(!goes('overbaked',440,320,{step:0,t:0,n:0}),'not where she would take the wall with her');
 });
 test('the boards weigh the new hens too, when they say which gate wants watching',()=>{
- const {W}=kitchen(),names=W.CKKitchens.of().gates.map(g=>g.name);let told=0,turned=0;const plainly=r=>r.total+r.runner+2*r.heavy,mind=r=>plainly(r)+Object.entries(r.foes||{}).reduce((n,[k,m])=>n+m*F.FOES[k].mind,0),best=(rows,f)=>rows.reduce((b,r,i)=>f(r)>f(rows[b])?i:b,0);
+ const {W}=kitchen(),names=W.CKKitchens.of().gates.map(g=>g.name);let told=0,turned=0,news=0;const plainly=r=>r.total+r.runner+2*r.heavy,mind=r=>plainly(r)+Object.entries(r.foes||{}).reduce((n,[k,m])=>n+m*F.FOES[k].mind,0),best=(rows,f)=>rows.reduce((b,r,i)=>f(r)>f(rows[b])?i:b,0);
  for(let k=1;k<=60;k++){const s=room({seed:k,heat:2,menu:k*7717,cast:1});for(let n=1;n<=14;n++){
-  const rows=H.forecast(s),say=W.CKWatch.briefing(s),i=names.findIndex(n=>say.startsWith('Hold the '+n)||say.includes(' at the '+n)||say.includes(' the '+n+' trap'));if(i>=0&&!/wood runner/.test(say)){told++;a.equal(i,best(rows,mind),say);if(best(rows,mind)!==best(rows,plainly))turned++}empty(s)}}
- a.ok(told>50&&turned>3,told+' '+turned);
+  const rows=H.forecast(s),say=W.CKWatch.briefing(s),i=names.findIndex(n=>say.startsWith('Hold the '+n)||say.includes(' at the '+n)||say.includes(' the '+n+' trap'));if(i>=0&&!/wood runner/.test(say)){told++;a.equal(i,best(rows,mind),say);if(best(rows,mind)!==best(rows,plainly))turned++}if(/^New tonight/.test(say)){news++;a.ok(H.newcomers(s)[n])}empty(s)}}
+ a.ok(told>50&&turned>3&&news>100,[told,turned,news].join(' '));
 });
 test('out of the real gate she is her own size, and a tune really does hurry a hen along',()=>{
  const o=kitchen(),{s}=o;o.off();s.hens=[];s.menu={seed:77};s.spice=2;s.wave=14;s.phase='build';s.pending=0;o.W.CKHorde.start(s);s.oven.hp=s.oven.max=9999;const seen={};o.run(30,()=>{for(const b of s.hens)if(b.foe)seen[b.foe]=b.r});

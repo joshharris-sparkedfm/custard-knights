@@ -208,3 +208,13 @@ test('with the rolling pin a bash hurts as well as shoves, an ordinary cut is le
  a.equal(hurt([],true),0);a.equal(hurt(['pin'],true),2);a.equal(hurt(['pin'],false),hurt([],false));
  const s=at(crew(4,null).horde,9);s.picks[9]='wood';const was=H.now(s).total;P.grant(s,'flock');a.equal(H.now(s).total,Math.round(was*8/7));
 });
+test('helpers only learn the first level, the happy couple sweep wider than Steve alone, and nothing trips a boss',()=>{
+ const K=kitchen({ids:['staff','crois','crois','crois','onion','chilli'],helpers:1}),k=K.world.CKPantryPowers.look(K.s);a.equal(k.crois,3);a.equal(k.made.size,1);a.equal(k.basic.crois,1);a.equal(k.basic.made.size,0);
+ const swept=ids=>{const K=kitchen({ids});K.at(300,640);K.hen(900,440);K.hen(860,440);const wide=K.hen(700,440+108);K.run(9);return wide.max-wide.hp};
+ a.equal(swept(['steve']),0);a.ok(swept(['steve','brenda'])>=5);
+ for(const ids of [['oops','oops'],['burp']]){
+  const K=kitchen({ids}),b=K.hen(560,440,{type:'boss',state:'approach',timer:0,r:40}),hen=K.hen(520,470);K.s.hens.shift();K.s.boss=b;K.at(500,440).run(.05);
+  if(ids[0]==='oops')K.gone(K.me);else K.me.hp--;K.run(.05);
+  a.ok(b.hp<b.max,'it hurts');a.ok(!b.flop&&!b.shove&&!(b.stun>0),'but the boss stays up');a.ok(hen.flop,'and the hen does not');
+ }
+});

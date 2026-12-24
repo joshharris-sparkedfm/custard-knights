@@ -1,0 +1,46 @@
+/* Which kitchen? The same warm dark as the screen that offers you a saved watch. */
+#kitchens{background:radial-gradient(ellipse at 50% 108%,#a4461fb0 0,#5b2430a8 34%,transparent 66%),linear-gradient(#150d1cf2,#1d0f1cf2 60%,#2a1420f2);padding:max(12px,2.4vh) clamp(14px,4vw,64px)}
+#kitchens section{width:min(100%,1120px);display:grid;gap:clamp(10px,2.6vh,26px);animation:kitchenIn .3s cubic-bezier(.2,1.1,.4,1)}
+#kitchens .kitchenHead{display:flex;align-items:center;justify-content:space-between;gap:16px}
+#kitchens h2{margin:0;font:400 clamp(28px,4.6vw,60px)/1 "Lilita One",sans-serif;color:#fff0d4;letter-spacing:-.01em;-webkit-text-stroke:0;text-shadow:0 3px 8px #170919}
+#kitchens .btn{font:400 clamp(17px,1.5vw,22px)/1.2 "Lilita One",sans-serif;min-height:44px;min-width:88px;border:1px solid #c79259;color:#fff3d6;background:linear-gradient(#563135,#311a25);border-radius:9px;padding:.5em 1.1em;box-shadow:0 3px #170d13;text-shadow:none}
+#kitchens .kitchenRow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(10px,1.9vw,26px)}
+#kitchens .kitchenCard{position:relative;display:flex;flex-direction:column;min-height:44px;padding:0;text-align:left;cursor:pointer;color:#fff3dc;font:inherit;background:linear-gradient(#4a2934,#2c1622);border:2px solid #b27a45;border-radius:16px;box-shadow:0 5px #150a12,0 16px 34px #0c040c99;overflow:hidden;transition:transform .16s cubic-bezier(.2,1.4,.4,1),border-color .16s,box-shadow .16s}
+#kitchens .kitchenView{display:block;aspect-ratio:16/10;width:100%;background:#1a1024 0 0/300% 100% no-repeat;box-shadow:inset 0 -1px #0e0610;transition:filter .2s}
+#kitchens.dealt .kitchenView{background-image:url(kitchen-cards.webp)}
+#kitchens [data-kitchen=hightea] .kitchenView{background-position:50% 0}
+#kitchens [data-kitchen=shoulder] .kitchenView{background-position:100% 0}
+#kitchens .kitchenWords{flex:1;display:grid;align-content:start;gap:clamp(3px,.7vh,7px);padding:clamp(9px,1.7vh,18px) clamp(11px,1.3vw,20px) clamp(11px,1.9vh,20px)}
+#kitchens .kitchenWords b{font:400 clamp(19px,2.25vw,30px)/1.05 "Lilita One",sans-serif;color:#ffd98d}
+#kitchens .kitchenLine{font:800 clamp(13px,1.28vw,17px)/1.32 Nunito,sans-serif;color:#fbe9d2;text-wrap:balance}
+#kitchens .kitchenMark{font:900 clamp(12px,1.05vw,14px)/1.3 Nunito,sans-serif;color:#f0b378}
+#kitchens .kitchenMark:empty{display:none}
+#kitchens .kitchenNew{display:none;position:absolute;top:12px;right:-3px;padding:5px 15px 5px 12px;font:400 17px/1 "Lilita One",sans-serif;color:#3a1410;background:linear-gradient(#ffe08f,#f3a53f);border-radius:8px 0 0 8px;box-shadow:0 3px #7a3413}
+#kitchens .fresh .kitchenNew{display:block}
+#kitchens .kitchenCard:hover,#kitchens .kitchenCard:focus-visible{transform:translateY(-5px);border-color:#ffd98d;box-shadow:0 10px #150a12,0 0 0 3px #ffc65a66,0 0 34px #ff9d3d66}
+#kitchens .kitchenCard:focus-visible{outline:3px solid #fff6d8;outline-offset:3px}
+#kitchens .kitchenCard:active{transform:translateY(0);box-shadow:0 2px #150a12}
+#kitchens [aria-disabled=true]{cursor:default;border-color:#6b4c4a}
+#kitchens [aria-disabled=true] .kitchenView{filter:saturate(.35) brightness(.5)}
+#kitchens [aria-disabled=true] .kitchenWords b,#kitchens [aria-disabled=true] .kitchenLine{color:#cdb8ae}
+#kitchens [aria-disabled=true] .kitchenMark{color:#ffcf8a}
+#kitchens [aria-disabled=true]:is(:hover,:focus-visible){transform:none;box-shadow:0 5px #150a12;border-color:#9a7360}
+#kitchens .stuck{animation:kitchenStuck .32s}
+@keyframes kitchenStuck{25%{translate:-7px}50%{translate:6px}75%{translate:-3px}}
+@keyframes kitchenIn{from{opacity:0;transform:translateY(14px)}}
+/* A phone on its side keeps all three in one row. */
+@media(max-height:480px) and (orientation:landscape){
+ #kitchens{padding:8px max(14px,env(safe-area-inset-right)) 8px max(14px,env(safe-area-inset-left))}
+ #kitchens section{gap:9px;width:min(100%,760px)}
+ #kitchens h2{font-size:29px}
+ #kitchens .kitchenView{aspect-ratio:16/9}
+ #kitchens .kitchenWords{padding:8px 11px 10px;gap:3px}
+ #kitchens .kitchenWords b{font-size:20px}
+}
+@media(max-width:600px) and (orientation:portrait){
+ #kitchens .kitchenRow{grid-template-columns:1fr;gap:14px}
+ #kitchens .kitchenCard{flex-direction:row}
+ #kitchens .kitchenView{width:44%;flex:none;aspect-ratio:auto;min-height:128px}
+ #kitchens [data-kitchen] .kitchenView{background-size:auto 108%}
+}
+@media(prefers-reduced-motion:reduce){#kitchens section,#kitchens .stuck{animation:none}#kitchens .kitchenCard{transition:none}}

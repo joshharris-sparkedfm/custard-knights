@@ -1,12 +1,16 @@
 const fs=require('node:fs'),path=require('node:path');
 const root=path.resolve(__dirname,'..');
 
-function createStage(project=root){
+// Two flavours of the Windows app. The ordinary one keeps the self checks that
+// tests/desktop-acceptance.cjs drives. 'store' is what a shop would be given: the
+// same game without those files or switches. node scripts/package.cjs --store
+const CHECKS=['desktop/checks.cjs','desktop/acceptance.cjs','desktop/online-smoke.cjs','desktop/faction-smoke.cjs'];
+function createStage(project=root,{store=false}={}){
  const build=path.join(project,'build');fs.mkdirSync(build,{recursive:true});
  const stage=fs.mkdtempSync(path.join(build,'stage-'));
  try{
   for(const file of ['index.html','art/keyart/home.webp','art/app/icon-192.png','art/app/icon-180.png','app.webmanifest',
-   'desktop/main.cjs','desktop/menu.cjs','desktop/save-folder.cjs','desktop/crashes.cjs','desktop/preload.cjs','desktop/bridge.cjs','desktop/savefile.cjs','desktop/window-place.cjs','desktop/assets.cjs','desktop/recovery.cjs','desktop/acceptance.cjs','desktop/online-smoke.cjs','desktop/faction-smoke.cjs','desktop/icon.png']){
+   'desktop/main.cjs','desktop/menu.cjs','desktop/save-folder.cjs','desktop/crashes.cjs','desktop/preload.cjs','desktop/bridge.cjs','desktop/savefile.cjs','desktop/window-place.cjs','desktop/assets.cjs','desktop/recovery.cjs','desktop/icon.png',...(store?[]:CHECKS)]){
    const target=path.join(stage,file);fs.mkdirSync(path.dirname(target),{recursive:true});
    fs.copyFileSync(path.join(project,file),target);
   }
@@ -26,7 +30,7 @@ function createStage(project=root){
    }});
   const pkg=JSON.parse(fs.readFileSync(path.join(project,'package.json'),'utf8'));
   fs.writeFileSync(path.join(stage,'package.json'),JSON.stringify({name:pkg.name,productName:pkg.productName,
-   author:pkg.author,license:pkg.license,version:pkg.version,main:pkg.main}));
+   author:pkg.author,license:pkg.license,version:pkg.version,main:pkg.main,...(store?{flavour:'store'}:{})}));
   return {stage,pkg};
  }catch(error){fs.rmSync(stage,{recursive:true,force:true});throw error;}
 }
@@ -42,20 +46,20 @@ function trimLanguages(folder){
  return extra.length;
 }
 
-async function packageApp(target){
+async function packageApp(target,{store=false}={}){
  require('./vendor.cjs');require('./music.cjs').writeCatalog();
- const {stage,pkg}=createStage();
+ const {stage,pkg}=createStage(root,{store});
  try{
   const {packager}=require('@electron/packager');
-  const paths=await packager({dir:stage,out:path.join(root,'dist'),name:'Custard Knights',
+  const paths=await packager({dir:stage,out:path.join(root,'dist',...(store?['store']:[])),name:'Custard Knights',
    electronVersion:pkg.devDependencies.electron,overwrite:true,asar:true,prune:true,appVersion:pkg.version,
    appCopyright:'Copyright © 2026 Sparked FM Ltd',...target});
   console.log(paths.join('\n'));return paths;
  }finally{fs.rmSync(stage,{recursive:true,force:true,maxRetries:5,retryDelay:200});}
 }
-async function packageWindows(){
+async function packageWindows({store=process.argv.includes('--store')}={}){
  const [folder]=await packageApp({platform:'win32',arch:'x64',icon:path.join(root,'art','store','exports','app.ico'),
- win32metadata:{ProductName:'Custard Knights',FileDescription:'Custard Knights',CompanyName:'Sparked FM Ltd'}});
+ win32metadata:{ProductName:'Custard Knights',FileDescription:'Custard Knights',CompanyName:'Sparked FM Ltd'}},{store});
  console.log('Language files left out: '+trimLanguages(folder));
  return folder;
 }

@@ -553,8 +553,8 @@
     const z=view.z,X=(w.x-view.x)*z+view.W/2,Y=(w.y-view.y)*z+view.H/2,away=w.tone!=='red'&&(X<-10||X>view.W+10||Y<-20||Y>view.H+60);
     const at={x:X,top:Y-(w.near?12:78*z),foot:Y+22*z},grow=calm?1:w.t<.16?1.42-.42*ease(w.t/.16):1,most=Math.min(1,view.W*.46/art.w);
     // A small screen fills up. It gets a little smaller before it crosses to the wrong side of you.
-    // Clear of the bars and their numbers too, if there is room for that.
-    const tight=[...walls,...bars.map(b=>({left:(b.left-view.x)*z+view.W/2,right:(b.right-view.x)*z+view.W/2,top:(b.top-view.y)*z+view.H/2,bottom:(b.bottom-view.y)*z+view.H/2}))],ways=[...(w.fit?[[w.fit,!w.wide]]:[]),[1,true],[.8,true],[.66,true]],loose=[[1,false],[.7,false],[.55,false]];
+    // It goes up clear of the bars and their numbers, if there is room, and then it stays put.
+    const tight=w.at!==undefined?walls:[...walls,...bars.map(b=>({left:(b.left-view.x)*z+view.W/2,right:(b.right-view.x)*z+view.W/2,top:(b.top-view.y)*z+view.H/2,bottom:(b.bottom-view.y)*z+view.H/2}))],ways=[...(w.fit?[[w.fit,!w.wide]]:[]),[1,true],[.8,true],[.66,true]],loose=[[1,false],[.7,false],[.55,false]];
     let spot=null,fit=most;for(const [size,near,walled] of [...ways.map(k=>[...k,tight]),...ways.map(k=>[...k,walls]),...loose.map(k=>[...k,tight]),...loose.map(k=>[...k,walls])]){
      fit=most*size;spot=api.place({w:art.w*fit,h:art.h*fit,at,you,walls:walled,W:view.W,H:view.H,keep:w.at,low:w.tone==='ko'&&!away,near});if(spot){w.fit=size;w.wide=!near;break;}
     }

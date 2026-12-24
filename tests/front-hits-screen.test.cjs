@@ -158,6 +158,19 @@ test('a word keeps off the bars of whoever you hit, and he never has two bars at
  const h=stageUp(),q=h.state.players.find(p=>p.team!==h.me.team),stand=()=>{h.park();Object.assign(h.me,{x:1300,y:900});Object.assign(q,{x:1400,y:900,vx:0,vy:0,alive:true,hp:90,attack:null,protection:0});},his=n=>{h.meters.length=0;h.run(n,stand);return h.meters.filter(m=>Math.abs(m.x-1400)<30).length/n;};
  h.run(12,stand);assert.equal(his(5),1,'his own bar first');h.hits.show.add(blow(h,1400,900,{id:q.id}),{...h.me});h.run(8,stand);assert.equal(his(5),0,'yours takes its place');h.run(110,stand);assert.equal(his(5),1,'and then his is back');
 });
+test('a word stays where it went up, even when his bar flies through it',()=>{
+ const c=new Proxy({measureText:s=>({width:s.length*12}),createLinearGradient:()=>({addColorStop(){}})},{get:(o,k)=>k in o?o[k]:()=>{},set:()=>true}),view={x:1000,y:900,z:.9,W:1280,H:720};
+ for(let turn=0;turn<12;turn++){
+  const a=turn*Math.PI/6,h=Hits.create({Core,canvas:()=>({getContext:()=>c})}),me={id:'me',x:1000,y:900,alive:true,team:'custardia'},f=foe(1000+Math.cos(a)*50,900+Math.sin(a)*50);let at={x:f.x,top:f.y-78},was=null;
+  h.show.add({type:'land',how:'heavy',key:'k',big:true,full:true,x:1000,y:900,targets:[f]},me);
+  for(let i=0;i<40;i++){
+   h.show.tick(1/60);h.over(c,{s:{players:[]},me,at:me,mine:{left:966,right:1034,top:772,bottom:824},calm:false,spot:()=>at,colour:()=>'#fff'});
+   const box=h.top(c,{view,scale:1,dpr:1,walls:[],you:{left:(966-1000)*.9+640,right:(1034-1000)*.9+640,top:(772-900)*.9+360,bottom:(930-900)*.9+360},calm:true});
+   if(was)assert.ok(Math.hypot(box.x-was.x,box.y-was.y)<2,`struck at ${turn*30} degrees: it hopped ${Math.round(Math.hypot(box.x-was.x,box.y-was.y))} on picture ${i}`);
+   was={x:box.x,y:box.y};if(i===4)at={x:(box.x-640)/.9+1000,top:(box.y-360)/.9+900};
+  }
+ }
+});
 test('at most one word about a blow is up at once in a real battle of a hundred',()=>{
  const h=stageUp({size:50,seed:3});h.run(240);h.press('KeyD');h.press('Space');
  h.run(60*14,i=>{h.me.hp=h.me.maxHp;if(i%70===48)h.wade();if(i%70===50)h.lift('Space');if(i%70===60)h.press('Space');});

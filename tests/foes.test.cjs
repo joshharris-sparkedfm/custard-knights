@@ -37,13 +37,19 @@ test('a first ever watch meets nobody on Mild, and only the egg and the thief ab
  for(const heat of [1,2])a.deepEqual(plain(F.newcomers(null,heat,()=>true)),{8:'egg',12:'thief'});
 });
 test('she arrives on her own, near the front, and no wave is made of new hens',()=>{
- for(let seed=1;seed<200;seed++)for(const [spice,share] of [.24,.55,.70].entries()){
+ for(let seed=1;seed<200;seed++)for(const [spice,share] of [.24,.42,.70].entries()){
   const total=20+seed%30,list=F.fill({seed,wave:9,spice,total,mood:null,kinds:['thief','egg'],debut:'piper',boss:false,plain:()=>'hen'}),at=Object.keys(list).map(Number);
   a.equal(list[at[0]],'piper');a.ok(at[0]<=3);
   a.ok(at.filter(o=>list[o]!=='piper').every(o=>o>total*.5));
   const full=F.fill({seed,wave:9,spice,total,mood:null,kinds:KINDS.filter(k=>F.can(k,spice)),debut:null,boss:false,plain:()=>'hen'}),cost=Object.values(full).reduce((n,k)=>n+F.FOES[k].cost,0);
   a.ok(cost<=total*share,'share '+cost+' of '+total);
   const had={};for(const k of Object.values(full))had[k]=(had[k]||0)+1;for(const k in had)a.ok(had[k]<=F.FOES[k].most,k);
+ }
+});
+test('how many sorts turn up at once: one on Mild, two on Hot, three on Extra hot, and one more late on. A new face brings one friend, but not on Mild',()=>{
+ for(const [spice,most,friends] of [[0,1,1],[1,2,2],[2,3,2]]){const kinds=KINDS.filter(k=>F.can(k,spice)),sorts=wave=>Math.max(...Array.from({length:60},(_,seed)=>new Set(Object.values(F.fill({seed,wave,spice,total:80,mood:null,kinds,debut:null,boss:false,plain:()=>'hen'}))).size));
+  a.equal(sorts(9),most);a.equal(sorts(12),Math.min(3,most+1));
+  for(let seed=0;seed<40;seed++)a.equal(Object.values(F.fill({seed,wave:9,spice,total:40,mood:null,kinds:['thief'],debut:'egg',boss:false,plain:()=>'hen'})).filter(k=>k==='egg').length,friends);
  }
 });
 test('Skittles: every sixth hen is a big egg, and nobody takes the place of the wood runner',()=>{
@@ -97,7 +103,7 @@ test('balloon hen: a pop drops her on her friends. It costs her no health, and o
 test('balloon hen: three underneath is a timber, and a shield only sends her 160 back',()=>{
  const o=floor(),e=o.knight(700,440),b=o.hen('balloon',760,440);for(const x of [10,30,50])o.hen('hen',760+x,440,{still:1});o.step();
  const x=b.x;a.ok(swing(o,b,e,'bash'));a.ok(!swing(o,b,e,'light'));o.run(.55);near(b.x-x,160,1);a.equal(b.fo.step,0);near(b.lift,44,0);
- b.x=760;o.hit(b,1,e);a.deepEqual(o.said,['Timber!']);
+ b.x=760;o.hit(b,1,e);a.deepEqual(o.said,['Timber!']);o.run(.1);near(b.lift,22,1.5);o.run(.1);near(b.lift,0,.01,'down in a fifth of a second');
  a.ok(!swing(o,b,e,'bash'),'on the ground she is an ordinary hen');
 });
 test('pie thief: straight to the fullest pie, .7 seconds, three helpings and never the last one',()=>{
@@ -130,6 +136,7 @@ test('piper: 150 behind the leaders of her own lane, and everybody within 210 go
  const o=floor(),b=o.hen('piper',1150,440),h=o.hen('hen',900,440,{still:1}),w=o.hen('hen',640,440,{still:1,lane:0});o.run(6);
  near(b.x-h.x,150,50);const x=b.x;o.run(2);a.equal(b.x,x,'and there she stands');
  a.equal(o.odd.quick(o.s,h),1.35);a.equal(o.odd.quick(o.s,w),1);a.equal(o.odd.quick(o.s,b),1);
+ o.sounds.length=0;o.run(16);near(o.sounds.filter(n=>n==='norr').length,10,1,'a skirl every 1.6 seconds');
  o.hen('piper',b.x,470);a.equal(o.odd.quick(o.s,h),1.35,'two are no quicker');
  h.x=b.x-209;a.equal(o.odd.quick(o.s,h),1.35);h.x=b.x-211;a.equal(o.odd.quick(o.s,h),1);
 });
@@ -164,7 +171,7 @@ test('big egg: the last of the shell goes on the last hen, and a kick at an egg 
 });
 test('big egg: never sits down in a pie, and nothing eats one that is rolling',()=>{
  for(const [x,lane] of [[817,0],[683,1],[760,1],[753,2]])for(let id=5;id<10;id++){
-  const o=floor(),y=[240,440,640][lane],pie=site(o,'trap',x,y,8),b=o.hen('egg',1201,y+8,{id,lane});o.run(6);a.equal(b.fo.step,1);a.ok(o.D(b,pie)>=87,'clear of the pie '+o.D(b,pie));near((1201-b.x)/o.D(o.k.gates[lane],o.s.oven),.45,.14);
+  const o=floor(),y=[240,440,640][lane],pie=site(o,'trap',x,y,8),b=o.hen('egg',1201,y+8,{id,lane});o.run(6);a.equal(b.fo.step,1);a.ok(o.D(b,pie)>=87,'clear of the pie '+o.D(b,pie));if(x===760)near(o.D(b,pie),90,3,'and no further off than it must be');near((1201-b.x)/o.D(o.k.gates[lane],o.s.oven),.45,.14);
  }
  const o=floor(),b=o.hen('egg',760,440);o.step();a.ok(!o.odd.over(b));b.fo.step=3;a.ok(o.odd.over(b));b.fo.step=0;a.ok(o.odd.over(b));
 });
@@ -193,6 +200,10 @@ test('overbaked hen: one sets off the next, a quarter of a second later',()=>{
 test('overbaked hen: 300 off a shield, 380 off a big swing, 200 off a perfect block, and a bang within .7',()=>{
  for(const [kind,far] of [['bash',300],['heavy',380]]){const o=floor(),e=o.knight(560,440),b=o.hen('overbaked',600,440);o.step();b.x=600;a.ok(swing(o,b,e,kind));let x=0;near(o.run(3,()=>{x=b.x;return b.hp>0}),.7,.04);near(x-600,far,2,kind);a.equal(e.hp,3)}
  const o=floor(),e=o.knight(560,440,{blocking:true,blockAge:.05}),b=o.hen('overbaked',604,440);o.step();a.deepEqual(o.blocks,[[0,true]]);a.equal(e.riposte,1.5);a.equal(o.g.stats.parries,1);let x=0;o.run(2,()=>{x=b.x;return b.hp>0});near(x-604,200,3);
+});
+test('overbaked hen: a kick at the last moment still leaves .45 to get clear, and she goes 90 before anybody can stop her',()=>{
+ const o=floor(),e=o.knight(560,440),b=o.hen('overbaked',600,440);o.step();b.x=600;o.hit(b,1,e);b.fo.t=.05;swing(o,b,e,'bash');near(o.run(2,()=>b.hp>0),.45,.03);
+ const q=floor(),k=q.knight(560,440),c=q.hen('overbaked',600,440);q.hen('heavy',680,440,{still:1,hp:9});q.step();c.x=600;swing(q,c,k,'bash');let x=0;q.run(2,()=>{x=c.x;return c.hp>0});a.ok(x-600>=90&&x-600<108,'went '+(x-600));
 });
 test('overbaked hen: booted into the crowd she goes off as she lands on them',()=>{
  const o=floor(),e=o.knight(560,440),b=o.hen('overbaked',600,440),pals=[760,790,820].map((x,i)=>o.hen('hen',x,430+i*10,{still:1}));o.step();swing(o,b,e,'bash');const secs=o.run(2,()=>b.hp>0);
@@ -321,6 +332,9 @@ test('the first of her kind gets 1.2 seconds of floor to herself',()=>{
  const gap=cast=>{const s=room({menu:77,cast}),n=+Object.keys(H.newcomers(room({menu:77,cast:1}))).find(n=>n>5);s.wave=n;H.start(s);const at=+Object.keys(H.lineup({...s,cast:1}))[0];for(let i=0;i<=at;i++){s.spawnIn=0;H.hatch(s);s.hens=[]}return s.spawnIn};
  near(gap(1)-gap(0),1.2,1e-9);
 });
+test('they get 1.2 quicker each wave, about half as much as the others, and none of them outruns her own sort',()=>{
+ for(const wave of [6,14]){const s=room({heat:2,menu:77,cast:1});s.wave=wave;for(const b of empty(s))if(b.foe){near(b.speed,F.FOES[b.foe].speed+wave*1.2,1e-9);if(b.foe!=='egg'&&b.foe!=='overbaked')a.ok(b.speed<H.breed({...s,wave},b.type).speed)}}
+});
 test('menus feed them as they feed the bird underneath, and nobody is padded in the first five waves',()=>{
  const table={};for(let i=1;i<=14;i++)table[i]='wood';
  const hp=(foe,heat,wave,picks=table,night)=>{const s=room({heat,cast:1,menu:77});s.wave=wave;s.picks={...picks};if(night)s.night={seed:5};
@@ -420,6 +434,54 @@ test('what a boss throws about, the ham and the wind all land on every one of th
  for(const foe of KINDS.filter(k=>k!=='balloon')){
   const drift=blow=>{const o=kitchen({where:'hightea'});o.me.x=1000;o.me.y=700;const b=o.hen(foe,640,560,{speed:0,cd:9,chute:0,fo:{step:foe==='egg'?1:0,t:9,n:0}});Object.assign(o.s.wind,{on:blow?'blow':'calm',t:9,cd:9,x:0,y:-1});o.run(.6);return b.y};
   a.ok(drift(false)-drift(true)>4,foe+' is not moved by the wind');
+ }
+});
+test('they never turn cross, never bundle a knight and never take offence at being run into. The old hens still do',()=>{
+ const tricks=(foe,how)=>{const o=kitchen({heat:2,wave:12,seed:5}),{s,me,g}=o,did=new Set();let n=0;
+  const top=()=>{while(s.hens.filter(b=>b.hp>0).length<9){const a=n++*2.1;o.hen(foe,how==='born'?1190:me.x+Math.cos(a)*75,how==='born'?440+n%3*20-20:me.y+Math.sin(a)*75,{fo:F.FOES[foe]?{step:0,t:9,n:0}:undefined,stun:0})}};
+  o.put(how==='born'?300:700,440);top();
+  o.run(9,(i,k)=>{top();if(how==='barge'){me.vx=k%120<60?240:-240;me.stun=0}me.hp=3;me.inv=0;for(const b of s.hens)if(b.act)did.add(b.act.kind)});return [...did]};
+ for(const how of ['pile','barge','born']){a.ok(tricks('hen',how).length,'the old hens: '+how);for(const foe of ['piper','thief','overbaked','goose'])a.deepEqual(tricks(foe,how),[],foe+' '+how)}
+});
+test('helpers go after a loaded thief, get out of a cone, and leave a lit hen, a rolling egg and one by a wall alone',()=>{
+ const o=kitchen({crew:true}),{s,g,W}=o;o.off();const watch=W.CKWatch.install({alive:e=>!e.dead,sound(){},float(){},blocks:()=>false,parry:()=>false}),e=g.ents.find(e=>!e.human);for(const q of g.ents)if(q!==e)q.dead=true;
+ const want=(foe,x,y,fo,more=[])=>{s.hens=[];Object.assign(e,{x:600,y:440,atkCd:0,swing:0,stun:0});const b=o.hen(foe,x,y,{fo,lane:e.id%3});for(const [k,x,y] of more)o.hen(k,x,y,{lane:(e.id+2)%3});watch.step(g,0);const m=watch.bot(g,e);return {m,b,at:Math.cos(Math.atan2(b.y-e.y,b.x-e.x)-m.faceTo)}};
+ const other=[['hen',700,440]];
+ a.ok(want('thief',760,240,{step:2,t:0,n:3,from:3},other).at>.98,'after her');a.ok(want('thief',760,240,{step:0,t:0,n:0},other).at<.9,'not before she has anything');a.ok(want('piper',760,240,{step:0,t:1,n:0},other).at>.98,'and the piper');
+ const cone=want('goose',760,440,{step:1,t:.6,n:0});cone.b.face=Math.PI;const m=watch.bot(g,e);a.ok(m.block||Math.abs(m.my)>.9,'block it or step aside');a.equal(m.atk,false);
+ a.ok(want('overbaked',690,440,{step:1,t:1,n:0}).at<-.9,'out of the ring');
+ const wall=s.sites.find(p=>p.kind==='wall');wall.hp=wall.max;
+ const goes=(foe,x,y,fo)=>{const r=want(foe,x,y,fo);return r.at>.97&&(Math.abs(r.m.mx)+Math.abs(r.m.my)>.5)};
+ for(const step of [3,0])a.ok(!goes('egg',980,520,{step,t:5,n:0}),'a rolling egg is not worth chasing');a.ok(goes('egg',690,520,{step:1,t:5,n:0}),'one that has sat down is fair game');
+ a.ok(goes('overbaked',470,400,{step:0,t:0,n:0}));a.ok(!goes('overbaked',440,320,{step:0,t:0,n:0}),'not where she would take the wall with her');
+});
+test('the boards weigh the new hens too, when they say which gate wants watching',()=>{
+ const {W}=kitchen(),names=W.CKKitchens.of().gates.map(g=>g.name);let told=0,turned=0;const plainly=r=>r.total+r.runner+2*r.heavy,mind=r=>plainly(r)+Object.entries(r.foes||{}).reduce((n,[k,m])=>n+m*F.FOES[k].mind,0),best=(rows,f)=>rows.reduce((b,r,i)=>f(r)>f(rows[b])?i:b,0);
+ for(let k=1;k<=60;k++){const s=room({seed:k,heat:2,menu:k*7717,cast:1});for(let n=1;n<=14;n++){
+  const rows=H.forecast(s),say=W.CKWatch.briefing(s),i=names.findIndex(n=>say.startsWith('Hold the '+n)||say.includes(' at the '+n)||say.includes(' the '+n+' trap'));if(i>=0&&!/wood runner/.test(say)){told++;a.equal(i,best(rows,mind),say);if(best(rows,mind)!==best(rows,plainly))turned++}empty(s)}}
+ a.ok(told>50&&turned>3,told+' '+turned);
+});
+test('out of the real gate she is her own size, and a tune really does hurry a hen along',()=>{
+ const o=kitchen(),{s}=o;o.off();s.hens=[];s.menu={seed:77};s.spice=2;s.wave=14;s.phase='build';s.pending=0;o.W.CKHorde.start(s);s.oven.hp=s.oven.max=9999;const seen={};o.run(30,()=>{for(const b of s.hens)if(b.foe)seen[b.foe]=b.r});
+ a.ok(Object.keys(seen).length>1);for(const [k,r] of Object.entries(seen))a.equal(r,F.FOES[k].r,k);
+ const walk=tune=>{const o=kitchen();o.off();const h=o.hen('hen',900,440);if(tune)o.hen('piper',1000,440);const x=h.x;o.run(1);return x-h.x};near(walk(true)/walk(false),1.35,.02);
+});
+test('a hen knocked along the floor goes under a balloon, and a cannon looks up when there is nothing nearer to shoot',()=>{
+ let o=kitchen();o.me.x=300;const b=o.hen('balloon',760,440),h=o.hen('heavy',700,440,{speed:0});o.run(.05);h.stun=.3;h.shove={x:900,y:0,age:0,owner:o.me.id,bash:true};o.run(.4);a.ok(h.x>760);a.equal(b.fo.step,0,'still up there');a.equal(h.hp,3);
+ o=kitchen();o.off();const gun=o.s.sites.find(p=>p.kind==='cannon');gun.hp=gun.max;const up=o.hen('balloon',gun.x+300,440,{speed:0}),low=o.hen('heavy',gun.x+120,440,{speed:0});let popped=0,high=0;o.run(6,()=>{for(const q of o.s.shots)if(q.enemy===up.id&&!up.fo.step)high=up.y-q.aim.y;popped||=up.fo?.step;return !popped});near(high,44,.01,'the bun goes to where she is, not to her shadow');a.ok(popped,'she was shot down first');a.equal(low.hp,3);
+});
+test('the news of the night waits for the menu, then has its turn, once',()=>{
+ const o=kitchen({seed:11}),{s,A}=o;const n=+Object.keys(H.newcomers(room({cast:1,menu:11})))[0];s.phase='build';s.wave=n;s.completed=n-1;s.hens=[];s.pending=0;s.picks={};s.menu={seed:11};s.time=30;s.show=0;const said=[];
+  const listen=secs=>o.run(secs,()=>{if(s.show>0&&s.message!==said.at(-1))said.push(s.message);else if(!(s.show>0)&&said.at(-1))said.push('')});
+ listen(3);a.ok(o.W.CKHorde.recipes(s).length);a.ok(!said.some(t=>/New tonight/.test(t)));o.W.CKHorde.choose(s,o.W.CKHorde.recipes(s)[0].index);listen(12);
+ a.equal(said.filter(t=>/^New tonight: an? /.test(t)).length,1,said.join(' | '));
+});
+test('a pie never goes off for a thief or a rolling egg, and neither toffee nor a hot one catches them as they pass',()=>{
+ const spring=(foe,fo,how)=>{const o=kitchen(),{s}=o;o.off();const p=s.sites.find(p=>p.kind==='trap'&&p.y===440);p.hp=p.max;if(how==='hot')p.fuel=3;if(how==='toffee')o.W.CKPantry.grant(s,'toffee');
+  if(how!=='alone')o.hen('heavy',p.x+20,p.y,{speed:0});const b=o.hen(foe,p.x+(how==='alone'?10:95),p.y+(how==='alone'?0:20),{fo,speed:0,cd:9});let stuck=0;o.run(.12,()=>{stuck=Math.max(stuck,b.sticky||0)});return {stuck,left:p.max-p.hp,hp:b.hp}};
+ for(const how of ['alone','hot','toffee']){
+  const plain0=spring('hen',undefined,how);a.equal(plain0.left,1);if(how!=='alone')a.ok(plain0.stuck>2,how);
+  for(const [foe,fo] of [['thief',{step:2,t:0,n:3,from:3}],['egg',{step:3,t:5,n:0,go:{x:1,y:0,far:1,t:0,max:9,who:null,met:[]}}]]){const r=spring(foe,fo,how);a.equal(r.stuck,0,foe+' '+how);a.equal(r.hp,F.FOES[foe].hp);a.equal(r.left,how==='alone'?0:1)}
  }
 });
 test('a save made half way through a run keeps them, an old one never gains them, and nonsense is refused',()=>{

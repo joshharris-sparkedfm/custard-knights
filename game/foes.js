@@ -19,7 +19,7 @@ const KINDS=Object.keys(FOES);
 // share: how much of the flock may be new hens, in cost points for each bird.
 const BILL=Object.freeze([
  Object.freeze({debut:[4,8,12],pick:[1,1,1],share:.24,kinds:1,copies:1}),
- Object.freeze({debut:[3,7,9,12],pick:[1,2,1,1],share:.55,kinds:2,copies:2}),
+ Object.freeze({debut:[3,7,9,12],pick:[1,2,1,1],share:.42,kinds:2,copies:2}),
  Object.freeze({debut:[2,4,7,9,12],pick:[1,2,1,2,1],share:.70,kinds:3,copies:2})
 ]);
 // A first ever watch on Hot or Extra hot meets two, and Mild meets nobody.

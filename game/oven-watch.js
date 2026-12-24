@@ -1349,7 +1349,7 @@ watch.paintEnemy=function(c,g,b,fallback,motion=true){
  if(odd){odd.dress(c,g,b,size,true,motion,true);c.restore()}
  staged?.trim(c,g,b,true,motion);
  if(extra){extra.after(c,g,b,motion);c.restore()}
- if(!boss&&b.max>1&&b.hp<b.max)meter(c,-20,-60-(b.lift||0),40,b.hp/b.max,rose);
+ if(!boss&&b.max>1&&b.hp<b.max)meter(c,-20,-60-(b.lift||0)-(b.foe&&root.CKFoeActs?.tall(b)||0),40,b.hp/b.max,rose);
  c.restore();
  // Round the head, wherever a drooping boss has put it. A small hen's stars go above her, clear of the crowd.
  const at=boss?{x:.95*Math.cos(b.face),y:-1.05+.5*Math.sin(b.face)}:b.flop?{x:-1.2,y:-.9}:{x:0,y:-2.5};

@@ -428,7 +428,10 @@ function floorMarks(c,g,t){
 }
 // Where the middle of a shell is, above her feet, in sizes of her.
 const EGG=.42;
-const wobble=(b,t)=>{const q=b.fo||{};return q.step===3||!q.step?(Math.cos(b.face)<0?-1:1)*(b.walk||0)*.55:q.step===2&&t?.19*Math.sin(t*27):q.step===1&&t?.045*Math.sin(t*3.2+b.id):0};
+// Under a pair of bloomers it hangs still, or it would spin those round as well.
+const wobble=(b,t)=>{const q=b.fo||{};return b.chute>0?0:q.step===3||!q.step?(Math.cos(b.face)<0?-1:1)*(b.walk||0)*.55:q.step===2&&t?.19*Math.sin(t*27):q.step===1&&t?.045*Math.sin(t*3.2+b.id):0};
+// How much higher than a hen's her life bar goes, to clear a neck, a shell or a set of pipes.
+const TALL=Object.freeze({goose:34,egg:14,piper:12}),tall=b=>TALL[b.foe]||0;
 // Called twice by paintEnemy, with the pen already at her feet: once before she is drawn and once after.
 // raised is true when hen-attacks.js has already lifted the pen as high as she is.
 function dress(c,g,b,size,front,motion,raised){
@@ -527,5 +530,5 @@ function board(c,x,y,foes,scale=1){
 }
 // 'New tonight' for the ribbon at the break, while there is still time to do something about it.
 function news(met,wave){const f=root.CKFoes?.FOES[met?.[wave]];return f?'New tonight: '+f.article+'. '+f.tip:null}
-root.CKFoeActs={WAYS,install,aloft,last,heard,warns,floor:floorMarks,dress,above,board,news};
+root.CKFoeActs={WAYS,install,aloft,last,heard,warns,floor:floorMarks,dress,tall,above,board,news};
 })(globalThis);

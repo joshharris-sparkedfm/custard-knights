@@ -35,6 +35,12 @@ test('they step over a tip at the foot of the floor, and hang under the ribbon a
  }
  const g=moment(ctx,'shoulder',{wave:2,cards:true});a.equal(say(g,screen(g,[844,390]),1).box[1],82,'the cards are at the foot of the Cold Shoulder, so there the words stay put');
 });
+test('they never cover a price, whether the plots are bare, broken or whole',()=>{
+ for(const id of IDS)for(const size of SIZES)for(const big of [1,1.2])for(const hp of [0,.6,1]){
+  const g=moment(ctx,id,{wave:3,cards:true,hp}),s=screen(g,size),{px}=say(g,s,big),{scale:k,x,y}=s.floor;
+  for(const r of W.signs(pen(),g,11/k*big,undefined,big))a.ok(!over(px,[x+k*(r.x-r.half),y+k*(r.y-r.h),x+k*(r.x+r.half),y+k*(r.y+r.h)]),`on "${r.text}": ${[id,size.join('x'),big,hp].join(' ')}`);
+ }
+});
 test('the page tells the words where the floor and the tips are',()=>{
  a.match(page,/CKWatch\.hud\(ctx,G,\{[^\n]*view:\{k:scale\/hudS,y0:\(offY-hudY\)\/hudS,high:HUD_H,bars:[^\n]*G\.helpBar/);
  a.equal(page.match(/CKWatch\.wordsFoot/g).length>=5,true,'labels, life bars and shouts all ask where the words are');

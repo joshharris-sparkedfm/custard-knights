@@ -116,7 +116,7 @@ function lines(c,text,most){
 /* ---- The menu cards ---- */
 const cards=new Map(),TOP=30; // Room above a card for its ribbon.
 function card(s,r,sharp,least=0,big=1){ // least: the smallest type anybody should be asked to read, in court pixels.
- const type=Math.min(28*big,Math.max(24.5*big,least));
+ let type=Math.min(28*big,Math.max(24.5*big,least));
  const d=P.byId[r.id],p=P.promise(s,r.id),key=[r.id,p.level,p.makes.map(q=>q.id),p.pairs.map(q=>q.id),r.w,r.h,sharp,type.toFixed(1),root.document.fonts?.check?.('20px "Lilita One"')].join('/');
  if(cards.has(key))return cards.get(key);
  if(cards.size>24)cards.clear();
@@ -142,8 +142,14 @@ function card(s,r,sharp,least=0,big=1){ // least: the smallest type anybody shou
   partner.slice(0,2).forEach((q,i)=>{c.globalAlpha=owned(q)?1:.62;icon(c,q,Math.min(row+33+i*(size+2),w/2-size*.62),y+58,size)});c.globalAlpha=1;
  }
  words(c,d.name+(p.level>1?' '+p.level:''),0,y+106,29*big,bad?'#8a1230':'#3a1424',0,w-18);
- font(c,type);
- let rows=lines(c,d.say[p.level-1],w-20).map(t=>[t,'#4a2432']);if(d.bad)rows=[...rows,...lines(c,d.bad,w-20).map(t=>[t,'#c0143a'])];
+ const wrap=px=>{font(c,px);const out=lines(c,d.say[p.level-1],w-20).map(t=>[t,'#4a2432']);return d.bad?[...out,...lines(c,d.bad,w-20).map(t=>[t,'#c0143a'])]:out};
+ let rows=wrap(type);
+ // Bigger words can need another line, and then every line has to shrink. So Large takes whichever size really prints
+ // biggest, from its own down to Normal's, and never comes out smaller than Normal.
+ if(big>1){
+  const prints=(px,n)=>Math.min(px,(h-126)/n*.99);let best=prints(type,rows.length);
+  for(let px=type,low=Math.min(28,Math.max(24.5,least/big));px>low;){px=Math.max(low,px-.5);const next=wrap(px),size=prints(px,next.length);if(size>best+.01){best=size;type=px;rows=next}}
+ }
  const step=Math.min(type*1.1,(h-126)/rows.length),top=y+121+(h-126-step*rows.length)*.3+step/2; // High on the card: knights stand on the bottom of it.
  rows.forEach(([t,fill],i)=>words(c,t,0,top+i*step,Math.min(type,step*.99),fill,0,w-16));
  if(p.makes.length){ // A ribbon over the top edge, where nobody's helmet can hide the good news.

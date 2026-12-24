@@ -7,6 +7,7 @@ const jobs=[],ctx=kitchens({CKPantry:require(path.join(root,'game/pantry-upgrade
 ctx.document={createElement:()=>{const ink=pen();return {getContext:()=>ink}}};
 for(const f of ['pantry-powers','pantry-art'])vm.runInContext(read('game/'+f+'.js'),ctx);
 const PHONE=11/.4675; // The smallest type a phone 844 wide is given, in court pixels.
+const FLOORS=[1,.5175,.4675,.44875,.3994,.3949]; // A PC, then phones 932, 844 and 667 wide. The last two are the 667 with its floor drawn in.
 test('the ribbon grows as far as each space lets it, and is untouched in Normal',()=>{
  const said=(g,big)=>{W.hud(pen(),g,{big});return jobs.filter(j=>j[0]===ctx.CKMatchRibbon.words).map(([,t,x,y,px,,,most])=>({t,x,y,px,most}))};let grew=0,all=0;
  for(const id of IDS)for(const phase of ['build','cards','attack','night']){
@@ -18,15 +19,15 @@ test('the ribbon grows as far as each space lets it, and is untouched in Normal'
  a.ok(grew>all*.75,grew+' of '+all+' lines grew');
 });
 test('the words on a dish card grow, and every dish still fits its card',()=>{
- const card=(id,big)=>{const g=moment(ctx,'bakehouse',{wave:2,cards:true}),r={...H.recipes(g.horde)[0],id};return {r,said:ctx.CKPantryArt.card(g.horde,r,2.5,PHONE*big,big).getContext('2d').said}};let grew=0;
+ const card=(id,big,least)=>{const g=moment(ctx,'bakehouse',{wave:2,cards:true}),r={...H.recipes(g.horde)[0],id};return {r,said:ctx.CKPantryArt.card(g.horde,r,2.5,least*big,big).getContext('2d').said}};let grew=0;
  const ids=ctx.CKPantry.LIST.map(d=>d.id);a.ok(ids.length>20);
- for(const id of ids){
-  const n=card(id,1),l=card(id,BIG),body=x=>x.said.filter(t=>t.y>-x.r.h/2+121),foot=Math.max(...body(l).map(t=>t.y+t.size*.5));
+ for(const scale of FLOORS)for(const id of ids){
+  const n=card(id,1,11/scale),l=card(id,BIG,11/scale),body=x=>x.said.filter(t=>t.y>-x.r.h/2+121),foot=Math.max(...body(l).map(t=>t.y+t.size*.5));
   a.ok(foot<=l.r.h/2+1,id+' runs off its card');for(const t of l.said)a.ok(wide(t.text,t.size)<=l.r.w,id+': '+t.text);
   const step=body(l);for(let i=1;i<step.length;i++)a.ok(step[i].y-step[i-1].y>=step[i].size*.98,id+' lines overlap');
-  a.ok(body(l)[0].size>=body(n)[0].size-.01,id+' got smaller');grew+=body(l)[0].size>=body(n)[0].size*1.08;
+  a.ok(body(l)[0].size>=body(n)[0].size-.01,id+' got smaller at '+scale);if(scale<.4)continue;grew+=body(l)[0].size>=body(n)[0].size*1.08;
  }
- a.ok(grew>ids.length*.6,grew+' of '+ids.length+' cards grew');
+ a.ok(grew>ids.length*4*.6,grew+' of '+ids.length*4+' cards grew');
 });
 test('plot signs and Mabel’s words grow too',()=>{
  for(const id of IDS){

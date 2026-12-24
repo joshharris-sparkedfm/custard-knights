@@ -49,7 +49,7 @@ const SPICES=Object.freeze([
 ]);
 const spice=s=>SPICES[s.spice]||SPICES[0];
 // Extra hot runs a leaner kitchen, or a bigger flock simply pays for a bigger wall. Only until the Long Night.
-const lean=s=>s.wave<=LAST?spice(s).lean:null;
+const lean=s=>s.wave<=LAST?spice(s).lean:s.wood>=SHED?STACKED:null,STACKED=Object.freeze({every:Infinity,break:5});
 // Extra hot hens have a taste for barricades, so two cheap walls cannot hold a flock that only comes twelve at a time.
 const chew=s=>s.wave<=LAST?spice(s).chew||1:1;
 // Seconds a helper dithers before each swing when nobody is leading. Hens that fight back put the wind up the
@@ -237,9 +237,12 @@ function stokeTarget(s,e){
 }
 // Keep resources within the range accepted by the break checkpoint.
 const WOOD_LIMIT=1000;
-function pay(s,n){
- s.wood=Math.min(WOOD_LIMIT,s.wood+n);
- s.earned=Math.min(WOOD_LIMIT,s.earned+n);
+// The woodshed holds 99. By night nothing goes in once it is full, and by day no dish may fill it past that: a long
+// night with every money dish used to end with eight hundred wood and nothing to spend it on.
+const SHED=pantry?.SHED||99;
+function pay(s,n,dish=false){
+ n=Math.min(n,Math.max(0,(dish||s.wave>LAST?Math.max(s.wood,SHED):WOOD_LIMIT)-s.wood));
+ s.wood+=n;s.earned=Math.min(WOOD_LIMIT,s.earned+n);return n;
 }
 // The second runner carries part of the ordinary wave payment. One
 // melee interception supplies dry wood for the next stoke in this wave.
@@ -404,8 +407,7 @@ function tick(s,dt){
  s.completed=s.wave;s.shots.length=0;
  for(const p of s.sites)p.fuel=0;
  if(s.wave===(s.night?NIGHT_LAST:LAST)){s.phase='won';return 'won'}
- const payout=(s.wave%5===0?10:lean(s)?lean(s).break:5)+3*level(s,'crumbs')+5*level(s,'flock');
- pay(s,payout-(s.kindling?1:0));s.kindling=null;s.wave++;
+ pay(s,(s.wave%5===0?10:lean(s)?lean(s).break:5)-(s.kindling?1:0));pay(s,3*level(s,'crumbs')+5*level(s,'flock'),true);s.kindling=null;s.wave++;
  if(has(s,'leftovers'))s.oven.hp=Math.min(s.oven.max,s.oven.hp+3*level(s,'leftovers'));
  s.phase='build';s.time=recipes(s).length?30:20;
  return 'build';

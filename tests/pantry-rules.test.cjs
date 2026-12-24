@@ -86,9 +86,17 @@ test('the cards lie clear of the oven, the bell and the middle row, and whatever
 test('money dishes have a lid on them, and nothing is ever free',()=>{
  const K=kitchen({ids:['tips','bank','crumbs','crumbs','golden','coupon'],build:true}),{s}=K;
  for(const p of [s.oven,...s.sites])for(const hp of [0,1]){if(p===s.oven&&!hp)continue;const was=p.hp;p.hp=hp;a.ok(K.H.quote(s,p).cost>=1);p.hp=was}
- s.wood=400;K.ring().at(500,440).run(.1);a.equal(s.wood,405,'interest stops at five');
+ s.wood=90;K.ring().at(500,440).run(.1);a.equal(s.wood,95,'interest stops at five');s.wood=50;
  for(let i=0;i<12;i++){K.me.score+=8;K.run(.05)}
- a.equal(s.wood,409,'four tips a wave');
+ a.equal(s.wood,50+4,'four tips a wave');
+});
+test('the woodshed holds 99: dishes never fill it past that by day, and nothing does by night',()=>{
+ const end=(wave,wood,ids=[])=>{const s=at(crew(4,null).horde,wave);if(wave>15)s.night={seed:1};for(const id of ids)P.grant(s,id);s.picks[wave]='wood';s.wood=wood;H.start(s);s.pending=0;s.hens=[];s.boss=null;s.brood=null;a.equal(H.tick(s,1/60),'build');return s.wood};
+ const money=['crumbs','crumbs','flock'];
+ a.equal(end(9,20),25);a.equal(end(9,20,money),36);
+ a.equal(end(9,97),102,'the ordinary pay by day is as it always was');a.equal(end(9,90,money),99,'5 in pay, then only 4 of the 11 fit');a.equal(end(9,150,money),155);
+ a.equal(end(21,20,money),36);a.equal(end(21,97,money),99);a.equal(end(21,140,money),140,'nobody loses what they walked in with');
+ a.equal(H.lean({wave:21,wood:98}),null);a.ok(!(9%H.lean({wave:21,wood:99}).every===0),'nor do feathers pay');
 });
 test('an appetite: Mild never grows, hotter heats and the night do, and a watch from before the menu stays gentle',()=>{
  const total=(spice,n,wave=9)=>{const s=at(crew(4,null).horde,wave);s.spice=spice;s.picks={};for(let i=0;i<n;i++)s.picks[-1-i]='wood';s.picks[wave]='wood';return H.now(s)};

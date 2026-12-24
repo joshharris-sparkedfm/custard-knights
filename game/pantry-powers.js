@@ -269,7 +269,7 @@ function install(kit){
  }
 
  /* ---- The kitchen ---- */
- function earn(s,n,x,y,text){n=Math.min(n,rules.WOOD_LIMIT-s.wood);if(n<=0)return;s.wood+=n;s.earned=Math.min(rules.WOOD_LIMIT,s.earned+n);float(x,y,text||'+'+n+' wood',gold)}
+ function earn(s,n,x,y,text){n=Math.min(n,rules.pantry.SHED-s.wood);if(n<=0)return;s.wood+=n;s.earned=Math.min(rules.WOOD_LIMIT,s.earned+n);float(x,y,text||'+'+n+' wood',gold)}
  function kitchen(g,s,k,dt){
   const f=own(s),o=s.oven;
   if(k.gas){

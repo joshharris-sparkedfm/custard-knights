@@ -242,6 +242,6 @@ function shut(book,records){
  const b=normalise(book),wave=Math.max(0,...['best','hot','extra'].flatMap(k=>(records?.[k]||[]).map(r=>r?.wave||0))),c={...b,watches:records?.watches||0,wave};
  return LIST.filter(d=>d.lock).map(d=>{const [now,need]=LOCKS[d.lock].at(c);return {id:d.id,say:LOCKS[d.lock].say,now:Math.min(now,need),need}}).filter(l=>l.now<l.need);
 }
-return {LIST,byId,COMBOS,LOCKS,EASY,has,level,combo,made,owned,dishes,promise,plates,allowed,weight,deal,table,surprise,settle,take,refuse,grant,write,replay,restock,
+return {LIST,byId,COMBOS,LOCKS,EASY,SHED:99,has,level,combo,made,owned,dishes,promise,plates,allowed,weight,deal,table,surprise,settle,take,refuse,grant,write,replay,restock,
  book:{KEY,read,keep,taste,shut,normalise}};
 });

@@ -289,7 +289,7 @@ const hearty=(s,type)=>{
  const every=HEARTS[s.spice]?.[type];return every?Math.floor(menus(s)/every):0;
 };
 function now(s){
- const w=wave(s.wave,mood(s),spice(s),guest(s)),k=appetite(s),flock=has(s,'flock')?8/7:1;if(k===1&&flock===1)return w;
+ const w=wave(s.wave,mood(s),spice(s),guest(s)),k=appetite(s),flock=has(s,'flock')?10/9:1;if(k===1&&flock===1)return w;
  return {...w,total:Math.round(w.total*k*flock),interval:w.interval/k};
 }
 function start(s){
@@ -407,7 +407,7 @@ function tick(s,dt){
  s.completed=s.wave;s.shots.length=0;
  for(const p of s.sites)p.fuel=0;
  if(s.wave===(s.night?NIGHT_LAST:LAST)){s.phase='won';return 'won'}
- pay(s,(s.wave%5===0?10:lean(s)?lean(s).break:5)-(s.kindling?1:0));pay(s,3*level(s,'crumbs')+7*level(s,'flock'),true);s.kindling=null;s.wave++;
+ pay(s,(s.wave%5===0?10:lean(s)?lean(s).break:5)-(s.kindling?1:0));pay(s,3*level(s,'crumbs')+8*level(s,'flock'),true);s.kindling=null;s.wave++;
  if(has(s,'leftovers'))s.oven.hp=Math.min(s.oven.max,s.oven.hp+4*level(s,'leftovers'));
  s.phase='build';s.time=recipes(s).length?30:20;
  return 'build';

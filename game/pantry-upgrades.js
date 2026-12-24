@@ -45,7 +45,7 @@ const LIST=Object.freeze([
  dish('honey','Honey floor','oven',['A sticky patch in every lane slows hens.','Bigger, stickier patches.'],{show:true,good:'oven'}),
  dish('kettle','Angry kettle','oven',['The kettle shrieks every 15s. Hens freeze.','The kettle shrieks every 10s instead.'],{show:true,rare:1,good:'oven',lock:'ten'}),
  // Helpers.
- dish('cook','Auntie Dough','help',['An extra cook. Mends walls, whacks hens.','Auntie works twice as fast.'],{show:true,rare:1,good:'wood'}),
+ dish('cook','Auntie Dough','help',['An extra cook. Mends walls, whacks hens.','Auntie works a lot faster.'],{show:true,rare:1,good:'wood'}),
  dish('brenda','Brenda','help',['A trained hen. She pecks for our side now.','Brenda brings her sister.','The whole book club.'],{show:true}),
  dish('steve','Steve’s shift','help',['Once a wave, Steve flattens the busiest lane.','Steve comes through twice a wave.'],{show:true,rare:2,good:'oven'}),
  dish('staff','Staff training','help','Your helpers can do all your tricks too.',{show:true,rare:2,needs:'helpers'}),
@@ -58,7 +58,7 @@ const LIST=Object.freeze([
  dish('bank','Savings bun','luck','Every 3 wood you save earns 1 more. Up to 5.',{good:'wood'}),
  // Bargains. The bad half is always written on the card.
  dish('chilli','Ghost chilli','dare','Swings hit three times as hard.',{bad:'You have one heart less.',good:'boss'}),
- dish('flock','All you can eat','dare','7 more wood a wave.',{bad:'1 hen in 7 brings a friend.'}),
+ dish('flock','All you can eat','dare','8 more wood a wave.',{bad:'1 hen in 9 brings a friend.'}),
  dish('big','Third helpings','dare','You grow huge and hit hard.',{bad:'Too big to dash.',show:true,rare:1,good:'boss'}),
  dish('cheap','Cheap bricks','dare','20 wood, right now.',{bad:'The oven takes 6 fewer pecks.'}),
  dish('lucky','Pot luck','dare','A surprise rare dish.',{bad:'Costs the oven 8 pecks.',lock:'special'}),

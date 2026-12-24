@@ -30,7 +30,12 @@
    if(r.won&&r.mode==='race')bump('raceWin',1);
    if(r.won&&['lks','hotpie'].includes(r.mode))bump('lksWin',1);
   }
-  for(const k of Object.keys(goals))if(p.ch[k]>=goals[k]&&!p.unlocked.includes(items[k])){p.unlocked.push(items[k]);got.push(items[k].split(':'));}
+  for(const k of Object.keys(goals))if(p.ch[k]>=goals[k]&&!p.unlocked.includes(items[k])){
+   // The coins may have bought this one already. Then it is the next one nobody has.
+   const bought=track.indexOf(items[k])<before;p.unlocked.push(items[k]);
+   const prize=bought?track.find((x,j)=>j>=before&&!p.unlocked.includes(x)):items[k];
+   if(prize){if(bought)p.unlocked.push(prize);got.push(prize.split(':'));}
+  }
   // A tier whose prize was already won pays the next one nobody has yet.
   const after=Math.min(track.length,Math.floor(p.earned/25)),earlier=new Set([...normalize(raw).unlocked,...got.map(x=>x.join(':'))]);
   for(let i=before;i<after;i++){

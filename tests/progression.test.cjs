@@ -38,3 +38,19 @@ test('invalid knight identities and combat counters reject the whole award',()=>
  for(const extra of [{id:-1},{id:8},{id:'0'},{parries:Infinity},{parries:-1},{ringouts:1.5},{lava:'5'}])assert.equal(P.apply({},'invalid',[row(extra)]).applied,false);
  assert.equal(P.apply({},'mixed',[row(),row({id:1,mode:'race'})]).applied,false);
 });
+test('a challenge whose prize the coins already bought hands over the next one along, never the same one twice',()=>{
+ const row=o=>[{id:0,coins:3,won:false,mode:'ffa',parries:0,lava:0,ringouts:0,...o}];
+ // 330 coins is step 13, so the candy cane is already in the wardrobe when the fifth rival goes in the lava.
+ const r=P.apply({earned:330,ch:{lava5:4}},'lava',row({lava:1}));
+ assert.deepEqual(r.got,[['chick','golden']]);assert.ok(r.progress.unlocked.includes('chick:golden'));
+ assert.deepEqual(P.next(r.progress).prize,['cape','trim'],'and the coins move on to the one after');
+ // Every prize is announced once, whatever order the coins and the challenges arrive in, and none is lost.
+ const deeds=[{won:true},{parries:10},{ringouts:3},{won:true,mode:'race'},{won:true,mode:'lks'},{lava:5}];
+ for(let turn=0;turn<6;turn++)for(const gap of [0,2,4,7]){
+  let p={},n=0;const seen=[];
+  for(let i=0;i<90;i++){const at=(i-gap)/3,deed=Number.isInteger(at)&&at>=0&&at<6?deeds[(at+turn)%6]:{},x=P.apply(p,'r'+n++,row({coins:9,...deed}));p=x.progress;seen.push(...x.got.map(g=>g.join(':')))}
+  assert.equal(new Set(seen).size,seen.length,'twice: '+seen.filter((x,i)=>seen.indexOf(x)!==i));assert.deepEqual([...seen].sort(),[...P.track].sort());
+ }
+ // With every prize bought, a challenge has nothing left to give and says nothing.
+ assert.deepEqual(P.apply({earned:450,ch:{lava5:4}},'full',row({lava:1})).got,[]);
+});

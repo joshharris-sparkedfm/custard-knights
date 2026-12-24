@@ -27,7 +27,7 @@ function mount(a){
   if(more)words.append(make('p','','And '+more+' more in the Wardrobe.'));
   row.append(picture('look',look.kind,look.value,44),words);
   const wear=make('div','wear'),suits=make('p','suits',c.worn);suits.setAttribute('role','status');
-  for(const p of c.people)if(!c.done.includes(p.seat))wear.append(button(p.name?p.name+': wear it':'Wear it',()=>{
+  for(const p of c.people)if(!c.done.includes(p.seat))wear.append(button(p.name?p.name+': wear\u00a0it':'Wear it',()=>{
    a.wear(p.seat,look);c.done.push(p.seat);c.worn=p.name?'Suits you, '+p.name+'.':'Suits you.';a.sfx('pickup');draw(box,c);a.focus?.(box);
   }));
   wear.style.setProperty('--n',wear.children.length);

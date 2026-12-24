@@ -77,7 +77,7 @@ test('the first costume asks its question alone, and the clothes wait',()=>{
 });
 test('on a sofa it says who, and everybody gets a button of their own, four at most',()=>{
  const w=load({state:{got:{'went-floor':{n:1},'went-wall':{n:1}}}}),g=game('a',{deeds:[kd(5,1,'lava')]});g.ents=[1,2,3,4].map((h,i)=>knight(i,h)).concat([4,5,6,7].map(i=>knight(i)));
- const box=play(w,g);a.match(box.textContent,/Found by Priya/);a.deepEqual(box.querySelectorAll('button').map(b=>b.textContent),['Sam: wear it','Priya: wear it','Jo: wear it','Lee: wear it']);
+ const box=play(w,g);a.match(box.textContent,/Found by Priya/);a.deepEqual(box.querySelectorAll('button').map(b=>b.textContent),['Sam','Priya','Jo','Lee'].map(n=>n+': wear\u00a0it'));
  box.querySelectorAll('button')[2].click();a.deepEqual(w.worn,[[3,'beetroot']]);a.equal(box.querySelectorAll('button').length,3);a.match(box.textContent,/Suits you, Jo\./);
 });
 test('one fanfare is enough when the coins have already played it',()=>{
@@ -166,6 +166,26 @@ test('the page loads the book in order and calls it where it should',()=>{
  a.match(part('function openLedger(','\n}'),/CKCookbook\.page\(\);findsUI\.page\(\);/);
  // Nothing may ask for the book before it is made: the page would stop loading.
  const made=at('const findsUI=');for(const m of page.slice(0,made).matchAll(/^(?:refreshHome|refreshPlate|openLedger)\(/gm))a.fail('called too early: '+m[0]);
+});
+test('after a round, arrow keys and pads find Wear it from any button, and never skip it',()=>{
+ const code=part('function menuNav(','\nfunction menuActivate'),box=(left,top,width,height)=>({left,top,width,height,right:left+width,bottom:top+height});
+ // Where a 1280 by 720 screen puts them, then a phone on its side, where the prize is still scrolled behind the bar.
+ for(const [name,row,wear,full,bar] of [
+  ['1280',box(625,444,591,60),[box(1117,454,88,40)],box(625,325,96,18),[116,486,856].map(x=>box(x,595,360,39))],
+  ['four of them',box(625,454,581,128),[636,777,918,1059].map(x=>box(x,518,135,56)),box(625,333,96,18),[116,486,856].map(x=>box(x,645,360,38))],
+  ['upright',box(21,531,338,158),[[32,595],[193,595],[32,641],[193,641]].map(([x,y])=>box(x,y,155,40)),box(21,418,97,20),[17,138,259].map(x=>box(x,792,114,36))],
+  ['phone',box(347,342,458,52),[box(731,350,66,36)],box(347,246,83,18),[22,291,559].map(x=>box(x,339,263,30))]]){
+  const doc={},gift={getBoundingClientRect:()=>row,closest:()=>null},els=[];
+  const add=(name,rect,kind)=>els.push({name,kind,parentElement:null,tagName:'BUTTON',getBoundingClientRect:()=>rect,focus(){doc.activeElement=this},scrollIntoView(){},matches:()=>false,closest:q=>q==='.find-look'&&kind==='wear'?gift:q==='.podiumActions'&&kind==='bar'?{}:null});
+  add('full',full);wear.forEach((r,i)=>add('wear'+i,r,'wear'));['again','setup','menu'].forEach((n,i)=>add(n,bar[i],'bar'));
+  const c={document:doc,visibleScreen:()=>({id:'end'}),menuControls:()=>els,clamp:(v,x,y)=>Math.max(x,Math.min(y,v))};vm.createContext(c);vm.runInContext(code,c);
+  const go=(from,...keys)=>{doc.activeElement=els.find(e=>e.name===from);return keys.map(k=>{c.menuNav(...{D:[0,1],U:[0,-1],L:[-1,0],R:[1,0]}[k]);return doc.activeElement.name})};
+  for(const from of ['again','setup','menu']){const seen=go(from,...name==='upright'?'UUU':'UU');a.match(seen[0],/^wear/,name+': up from '+from);a.equal(seen.at(-1),'full',name)}
+  const back=go('full',...name==='upright'?'DDD':'DD');a.match(back[0],/^wear/,name+': down from the standings');a.match(back.at(-1),/^(again|setup|menu)$/,name);
+  a.deepEqual(go('again','R','R','L'),['setup','menu','setup'],name);
+  if(name==='upright')a.deepEqual(go('again','U','R','U','L','D'),['wear2','wear3','wear1','wear0','wear2']);
+  else if(wear.length>1){a.equal(go('again','U')[0],'wear0');a.equal(go('menu','U')[0],'wear2');a.deepEqual(go('wear0','R','R','R','L'),['wear1','wear2','wear3','wear2'])}
+ }
 });
 test('hens still to beat have a picture of their own, though they bring no clothes',()=>{
  const w=load({state:{hens:140},coins:20});w.ui.page();const rows=w.$('findsNext').querySelectorAll('.finds-near li');

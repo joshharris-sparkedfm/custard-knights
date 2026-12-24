@@ -98,6 +98,30 @@ test('Story pays once, and its result shows one card, under the button that carr
  a.equal(panel.querySelectorAll('.finds-card').length,1);a.equal(panel.children[2].className.split(' ')[0],'finds-card');a.match(panel.textContent,/\+30 Custard Coins · Unlocked cape stripes.*Out the Back Way/);
  w.ui.story(r,save);a.equal(w.prog.earned,30,'the same receipt pays nothing');w.ui.storyCard(panel);a.equal(panel.querySelectorAll('.finds-card').length,0,'and says nothing');
 });
+test('the ledger: found ones with their joke, the rest a nudge and no name, prizes, and what is next',()=>{
+ const w=load({state:{got:{'went-floor':{n:3},'went-wall':{n:1},'went-stung':{n:1}},fresh:['went-stung'],kept:['beetroot']},coins:100});w.ui.page();
+ const book=w.$('findsBook'),text=book.textContent;a.match(text,/3 of 44/);a.match(text,/The Floor StoppedThere was a floor[^×]*×3/);a.match(text,/Warm\. Warmer\./);a.doesNotMatch(text,/Slightly Overdone|Crisp outside/);
+ a.equal(book.querySelectorAll('.finds-tabs button').length,5);a.equal(book.querySelectorAll('.new').length,1);a.equal(book.querySelector('.finds-tabs [aria-pressed=true]').dataset.page,'went');
+ a.match(text,/Counts when the match is on your PC\./);a.match(text,/Any 6: The Dropped Scone/);
+ book.querySelectorAll('.finds-prizes button')[0].click();a.deepEqual(w.worn,[[1,'beetroot']]);a.match(book.textContent,/Wearing it/);
+ a.match(w.$('findsNext').textContent,/Coming up.*The shelf.*It opens at 450 Custard Coins, or sooner\. 350 to go\./);
+ a.deepEqual(w.state.fresh,[]);w.ui.page();a.equal(book.querySelectorAll('.new').length,0,'read once, no dot next time');
+ book.querySelectorAll('.finds-tabs button')[3].click();a.match(book.textContent,/Three waves will do\./);
+});
+test('the shelf after the old prizes, and buns when even that is empty',()=>{
+ const w=load({coins:640});w.ui.page();const right=w.$('findsNext');a.match(right.textContent,/Gooseberry, a plume colour, in 50 coins\./);a.equal(right.querySelectorAll('.finds-shelf li').length,12);a.equal(right.querySelectorAll('.mine').length,3);
+ w.prog.earned=1870;w.ui.page();a.match(right.textContent,/Buns baked in your honour: 7\./);a.equal(right.querySelector('.finds-buns').children.length,7);
+ w.prog.earned=9e6;w.ui.page();a.equal(right.querySelector('.finds-buns').children.length,24);
+});
+test('an old save opens the book with what it had already earned, and is told once',()=>{
+ const w=load({coins:1000}),save={results:{banquet:{spoons:[true,true,true],attempts:4}}};w.ui.catchUp(save);const el=w.$('plateGoal');w.ui.plate(el);a.equal(el.textContent,'New in the King’s Ledger: 2 stickers and 9 prizes');
+ w.ui.page();a.match(w.$('findsBook').textContent,/Found down the back of the sofa: 2 stickers and 9 prizes from before there was a book\./);w.ui.page();a.doesNotMatch(w.$('findsBook').textContent,/sofa/);
+ a.equal(w.prog.earned,1000,'and is not paid for it');w.ui.catchUp(save);w.ui.plate(el);a.doesNotMatch(el.textContent,/New in/);
+});
+test('the front page has a line only when something is at least half way',()=>{
+ const el={hidden:false,textContent:''},w=load({state:{got:{'went-floor':{n:1}}}});w.ui.plate(el);a.equal(el.hidden,true);
+ play(w,game('a',{deeds:[kd(1,0,'lava')]}));w.ui.plate(el);a.equal(el.hidden,false);a.equal(el.textContent,'1 more sticker on How You Went: Beetroot');
+});
 test('with storage that is full, a round still ends and the card still shows',()=>{
  const w=load({full:true}),box=play(w,game('a',{deeds:[kd(1,0,'pit')]}));a.deepEqual(sticker(box),['The Floor Stopped']);w.ui.page();w.ui.catchUp({results:{}});a.deepEqual(sticker(play(w,game('b',{deeds:[kd(1,0,'lava')]}))),['Slightly Overdone']);
 });
@@ -128,4 +152,8 @@ test('the page loads the book in order and calls it where it should',()=>{
  a.match(part('function openLedger(','\n}'),/CKCookbook\.page\(\);findsUI\.page\(\);/);
  // Nothing may ask for the book before it is made: the page would stop loading.
  const made=at('const findsUI=');for(const m of page.slice(0,made).matchAll(/^(?:refreshHome|refreshPlate|openLedger)\(/gm))a.fail('called too early: '+m[0]);
+});
+test('hens still to beat have a picture of their own, though they bring no clothes',()=>{
+ const w=load({state:{hens:140},coins:20});w.ui.page();const rows=w.$('findsNext').querySelectorAll('.finds-near li');
+ a.match(rows[0].textContent,/Enough for a Pillow: 140 of 150 hens/);a.equal(rows[0].children[0].tagName,'CANVAS');
 });

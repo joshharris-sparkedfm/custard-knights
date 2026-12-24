@@ -196,7 +196,7 @@
     const difficulty = Object.hasOwn(DIFFICULTIES, options.difficulty) ? options.difficulty : options.difficulty === undefined && typeof options.rating === 'number' ? legacyRating <= 900 ? 'easy' : legacyRating < 1500 ? 'medium' : legacyRating < 2100 ? 'hard' : 'steve' : 'medium';
     const s = { version: 1, mode, teamSize: size, difficulty, duration, time: duration, elapsed: 0,
       status: 'playing', winner: null, finishReason: null, scores: { custardia: 0, rice: 0 },
-      scoreLimit: mode === 'ctf' ? 3 : Math.max(40, size * 8),
+      scoreLimit: mode === 'ctf' ? FLAGS : Math.max(60, size * 12),
       world: { width: 3200, height: 1800, obstacles: [] },
       control: { x: 1600, y: 900, radius: 190, progress: 0, owner: null, tick: 0 },
       bell: { x:1600, y:fields[mode].lanes[0], radius:112, lane:0, left:26,
@@ -205,7 +205,7 @@
       _rng: (number(options.seed, 12345) >>> 0) || 12345, _nextId: 0, _baseBotRating: clamp(legacyRating, 500, 2500) };
     for (const team of TEAMS) {
       s.castles.push({ team, x: team === 'custardia' ? 260 : 2940, y: 900, radius: 110,
-        hp: 600 + size * 36, maxHp: 600 + size * 36, supplies:Math.round((600+size*36)*.28) });
+        hp: keepHealth[size], maxHp: keepHealth[size], supplies:Math.round(keepHealth[size]*.28) });
       // Pull the flag stands clear of the wide respawn ranks in army battles.
       const offset=mode==='ctf' ? (size===50?780:size===20?620:420) : 420;
       const x = team === 'custardia' ? offset : 3200-offset;
@@ -269,6 +269,9 @@
     for (const f of s.flags) if (f.carrier === p.id) { f.carrier = null; f.x = p.x; f.y = p.y; f.dropped = true; f.returnTimer = 20; }
   }
   function resetFlag(f) { f.x = f.homeX; f.y = f.homeY; f.carrier = null; f.dropped = false; f.returnTimer = 0; }
+  // A battle should outlast the walk to it. Bots alone take three to four minutes
+  // over each of these, and in half of the flag battles the lead changes hands.
+  const FLAGS = 7, keepHealth = Object.freeze({ 4: 2200, 20: 4200, 50: 2400 });
   function finish(s, winner, reason) { if (s.status === 'playing') { s.status = 'finished'; s.winner = winner; s.finishReason = reason; } }
   function hasFlag(s,p){
     return s.mode==='ctf' && (s.flags[0].carrier===p.id||s.flags[1].carrier===p.id);

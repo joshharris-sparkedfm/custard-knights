@@ -379,7 +379,7 @@ test('death respawns with protection and role may change only during respawn', (
 test('CTF requires own flag home, captures score, and victory freezes simulation', () => {
   const { s, a, b } = fixture('ctf'); b.alive = false;
   const own = s.flags[0], enemy = s.flags[1];
-  for (let capture = 0; capture < 3; capture++) {
+  for (let capture = 0; capture < s.scoreLimit; capture++) {
     a.x = enemy.homeX; a.y = enemy.homeY; battle.step(s, 1 / 60);
     assert.equal(enemy.carrier, a.id);
     a.x = own.homeX; a.y = own.homeY;
@@ -390,7 +390,7 @@ test('CTF requires own flag home, captures score, and victory freezes simulation
     }
     battle.step(s, 1 / 60); assert.equal(s.scores.custardia, capture + 1);
   }
-  assert.equal(a.service.captures,3);
+  assert.equal(a.service.captures,s.scoreLimit);
   assert.equal(s.winner, 'custardia'); assert.equal(s.finishReason, 'flags');
   const elapsed = s.elapsed; seconds(s, 1); assert.equal(s.elapsed, elapsed);
 });
@@ -444,6 +444,21 @@ test('100-participant bots pursue objectives with bounded finite state', () => {
     assert.ok(s.players.every(p => Number.isFinite(p.x) && Number.isFinite(p.y) && Number.isFinite(p.hp)));
     assert.ok(s.projectiles.length <= 160); assert.ok(s.effects.length <= 96);
     assert.equal(s.players.length, 100);
+  }
+});
+
+test('a battle outlasts the walk to it at every size, and the words give the target the game uses', () => {
+  const core=(mode,teamSize)=>battle.create({mode,teamSize});
+  for (const size of [4, 20, 50]) {
+    assert.equal(core('ctf', size).scoreLimit, 7); assert.equal(core('brawl', size).scoreLimit, Math.max(60, size * 12));
+    const keep = core('siege', size).castles[0]; assert.equal(keep.hp, keep.maxHp); assert.ok(keep.maxHp >= 2200); assert.equal(keep.supplies, Math.round(keep.maxHp * .28));
+  }
+  const words = require('fs').readFileSync(require('path').join(__dirname, '../game/mass-battle-ui.js'), 'utf8');
+  assert.equal(Number(words.match(/carry it home\.[^']*First to (\d+) wins/)[1]), core('ctf', 20).scoreLimit);
+  // The very battles that used to be over in 48 to 77 seconds and 19 to 87.
+  for (const [mode, middle] of [['ctf', 150], ['siege', 170], ['brawl', 170]]) for (const size of [4, 20]) {
+    const secs = [11, 7930, 15849].map(seed => { const s = battle.create({ mode, teamSize: size, difficulty: 'medium', seed }); while (s.status === 'playing') battle.step(s, 1 / 30, {}); assert.notEqual(s.finishReason, 'time'); return s.elapsed; }).sort((a, b) => a - b);
+    assert.ok(secs[1] >= middle && secs[1] <= 330, mode + ' ' + size + ': ' + secs.map(Math.round)); assert.ok(secs[0] > 80, mode + ' ' + size + ' shortest ' + secs[0]);
   }
 });
 

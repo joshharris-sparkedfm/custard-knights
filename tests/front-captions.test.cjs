@@ -74,7 +74,7 @@ test('a battle opens with one call, and joining one half way through does not',(
 test('a goal in Faction Front reaches the player as a caption on the battlefield',()=>{
  const h=stageUp();h.run(.5);assert.equal(h.painted.length,0,'a quiet field says nothing');
  h.state.scores[h.me.team]=1;h.run(.5);
- assert.equal(h.stage.live?.call,'scored');assert.ok(h.painted.length>20,'drawn on every frame');assert.ok(h.words.includes('GET IN!')&&h.words.includes('We lead 1 to 0'),'and in words');
+ assert.equal(h.stage.live?.call,'scored');assert.ok(h.painted.length>20,'drawn on every frame');assert.ok(h.words.includes('GET IN!')&&h.words.includes('We lead 1 to 0  ·  First to 7'),'and in words, with how many it takes');
  h.run(3);h.clear();h.run(.5);assert.equal(h.painted.length,0,'and it goes away again');
 });
 test('a caption hops over your knight when he runs into the top lane, and never slides through him',()=>{

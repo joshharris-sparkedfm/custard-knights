@@ -63,6 +63,9 @@ test('a goal is shouted from your own side, with the score and what is at stake'
  assert.equal(ours.call,'scored');assert.match(ours.note,/ran it home.*Level at 2 each.*Next flag wins/);
  assert.equal(theirs.call,'conceded');
  const mine=copy(from);mine.flags[1].carrier='me';assert.deepEqual(calls(change(goal,{from:mine})),['mygoal']);
+ // Only the first flag of a battle says how many it takes.
+ const opener=s=>{s.scores.custardia=1;};assert.match(change(opener)[0].note,/First to 3$/);assert.match(change(opener,{who:'r-0'})[0].note,/First to 3$/);
+ assert.doesNotMatch(change(s=>{s.scores.custardia=2;},{from:field({scoreLimit:7,scores:{custardia:1,rice:0}})})[0].note,/First to/);
  // The winning goal belongs to the final whistle, not to both.
  assert.deepEqual(calls(change(s=>{s.scores.custardia=3;s.status='finished';s.winner='custardia';},{from})),['won']);
 });

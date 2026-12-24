@@ -69,7 +69,7 @@
      const goal=['custardia','rice'].find(k=>s.scores[k]>p.scores[k]);
      if(goal){
       const runner=mates.get(p.flags.find(f=>f.team!==goal).carrier),top=Math.max(s.scores.custardia,s.scores.rice),one=top===s.scoreLimit-1;
-      const next=!one?'':now.lead===0?'  ·  Next flag wins':'  ·  One more and '+(s.scores[us]===top?'we win':'they win');
+      const next=!one?s.scores[us]+s.scores[them]===1?'  ·  First to '+s.scoreLimit:'':now.lead===0?'  ·  Next flag wins':'  ·  One more and '+(s.scores[us]===top?'we win':'they win');
       const me2=runner?.id===me.id;
       tell(goal===us?me2?'mygoal':'scored':'conceded',goal,'flag',(me2||!runner?'':name(runner)+' ran it home  ·  ')+now.line+next,{flag:other(goal)});
      }

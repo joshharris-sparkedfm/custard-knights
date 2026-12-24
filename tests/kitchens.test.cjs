@@ -27,8 +27,8 @@ test('every kitchen has three gates, six plots in the same order and four places
   for(const [i,p] of k.sites.entries())for(const q of k.sites.slice(0,i))a.ok(far(p,q)>=90,id+' plots '+i+' are on top of each other');
   for(const g of k.gates){a.ok(Math.abs(Math.hypot(...g.way)-1)<.002,id+' '+g.name);a.equal(g.rest.length,4);a.equal(g.ward.length,4)}
   for(const p of k.sites)if(p.kind==='wall')a.ok(Math.abs(Math.hypot(...p.face)-1)<.002,id+' wall');
-  // The way in from every gate ends up nearer the oven than it began.
-  const oven=spot(k.oven);for(const g of k.gates){const to={x:g.x+g.way[0]*150,y:g.y+g.way[1]*150};a.ok(far(to,oven)<far(g,oven),id+' '+g.name+' points away from the oven')}
+  // The way in from every gate is towards the oven, near enough.
+  for(const g of k.gates)a.ok(turn(Math.atan2(g.way[1],g.way[0])-Math.atan2(k.oven[1]-g.y,k.oven[0]-g.x))<.5,id+' '+g.name+' points away from the oven');
  }
 });
 test('an unknown kitchen is the Bakehouse, and only a real name counts as one',()=>{
@@ -153,13 +153,13 @@ test('a hen on ice takes her time to turn, and one that is busy, skidding or bei
 });
 test('a beaten hen slides on for 1.2 seconds at 430 and takes 1 from up to three more',()=>{
  const f=floor('shoulder'),e=f.knight(200,300),b=f.hen(240,300);b.hp=0;f.t.felled(f.s,f.k,b,e);const q=f.s.sliders[0];
- a.deepEqual([q.vx,q.vy,q.life,q.left,q.n],[430,0,1.2,3,0]);const row=[320,360,400,440].map(x=>f.hen(x,300,'heavy'));f.run(1.1);
+ a.deepEqual([q.vx,q.vy,q.life,q.left,q.n],[430,0,1.2,3,0]);const row=[290,304,318,332].map(x=>f.hen(x,300,'heavy'));f.run(1.1);
  a.deepEqual(row.map(b=>3-b.hp),[1,1,1,0],'three and no more');a.equal(f.s.slidInto,3);a.ok(f.hits.every(h=>h[2]===e.id),'yours, all of them');f.run(.2);a.equal(f.s.sliders.length,0);
  // Pies and buns do not start anybody off, and nobody floating gets skittled.
  const g=floor('shoulder'),c=g.hen(240,300);c.hp=0;g.t.felled(g.s,g.k,c,null);a.equal(g.s.sliders.length,0);
 });
 test('a chain of sliding hens stops after four and never holds more than ten',()=>{
- const f=floor('shoulder'),e=f.knight(200,300),b=f.hen(240,300);for(let i=0;i<9;i++)f.hen(300+i*70,300);b.hp=0;f.t.felled(f.s,f.k,b,e);
+ const f=floor('shoulder'),e=f.knight(200,300),b=f.hen(240,300);for(let i=0;i<14;i++)f.hen(285+i*30,300);b.hp=0;f.t.felled(f.s,f.k,b,e);
  let deep=0,most=0;f.run(4,()=>{for(const q of f.s.sliders)deep=Math.max(deep,q.n);most=Math.max(most,f.s.sliders.length)});
  a.equal(deep,ice.links-1);a.ok(f.s.slidInto<=ice.links*ice.knocks);a.ok(f.said.includes('Domino hens!'),'the third link gets a cheer');a.ok(!f.said.includes('Strike!'),'that one belongs to somebody else');
  const g=floor('shoulder'),p=g.knight(600,400);for(let i=0;i<30;i++){const b=g.hen(600+i,420);b.hp=0;g.t.felled(g.s,g.k,b,p)}a.equal(g.s.sliders.length,10);
@@ -181,7 +181,7 @@ test('a moving ham takes 2 from a hen and 3 from a boss, and a slow one takes no
 test('a fast ham dazes a boss for .8 seconds through its own rules, at most once in four',()=>{
  const asked=[],staged={plays:()=>true,daze:(b,t)=>{asked.push(t);return .45}};
  const f=floor('shoulder',{staged}),b=f.boss(300,300,{state:'tell'}),throwAt=()=>Object.assign(f.s.ham,{x:230,y:300,vx:500,vy:0});throwAt();f.run(.05);
- a.deepEqual(asked,[.8]);a.equal(b.stun,.45,'the boss says how long');a.equal(b.state,'walk');b.stun=0;throwAt();f.run(1);a.deepEqual(asked,[.8]);a.equal(b.hp,37);f.run(3.2);throwAt();f.run(.05);a.deepEqual(asked,[.8,.8]);
+ a.deepEqual(asked,[.8]);a.equal(b.stun,.45,'the boss says how long');a.equal(b.state,'walk');for(const t of [.95,1,1]){b.stun=0;throwAt();f.run(t);a.deepEqual(asked,[.8]);a.equal(b.hp,37)}f.run(1.2);throwAt();f.run(.05);a.deepEqual(asked,[.8,.8]);
  page.CKBossActs=null;const g=floor('shoulder'),r=g.boss(300,300,{id:'roast'});Object.assign(g.s.ham,{x:230,y:300,vx:500,vy:0});g.run(.05);a.equal(r.stun,.8);
 });
 test('a loose ham bowls knights over and never costs a heart. Not its owner at first, and not a dash',()=>{
@@ -198,7 +198,7 @@ test('the ham goes home in the break and the wind drops',()=>{
 test('after a charge a boss slides on for up to 140, and stops at a barricade, the oven or the edge of its room',()=>{
  const slide=(x,face,set)=>{const f=floor('shoulder'),b=f.boss(x,300,{state:'rush'});set?.(f);f.run(.2,()=>{b.x+=Math.cos(face)*504*DT});b.state='walk';b.stun=1.7;const at=b.x;f.run(2);return Math.abs(b.x-at)};
  const d=slide(300,0);a.ok(d>80&&d<=140.5,'slid '+d);
- a.ok(slide(1060,0)<=20,'held inside the room');a.ok(slide(300,0,f=>f.s.sites.push({kind:'wall',hp:9,x:480,y:300}))<60);
+ a.ok(slide(1060,0)<=20,'held inside the room');const w=slide(300,0,f=>f.s.sites.push({kind:'wall',hp:9,x:540,y:300}));a.ok(w>40&&w<80,'pulled up by a barricade after '+w);
  const f=floor('shoulder'),b=f.boss(480,440,{state:'rush'});f.run(.1,()=>{b.x+=504*DT});b.state='walk';f.run(2);a.ok(far(b,f.s.oven)>b.r+45,'not through the oven');
 });
 test('no trick ever takes a heart or an oven point, and nothing on the watch is anything but plain numbers',()=>{
@@ -269,7 +269,7 @@ test('a newcomer sees three kitchens, each with its name and what is odd about i
 });
 test('one press starts that kitchen and remembers it. A shut one only shakes its head',()=>{
  const m=menu();m.deal();m.card('shoulder').click();a.deepEqual(m.went,[]);a.ok(m.card('shoulder').classList.contains('stuck'));a.equal(m.M.last(),'bakehouse');
- m.card('hightea').click();a.deepEqual(m.went,['hightea']);a.equal(m.M.last(),'hightea');a.equal(m.deal().dataset.kitchen,'hightea','and it has the focus next time');
+ m.card('hightea').click();a.deepEqual(m.went,['hightea']);a.equal(m.st.m['ck-oven-kitchen'],'hightea');a.equal(m.M.last(),'hightea');a.equal(m.deal().dataset.kitchen,'hightea','and it has the focus next time');
  m.M.remember(undefined);a.equal(m.M.last(),'bakehouse');
  const odd=menu({'ck-oven-kitchen':'moonbase'});a.equal(odd.deal().dataset.kitchen,'bakehouse');
  // Remembered, but the records were wiped: never put the focus on a shut door.

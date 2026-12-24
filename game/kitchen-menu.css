@@ -43,5 +43,7 @@
  #kitchens .kitchenCard{flex-direction:row}
  #kitchens .kitchenView{width:44%;flex:none;aspect-ratio:auto;min-height:128px}
  #kitchens [data-kitchen] .kitchenView{background-size:auto 108%}
+ #kitchens [data-kitchen=hightea] .kitchenView{background-position:56% 0}
+ #kitchens [data-kitchen=shoulder] .kitchenView{background-position:87% 0}
 }
 @media(prefers-reduced-motion:reduce){#kitchens section,#kitchens .stuck{animation:none}#kitchens .kitchenCard{transition:none}}

@@ -270,9 +270,14 @@ art.cast=g=>{if(!kit(g))return[];tick(g);return ghosts.map(h=>h.b)};
 // The weathercock and the ham are there from the first minute, at home until somebody needs them, and are cleared away while the
 // cards are on the table.
 const away=s=>!!root.CKHorde?.logs?.(s),joint=(s,k)=>s.ham||{x:k.ham.at[0],y:k.ham.at[1],vx:0,vy:0,spin:0};
-function disc(c,x,y,rx,ry,a){
- c.save();c.translate(x,y);c.scale(rx,ry);c.fillStyle=glow(c,0,0,1,[0,'rgba(10,4,22,'+a+')'],[.55,'rgba(12,5,24,'+a*.62+')'],[1,'rgba(12,5,24,0)']);c.fillRect(-1,-1,2,2);c.restore();
+// One soft shadow, painted once and stretched. A gradient for every hen on every picture cost more than the hens did.
+const sheets={};
+function plate(name,w,h,paint){
+ if(sheets[name])return sheets[name];
+ const q=sheets[name]=document.createElement('canvas');q.width=w;q.height=h;paint(q.getContext('2d'));return q;
 }
+const shade=()=>plate('shade',96,96,c=>{c.fillStyle=glow(c,48,48,48,[0,'rgba(10,4,22,1)'],[.55,'rgba(12,5,24,.62)'],[1,'rgba(12,5,24,0)']);c.fillRect(0,0,96,96)});
+function disc(c,x,y,rx,ry,a){const was=c.globalAlpha;c.globalAlpha=was*Math.min(1,a);c.drawImage(shade(),x-rx,y-ry,rx*2,ry*2);c.globalAlpha=was}
 function ring(c,x,y,r,flat,style,width){c.save();c.translate(x,y);c.scale(1,flat);c.strokeStyle=style;c.lineWidth=width;c.beginPath();c.arc(0,0,r,0,TAU);c.stroke();c.restore()}
 function washing(c,x0,x1,y,t,seed){
  const w=x1-x0,lean=gust*(live?.horde?.wind?.x||0),live1=still?0:1,sag=u=>y+15*4*u*(1-u);
@@ -304,6 +309,8 @@ function roofFloor(c,s,k,t){
 }
 function iceFloor(c,s,k,t){
  c.save();c.lineCap='round';c.lineJoin='round';
+ // On the ice, not up the front of a henhouse.
+ c.beginPath();c.rect(56,150,1168,600);for(const q of k.gates)c.rect(q.x<640?q.x-52:q.x-72,q.y-122,124,156);c.clip('evenodd');
  for(const q of trail){
   if(q.pts.length<2)continue;const a=Math.min(1,q.left/1.6);
   for(const [o,w,tone] of q.wide>20?[[-9,3.2,.62],[9,3.2,.62],[0,16,.15]]:[[-4,2,.55],[4,2,.55]]){c.strokeStyle='rgba(240,251,255,'+a*tone+')';c.lineWidth=w;c.beginPath();for(const [x,y] of q.pts)c.lineTo(x,y+o*.6);c.stroke()}
@@ -361,16 +368,20 @@ function leaf(c,p){
  }
  c.restore();
 }
+// Three ribbons of air, one with a curl on the end.
+const ribbon=n=>plate('ribbon'+n,320,96,c=>{
+ const at=u=>[14+250*u,54+Math.sin(u*4+n*2.1)*13];c.lineCap='round';
+ for(const [tone,k,o] of [['28,16,52',.42,5],['255,247,230',1,0]]){
+  for(let j=0;j<12;j++){c.strokeStyle='rgba('+tone+','+k*(j+1)/12+')';c.lineWidth=3+3.4*j/11;c.beginPath();for(let q=0;q<=2;q++){const [x,y]=at((j+q/2)/12);c.lineTo(x,y+o)}c.stroke()}
+  if(n===2){const [x,y]=at(1);c.lineWidth=6;c.beginPath();c.ellipse(x+4,y-22+o,27,22,0,Math.PI/2,-2.6,true);c.stroke()}
+ }
+});
 function streaks(c,w,t){
  const span=w.x?1280:640,wide=w.x?620:1180;c.save();c.lineCap='round';
  if(w.x){c.translate(w.x>0?0:1280,130);c.scale(w.x,1)}else{c.translate(50,w.y>0?130:770);c.scale(1,w.y);c.transform(0,1,1,0,0,0)}
  for(let i=0;i<30;i++){
   const v=(w.x?1050:760)*(.75+.5*hash(i+2)),len=(w.x?150:96)*(.7+.9*hash(i+5)),x=((hash(i+9)*span+t*v)%(span+len*2))-len,y=wide*((i+.5*hash(i+3))/30),a=gust*(.30+.5*hash(i+7));
-  const at=u=>[x+len*u,y+Math.sin(u*4+i+t*3)*7];
-  for(const [tone,k,o] of [['28,16,52',.42,2.5],['255,247,230',1,0]]){
-   for(let j=0;j<4;j++){c.strokeStyle='rgba('+tone+','+a*k*(j+1)/4+')';c.lineWidth=(i%4?2.2:3.8)*(.55+.15*j);c.beginPath();for(let q=0;q<=4;q++){const [px,py]=at((j+q/4)/4);c.lineTo(px,py+o)}c.stroke()}
-   if(i%5===0){const [px,py]=at(1);c.lineWidth=3;c.beginPath();c.ellipse(px+2,py-11+o,13,11,0,Math.PI/2,-2.6,true);c.stroke()}
-  }
+  const tall=(i%4?34:50)*(1+.18*Math.sin(t*3+i));c.globalAlpha=Math.min(1,a);c.drawImage(ribbon(i%5?i%2:2),x,y-tall*.56,len*1.28,tall);
  }
  c.restore();
 }

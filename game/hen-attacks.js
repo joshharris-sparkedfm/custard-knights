@@ -456,7 +456,7 @@ function install(kit){
     }
    }
    // Some of them got out of bed cross.
-   if(p.born&&!b.foe&&!b.woke&&!b.act&&!b.eggs&&root.CKKitchens.gone(root.CKKitchens.of(s.kitchen),b)>root.CKKitchens.of(s.kitchen).born&&!(b.chute>0)&&!(b.stun>0)){
+   if(p.born&&!b.woke&&!b.act&&!b.eggs&&root.CKKitchens.gone(root.CKKitchens.of(s.kitchen),b)>root.CKKitchens.of(s.kitchen).born&&!(b.chute>0)&&!(b.stun>0)){
     b.woke=1;const e=b.id%p.born===1&&mark(g,b,900);
     if(e)anger(s,b,e,true);
    }

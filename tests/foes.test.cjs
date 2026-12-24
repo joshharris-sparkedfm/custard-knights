@@ -440,8 +440,23 @@ test('they never turn cross, never bundle a knight and never take offence at bei
  const tricks=(foe,how)=>{const o=kitchen({heat:2,wave:12,seed:5}),{s,me,g}=o,did=new Set();let n=0;
   const top=()=>{while(s.hens.filter(b=>b.hp>0).length<9){const a=n++*2.1;o.hen(foe,how==='born'?1190:me.x+Math.cos(a)*75,how==='born'?440+n%3*20-20:me.y+Math.sin(a)*75,{fo:F.FOES[foe]?{step:0,t:9,n:0}:undefined,stun:0})}};
   o.put(how==='born'?300:700,440);top();
-  o.run(9,(i,k)=>{top();if(how==='barge'){me.vx=k%120<60?240:-240;me.stun=0}me.hp=3;me.inv=0;for(const b of s.hens)if(b.act)did.add(b.act.kind)});return [...did]};
+  o.run(9,(i,k)=>{top();if(how==='barge'){me.vx=k%120<60?330:-330;me.stun=0}me.hp=3;me.inv=0;for(const b of s.hens)if(b.act)did.add(b.act.kind)});return [...did]};
  for(const how of ['pile','barge','born']){a.ok(tricks('hen',how).length,'the old hens: '+how);for(const foe of ['piper','thief','overbaked','goose'])a.deepEqual(tricks(foe,how),[],foe+' '+how)}
+});
+test('barge into a crowd with a new hen at the front and the old hen behind her still takes offence',()=>{
+ const o=kitchen({heat:1,wave:12,seed:5}),{me}=o;o.put(700,440);const p=o.hen('piper',716,440,{speed:0,cd:9}),h=o.hen('hen',716,446,{speed:0,cd:9});let oi=0;
+ o.run(.3,()=>{me.vx=330;me.stun=0;oi||=h.act?.kind==='cross'});a.ok(oi,'Oi!');a.ok(!p.act);
+});
+test('an egg hangs still under her bloomers, and a landing cloth never covers the faces on a gate board',()=>{
+ const o=floor(),turns=more=>{const b=o.hen('egg',600,440,{walk:7,face:Math.PI,fo:{step:0,t:9,n:0},...more}),{c,n}=pen();o.g.clock=3.3;o.X.dress(c,o.g,b,30,false,true,false);return n.rotates[0][0]};
+ a.equal(turns({chute:1.2}),0);a.ok(Math.abs(turns({}))>1,'she rolls once she is down');
+ for(const where of ['bakehouse','hightea','shoulder']){
+  const {W,g,s}=kitchen({heat:2,where}),K=W.CKKitchens.of(s.kitchen),at=[];let throwers=0;W.CKFoeActs={...W.CKFoeActs,board:(c,x,y)=>at.push([x,y])};
+  for(let n=6;n<=14;n++){s.phase='build';s.wave=n;s.picks={};s.menu={seed:n*977};throwers+=W.CKHorde.forecast(s).filter(r=>r.foes&&r.throwers).length;W.CKWatch.light(pen().c,g,2)}
+  a.ok(at.length>8&&throwers>2,where+at.length);
+  for(const [x,y] of at)for(const q of K.gates)if(K.chute)a.ok(Math.abs(x-q.x)>75||y+19<q.y-70||y-19>q.y+45,where+' '+[x|0,y|0]+' is under the cloth at '+[q.x,q.y]);
+  for(const [x,y] of at)a.ok(y-19>84&&y<720,'clear of the bar at the top');
+ }
 });
 test('helpers go after a loaded thief, get out of a cone, and leave a lit hen, a rolling egg and one by a wall alone',()=>{
  const o=kitchen({crew:true}),{s,g,W}=o;o.off();const watch=W.CKWatch.install({alive:e=>!e.dead,sound(){},float(){},blocks:()=>false,parry:()=>false}),e=g.ents.find(e=>!e.human);for(const q of g.ents)if(q!==e)q.dead=true;

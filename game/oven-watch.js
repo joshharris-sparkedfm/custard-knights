@@ -1005,7 +1005,8 @@ function hutch(c,s,t){
    if(special)label(c,xx,mid+12+shift,special,cream,16);
    // An egg for every hen that means to throw some.
    for(let j=0;j<(r.throwers||0);j++)root.CKHenAttacks?.boardEgg(c,xx+(j-(r.throwers-1)/2)*21,mid+(tall?47:35));
-   if(r.foes)root.CKFoeActs?.board(c,xx,mid+(tall?47:35)+(r.throwers?34:14),r.foes);
+   // The new faces go along the bottom edge, or along the top where a landing cloth is spread right under the board.
+   if(r.foes)root.CKFoeActs?.board(c,xx,kit.chute&&Math.abs(xx-x)<60?mid-(tall?82:60):mid+(tall?47:35)+(r.throwers?34:14),r.foes);
    if(call)label(c,xx,mid+(tall?23:12),call,gold,18);
   }
   c.restore();

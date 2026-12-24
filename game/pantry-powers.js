@@ -14,7 +14,7 @@ const N=Object.freeze({
  spoon:{every:3,speed:640,far:[300,440,440],hurt:[1,2,2],r:34,push:520},
  pud:{speed:345,life:[1.25,1.5,1.5],r:[30,46,46],hurt:[2,3,3],push:760,burst:3},
  peas:{every:[.42,.21],speed:560,far:360,hurt:1,mush:3},
- crois:{r:76,turn:3.3,hurt:1,again:.9,push:260},
+ crois:{r:76,turn:3.3,hurt:1,again:.6,push:260},
  oops:{r:[135,190],hurt:[3,5],push:900},
  buns:{life:3.3,every:.8,hurt:1,r:44,catch:92},
  cake:{r:[185,300],hurt:[1,2],stun:1.5},
@@ -141,6 +141,7 @@ function install(kit){
   if(!m.up){
    m.up=true;
    if(m.back&&s.phase==='attack'){e.x=m.back.x;e.y=m.back.y;sound('unlock');float(e.x,e.y-76,'Twice baked!',gold);show(s,'ring',e.x,e.y,.5,{r:120,tint:'#ffb04a'});blast(s,e,120,0,e,900,.7)}
+   if(e.frail)e.hp=Math.min(e.hp,2); // Everybody comes back with three. Losing one on the way in is not getting hurt.
    m.back=null;m.hp=e.hp;m.score=e.score||0;m.guard=e.guard||0;m.rip=e.riposte||0;m.strike=e.strikeId||0;
   }
   const dashing=e.dashT>0,swung=(e.strikeId||0)!==m.strike&&e.swing>0,hurt=e.hp<m.hp,perfect=(e.riposte||0)>m.rip+.3,knocked=m.guard-(e.guard||0)>.2;
@@ -323,7 +324,7 @@ function install(kit){
  /* ---- Helpers ---- */
  const friend=(s,name,x,y,r,skin)=>({id:'pal'+(++own(s).serial),pal:name,chick:true,chickSkin:skin,x,y,r,face:0,vx:0,vy:0,walk:0,flash:0,stun:0,color:'#ffdb76',fx:{},hp:1,max:1,cd:0});
  function go(b,p,speed,dt,stop=0){
-  const d=distance(p,b);b.face=Math.atan2(p.y-b.y,p.x-b.x);if(d<=stop){b.vx=b.vy=0;return true}
+  const d=distance(p,b);b.face=Math.atan2(p.y-b.y,p.x-b.x);if(d<=stop+.5){b.vx=b.vy=0;return true} // Near enough. Stopping exactly on a spot is luck.
   const v=Math.min(speed,(d-stop)/dt);b.vx=Math.cos(b.face)*v;b.vy=Math.sin(b.face)*v;b.x+=b.vx*dt;b.y+=b.vy*dt;b.walk+=v*dt*.085;return false;
  }
  function hands(g,s,k,dt){

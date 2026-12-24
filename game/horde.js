@@ -276,7 +276,7 @@ function stay(s,seed=s.seed){
 // everybody already knows. It counts menus, not dishes, so eating is always better than not
 // eating, and a kitchen saved in Beta 148 with its two books stays as gentle as it was. The boards at the gates count
 // them all, so nobody is surprised.
-const GREED=Object.freeze([0,.08,.12]),NIGHT_GREED=.035,FULL=14;
+const GREED=Object.freeze([0,.08,.13]),NIGHT_GREED=.035,FULL=14;
 // The menu on the table counts from the moment it comes out, or the boards would change their minds when you picked.
 const served=s=>pantry?Object.keys(s.picks).length+(!s.picks[s.wave]&&pantry.plates(s)?1:0):0,menus=s=>Math.min(FULL,served(s));
 const appetite=s=>1+(s.wave>LAST?NIGHT_GREED:GREED[s.spice]||0)*menus(s);

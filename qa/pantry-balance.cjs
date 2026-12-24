@@ -18,7 +18,7 @@ function sim(){
 }
 const SKILL={novice:{every:30,tap:.6,dash:0,charge:0,block:0,shop:0},steady:{every:11,tap:1,dash:.12,charge:.1,block:.12,shop:1},sharp:{every:5,tap:1,dash:.2,charge:.14,block:.3,shop:1}};
 // Strongest first, by a regression over 360 Extra hot watches with random picks.
-const GOOD='staff cherry chilli honey cook gas crois leftovers brenda golden oops onion brew big peas ginger apron twin crumbs spoon glaze pin kettle'.split(' ');
+const GOOD='staff cook brew brenda oops crois onion honey twice cherry gas big pud golden spoon crumbs twin kettle apron mustard cream steve chilli'.split(' ');
 // picks: 'none' (always wood), 'random', 'first', an id to hold and nothing else, or a list of ids granted in order.
 function watch({heat=1,seed=1,picks='random',skill='steady',players=1,night=false,waves=99,level=1,all=null,look=null,shut=null,first=false}={}){
  const A=sim(),{cfg,world}=A,H=world.CKHorde,W=world.CKWatch,rand=seeded(seed^0x5bd1e995),P={...SKILL[skill]};

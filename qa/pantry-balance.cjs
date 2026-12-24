@@ -64,7 +64,9 @@ function watch({heat=1,seed=1,picks='random',skill='steady',players=1,night=fals
  let lowest=1,peak=0,cost=0;const t0=process.hrtime.bigint();
  while(f<60*60*40&&!G.over){
   if(s.phase==='build'){if(wave!==s.wave){wave=s.wave;treat=false;
-    if(typeof picks==='string'&&!['random','none','first','good'].includes(picks)&&s.wave>=3&&given<level&&(s.wave-3)%2===0){grant(picks);given++;treat=true}
+    if(typeof picks==='string'&&!['random','none','first','good'].includes(picks)&&s.wave>=3&&given<level&&(s.wave-3)%2===0){
+     // It takes the place of that wave's wood, as it would on the table. Left as an extra pick it would bring a bigger flock.
+     grant(picks);const k=Object.keys(s.picks).find(k=>k<0);if(k!==undefined){const id=s.picks[k];delete s.picks[k];s.picks[s.wave]=id}given++;treat=true}
     choose();keen();shop();s.time=Math.min(s.time,2.5)}}
   else if(!row||row.w!==s.wave)row={w:s.wave,f:0,k:s.kills};
   for(const e of people)if((f+e.id*3)%P.every===0)think(e);

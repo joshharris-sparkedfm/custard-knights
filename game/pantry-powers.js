@@ -34,7 +34,7 @@ const N=Object.freeze({
  steve:{speed:780,hurt:5,r:66,push:1100},
  golden:{wood:4,stay:12,speed:222},
  tart:{every:[11,5],life:9},
- tips:{every:8,most:4},bite:{every:5},bank:{per:3,most:5},
+ tips:{every:8,most:4},bite:{every:5},
  blow:{chilli:3,big:1,pin:2},salute:21
 });
 const at=(list,n)=>Array.isArray(list)?list[Math.min(n,list.length)-1]:list;
@@ -386,11 +386,12 @@ function install(kit){
  // The bell. Everything that happens once a wave is counted out here.
  function open(s,k){
   const f=own(s);f.rises=k.rise>1?3:k.rise||0;f.shifts=k.steve||0;f.golden=k.golden||0;f.tips=N.tips.most;f.gas=2.5;f.kettle=undefined;f.salute=k.made.has('salute')?N.salute:0;f.walls=s.sites.map(p=>p.hp);
-  if(k.bank){const n=Math.min(N.bank.most,Math.floor(s.wood/N.bank.per));if(n){earn(s,n,s.bell?.x??272,(s.bell?.y??604)-60,'Interest! +'+n+' wood');used(s,'bank')}}
  }
  function shut(s){
   const f=own(s);f.air=[];f.bait=[];f.proof=[];f.salute=0;f.steve=null;f.gold=null;f.floor=f.floor.filter(q=>q.t>.4).map(q=>({...q,t:Math.min(q.t,.4),kind:q.kind}));
   for(const b of targets(s))b.lit=null;
+  // Paid with the rest of the wave's wood, in horde.js, so that it is in the save.
+  if(look(s).bank&&s.wood>3&&s.phase==='build'){float(s.bell?.x??272,(s.bell?.y??604)-60,'Interest!',gold);used(s,'bank')}
  }
  function step(g,dt){
   const s=g.horde,k=look(s),f=own(s);stage=g;s.helpers=0;

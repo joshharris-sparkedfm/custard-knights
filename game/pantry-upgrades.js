@@ -55,7 +55,7 @@ const LIST=Object.freeze([
  dish('tart','Jam tarts','luck',['Bonked hens may drop a tart. Eat it for a heart.','Bonked hens drop a lot more tarts.'],{show:true,good:'life'}),
  dish('tips','Tip jar','luck','8 bonks without a scratch earns 1 wood. Up to 4 a wave.',{good:'wood'}),
  dish('nose','Chef’s nose','luck','Rare dishes turn up more often.',{rare:1}),
- dish('bank','Savings bun','luck','Every 3 wood you save earns 1 more. Up to 5.',{good:'wood'}),
+ dish('bank','Savings bun','luck','After a wave, every 3 wood earns 1 more. Up to 5.',{good:'wood'}),
  // Bargains. The bad half is always written on the card.
  dish('chilli','Ghost chilli','dare','Swings hit three times as hard.',{bad:'You have one heart less.',good:'boss'}),
  dish('flock','All you can eat','dare','8 more wood a wave.',{bad:'1 hen in 9 brings a friend.'}),

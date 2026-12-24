@@ -407,7 +407,7 @@ function tick(s,dt){
  s.completed=s.wave;s.shots.length=0;
  for(const p of s.sites)p.fuel=0;
  if(s.wave===(s.night?NIGHT_LAST:LAST)){s.phase='won';return 'won'}
- pay(s,(s.wave%5===0?10:lean(s)?lean(s).break:5)-(s.kindling?1:0));pay(s,3*level(s,'crumbs')+8*level(s,'flock'),true);s.kindling=null;s.wave++;
+ pay(s,(s.wave%5===0?10:lean(s)?lean(s).break:5)-(s.kindling?1:0));pay(s,3*level(s,'crumbs')+8*level(s,'flock')+(has(s,'bank')?Math.min(5,Math.floor(s.wood/3)):0),true);s.kindling=null;s.wave++;
  if(has(s,'leftovers'))s.oven.hp=Math.min(s.oven.max,s.oven.hp+4*level(s,'leftovers'));
  s.phase='build';s.time=recipes(s).length?30:20;
  return 'build';

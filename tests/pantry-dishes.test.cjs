@@ -69,7 +69,7 @@ const SCENES={
  tart:ids=>{const K=stood(ids);K.at(400,640);K.run(.1);K.me.hp=1;for(let i=0;i<12;i++)K.hen(520+i%4*30,400+i*12,{hp:1});let most=0;K.me.face=0;K.run(6,i=>{const b=K.s.hens.find(b=>b.hp>0);if(b){K.at(b.x-40,b.y);K.me.face=0;K.hand({atk:i%30<4})}else{const q=K.s.larder.floor.find(q=>q.kind==='tart');if(q)K.at(q.x,q.y)}most=Math.max(most,K.s.larder.floor.filter(q=>q.kind==='tart').length+K.me.hp)});return most},
  tips:ids=>{const K=stood(ids);K.run(.1);const was=K.s.wood;K.me.score+=N.tips.every;K.run(.1);return K.s.wood-was},
  nose:ids=>{const s=kitchen({ids,build:true}).s;return P.weight(s,P.byId.steve)/P.weight(s,P.byId.peas)},
- bank:ids=>{const K=kitchen({ids,build:true});K.s.wood=20;K.ring().run(.1);return K.s.wood},
+ bank:ids=>{const K=kitchen({ids});K.s.wood=9;K.run(.1).finish();return K.s.wood},
  chilli:ids=>{const K=stood(ids),b=K.hen(545,440);K.me.face=0;K.watchSwing();return 99-b.hp},
  flock:wood,
  big:ids=>{const K=stood(ids),b=K.hen(545,440);K.me.face=0;K.run(.1);K.watchSwing();return 99-b.hp},

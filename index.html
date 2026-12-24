@@ -4866,8 +4866,10 @@ function knockoutRibbon(dead,first,second,multi){
  const progress=NET.role!=='client'&&dead.respawn>0?1-dead.respawn/1.8:null;
  // Thumbs rest in both lower corners, so on a phone the card sits between them.
  const touch=INPUT==='touch',at=footTip(464);
- ctx.save();enlarge(touch?at.x:24,HUD_H-9,at.k);
- CKTournamentArt.knockout(ctx,touch?at.x-224:24,HUD_H-65-(INPUT==='touch'?[0,42,80][bottomBars()]:0),448,(multi?'P'+dead.human+'  \u00b7  ':'')+first,
+ // In Horde the dishes sit along the bottom. The card goes above them, never on top.
+ const low=HUD_H-(G.horde&&CKHorde.upgrades(G.horde)?52:0);
+ ctx.save();enlarge(touch?at.x:24,low-9,at.k);
+ CKTournamentArt.knockout(ctx,touch?at.x-224:24,low-65-(INPUT==='touch'?[0,42,80][bottomBars()]:0),448,(multi?'P'+dead.human+'  \u00b7  ':'')+first,
   dead.chick?'Back as a chicken. Swing to peck.':second,progress,hudPx(16));
  ctx.restore();
 }

@@ -41,6 +41,8 @@
 @media(max-width:600px) and (orientation:portrait){
  #kitchens .kitchenRow{grid-template-columns:1fr;gap:14px}
  #kitchens .kitchenCard{flex-direction:row}
+ /* On the picture, or it sits on the end of the longest name. */
+ #kitchens .kitchenNew{right:auto;left:-3px;padding:5px 12px 5px 15px;border-radius:0 8px 8px 0}
  #kitchens .kitchenView{width:44%;flex:none;aspect-ratio:auto;min-height:128px}
  #kitchens [data-kitchen] .kitchenView{background-size:auto 108%}
  #kitchens [data-kitchen=hightea] .kitchenView{background-position:56% 0}

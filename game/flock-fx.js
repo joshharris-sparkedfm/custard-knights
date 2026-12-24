@@ -143,6 +143,8 @@ function warnings(s){
  for(const b of s.hens||[]){
   const a=b.act;
   if(b.peckWind>0||b.windTarget!=null||a&&a.step!=='on'&&a.step!=='run'&&a.step!=='oven')body(b);
+  // Where a new hen's bang or honk will reach. Asked for by name, so no page has to load them.
+  if(b.foe)for(const z of globalThis.CKFoeActs?.warns(b)||[])out.push(z);
   if(a?.kind==='cross'&&a.step==='wind')for(let i=1;i<=4;i++)out.push([b.x+cos(b.face)*i*52,b.y+7+sin(b.face)*i*44,42,28]);
   if(a?.kind==='pile'&&a.step==='jump')out.push([a.tx,a.ty,54,36]);
  }
@@ -240,7 +242,7 @@ function dizzy(c,x,y,r,t,weight,still){
  c.restore();
 }
 /* ---------- a hen going home ---------- */
-const FIELDS=['type','chickSkin','bare','broodQueen','broodBoss','color','kit','r','face'];
+const FIELDS=['type','foe','chickSkin','bare','broodQueen','broodBoss','color','kit','r','face'];
 // Only the plain facts of the bird travel, so every screen can throw the same one.
 function parcel(b){const o={};for(const k of FIELDS)if(b[k]!=null)o[k]=b[k];return o}
 // She turns to the room on her way past, because the face is the best part.

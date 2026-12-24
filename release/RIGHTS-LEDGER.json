@@ -2102,11 +2102,11 @@
   },
   {
    "id": "data-armour",
-   "what": "The 3D knights, cooks, hens, horse, weapons and the Sunday Roast",
+   "what": "The 3D knights, cooks, hens (with six new ones for Beta 149), horse, weapons and the Sunday Roast",
    "maker": "Our own Blender models",
-   "made": "In git by 22nd December 2026",
+   "made": "In git by 22nd December 2026. The six new hens: December 2026",
    "terms": "Our own work. Sparked FM Ltd.",
-   "source": "art/blender/armour.py, art/blender/sunday_roast.py, art/blender/roast_export.py, art/blender/kitchen_live.py, art/blender/hens.py, art/blender/desserts.py",
+   "source": "art/blender/armour.py, art/blender/sunday_roast.py, art/blender/roast_export.py, art/blender/kitchen_live.py, art/blender/hens.py, art/blender/desserts.py, art/blender/foes.py",
    "proof": "The scripts and the git history. An early Sunday Roast was a Meshy model. release/ART-TO-STEAM.md (22nd December 2026) says it was thrown out and modelled again from nothing in Blender. The old file, art/blender/sunday-roast.glb, is not used.",
    "ai": "Our own scripts draw it. AI assistants (Claude and Codex) helped write the scripts.",
    "contains": [
@@ -2114,7 +2114,7 @@
     "model-toque"
    ],
    "files": {
-    "game/armour-kit.js": "6635d37ce85531713dca1987a6bf1d524428836b83c3a993b607bb17b45495ae"
+    "game/armour-kit.js": "f838195e1b1693d81c308ac811a6a83d08b6062ecf35bda12c443d2603f5dbcc"
    }
   },
   {

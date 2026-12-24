@@ -411,7 +411,12 @@ const light={};
 const lite=k=>light[k]??=kit.parts[k.replace('bird_','lite_')]?k.replace('bird_','lite_'):k;
 // Archers stow the buckler while drawing, then bring it back for a block.
 const twoHandBow=e=>e.wpn?.kind==='bow'&&!e.blocking&&!(e.swing>0);
+// The new hens of the Oven Watch. "on" goes over a plain hen, "whole" is a bird of her own shape.
+const FOE_KIT={balloon:{on:['lite_goggles']},thief:{on:['lite_thief']},piper:{on:['lite_piper']},overbaked:{on:['lite_overbaked']},egg:{whole:['lite_egg_freckles','lite_egg']},goose:{whole:['lite_goose','lite_goose_face']}};
 function outfit(e,mount,inspect,flock){
+ const foe=mount==='bird'&&FOE_KIT[e.foe];
+ // The thief has a sack only while she is off with something in it.
+ if(foe)return packed(foe.whole||['lite_base','lite_tail',...foe.on,...(e.foe==='thief'&&e.fo?.step===2?['lite_sack']:[]),'lite_face']);
  if(e.visitor)return packed(['visitor',...(e.load==='bun'?[e.half?'halfBun':'portion']:e.load==='spoon'?['blade_spoon']:[])]);
  if(e.chef!=null)return packed(['cook','cook'+staff[e.chef].name,...(e.parcel?[e.parcel]:[])]);
  if(e.scenery==='relic'||e.scenery==='lodged')return packed(['blade_spoon']);
@@ -517,7 +522,7 @@ function packed(arr){
  if(entry){outfits.delete(id);outfits.set(id,entry);return entry;}
  const list=arr.map(k=>parts[k]).filter(Boolean);
  // The line round a hen follows her in the same draw. It leaves the face alone.
- if(/_face$/.test(arr[arr.length-1]))for(const k of arr)if(outlines[k])list.push(outlines[k]);
+ if(/_(face|egg)$/.test(arr[arr.length-1]))for(const k of arr)if(outlines[k])list.push(outlines[k]);
  const merged=new Uint32Array(list.reduce((n,d)=>n+d.length,0));let at=0;
  for(const d of list){merged.set(d,at);at+=d.length;}
  const buffer=gl.createBuffer();
@@ -586,7 +591,8 @@ function lens(s){return s.tight?[1.56,1.16]:[2.56+.67*(s.wide?1:s.ride),.91+.67*
 // Every breed keeps her own coat and trim, on both renderers. Steve is his own
 // bird: white, whatever colour the runners are this week.
 const breeds={hen:['#fff3dd','#eab676'],steve:['#fff6e6','#edc281'],rooster:['#ea6f2c','#ffb941'],knight:['#ecbd6c','#8a5430'],custard:['#fff3dd','#ffcf3a'],rubber:['#ffd933','#ff9a2c'],golden:['#fa941c','#ffd75e'],queen:['#fff1dc','#c9652c']};
-const breed=(e,mount)=>mount==='steve'?breeds.steve:breeds[e.broodQueen?'queen':e.chickSkin]||breeds.hen;
+const FOE_COATS={balloon:['#fff3dd','#e8794f'],thief:['#9a97b8','#4a4766'],piper:['#fff3dd','#3f7f63'],overbaked:['#3a2826','#ff8a2e'],egg:['#fff0d2','#c98a4e'],goose:['#ffffff','#aab4c8']};
+const breed=(e,mount)=>mount==='steve'?breeds.steve:mount==='bird'&&FOE_COATS[e.foe]||breeds[e.broodQueen?'queen':e.chickSkin]||breeds.hen;
 // The shader keeps what it was last told, and a crowd shares most of its settings.
 // Send a value only when it is a new one.
 const sent=new Map();
@@ -768,6 +774,8 @@ function animate(e,t,mount,win,beat){
   const nod=.046*idle-.095*travel*cos(gait)+.51*peck-.21*wind+.32*dizzy-.19*squat+.07*rushBird;
   const neck=pivot(high,0,-.30,1.10,nod,-roll*.64,.075*idle+.23*dizzy*sin(6*t));
   const skull=times(neck,pose(0,-.105*peck+.06*wind-(ride?.046*travel*sin(gait):.085*waddle*sin(2*gait-.5)),.04*wind));
+  // The goose draws herself up to her full height before a honk.
+  if(e.foe==='goose'&&wind)for(let i=8;i<11;i++)skull[i]*=1+.16*wind;
   joints.set(skull,17*16);
   joints.set(pivot(high,0,.46,.82,.22*peck-.15*wind+.085*idle+.16*travel*sin(gait-.4)-.26*dizzy+.22*squat,0,.09*sin(t*4)+.16*waddle*sin(gait)),18*16);
   if(ride)seat=times(base,pose(0,.055,.966,0,0,0,1/1.14));

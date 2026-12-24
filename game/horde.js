@@ -2,6 +2,7 @@
 (function(root){
 'use strict';
 const LAST=15;
+const foes=root.CKFoes||(typeof require==='function'?require('./foes.js'):null);
 // Mabel's pantry: what can be picked between waves, and which three turn up. Without it the watch plays the way
 // Beta 148 did, with the thirteen recipes below.
 const pantry=typeof module!=='undefined'&&module.exports?require('./pantry-upgrades.js'):root.CKPantry||null;
@@ -84,15 +85,18 @@ const MOODS=Object.freeze({
  stampede:{name:'Stampede',warning:'A stampede! Half of them are runners.'},
  iron:{name:'Iron night',warning:'Iron night. Twice as many armoured hens.'},
  feathers:{name:'Feather storm',warning:'A feather storm! A bigger flock, hardly any armour.'},
- march:{name:'One gate',warning:'They have picked one gate. Read the boards.'}
+ march:{name:'One gate',warning:'They have picked one gate. Read the boards.'},
+ skittles:{name:'Skittles',foes:true,warning:'Skittles! Boot the big eggs back down the lanes.'}
 });
+// Skittles is made of new hens, so a watch that began before them never deals it.
+const moods=s=>Object.keys(MOODS).filter(k=>s.cast||!MOODS[k].foes);
 const deal=(seed,n)=>{let x=(seed^Math.imul(n+1,0x9e3779b1))>>>0;x=Math.imul(x^x>>>16,0x45d9f3b)>>>0;return (x^x>>>15)>>>0};
 // Fixed for the whole run by its own seed, never by the moving hatch stream.
 function mood(s,n=s.wave){
  if(n%5===0)return null;
  if(n<=LAST)return special(s,n);
  if(!s.night)return null;
- const keys=Object.keys(MOODS),turn=n-LAST-1,round=Math.floor(turn/5);
+ const keys=moods(s),turn=n-LAST-1,round=Math.floor(turn/5);
  // Four nights between bosses, four moods: shuffle each set, so none repeats.
  const order=keys.map((k,i)=>[deal(s.night.seed+round*31,i),k]).sort((a,b)=>a[0]-b[0]);
  return order[turn%5][1];
@@ -103,7 +107,7 @@ function special(s,n){
  if(!s.menu||n<6)return null;
  const seed=s.menu.seed,early=6+deal(seed,1)%4,late=11+deal(seed,2)%4;
  if(n!==early&&n!==late)return null;
- const keys=Object.keys(MOODS),first=deal(seed,3)%keys.length;
+ const keys=moods(s),first=deal(seed,3)%keys.length;
  return keys[n===early?first:(first+1+deal(seed,4)%(keys.length-1))%keys.length];
 }
 // The Sunday Roast never comes to a first watch. After that it takes wave 5 or
@@ -313,6 +317,30 @@ function start(s){
  if(w.boss){const hp=heft(s,w.boss);s.boss={...w.boss,hp,max:hp,cd:2,state:'approach',timer:0};}
  return true;
 }
+// Which new hens turn up, and at which places in the queue. Saved facts only (menu, night, heat, kitchen, wave), so the
+// gate boards, a picked up save and the hatch always agree. Never look at the moving seed, the dishes or the crew in here.
+const lesson=(s,n)=>!!mood(s,n)||Object.values(TRICKS[s.spice]||{}).some((v,i)=>i<3&&v===n);
+function newcomers(s){
+ if(!s.cast||!foes)return {};
+ const own={};if(s.menu)for(let n=6;n<LAST;n++){const who=foes.THEME[mood(s,n)];if(who)own[n]=who}
+ return {...foes.newcomers(s.menu?.seed??null,s.spice||0,n=>lesson(s,n),Object.values(own),s.kitchen),...own};
+}
+let line={key:''};
+function lineup(s){
+ if(!s.cast||!foes)return null;
+ const n=s.wave,kind=mood(s),night=n>LAST,key=[n,s.spice||0,kind,s.menu?.seed,s.night?.seed,s.kitchen].join();
+ if(line.key===key)return line.list;
+ // The plain size of the wave. A greedy menu brings more hens, and the extra ones are ordinary.
+ const total=wave(n,kind,spice(s),guest(s)).total,met=newcomers(s);
+ const kinds=night?foes.KINDS.filter(k=>foes.can(k,s.spice||0,s.kitchen)):[...new Set(Object.entries(met).filter(([w])=>+w<n).map(([,k])=>k))];
+ line={key,list:foes.fill({seed:(s.night||s.menu)?.seed??148,wave:n,spice:s.spice||0,total,mood:kind,kinds,debut:night?null:met[n],boss:n%5===0,plain:o=>slot(s,o,kind)})};
+ return line.list;
+}
+const kindAt=(s,order,kind)=>kind==='stampede'?(order%5===4?'heavy':order%2?'runner':'hen'):
+  kind==='iron'?(order%5===4||order%5===1?'heavy':order%3===2?'runner':'hen'):
+  kind==='feathers'?(order%12===11?'heavy':order%4===2?'runner':'hen'):
+  s.wave>=4&&order%5===4?'heavy':s.wave>=3&&order%3===2?'runner':'hen';
+const slot=(s,order,kind)=>{const type=kindAt(s,order,kind);return s.wave%5===4&&order===5&&type==='runner'?'bundle':type==='hen'&&trick(s,'eggs')&&order%TRICKS[s.spice].every===1?'eggs':type};
 // The seeded stream matches the gate forecast. Boss reinforcements use
 // the side doors independently so they never steal a forecast hatch.
 function peek(s,order=s.hatched||0,seed=s.seed,lanes=3){
@@ -321,10 +349,9 @@ function peek(s,order=s.hatched||0,seed=s.seed,lanes=3){
  let lane=(order+(seed>>>19))%lanes;
  // Three in every four take the chosen gate. The boards still show it.
  if(kind==='march'&&order%4)lane=deal((s.night||s.menu).seed,s.wave)%lanes;
- const type=kind==='stampede'?(order%5===4?'heavy':order%2?'runner':'hen'):
-  kind==='iron'?(order%5===4||order%5===1?'heavy':order%3===2?'runner':'hen'):
-  kind==='feathers'?(order%12===11?'heavy':order%4===2?'runner':'hen'):
-  s.wave>=4&&order%5===4?'heavy':s.wave>=3&&order%3===2?'runner':'hen';
+ const foe=lineup(s)?.[order];
+ if(foe)return {lane,type:foes.FOES[foe].base,seed,bundle:false,foe};
+ const type=kindAt(s,order,kind);
  const row={lane,type,seed,bundle:s.wave%5===4&&order===5&&type==='runner'};
  if(type==='hen'&&trick(s,'eggs')&&order%TRICKS[s.spice].every===1)row.eggs=TRICKS[s.spice].shells;
  return row;
@@ -347,7 +374,8 @@ function forecast(s){
   seed=next.seed;
   if(next.bundle)rows[next.lane].bundle=true;
   if(next.eggs)rows[next.lane].throwers=(rows[next.lane].throwers||0)+1;
-  rows[next.lane].total++;rows[next.lane][next.type]++;
+  rows[next.lane].total++;
+  if(next.foe){const f=rows[next.lane].foes??={};f[next.foe]=(f[next.foe]||0)+1}else rows[next.lane][next.type]++;
  }
  return rows;
 }
@@ -388,22 +416,37 @@ const held=s=>!!s.boss?.stage&&s.pending<=Math.floor(now(s).total*((s.wave>LAST?
 function hatch(s,lanes=3){
  if(s.phase!=='attack'||s.spawnIn>0||!s.pending||held(s)||s.hens.length>=now(s).cap)return null;
  const w=now(s),order=s.hatched||0;
- const {seed,lane,type,bundle,eggs}=peek(s,order,s.seed,lanes);
+ const {seed,lane,type,bundle,eggs,foe}=peek(s,order,s.seed,lanes);
  s.seed=seed;s.hatched=order+1;
  // Mild waits until wave 4 before the hens arrive in threes. Hotter watches do it from the first bell.
  const bunch=s.wave>=4||s.spice>0;
  s.pending--;s.spawnIn=bunch&&order%3!==2?.21:w.interval*(s.wave>=10?1.92:bunch?1.55:1);
- const b=bird(s,lane,type);
+ // Somebody new gets a clear lane behind her, so she can be looked at.
+ if(foe&&newcomers(s)[s.wave]===foe&&+Object.keys(lineup(s))[0]===order)s.spawnIn+=1.2;
+ const b=bird(s,lane,type,foe);
  if(bundle)b.bundle=true;
  if(eggs)b.eggs=eggs;
  return b;
 }
-function bird(s,lane,type){
+// How many more hits than its plain self a bird of this sort can take just now: the Long Night, then the menus.
+function padding(s,type){
  // After 15 the flock gets tougher every five waves, but only a little faster.
  const late=Math.max(0,s.wave-LAST),tough=Math.floor((late-1)/5);
- const extra=late?type==='heavy'?1+tough:type==='runner'?Math.ceil(tough/2):Math.floor(tough/2):0;
- const fed=hearty(s,type),hp=(type==='heavy'?3:type==='runner'?2:1)+extra+fed;
- return {id:s.nextId++,lane,type,hp,max:hp,speed:(type==='heavy'?66:type==='runner'?202:80)+Math.min(s.wave,LAST)*2.6+late*1.1};
+ return (late?type==='heavy'?1+tough:type==='runner'?Math.ceil(tough/2):Math.floor(tough/2):0)+hearty(s,type);
+}
+const PLAIN=Object.freeze({hen:1,runner:2,heavy:3});
+// What an ordinary bird of this sort is made of just now. A big egg asks when it hatches one.
+function breed(s,type){
+ const late=Math.max(0,s.wave-LAST),hp=PLAIN[type]+padding(s,type);
+ return {type,hp,max:hp,speed:(type==='heavy'?66:type==='runner'?202:80)+Math.min(s.wave,LAST)*2.6+late*1.1};
+}
+function bird(s,lane,type,foe){
+ if(!foe)return {id:s.nextId++,lane,...breed(s,type)};
+ // One of the new hens. She is padded exactly as her base bird is, so nobody is any tougher in the first five waves either.
+ // The ones with a single hit keep it: one pop, or one bang, is the whole joke. And a shell never gets any dinner, so menus
+ // do not thicken an egg. Whatever hatches out of it has been eating like the rest.
+ const f=foes.FOES[foe],hp=f.hp+(f.hp>1?padding(s,f.base)-(f.shell?hearty(s,f.base):0):0);
+ return {id:s.nextId++,lane,type,foe,hp,max:hp,speed:f.speed+Math.min(s.wave,LAST)*1.2+Math.max(0,s.wave-LAST)*.6};
 }
 function tick(s,dt){
  if(s.phase==='lost'||s.phase==='won')return;
@@ -428,6 +471,6 @@ function tick(s,dt){
  s.phase='build';s.time=recipes(s).length?30:20;
  return 'build';
 }
-const api={SPICES,spice,lean,chew,nerve,TRICKS,trick,SIZE,upgrades,heft,held,LAST,NIGHT_LAST,MOODS,ROAST,guest,mood,menu,stay,now,appetite,has,level,pantry,logs,covered,refuse,oldChoose,oldRecipes,HOUSE,LAST_ORDERS,WOOD_LIMIT,intercept,BOSSES,TYPES,RECIPES,recipes,choose,earnings,wave,create,quote,build,stokeTarget,stoke,start,peek,forecast,hatch,rally,firstPair,holdCall,callHold,sideHatch,tick};
+const api={newcomers,lineup,breed,SPICES,spice,lean,chew,nerve,TRICKS,trick,SIZE,upgrades,heft,held,LAST,NIGHT_LAST,MOODS,ROAST,guest,mood,menu,stay,now,appetite,has,level,pantry,logs,covered,refuse,oldChoose,oldRecipes,HOUSE,LAST_ORDERS,WOOD_LIMIT,intercept,BOSSES,TYPES,RECIPES,recipes,choose,earnings,wave,create,quote,build,stokeTarget,stoke,start,peek,forecast,hatch,rally,firstPair,holdCall,callHold,sideHatch,tick};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.CKHorde=api;
 })(globalThis);

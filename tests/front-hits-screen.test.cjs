@@ -16,7 +16,7 @@ const SCREENS=[[1280,720,[378,16,864,74],[17,16,378,74],[866,14,1156,74],0],[932
  [740,360,[16,7,456,51],[16,56,202,104],[230,288,500,354],1],[667,375,[16,7,456,51],[16,56,202,104],[186,303,480,369],1],[568,320,[16,7,387,51],[16,56,202,104],[186,248,382,314],1],[390,844,[16,12,265,78],[16,84,202,132],[16,640,374,700],1]];
 function stageUp({screen=SCREENS[0],mode='brawl',size=4,hits=true,seed,shake=1,flash=true,role='vanguard'}={}){
  const [width,height,score,task,foot,thumbs]=screen;
- let now=1000,queue=[],made=null;const nodes=[],listeners={},stage=H.stage(),SET={herald:true,shake,flash},shown=[],captions=[],marks=[],moved=[],sounds=[],wiped=[];
+ let now=1000,queue=[],made=null;const nodes=[],listeners={},stage=H.stage(),SET={herald:true,shake,flash},shown=[],captions=[],marks=[],meters=[],moved=[],sounds=[],wiped=[];
  const at=([l,t,r,b])=>({left:l,top:t,right:r,bottom:b,width:r-l,height:b-t}),round=(right,bottom,s)=>at([width-right-s,height-bottom-s,width-right,height-bottom]);
  const boxes={'ck-battle-score':at(score),'ck-battle-objective':at(task),'ck-battle-vitals':at(foot),'ck-battle-bottom':at([0,foot[1],width,height]),'ck-battle-tools':at([width-(thumbs?160:116),10,width-12,thumbs?44:74]),
   ...(thumbs?{'ck-thumb ck-thumb-atk':round(14,20,94),'ck-thumb ck-thumb-dash':round(118,12,68),'ck-thumb ck-thumb-block':round(104,92,66),'ck-thumb ck-thumb-skill':round(22,119,62),'ck-thumb-ring':at([16,height-146,146,height-16])}:{})};
@@ -46,7 +46,7 @@ function stageUp({screen=SCREENS[0],mode='brawl',size=4,hits=true,seed,shake=1,f
  }
  const document={activeElement:null,hidden:false,createElement:t=>new Element(t),addEventListener:(k,f)=>{listeners[k]=f;},removeEventListener(){}};document.body=new Element('body');
  const art=new Proxy({},{get:(_,k)=>['labels','flagTask','siegeTask','waterDepth'].includes(k)?Art[k]:k==='attendants'?()=>[]:['landscape','available','bastions','eaves','mantle','district','previews'].includes(k)?undefined:()=>true});
- const props=new Proxy({marker:(c,x,y,label,color,below)=>marks.push({x,y,label,below})},{get:(o,k)=>k in o?o[k]:['seal','court','harvest','lantern','vale','inlays','crossingCast'].includes(k)?{naturalWidth:1}:k==='drawSteve'?undefined:()=>true});
+ const props=new Proxy({marker:(c,x,y,label,color,below)=>marks.push({x,y,label,below}),health:(c,x,y)=>meters.push({x,y})},{get:(o,k)=>k in o?o[k]:['seal','court','harvest','lantern','vale','inlays','crossingCast'].includes(k)?{naturalWidth:1}:k==='drawSteve'?undefined:()=>true});
  const c={document,innerWidth:width,innerHeight:height,CKControls:require('../game/controls.js'),CKThumbPad:require('../game/thumb-pad.js'),CKFrontNews:require('../game/mass-battle-news.js'),
   CKHerald:{...H,paint:(c,x,o)=>{captions.push({at:now,top:o.y-x.half,bottom:o.y+x.half});return H.paint(c,x,o);}},
   CKFrontHits:hits?{...Hits,create(o){made=Hits.create(o);const top=made.top;made.top=(...a)=>{const box=top(...a);shown.push({at:now,box,...(box&&you())});return box;};return made;}}:undefined,
@@ -70,7 +70,7 @@ function stageUp({screen=SCREENS[0],mode='brawl',size=4,hits=true,seed,shake=1,f
  const wade=()=>{const q=state.players.find(p=>p.alive&&p.team!==me.team&&p.x>500&&p.x<2700);if(q&&me.alive)Object.assign(me,{x:q.x-48,y:q.y});me.hp=me.maxHp;};
  // Everybody else goes to his own corner, so the only blows are the ones a test makes.
  const park=()=>{for(const p of state.players)if(p!==me)Object.assign(p,{x:p.team==='custardia'?200:3000,y:1700});me.hp=me.maxHp;me.protection=0;};
- return {api,state,me,run,park,wade,press:k=>key('keydown',k),lift:k=>key('keyup',k),you,shown,captions,sounds,stage,moved,wiped,boxes,nodes,thumbs,width,height,hits:made};
+ return {api,state,me,run,park,wade,press:k=>key('keydown',k),lift:k=>key('keyup',k),you,shown,captions,meters,sounds,stage,moved,wiped,boxes,nodes,thumbs,width,height,hits:made};
 }
 const both=(a,b)=>Math.min(Math.min(a.right,b.right)-Math.max(a.left,b.left),Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top));
 const rect=b=>({left:b.x-b.w/2,right:b.x+b.w/2,top:b.y-b.h/2,bottom:b.y+b.h/2});
@@ -143,6 +143,20 @@ test('in a crush the burst goes on his far side, so you still see your own helme
   const a=i*Math.PI/4,show=Hits.stage();show.add({type:'land',how:'heavy',key:'k',big:true,full:true,x:1000,y:900,targets:[foe(1000+Math.cos(a)*d,900+Math.sin(a)*d)]},{id:'me',x:1000,y:900});
   const [b]=show.bursts,off=Math.hypot(b.x-1000,b.y-854);assert.ok(off>=36,`he is ${d} away at ${i*45} degrees: the burst is ${Math.round(off)} from your helmet`);
  }
+});
+test('a word keeps off the bars of whoever you hit, and he never has two bars at once',()=>{
+ let met=0;for(const [W,H,z,scale] of [[1280,720,.9,1],[844,390,.72,.74],[568,320,.72,.74]])for(let turn=0;turn<16;turn++)for(const crowd of [1,2,3]){
+  const a=turn*Math.PI/8,bars=[];let at=[0,0];const stack=[],c=new Proxy({save(){stack.push(at.slice());},restore(){at=stack.pop();},translate(x,y){at[0]+=x;at[1]+=y;},measureText:s=>({width:s.length*12}),createLinearGradient:()=>({addColorStop(){}}),roundRect(x,y,w,h){bars.push({left:at[0]+x,right:at[0]+x+w,top:at[1]+y,bottom:at[1]+y+h});}},{get:(o,k)=>k in o?o[k]:()=>{},set:()=>true});
+  const h=Hits.create({Core,canvas:()=>({getContext:()=>c})}),me={id:'me',x:1000,y:900,alive:true,team:'custardia'},foes=Array.from({length:crowd},(_,i)=>foe(1000+Math.cos(a+i*.5)*50,900+Math.sin(a+i*.5)*50,{id:'f'+i}));
+  h.show.add({type:'land',how:'heavy',key:'k',big:true,full:true,x:1000,y:900,targets:foes},me);h.show.tick(1/60);
+  h.over(c,{s:{players:[]},me,at:me,mine:{left:966,right:1034,top:772,bottom:824},calm:false,spot:id=>{const f=foes.find(f=>f.id===id);return {x:f.x,top:f.y-78};},colour:()=>'#fff'});
+  const X=n=>(n-1000)*z+W/2,Y=n=>(n-900)*z+H/2,mine=bars.map(b=>({left:X(b.left),right:X(b.right),top:Y(b.top),bottom:Y(b.bottom)}));
+  const word=rect(h.top(c,{view:{x:1000,y:900,z,W,H},scale,dpr:1,walls:[],you:{left:X(966),right:X(1034),top:Y(772),bottom:Y(930)},calm:true}));
+  assert.ok(mine.length);met++;for(const b of mine)assert.ok(both(b,word)<=1,`${W}x${H}, ${crowd} rivals at ${Math.round(a*57)} degrees: the word is on a bar`);
+ }
+ assert.equal(met,144);
+ const h=stageUp(),q=h.state.players.find(p=>p.team!==h.me.team),stand=()=>{h.park();Object.assign(h.me,{x:1300,y:900});Object.assign(q,{x:1400,y:900,vx:0,vy:0,alive:true,hp:90,attack:null,protection:0});},his=n=>{h.meters.length=0;h.run(n,stand);return h.meters.filter(m=>Math.abs(m.x-1400)<30).length/n;};
+ h.run(12,stand);assert.equal(his(5),1,'his own bar first');h.hits.show.add(blow(h,1400,900,{id:q.id}),{...h.me});h.run(8,stand);assert.equal(his(5),0,'yours takes its place');h.run(110,stand);assert.equal(his(5),1,'and then his is back');
 });
 test('at most one word about a blow is up at once in a real battle of a hundred',()=>{
  const h=stageUp({size:50,seed:3});h.run(240);h.press('KeyD');h.press('Space');

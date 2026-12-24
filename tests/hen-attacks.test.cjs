@@ -3,7 +3,7 @@ const {test}=require('node:test'),a=require('node:assert/strict'),fs=require('no
 const H=require('../game/horde.js'),root=path.resolve(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'utf8');
 function load(attacks=true){
  const ctx={CKHorde:H,Image:class{}};
- for(const f of [attacks&&'game/hen-attacks.js','game/oven-watch.js'])if(f)vm.runInNewContext(read(f),ctx);
+ for(const f of [attacks&&'game/hen-attacks.js','game/kitchens.js','game/kitchen-tricks.js','game/oven-watch.js'])if(f)vm.runInNewContext(read(f),ctx);
  return ctx;
 }
 const page=load(),F=page.CKHenAttacks,DT=1/60,plain=v=>JSON.parse(JSON.stringify(v));

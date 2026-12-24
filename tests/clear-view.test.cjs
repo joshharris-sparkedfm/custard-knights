@@ -209,7 +209,7 @@ test('a long tip along the bottom never covers who bonked whom, and a short one 
 // The real panel, label, life bar and shout, painted onto a sheet that keeps where each one landed on the screen.
 function hordeRoom(w,h,{touch=true,message='Stay out of its shadow. Carve it while its legs are in the air.',text=19*.52}={}){
  const short=touch&&h<520,scale=Math.min(w/1280,h/800),hudS=Math.min(w/1280,h/(short?560:800)),HUD_H=short?h/hudS:800,at={},room={CKHorde:require('../game/horde.js'),CKMatchRibbon:{band(){},board(){}},Image:class{}};
- vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../game/oven-watch.js'),'utf8'),room);
+ vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../game/kitchens.js'),'utf8')+fs.readFileSync(path.join(__dirname,'../game/kitchen-tricks.js'),'utf8')+fs.readFileSync(path.join(__dirname,'../game/oven-watch.js'),'utf8'),room);
  const g={ents:[0,1,2,3].map(id=>({id,human:id?0:1})),grid:[],mode:'ffa'};room.CKWatch.reset(g,136);Object.assign(g.horde,{phase:'attack',message,show:message?3:0});
  const px=new Proxy({},{get:(o,k)=>k in o?o[k]:k==='measureText'?s=>({width:String(s).length*text}):k==='createLinearGradient'||k==='createRadialGradient'?()=>({addColorStop(){}}):()=>{},set:(o,k,v)=>{o[k]=v;return true}});
  let move=[0,0,1];Object.assign(px,{save(){},restore(){move=[0,0,1]},translate(x,y){move=[x,y,1]},scale(k){move[2]=k}});

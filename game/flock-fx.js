@@ -154,6 +154,11 @@ function warnings(s){
   if(b.state!=='air')body(b);
   if(b.mark&&b.state!=='rush')out.push([b.mark.x,b.mark.y,LANDS+12,LANDS*.66+12]);
  }
+ // A lane is a row of round patches. A ring is one.
+ for(const m of globalThis.CKBossActs?.marks(s)||[]){
+  if(m.kind==='ring'){if(!m.shade)out.push([m.x,m.y,m.r,m.r]);continue}
+  for(let d=0;d<m.len;d+=m.w*1.4)out.push([m.x+cos(m.a)*d,m.y+sin(m.a)*d,m.w,m.w]);
+ }
  return out;
 }
 function covers(zones,x,y){
@@ -181,6 +186,8 @@ function paint(c,parts,low,zones=[],small=false){
 }
 /* ---------- the comic star ---------- */
 const WORDS=['BONK!','DOINK!','CLONK!','BOINK!'];
+// What a full big swing says when it lands. Numbered from BIG, so a hen never borrows one.
+const BIG=10,BLOWS=['WALLOP!','DOLLOP!','SPLODGE!','THWACK!'],said=k=>WORDS[k]||BLOWS[k-BIG]||'';
 const boards=new Map();
 function spikes(c,points,outer,inner,seed){
  const rnd=dice(seed);c.beginPath();
@@ -198,8 +205,8 @@ function burst(kind,calm){
  if(!word){c.save();c.scale(.52,.52);spikes(c,points,96,50,kind+31);c.fillStyle=calm?'#f3dfb4':'#fffbe6';c.fill();c.restore();}
  else{
   c.rotate(-.12);c.textAlign='center';c.textBaseline='middle';c.font='900 47px "Lilita One", "Arial Black", sans-serif';
-  const w=c.measureText(WORDS[kind]).width,k=min(1,140/w);c.scale(k,k*1.12);
-  c.lineWidth=13;c.strokeStyle=INK;c.strokeText(WORDS[kind],0,3);c.fillStyle='#fffbe6';c.fillText(WORDS[kind],0,3);
+  const w=c.measureText(said(kind)).width,k=min(1,140/w);c.scale(k,k*1.12);
+  c.lineWidth=13;c.strokeStyle=INK;c.strokeText(said(kind),0,3);c.fillStyle='#fffbe6';c.fillText(said(kind),0,3);
  }
  boards.set(key,out);return out;
 }
@@ -235,7 +242,7 @@ function dizzy(c,x,y,r,t,weight,still){
  c.restore();
 }
 /* ---------- a hen going home ---------- */
-const FIELDS=['type','foe','chickSkin','broodQueen','broodBoss','color','kit','r','face'];
+const FIELDS=['type','foe','chickSkin','bare','broodQueen','broodBoss','color','kit','r','face'];
 // Only the plain facts of the bird travel, so every screen can throw the same one.
 function parcel(b){const o={};for(const k of FIELDS)if(b[k]!=null)o[k]=b[k];return o}
 // She turns to the room on her way past, because the face is the best part.
@@ -246,5 +253,5 @@ function throwOf(b,{power=1,roll=1}={}){
  const heavy=b.type==='heavy'||b.broodBoss,sky=!b.broodBoss&&roll<(power>1?.45:.10);
  return {sky,speed:(heavy?250:360)*(.85+.25*power),word:sky||heavy||b.broodBoss};
 }
-return {COATS,SHAPES,WORDS,STAR,ROOM,feather,shed,sweep,drift,warnings,paint,star,drawStar,dizzy,parcel,ghost,flap,throwOf};
+return {COATS,SHAPES,WORDS,BIG,BLOWS,said,STAR,ROOM,feather,shed,sweep,drift,warnings,paint,star,drawStar,dizzy,parcel,ghost,flap,throwOf};
 });

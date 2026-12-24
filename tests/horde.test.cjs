@@ -82,20 +82,23 @@ test('only deliberate safe shield bashes can stoke and a double purchase never d
  s.wood=1;assert.equal(H.stoke(s,{...e,hitSet:[]}),p);assert.equal(s.wood,0);
 });
 
-test('a single shared recipe after each boss applies to repairs and new construction',()=>{
+// Put these cards on the table for the break the crew is in, and swing at one by name.
+const serve=(s,...ids)=>{s.offer={wave:s.wave,ids}},pick=(s,id)=>H.choose(s,H.RECIPES.findIndex(r=>r.id===id));
+test('one shared dish a break applies to repairs and new construction',()=>{
  const s=room(),[p,cannon]=s.sites;
  assert.equal(H.choose(s,0),null);
  H.build(s,p);p.hp=5;
  s.wave=5;H.start(s);s.pending=0;s.boss=null;H.tick(s,.1);
  assert.equal(s.time,30);
- assert.equal(H.choose(s,3),null);
- assert.equal(H.choose(s,0).id,'crust');
- assert.equal(H.choose(s,1),null);
+ serve(s,'crust','cream','slick');
+ assert.equal(pick(s,'brew'),null,'only what is on the table');
+ assert.equal(pick(s,'crust').id,'crust');
+ assert.equal(pick(s,'cream'),null,'one a break');
  assert.equal(p.hp,11);assert.equal(p.max,18);assert.equal(cannon.max,11);
  H.build(s,p);assert.equal(p.hp,18);
- s.wave=11;assert.equal(H.choose(s,3).id,'brew');assert.equal(s.respawn,2.5);
- assert.equal(H.choose(s,2),null);H.start(s);
- assert.deepEqual(s.picks,{6:'crust',11:'brew'});
+ s.wave=11;serve(s,'jam','brew');assert.equal(pick(s,'brew').id,'brew');assert.equal(s.respawn,2.5);
+ assert.equal(pick(s,'jam'),null);H.start(s);
+ assert.deepEqual(s.picks,{5:'wood',6:'crust',11:'brew'});
 });
 test('a player who rings early keeps wood, active sites get the benefit immediately and empty kits remain empty',()=>{
  const s=room();s.wave=6;
@@ -103,9 +106,9 @@ test('a player who rings early keeps wood, active sites get the benefit immediat
  assert.equal(H.start(s),false);assert.equal(s.wood,13);
  assert.equal(H.choose(s,0),null);
  const g=H.create({x:0,y:0},[{kind:'cannon'},{kind:'trap'},{kind:'trap'}]);
- g.wave=6;H.choose(g,1);
+ g.wave=6;serve(g,'cream');pick(g,'cream');
  assert.equal(g.sites[0].hp,0);H.build(g,g.sites[0]);assert.equal(g.sites[0].hp,16);
- g.wave=11;H.build(g,g.sites[1]);H.choose(g,2);
+ g.wave=11;H.build(g,g.sites[1]);serve(g,'jam');pick(g,'jam');
  assert.deepEqual(g.sites.map(p=>p.hp),[16,9,0]);
  assert.equal(g.sites[2].max,9);
 });
@@ -178,7 +181,7 @@ test('a single wood runner precedes each boss and is advertised at the correct g
 });
 test('one early wood advances the normal payout and only the next stoke gets a bonus',()=>{
  for(const kind of ['wall','trap','cannon']){
-  const s=room(),[first,second]=s.sites;s.wave=9;s.wood=0;
+  const s=room(),[first,second]=s.sites;s.wave=9;s.wood=0;s.picks[9]='wood';
   first.kind=kind;first.hp=second.hp=1;H.start(s);
   const e={human:1,x:first.x,y:first.y,hitSet:[],swingKind:'bash'};
   const bird={bundle:true};assert.equal(H.intercept(s,bird,{human:0}),false);
@@ -199,7 +202,7 @@ test('one early wood advances the normal payout and only the next stoke gets a b
 });
 test('no second payment on defeat and no out-of-range wood at the checkpoint',()=>{
  for(const lost of [false,true])for(const stock of [0,999,1000]){
-  const s=room();s.wave=14;s.wood=stock;H.start(s);
+  const s=room();s.wave=14;s.wood=stock;s.picks[14]='wood';H.start(s);
   assert.equal(H.intercept(s,{bundle:true},{human:1}),stock<1000);
   s.pending=0;if(lost)s.oven.hp=0;
   assert.equal(H.tick(s,.01),lost?'lost':'build');

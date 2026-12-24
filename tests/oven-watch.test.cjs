@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs'),vm=require('node:vm');
 const rules=require('../game/horde.js');
 const ctx={CKHorde:rules,Image:class{}};
-vm.runInNewContext(fs.readFileSync(require.resolve('../game/oven-watch.js'),'utf8'),ctx);
+for(const f of ['kitchens','kitchen-tricks','boss-acts','oven-watch'])vm.runInNewContext(fs.readFileSync(require.resolve('../game/'+f+'.js'),'utf8'),ctx);
 function rehearsal(kind,options={}){
  const g={ents:Array.from({length:4},(_,id)=>({id,human:id===0?1:0,hitSet:[]})),grid:[]};
  ctx.CKWatch.reset(g,136);
@@ -123,7 +123,8 @@ test('a paid defence still lands while a sword contact is cooling down',()=>{
 test('return restores the exact forecast and valid upgrades from a clean slate',()=>{
  const {g,s,p}=rehearsal('wall');
  g.roundId='12345678-1234-4567-8901-123456789012';
- s.phase='build';s.wave=6;rules.choose(s,0);s.wave=11;rules.choose(s,3);
+ const cook=(wave,id)=>{s.wave=wave;s.offer={wave,ids:[id]};assert.ok(rules.choose(s,rules.RECIPES.findIndex(r=>r.id===id)),id)};
+ s.phase='build';cook(6,'crust');cook(11,'brew');
  s.completed=14;s.wave=15;s.oven.hp=19;s.wood=4;p.hp=16;
  const raw=ctx.CKWatch.pack(g),save=ctx.CKWatch.unpack(raw);
  assert.ok(save);assert.equal(save.state.sites[0].hp,16);
@@ -132,8 +133,8 @@ test('return restores the exact forecast and valid upgrades from a clean slate',
  assert.equal(ctx.CKWatch.unpack(raw,[g.roundId]),null);
  assert.equal(ctx.CKWatch.unpack('not json'),null);
  assert.equal(ctx.CKWatch.unpack('x'.repeat(2049)),null);
- for(const bad of [{sites:[13]},{v:3},{id:'not an id'},{wave:-1},{books:['jam','brew']},
-  {books:['cream','brew']},{wood:-10},{crew:[1,2]},{seed:1.23},{oven:0}]){
+ for(const bad of [{sites:[13]},{v:3},{id:'not an id'},{wave:-1},{picks:',,,,crust,,,,,brew,,,brew'},{picks:',,,,crust,,,,,brew,,'},{picks:',,,,crust,,,,,custard,,,'},
+  {picks:',,,,,,,,,brew,,,'},{picks:7},{offer:['crust','crust']},{offer:['nonsense']},{offer:['a','b','c','d']},{wood:-10},{crew:[1,2]},{seed:1.23},{oven:0}]){
   assert.equal(ctx.CKWatch.unpack(JSON.stringify({...JSON.parse(raw),...bad})),null);
  }
 });
@@ -141,11 +142,13 @@ test('a saved break keeps the menu that run was dealt',()=>{
  for(const seed of [4,77,9001]){
   const {g,s}=rehearsal('wall');g.roundId='12345678-1234-4567-8901-123456789012';s.wave=1;s.phase='build';rules.menu(s,seed);
   s.wave=6;rules.choose(s,rules.recipes(s)[1].index);s.wave=11;rules.choose(s,rules.recipes(s)[1].index);s.completed=11;s.wave=12;
-  const raw=ctx.CKWatch.pack(g),save=ctx.CKWatch.unpack(raw);
-  assert.ok(save,'seed '+seed);assert.equal(save.state.menu.seed,s.menu.seed);assert.equal(save.state.picks[11],s.picks[11]);
+  const cards=rules.recipes(s).map(r=>r.id).join(),raw=ctx.CKWatch.pack(g),save=ctx.CKWatch.unpack(raw);
+  assert.ok(save,'seed '+seed);assert.equal(rules.recipes(save.state).map(r=>r.id).join(),cards);assert.equal(save.state.menu.seed,s.menu.seed);assert.equal(save.state.picks[11],s.picks[11]);
   for(let n=12;n<15;n++)assert.equal(rules.mood(save.state,n),rules.mood(s,n));
   assert.equal(ctx.CKWatch.unpack(JSON.stringify({...JSON.parse(raw),menu:-1})),null);
-  assert.equal(ctx.CKWatch.unpack(JSON.stringify({...JSON.parse(raw),menu:undefined})),null,'a book the taught watch never offers');
+  const early=JSON.parse(raw);early.picks='slick'+early.picks;
+  assert.ok(ctx.CKWatch.unpack(JSON.stringify(early)),'later watches serve before wave 2');
+  assert.equal(ctx.CKWatch.unpack(JSON.stringify({...early,menu:undefined})),null,'the taught watch never does');
  }
 });
 test('failed storage cannot block the next wave',()=>{
@@ -167,13 +170,13 @@ test('last scrap of durability still delivers both paid trap or cannon charges',
  }
 });
 
-test('a last hit by hot iron ends the charge without a false stun prompt',()=>{
+test('hot iron stops a charge and opens the boss up, but leaves the last crumb for a person',()=>{
  const {s,p,advance}=rehearsal('wall');
  p.hp=3;
- s.boss={...rules.BOSSES[5],hp:2,x:p.x+34,y:p.y,r:45,face:Math.PI,walk:0,state:'rush',timer:.4,rushed:[]};
+ const b=s.boss={...rules.BOSSES[5],hp:2,max:44,x:p.x+34,y:p.y,r:45,face:Math.PI,walk:0,state:'rush',timer:.4,rushed:[]};
  advance(1);
- assert.equal(s.boss,null);assert.equal(s.kills,1);
- assert.equal(s.message,'Sergeant Peck retreats!');assert.equal(p.fuel,0);
+ assert.equal(s.boss,b);assert.equal(b.hp,1);assert.equal(s.kills,0);
+ assert.equal(s.message,'Beak stuck! Strike now.');assert.ok(b.stun>2);assert.equal(p.fuel,0);
 });
 
 test('a simultaneous oven hit does not hide a live boss warning',()=>{
@@ -181,7 +184,7 @@ test('a simultaneous oven hit does not hide a live boss warning',()=>{
  const b=hen(0);b.x=s.oven.x+12;b.y=s.oven.y;
  s.boss={...rules.BOSSES[15],x:884,y:410,r:55,state:'tell',timer:1,walk:0,special:7};
  s.show=1;s.message='Dodge Motherclukka!';
- advance(1);assert.ok(s.heat>0);assert.equal(s.oven.hp,34);
+ advance(1);assert.ok(s.heat>0);assert.equal(s.oven.hp,35,'on Mild a hen only nibbles while a boss is up');
  assert.equal(s.message,'Dodge Motherclukka!');
  s.boss=null;b.cd=0;advance(1);assert.equal(s.message,'Hens at the oven!');
 });
@@ -304,7 +307,8 @@ test('a committed ram warns before hitting timber or the oven and cannot smash a
   advance(23);assert.equal(fixture.hp,fixture.max);
   if(kind==='broken')fixture.hp=0;
   advance(1);assert.equal(b.windTarget,null);
-  assert.equal(fixture.hp,kind==='broken'?0:fixture.max-4);
+  // One peck at the oven costs less on Mild. Timber is timber.
+  assert.equal(fixture.hp,kind==='broken'?0:fixture.max-(kind==='oven'?2:4));
   if(kind==='broken')assert.equal(s.oven.hp,36);
  }
 });

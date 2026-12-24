@@ -92,5 +92,5 @@ test('losing focus cancels local charge and the queued follow-up while a guest k
  const mine=active(),guest=active();c.G={ents:[mine,guest]};c.isMine=p=>p===mine;
  c.clearArenaInput();
  assert.deepEqual(guest,active());
- assert.deepEqual(mine,{atkWas:false,landingBlade:false,waitForTrigger:false,holdT:0,charge:0,atkBuf:0,dashBuf:0,swing:.14});
+ assert.deepEqual(mine,{atkWas:false,landingBlade:false,waitForTrigger:false,holdT:0,charge:0,atkBuf:0,dashBuf:0,bigBuf:0,bigGo:false,swing:.14});
 });

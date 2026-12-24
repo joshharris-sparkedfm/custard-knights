@@ -2,7 +2,7 @@
 // The Sunday Roast: a guest boss that belly flops on whoever is nearest, its own flock included.
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const H=require('../game/horde.js'),read=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');
-const ctx={CKHorde:H,Image:class{}};vm.runInNewContext(read('game/oven-watch.js'),ctx);
+const ctx={CKHorde:H,Image:class{}};vm.runInNewContext(read('game/kitchens.js')+read('game/kitchen-tricks.js')+read('game/oven-watch.js'),ctx);
 const W=ctx.CKWatch,LEAP=W.LEAP,ID='8c6c637a-130a-4d73-b79b-fa1cee3df19a';
 const seeded=(wave,from=0)=>{const s=H.create({x:206,y:440},[],136);for(let k=from;;k++){s.menu={seed:k};if(H.guest(s,wave))return k}};
 function court({humans=1,parry=false,wave=5}={}){

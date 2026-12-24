@@ -132,10 +132,16 @@ test('a kitchen saved in Beta 148 opens with its books, its night and its streng
   const g=crew(1);W.resume(g,back);const again=W.unpack(W.pack(g));a.ok(again,name+' saves in the new way');a.equal(JSON.stringify(again.state.picks),JSON.stringify(s.picks));a.equal(ids(again.state).join(),ids(g.horde).join());
  }
 });
+test('coupons take two wood off everything and never make it free',()=>{
+ const prices=ids=>{const K=kitchen({ids,build:true}),{s}=K;return [...s.sites,s.oven].map(p=>{p.hp=0;if(p===s.oven)p.hp=1;return K.H.quote(s,p)?.cost}).filter(n=>n!==undefined)},was=prices([]),now=prices(['coupon']);
+ a.ok(was.length>=6);a.deepEqual(now,was.map(n=>Math.max(1,n-2)));a.ok(now.some(n=>n>1));
+});
 test('an old save that was tampered with is still turned away',()=>{
  const edit=(name,f)=>{const d=JSON.parse(OLD[name].raw);f(d);return W.unpack(JSON.stringify(d))};
  a.equal(edit('taught',d=>d.books=['jam',null]),null,'a book the first watch never offered');a.equal(edit('taught',d=>d.books=['crust','brew']),null,'a book from a wave not reached');
  a.equal(edit('taught',d=>d.books=['crust']),null);a.equal(edit('taught',d=>delete d.books),null);a.equal(edit('taught',d=>d.books=['slick',null]),null,'Beta 148 had no slick');
+ // Worn right down, so no wall or oven gives the lie away: the pick alone has to.
+ for(const id of ['jam','slick','nonsense'])a.equal(edit('taught',d=>{d.books=[id,null];d.oven=1;d.sites=d.sites.map(()=>0)}),null,id);
  a.equal(edit('both',d=>d.menu=undefined),null);a.equal(edit('taught',d=>d.oven=37),null);
  a.equal(edit('nightlate',d=>d.night[1][1]='crust'),null);a.equal(edit('nightlate',d=>d.night.push([46,'pin'])),null);a.equal(edit('nightlate',d=>d.night=777),null);a.equal(edit('nightlate',d=>d.night.splice(2,0,[17,'wood'])),null,'turned down a book nobody offered');a.equal(edit('taught',d=>d.v=3),null);
 });

@@ -99,6 +99,26 @@ test('on every screen no word about a blow covers you, your label, a notice, the
  }
  if(process.env.CK_SAY)console.log(said.join('  '));
 });
+test('what comes off a rival never hangs under your own name, covers another bar, or bursts on your own head',()=>{
+ // A pen that notes where things land on the field.
+ const table=()=>{const log=[],stack=[];let at=[0,0];return {log,...Object.fromEntries(['rotate','scale','beginPath','closePath','fill','stroke','arc','moveTo','lineTo','ellipse','fillRect','quadraticCurveTo','strokeText','fillText','setTransform'].map(k=>[k,()=>{}])),save(){stack.push(at.slice());},restore(){at=stack.pop();},translate(x,y){at[0]+=x;at[1]+=y;},measureText:s=>({width:s.length*12}),createLinearGradient:()=>({addColorStop(){}}),
+  roundRect(x,y,w,h){log.push({kind:'bar',left:at[0]+x,right:at[0]+x+w,top:at[1]+y,bottom:at[1]+y+h});},drawImage(_,x,y,w,h){const k=h>50?0:9;log.push({kind:k?'number':'burst',left:at[0]+x+k,right:at[0]+x+w-k,top:at[1]+y+k,bottom:at[1]+y+h-k});}};};
+ const mine={left:966,right:1034,top:785,bottom:837},at={x:1000,y:900};
+ for(let turn=0;turn<16;turn++)for(const crowd of [1,4]){
+  const a=turn*Math.PI/8,h=Hits.create({Core,canvas:()=>({getContext:()=>table()})}),me={id:'me',x:1000,y:900,alive:true,team:'custardia'},c=table();
+  const foes=Array.from({length:crowd},(_,i)=>foe(1000+Math.cos(a+i*.16)*46,900+Math.sin(a+i*.16)*46,{id:'f'+i}));
+  h.show.add({type:'land',how:'heavy',key:'k',big:true,full:true,x:1000,y:900,targets:foes},me);h.show.tick(1/60);
+  h.over(c,{s:{players:[]},me,at,mine,calm:false,spot:id=>{const f=foes.find(f=>f.id===id);return {x:f.x,top:f.y-65};},colour:()=>'#fff'});
+  const bars=c.log.filter(b=>b.kind==='bar'),tags=c.log.filter(b=>b.kind==='number'),where=`${crowd} rivals at ${Math.round(a*57)} degrees`;assert.equal(bars.length,crowd);
+  for(const b of [...bars,...tags])assert.ok(both(b,mine)<=1,where+': a rival\'s '+b.kind+' under your name');
+  bars.forEach((b,i)=>bars.slice(i+1).forEach(k=>assert.ok(both(b,k)<=1,where+': one bar on another')));
+  // Your helmet: twenty either side, from your crown to your chin.
+  for(const b of c.log.filter(b=>b.kind==='burst'&&crowd===1)){const x=(b.left+b.right)/2,y=(b.top+b.bottom)/2;assert.ok(Math.abs(x-1000)>20||y<836||y>872,where+': the burst is on your own head');}
+ }
+ // And the page says where your name is, on both sides of you.
+ const h=stageUp(),over=h.hits.over;let own=null;h.hits.over=(c,o)=>{own=o.mine;return over(c,o);};
+ for(const y of [236,900]){Object.assign(h.me,{x:1300,y});h.run(12,h.park);const l=h.you().label,v=h.api.qa.aimState(),Y=n=>(n-v.camera.y)*v.zoom+v.height/2;assert.ok(own.left<h.me.x-25&&own.right>h.me.x+25);if(l.top<h.you().knight.top)assert.ok(Y(own.top)<=l.top+1&&Y(own.bottom)>=l.bottom-1,'your name at '+y);}
+});
 test('at most one word about a blow is up at once in a real battle of a hundred',()=>{
  const h=stageUp({size:50,seed:3});h.run(240);h.press('KeyD');h.press('Space');
  h.run(60*14,i=>{h.me.hp=h.me.maxHp;if(i%70===48)h.wade();if(i%70===50)h.lift('Space');if(i%70===60)h.press('Space');});

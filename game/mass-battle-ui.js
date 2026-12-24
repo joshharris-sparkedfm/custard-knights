@@ -1212,7 +1212,7 @@
    }
    for(const {actor,bar,barY,badge,name,flag,flagBelow} of root.CKFactionArt.labels(actors,snap.players.length<=16)){
     const {p,x,top}=actor,color=TEAM[p.team].color;
-    if(bar){
+    if(bar&&!hits?.show.chips.has(p.id)){
      const width=actor.local?58:42;
      CKTournamentArt.health(ctx,x,barY,width,p.hp/p.maxHp,actor.local&&p.hp<=p.maxHp*.25?'#ff7256':color,actor.local?4:0);
      root.CKChapterArt?.status(ctx,x,barY,width,p.protection,false,p.charge);
@@ -1225,7 +1225,8 @@
     }
     if(flag)CKTournamentArt.marker(ctx,x,flagBelow?actor.y+49:top-26,'FLAG',color,flagBelow);
    }
-   hits?.over(ctx,{s:snap,me,at:me&&drawCache.get(me.id),spot:id=>{const a=actors.find(a=>a.p.id===id);return a&&{x:a.x,top:a.top};},colour:id=>TEAM[snap.players.find(p=>p.id===id)?.team]?.color||'#fff',calm:hush});
+   const own=me?.alive&&drawCache.get(me.id);
+   hits?.over(ctx,{s:snap,me,at:me&&drawCache.get(me.id),mine:own&&{left:own.x-34,right:own.x+34,top:own.y+myTop-50,bottom:own.y+myTop+2},spot:id=>{const a=actors.find(a=>a.p.id===id);return a&&{x:a.x,top:a.top};},colour:id=>TEAM[snap.players.find(p=>p.id===id)?.team]?.color||'#fff',calm:hush});
    let mineAt=null;
    if(me?.alive){
     const pos=drawCache.get(me.id)||me;

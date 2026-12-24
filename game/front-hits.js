@@ -294,7 +294,8 @@
     for(const t of m.targets){
      const from=m.how==='bomb'?m:me,dx=t.x-from.x,dy=t.y-from.y,d=Math.hypot(dx,dy)||1,ux=d>1?dx/d:1,uy=d>1?dy/d:0,k=shut||t.shut?.3:1;
      cx+=t.x;cy+=t.y;guard||=t.guard;flag||=t.carrier;
-     bursts.push({x:t.x-ux*(m.how==='bomb'||m.how==='other'?0:13),y:t.y-uy*10-24,size:f.burst*(t.ko?1.3:k<1?.7:1),t:.03,shut:shut||t.shut,seed:(t.x*7+t.y)%6});
+     // On his chest. When he stands above you that is behind your own head, so there it goes up to his.
+     bursts.push({x:t.x-ux*(m.how==='bomb'||m.how==='other'?0:13),y:t.y-Math.max(0,uy)*10-24-(m.how==='bomb'?0:26*Math.max(0,-uy)),size:f.burst*(t.ko?1.3:k<1?.7:1),t:.03,shut:shut||t.shut,seed:(t.x*7+t.y)%6});
      if(t.ko){kos++;ghosts.push({id:t.id,x:t.x,y:t.y,ux,uy,t:0,max:.85,power:Math.max(14,f.push),spin:ux<0?-1:1});reacts.delete(t.id);chips.delete(t.id);if(ghosts.length>5)ghosts.shift();}
      else{
       reacts.set(t.id,{t:0,max:.36,ux,uy,push:f.push*k,hop:f.hop*k,big:m.big&&k===1});
@@ -419,7 +420,7 @@
   else{c.moveTo(-r*.5,-r*.52);c.lineTo(r*.5,-r*.52);c.lineTo(r*.46,r*.1);c.quadraticCurveTo(r*.3,r*.5,0,r*.68);c.quadraticCurveTo(-r*.3,r*.5,-r*.46,r*.1);c.closePath();c.fill();}
  }
  function create({Core,canvas,ko}){
-  const read=reader(Core),show=stage(ko),C=Core.combat,plates=new Map(),stamps=new Map();let told={},reach=null;
+  const read=reader(Core),show=stage(ko),C=Core.combat,plates=new Map(),stamps=new Map(),bars=[];let told={},reach=null;
   const kept=(key,make)=>{let art=stamps.get(key);if(!art){if(stamps.size>40)stamps.clear();stamps.set(key,art=make());}return art;};
   function wedge(c,x,y,r,from,to,inner=0){c.beginPath();if(inner)c.arc(x,y,inner,to,from,true);else c.moveTo(x,y);c.arc(x,y,r,from,to);c.closePath();}
   const api={
@@ -481,7 +482,7 @@
     }
    },
    /* over everybody, still on the field. spot: where somebody's head is */
-   over(c,{s,me,at,spot,colour,calm}){
+   over(c,{s,me,at,spot,colour,calm,mine}){
     const swing=me?.alive&&me.attack?.kind==='heavy'&&read.fan(me);
     if(swing&&swing.begun&&at){
      const r=swing.reach+13,from=swing.start,to=from+Math.max(.2,swing.swept),fade=me.attack.phase==='recovery'?1-me.attack.phaseProgress:1;
@@ -504,8 +505,16 @@
      }
      c.restore();
     }
+    // A bar never hangs under your own name, where it would read as your health, nor on top of another.
+    bars.length=0;const meets=(a,b)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top,clear=b=>!(mine&&meets(b,mine))&&!bars.some(k=>meets(b,k));
     for(const [id,x] of show.chips){
-     const p=x.at?{x:x.at.x,top:x.at.y-26}:spot(id);if(!p)continue;const fade=Math.min(1,(x.max-x.t)*5),big=x.big;c.save();c.globalAlpha=fade;
+     let p=x.at?{x:x.at.x,top:x.at.y-26}:spot(id);if(!p)continue;
+     if(!x.at){
+      const half=x.big?38:30,tail=x.many?0:x.big?42:32,box=([dx,dy])=>({left:p.x+dx-half,right:p.x+dx+half+tail,top:p.top+dy-(x.many?13:x.big?21:17),bottom:p.top+dy+(x.many?3:6)}),right=mine?Math.max(0,mine.right+half+3-p.x):0,left=mine?Math.min(0,mine.left-half-tail-3-p.x):0;
+      const sides=mine&&p.x<(mine.left+mine.right)/2?[left,right]:[right,left],spots=[...(x.off?[x.off]:[]),[0,0],...[0,-17,17,-28,28,-44,44].flatMap(dy=>sides.map(dx=>[dx,dy])),...[17,28,-60,44].map(dy=>[0,dy])];
+      x.off=spots.find(o=>clear(box(o)))||x.off||[0,0];bars.push(box(x.off));p={x:p.x+x.off[0],top:p.top+x.off[1]};
+     }
+     const fade=Math.min(1,(x.max-x.t)*5),big=x.big;c.save();c.globalAlpha=fade;
      if(!x.at){
       const w=big?70:54,h=big?9:7,y=p.top-9,left=clamp(x.hp/x.maxHp,0,1),was=clamp(x.from/x.maxHp,0,1),shown=left+(was-left)*(1-ease(clamp((x.t-.22)/.4,0,1)));
       c.fillStyle=INK;c.beginPath();c.roundRect(p.x-w/2-3,y-3,w+6,h+6,4);c.fill();c.fillStyle=calm||x.t>.12?'#ff7a3d':'#ffffff';c.fillRect(p.x-w/2,y,w*shown,h);c.fillStyle=colour(id);c.fillRect(p.x-w/2,y,w*left,h);
@@ -532,8 +541,10 @@
     const z=view.z,X=(w.x-view.x)*z+view.W/2,Y=(w.y-view.y)*z+view.H/2,away=w.tone!=='red'&&(X<-10||X>view.W+10||Y<-20||Y>view.H+60);
     const at={x:X,top:Y-(w.near?12:78*z),foot:Y+22*z},grow=calm?1:w.t<.16?1.42-.42*ease(w.t/.16):1,most=Math.min(1,view.W*.46/art.w);
     // A small screen fills up. It gets a little smaller before it crosses to the wrong side of you.
-    let spot=null,fit=most;for(const [size,near] of [...(w.fit?[[w.fit,!w.wide]]:[]),[1,true],[.8,true],[.66,true],[1,false],[.7,false],[.55,false]]){
-     fit=most*size;spot=api.place({w:art.w*fit,h:art.h*fit,at,you,walls,W:view.W,H:view.H,keep:w.at,low:w.tone==='ko'&&!away,near});if(spot){w.fit=size;w.wide=!near;break;}
+    // Clear of the bars and their numbers too, if there is room for that.
+    const tight=[...walls,...bars.map(b=>({left:(b.left-view.x)*z+view.W/2,right:(b.right-view.x)*z+view.W/2,top:(b.top-view.y)*z+view.H/2,bottom:(b.bottom-view.y)*z+view.H/2}))],ways=[...(w.fit?[[w.fit,!w.wide]]:[]),[1,true],[.8,true],[.66,true]],loose=[[1,false],[.7,false],[.55,false]];
+    let spot=null,fit=most;for(const [size,near,walled] of [...ways.map(k=>[...k,tight]),...ways.map(k=>[...k,walls]),...loose.map(k=>[...k,tight]),...loose.map(k=>[...k,walls])]){
+     fit=most*size;spot=api.place({w:art.w*fit,h:art.h*fit,at,you,walls:walled,W:view.W,H:view.H,keep:w.at,low:w.tone==='ko'&&!away,near});if(spot){w.fit=size;w.wide=!near;break;}
     }
     if(!spot)return null;
     if(w.at!==undefined&&w.at!==spot.i)w.hop=w.t;w.at=spot.i;

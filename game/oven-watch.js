@@ -292,6 +292,22 @@ function install(api){
   api.sound('clang');
  }
  const spare=(s,b)=>(b===s.oven||s.sites.includes(b))&&!rules.quote(s,b);
+ // One dish for everybody, whether it was swung at or tapped.
+ function pick(s,site){
+  const picked=rules.choose(s,site.index);if(!picked)return false;
+  api.sound('unlock');api.spark(site.x,site.y);
+  if(!site.w)message(s,picked.name+' · '+picked.bonus+' for the rest of the watch',3);
+  else{
+   // The card flies off to the strip. Something special gets said out loud.
+   s.served={id:picked.id,took:picked.took,x:site.x,y:site.y,t:1.1,made:picked.made?.id||null};
+   if(picked.made){api.sound('event');api.serve?.(site.x,site.y)}
+   message(s,picked.made?picked.made.name+'! '+picked.made.say:(picked.took!==picked.id?'Pot luck: ':'')+picked.name+(picked.level>1?' '+picked.level:'')+'. '+picked.say[picked.level-1],picked.made?5:3.4,true);
+   api.picked?.(picked);
+  }
+  return true;
+ }
+ // The card at this spot, once they have all landed. A finger may take it too, by the same rules as a sword.
+ const cardAt=(s,x,y)=>s?.phase==='build'&&s.time<=MENU_REST&&rules.recipes(s).find(r=>r.w&&Math.abs(x-r.x)<r.w/2&&Math.abs(y-r.y)<r.h/2)||null;
  function swing(s,e,range,a0,a1,dmg,kb){
   if(s.phase==='build'){
    if(!e.human||e.hitSet.includes('bench'))return;
@@ -305,21 +321,7 @@ function install(api){
    if(site.kind==='logs'){
     rules.refuse(s);api.sound('crate');api.spark(site.x,site.y);api.float(site.x,site.y-50,'+3 wood',colour);message(s,briefing(s),3);return;
    }
-   if(site.kind==='recipe'){
-    const picked=rules.choose(s,site.index);
-    if(picked){
-     api.sound('unlock');api.spark(site.x,site.y);
-     if(!site.w)message(s,picked.name+' · '+picked.bonus+' for the rest of the watch',3);
-     else{
-      // The card flies off to the strip. Something special gets said out loud.
-      s.served={id:picked.id,took:picked.took,x:site.x,y:site.y,t:1.1,made:picked.made?.id||null};
-      if(picked.made){api.sound('event');api.serve?.(site.x,site.y)}
-      message(s,picked.made?picked.made.name+'! '+picked.made.say:(picked.took!==picked.id?'Pot luck: ':'')+picked.name+(picked.level>1?' '+picked.level:'')+'. '+picked.say[picked.level-1],picked.made?5:3.4,true);
-      api.picked?.(picked);
-     }
-    }
-    return;
-   }
+   if(site.kind==='recipe'){pick(s,site);return}
    const price=rules.quote(s,site);
    if(!price){message(s,'Already at full strength');return}
    if(!rules.build(s,site)){message(s,'Need '+price.cost+' wood for '+price.name);return}
@@ -840,11 +842,11 @@ function install(api){
    }
    if(s.completed%5===0)s.oven.hp=Math.min(s.oven.max,s.oven.hp+4);
    if(api.saveBreak)s.saved=api.saveBreak(g);
-   api.sound('unlock');api.music('bakery');message(s,rules.recipes(s).length?'Mabel has the menu out. Swing at a card. One pick feeds everybody.':briefing(s),4);
+   api.sound('unlock');api.music('bakery');message(s,rules.recipes(s).length?'Mabel has the menu out. Pick a card. One pick feeds everybody.':briefing(s),4);
   }
   if(event==='won'||event==='lost')api.finish();
  }
- return {step,swing,bot,push:(s,e)=>trick(s)?.push?.(s,K(s),e)||null,slick:s=>!!K(s).ice};
+ return {step,swing,bot,cardAt,tap:(s,e,x,y)=>{const card=e?.human&&!e.dead&&cardAt(s,x,y);return !!card&&pick(s,card)},push:(s,e)=>trick(s)?.push?.(s,K(s),e)||null,slick:s=>!!K(s).ice};
 }
 root.CKWatch={K,respawn:(g,e)=>{const [x,y]=K(g.horde).respawn[e.id];return {x,y}},install,reset,briefing,greasy,LEAP,HELPING,crisp,waveTargets,onFloor,atOven,mechanism:p=>movement.get(p),art,lanes,pack,unpack,resume,read,remember,jot,clear};
 })(globalThis);
@@ -1464,7 +1466,7 @@ watch.warning=function(g){
  const seat=g.ents.find(e=>e.id===b.windTarget)?.human;
  return seat?'P'+seat+' · Parry or dodge':'Ram winding up';
 };
-watch.hud=function(c,g){
+watch.hud=function(c,g,{taps}={}){
  const s=g.horde,w=rules.now(s),build=s.phase==='build';
  const {band,board}=root.CKMatchRibbon,jobs=[];
  const offer=build&&rules.recipes(s).length;
@@ -1486,7 +1488,7 @@ watch.hud=function(c,g){
   if(root.CKBossActs?.plays(s.boss))jobs.push([root.CKBossActs.bar,614,47,228,s.boss.hp/s.boss.max,s.boss.stage||1,s.boss.reel>0]);
   else gauge(614,47,228,s.boss.hp/s.boss.max,rose);
  }else if(build){
-  centre(728,25,offer?'Swing at a card':w.boss?'Next up    '+w.boss.name:rules.MOODS[rules.mood(s)]?.name||'Ring the bell',20,250);
+  centre(728,25,offer?taps?'Tap a card':'Swing at a card':w.boss?'Next up    '+w.boss.name:rules.MOODS[rules.mood(s)]?.name||'Ring the bell',20,250);
   centre(728,51,offer?'Or take 3 wood':callLesson?'Block + Swing delays hens':'Swing at a plot to build',17,250,gold);
  }else{
   const rescue=!candidate&&s.hens.length>1&&s.hens.some(b=>watch.atOven(s,b));

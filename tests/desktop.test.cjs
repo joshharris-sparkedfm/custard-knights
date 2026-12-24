@@ -32,7 +32,7 @@ test('acceptance profile flags cannot redirect checks into the normal save folde
 });
 test('release staging includes future game modules and licenses, excludes scratch/developer files',t=>{
  const root=fixture(t);
- for(const name of ['index.html','menu-theme.mp3','art/keyart/home.webp','art/app/icon-192.png','art/app/icon-180.png','app.webmanifest','audio/stream/new-song.m4a','audio/stream/new-song.wav','desktop/main.cjs','desktop/menu.cjs','desktop/assets.cjs',
+ for(const name of ['index.html','menu-theme.mp3','art/keyart/home.webp','art/app/icon-192.png','art/app/icon-180.png','app.webmanifest','audio/stream/new-song.m4a','audio/stream/new-song.wav','desktop/main.cjs','desktop/menu.cjs','desktop/save-folder.cjs','desktop/crashes.cjs','desktop/assets.cjs',
   'desktop/recovery.cjs','desktop/acceptance.cjs','desktop/online-smoke.cjs','desktop/faction-smoke.cjs','desktop/icon.png','sprites/hero.js','vendor/peerjs-LICENSE.txt','game/campaign.js',
   'game/cups.js','audio/new-song.mp3','audio/new-song.wav','audio/.secret.json','audio/draft.psd','desktop/developer-tool.cjs'])write(root,name);
  write(root,'package.json',JSON.stringify({name:'test',productName:'Custard Knights',version:'0.2.0',main:'desktop/main.cjs',devDependencies:{electron:'44.7.0'}}));
@@ -40,6 +40,15 @@ test('release staging includes future game modules and licenses, excludes scratc
  for(const file of ['game/campaign.js','game/cups.js','audio/new-song.mp3','audio/new-song.wav','vendor/peerjs-LICENSE.txt','desktop/faction-smoke.cjs'])assert.ok(fs.existsSync(path.join(stage,file)),file);
  for(const file of ['audio/.secret.json','audio/draft.psd','audio/stream','desktop/developer-tool.cjs'])assert.ok(!fs.existsSync(path.join(stage,file)),file);
  assert.equal(JSON.parse(fs.readFileSync(path.join(stage,'package.json'))).devDependencies,undefined);
+});
+test('every file the main program needs is on the list that gets packed',()=>{
+ const stage=fs.readFileSync(path.join(__dirname,'..','scripts','package.cjs'),'utf8'),desk=path.join(__dirname,'..','desktop'),seen=new Set(),todo=['main.cjs'];
+ while(todo.length){
+  const name=todo.pop();if(seen.has(name))continue;seen.add(name);
+  for(const [,next] of fs.readFileSync(path.join(desk,name),'utf8').matchAll(/['"]\.?\/?([a-z-]+\.cjs)['"]/g))if(fs.existsSync(path.join(desk,next)))todo.push(next);
+ }
+ for(const name of seen)assert.ok(stage.includes(`'desktop/${name}'`),name+' is needed but not packed');
+ assert.ok(seen.size>=7);
 });
 test('failed staging removes its partial build instead of retaining release input',t=>{
  const root=fixture(t);assert.throws(()=>createStage(root));

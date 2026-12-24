@@ -16,7 +16,7 @@ const LIST=Object.freeze([
  dish('toffee','Sticky toffee','oven','Every pie trap leaves hens slow and sticky.'),
  dish('pepper','Cracked pepper','oven',['Cannons fire faster and hold 4 more.','Cannons fire faster still and hold 4 more.'],{part:'cannon',extra:4,good:'crowd'}),
  dish('apron','Spare aprons','luck','Knocked out? You are back 1s sooner.',{good:'life'}),
- dish('pin','Rolling pin','knight','Block, then Swing, sends hens flying.'),
+ dish('pin','Rolling pin','knight','Block, then Swing: twice the hurt, and hens go flying.'),
  dish('crumbs','Crumb trail','luck',['3 more wood after every wave.','Another 3 wood after every wave.'],{good:'wood'}),
  dish('glaze','Hot glaze','oven','Barricades burn any hen that pecks them.'),
  dish('leftovers','Leftovers','oven',['The oven mends by 4 after every wave.','It mends by another 4.'],{good:'oven'}),
@@ -50,17 +50,17 @@ const LIST=Object.freeze([
  dish('steve','Steve’s shift','help',['Once a wave, Steve flattens the busiest lane.','Steve comes through twice a wave.'],{show:true,rare:2,good:'oven'}),
  dish('staff','Staff training','help','Your helpers can do all your tricks too.',{show:true,rare:2,needs:'helpers'}),
  // Luck and money.
- dish('coupon','Coupons','luck','Everything costs 1 less wood.',{good:'wood'}),
+ dish('coupon','Coupons','luck','Everything costs 2 less wood. Never less than 1.',{good:'wood'}),
  dish('golden','Golden hen','luck','One gold hen a wave. Bonk her for 4 wood.',{show:true,good:'wood',lock:'two'}),
  dish('tart','Jam tarts','luck',['Bonked hens may drop a tart. Eat it for a heart.','Bonked hens drop a lot more tarts.'],{show:true,good:'life'}),
  dish('tips','Tip jar','luck','8 bonks without a scratch earns 1 wood. Up to 4 a wave.',{good:'wood'}),
  dish('nose','Chef’s nose','luck','Rare dishes turn up more often.',{rare:1}),
  dish('bank','Savings bun','luck','Every 3 wood you save earns 1 more. Up to 5.',{good:'wood'}),
  // Bargains. The bad half is always written on the card.
- dish('chilli','Ghost chilli','dare','Every swing hits twice as hard.',{bad:'You have one heart less.',good:'boss'}),
- dish('flock','All you can eat','dare','7 more wood after every wave.',{bad:'A quarter more hens.'}),
+ dish('chilli','Ghost chilli','dare','Every swing hits three times as hard.',{bad:'You have one heart less.',good:'boss'}),
+ dish('flock','All you can eat','dare','7 more wood after every wave.',{bad:'Every seventh hen brings a friend.'}),
  dish('big','Third helpings','dare','You grow. Huge reach, heavy hits.',{bad:'Too big to dash.',show:true,rare:1,good:'boss'}),
- dish('cheap','Cheap bricks','dare','20 wood, right now.',{bad:'The oven takes 10 fewer pecks.'}),
+ dish('cheap','Cheap bricks','dare','20 wood, right now.',{bad:'The oven takes 6 fewer pecks.'}),
  dish('lucky','Pot luck','dare','A surprise rare dish.',{bad:'It costs the oven 8 pecks now.',lock:'special'}),
  dish('bite','Big appetite','dare','Every 5 bonks mends a heart.',{bad:'Knocked out? Back 1s later.',good:'life'})
 ]);
@@ -181,7 +181,7 @@ function settle(s,id){
  else if(id==='bite')s.respawn+=1;
  else if(id==='oops'&&level(s,id)>1)s.respawn=Math.max(1.5,s.respawn-1);
  else if(id==='bricks'){s.oven.max+=12;s.oven.hp+=12}
- else if(id==='cheap'){s.oven.max-=10;s.oven.hp=Math.min(s.oven.hp,s.oven.max)}
+ else if(id==='cheap'){s.oven.max-=6;s.oven.hp=Math.min(s.oven.hp,s.oven.max)}
  else if(d?.part)for(const p of s.sites)if(p.kind===d.part){p.max+=d.extra;if(p.hp>0)p.hp+=d.extra}
 }
 // Take a dish. Returns what the crew ends up with, which for Pot luck is something else.

@@ -206,11 +206,11 @@ function create(oven,sockets,seed=136){
 }
 function quote(s,site){
  if(s.phase!=='build'||!site||site.hp>=site.max)return null;
- const off=level(s,'coupon');
- if(site===s.oven)return {verb:'Repair',name:'Oven',cost:3-off,amount:8};
+ const less=n=>Math.max(1,n-2*level(s,'coupon'));
+ if(site===s.oven)return {verb:'Repair',name:'Oven',cost:less(3),amount:8};
  if(!s.sites.includes(site))return null;
  const type=TYPES[site.kind];
- return {verb:site.hp?'Repair':'Build',name:type.name,cost:(site.hp?2:type.cost)-off,amount:site.max};
+ return {verb:site.hp?'Repair':'Build',name:type.name,cost:less(site.hp?2:type.cost),amount:site.max};
 }
 const LAST_ORDERS=8;
 // Nothing left that anybody can buy: ring in eight seconds. A crew that saves its wood keeps the whole break.
@@ -289,7 +289,7 @@ const hearty=(s,type)=>{
  const every=HEARTS[s.spice]?.[type];return every?Math.floor(menus(s)/every):0;
 };
 function now(s){
- const w=wave(s.wave,mood(s),spice(s),guest(s)),k=appetite(s),flock=has(s,'flock')?1.25:1;if(k===1&&flock===1)return w;
+ const w=wave(s.wave,mood(s),spice(s),guest(s)),k=appetite(s),flock=has(s,'flock')?8/7:1;if(k===1&&flock===1)return w;
  return {...w,total:Math.round(w.total*k*flock),interval:w.interval/k};
 }
 function start(s){

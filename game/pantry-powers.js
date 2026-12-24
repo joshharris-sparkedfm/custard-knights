@@ -29,13 +29,13 @@ const N=Object.freeze({
  rise:{wait:2.2,share:.5},
  honey:{r:[50,68],x:640},
  kettle:{every:[15,10],stun:1.35},
- cook:{mend:[4,2],whack:[2.1,1.1],speed:[150,235],hurt:1},
+ cook:{mend:[4.6,2.4],whack:[2.5,1.35],speed:[150,235],hurt:1},
  brenda:{speed:195,hurt:1,every:.92,pie:5.5,blast:78,bang:2},
  steve:{speed:780,hurt:5,r:66,push:1100},
  golden:{wood:4,stay:12,speed:222},
  tart:{every:[11,5],life:9},
  tips:{every:8,most:4},bite:{every:5},bank:{per:3,most:5},
- blow:{chilli:2,big:1},salute:21
+ blow:{chilli:3,big:1,pin:2},salute:21
 });
 const at=(list,n)=>Array.isArray(list)?list[Math.min(n,list.length)-1]:list;
 const own=s=>s.larder??={serial:0,k:[],floor:[],air:[],show:[],bait:[],crew:[],walls:[],sore:0};
@@ -421,7 +421,7 @@ function install(kit){
  return {step,fired,popped,sprung,felled,
   // A hen near a biscuit knight has found somebody who does not hit back.
   lure:(s,b)=>{const f=s.larder;if(!f?.bait.length||b===s.boss)return null;let best=null,d=N.ginger.lure;for(const q of f.bait){const n=distance(q,b);if(q.hp>0&&n<d){d=n;best=q}}return best},
-  blow:(s,e,n)=>{const k=look(s);if(!n||!mine(e,k))return n;return (n+(k.big?N.blow.big:0)+(s.larder?.k[e.id]?.fizz>0?1:0))*(k.chilli?N.blow.chilli:1)}};
+  blow:(s,e,n)=>{const k=look(s);if(!n||!mine(e,k))return n;return (n+(k.big?N.blow.big:0)+(s.larder?.k[e.id]?.fizz>0?1:0))*(k.chilli?N.blow.chilli:1)*(k.pin&&e.swingKind==='bash'?N.blow.pin:1)}};
 }
 // Friends of the kitchen, for whoever is drawing the cast.
 const friends=s=>{const f=s.larder;if(!f)return [];return [...f.crew.filter(b=>b.chick),...(f.steve?[f.steve]:[]),...(f.gold?[f.gold]:[])]};

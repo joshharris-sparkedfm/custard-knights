@@ -121,6 +121,29 @@ test('what comes off a rival never hangs under your own name, covers another bar
  const h=stageUp(),over=h.hits.over;let own=null;h.hits.over=(c,o)=>{own=o.mine;return over(c,o);};
  for(const y of [236,900]){Object.assign(h.me,{x:1300,y});h.run(12,h.park);const l=h.you().label,v=h.api.qa.aimState(),Y=n=>(n-v.camera.y)*v.zoom+v.height/2;assert.ok(own.left<h.me.x-25&&own.right>h.me.x+25);if(l.top<h.you().knight.top)assert.ok(Y(own.top)<=l.top+1&&Y(own.bottom)>=l.bottom-1,'your name at '+y);}
 });
+test('your best blow squashes him flat, springs him up and knocks his cherry off, and calm settings keep him still',()=>{
+ const pen=()=>{const log={tall:[],lift:[],cherry:0};return {log,save(){},restore(){},rotate(){},translate(x,y){log.lift.push(y);},scale(x,y){log.tall.push(y);},beginPath(){},closePath(){},fill(){if(this.fillStyle==='#e0283a')log.cherry++;},stroke(){},arc(){},moveTo(){},lineTo(){},ellipse(){},fillRect(){},quadraticCurveTo(){},strokeText(){},fillText(){},setTransform(){},roundRect(){},drawImage(){},measureText:s=>({width:s.length*12}),createLinearGradient:()=>({addColorStop(){}})};};
+ const play=(how,over,calm,count=1)=>{
+  const h=Hits.create({Core,canvas:()=>({getContext:pen})}),me={id:'me',x:1000,y:900,alive:true,team:'custardia'},foes=Array.from({length:count},(_,i)=>foe(1046,900+i*9,{id:'f'+i}));
+  h.show.add({type:'land',how,key:'k',big:true,x:1046,y:900,targets:foes,...over},me);const tall=[],lift=[];let cherries=0,most=0;
+  for(let i=0;i<60;i++){
+   const c=pen();h.nudge(c,'f0',calm);tall.push(c.log.tall[0]??1);lift.push(c.log.lift[0]??0);
+   const o=pen();h.over(o,{s:{players:[]},me,at:{x:1000,y:900},calm,spot:id=>{const f=foes.find(f=>f.id===id);return {x:f.x,top:f.y-65};},colour:()=>'#fff'});cherries+=o.log.cherry;most=Math.max(most,o.log.cherry);h.show.tick(1/60);
+  }
+  return {tall,lift,cherries,most};
+ };
+ const full=play('heavy',{full:true},false);assert.ok(full.tall[0]<.7,'flat in the first picture');assert.ok(Math.max(...full.tall)>1.1,'then taller than he was');assert.ok(Math.min(...full.lift)<-35,'and well off his feet');
+ assert.ok(full.tall.slice(-20).every(k=>k===1)&&full.lift.slice(-20).every(k=>k===0),'and then he is himself again');
+ assert.ok(full.cherries>10,'his cherry goes flying');assert.equal(play('heavy',{full:true},false,4).most,1,'one blow, one cherry');
+ assert.equal(play('heavy',{},false).cherries,0,'only the best blows');assert.ok(play('light',{big:false},false).tall.every(k=>k===1),'a quick swing leaves his shape alone');
+ const calm=play('heavy',{full:true},true);assert.ok(calm.tall.every(k=>k===1)&&calm.lift.every(k=>k>=-1)&&!calm.cherries,'calm: no squash, no hop, no cherry');
+});
+test('in a crush the burst goes on his far side, so you still see your own helmet',()=>{
+ for(const d of [6,14,24,36,46])for(let i=0;i<8;i++){
+  const a=i*Math.PI/4,show=Hits.stage();show.add({type:'land',how:'heavy',key:'k',big:true,full:true,x:1000,y:900,targets:[foe(1000+Math.cos(a)*d,900+Math.sin(a)*d)]},{id:'me',x:1000,y:900});
+  const [b]=show.bursts,off=Math.hypot(b.x-1000,b.y-854);assert.ok(off>=36,`he is ${d} away at ${i*45} degrees: the burst is ${Math.round(off)} from your helmet`);
+ }
+});
 test('at most one word about a blow is up at once in a real battle of a hundred',()=>{
  const h=stageUp({size:50,seed:3});h.run(240);h.press('KeyD');h.press('Space');
  h.run(60*14,i=>{h.me.hp=h.me.maxHp;if(i%70===48)h.wade();if(i%70===50)h.lift('Space');if(i%70===60)h.press('Space');});

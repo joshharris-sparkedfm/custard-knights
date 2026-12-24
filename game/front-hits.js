@@ -270,15 +270,15 @@
  // hold: how long the picture stops. kick: how far the view jumps. push, hop: how far he is thrown, only to look at.
  const FEEL={
   light:{push:5,hop:0,burst:11,sound:[['hit',.85]]},stab:{push:6,hop:0,burst:12,sound:[['hit',.9]]},finish:{push:0,hop:6,burst:17,kick:3,sound:[['finish',.9]]},
-  heavy:{hold:.07,kick:8,push:20,hop:13,burst:27,size:38,sound:[['finish',1],['hit',.7]]},full:{hold:.1,kick:12,push:28,hop:22,burst:36,size:44,sound:[['finish',1],['bash',1],['hit',.7]]},
-  bash:{hold:.05,kick:6,push:0,hop:8,burst:21,size:32,sound:[['bash',1],['block',.4]]},shove:{hold:.06,kick:7,push:12,hop:9,burst:24,size:34,sound:[['bash',1],['hit',.7]]},
-  arrow:{push:5,hop:0,burst:11,sound:[['hit',.8]]},power:{hold:.05,kick:5,push:17,hop:7,burst:23,size:34,sound:[['skewer',1],['finish',.7]]},
-  bomb:{hold:.07,kick:10,push:25,hop:26,burst:20,size:38,sound:[['blast',1],['hit',.7]]},other:{push:6,hop:4,burst:16,sound:[]}
+  heavy:{hold:.07,kick:8,push:20,hop:30,burst:31,size:38,sound:[['finish',1],['hit',.7]]},full:{hold:.1,kick:12,push:28,hop:48,burst:44,size:44,pop:true,sound:[['finish',1],['bash',1],['hit',.7]]},
+  bash:{hold:.05,kick:6,push:0,hop:8,burst:21,size:32,sound:[['bash',1],['block',.4]]},shove:{hold:.06,kick:7,push:12,hop:20,burst:24,size:34,sound:[['bash',1],['hit',.7]]},
+  arrow:{push:5,hop:0,burst:11,sound:[['hit',.8]]},power:{hold:.05,kick:5,push:17,hop:18,burst:23,size:34,sound:[['skewer',1],['finish',.7]]},
+  bomb:{hold:.07,kick:10,push:25,hop:38,pop:true,burst:20,size:38,sound:[['blast',1],['hit',.7]]},other:{push:6,hop:4,burst:16,sound:[]}
  };
  const LAST={ko:1.05,land:.9,pale:.85,steel:.85,red:.95};
  function stage(ko=WORDS.ko){
   const turn={};let hold=0,rested=9,settle=0,frozen=null,clock=0,loud=0,word=null,kick=null,hurt=null,lastShut=-9;
-  const reacts=new Map(),chips=new Map(),bursts=[],ghosts=[];
+  const reacts=new Map(),chips=new Map(),bursts=[],ghosts=[],pops=[];
   const say=(kind)=>{const list=kind==='ko'?ko:WORDS[kind],i=turn[kind]=(turn[kind]??-1)+1;return list[i%list.length];};
   function speak(kind,tone,rank,size,at,m){
    // One swing says one thing, the best of what it did. A lesser one waits its turn.
@@ -295,10 +295,14 @@
      const from=m.how==='bomb'?m:me,dx=t.x-from.x,dy=t.y-from.y,d=Math.hypot(dx,dy)||1,ux=d>1?dx/d:1,uy=d>1?dy/d:0,k=shut||t.shut?.3:1;
      cx+=t.x;cy+=t.y;guard||=t.guard;flag||=t.carrier;
      // On his chest. When he stands above you that is behind your own head, so there it goes up to his.
-     bursts.push({x:t.x-ux*(m.how==='bomb'||m.how==='other'?0:13),y:t.y-Math.max(0,uy)*10-24-(m.how==='bomb'?0:26*Math.max(0,-uy)),size:f.burst*(t.ko?1.3:k<1?.7:1),t:.03,shut:shut||t.shut,seed:(t.x*7+t.y)%6});
+     // When he is right on top of you it goes on his far side, so you can still see your own helmet.
+     const lean=m.how==='bomb'||m.how==='other'?0:13-Math.max(0,(m.big?52:36)-d);
+     bursts.push({x:t.x-ux*lean,y:t.y-uy*Math.min(0,lean)-Math.max(0,uy)*10-24-(m.how==='bomb'?0:26*Math.max(0,-uy)),size:f.burst*(t.ko?1.3:k<1?.7:1),t:.03,shut:shut||t.shut,seed:(t.x*7+t.y)%6});
      if(t.ko){kos++;ghosts.push({id:t.id,x:t.x,y:t.y,ux,uy,t:0,max:.85,power:Math.max(14,f.push),spin:ux<0?-1:1});reacts.delete(t.id);chips.delete(t.id);if(ghosts.length>5)ghosts.shift();}
      else{
-      reacts.set(t.id,{t:0,max:.36,ux,uy,push:f.push*k,hop:f.hop*k,big:m.big&&k===1});
+      // The best blows knock the cherry off his pudding.
+      if(f.pop&&k===1&&!pops.some(p=>p.key===m.key))pops.push({key:m.key,x:t.x,y:t.y-62,way:ux<0?-1:1,t:0,max:.8});
+      reacts.set(t.id,{t:0,max:m.big&&k===1?.46:.36,ux,uy,push:f.push*k,hop:f.hop*k,big:m.big&&k===1});
       if(t.took>0){const was=chips.get(t.id);chips.set(t.id,{many:[...chips.values()].filter(c=>c.key===m.key&&!c.many).length>=2,from:was&&was.t<.3?was.from:t.from,hp:t.hp,maxHp:t.maxHp,took:(was&&was.key===m.key?was.took:0)+t.took,t:0,max:m.big?1.25:.85,big:!!m.big,key:m.key});}
      }
     }
@@ -348,10 +352,10 @@
    if(kick&&(kick.t+=dt)>=.22)kick=null;
    if(hurt&&(hurt.t+=dt)>=hurt.max)hurt=null;
    for(const map of [reacts,chips])for(const [id,x] of map)if((x.t+=dt)>=x.max)map.delete(id);
-   for(const list of [bursts,ghosts])for(let i=list.length-1;i>=0;i--)if((list[i].t+=dt)>=(list[i].max||.26))list.splice(i,1);
+   for(const list of [bursts,ghosts,pops])for(let i=list.length-1;i>=0;i--)if((list[i].t+=dt)>=(list[i].max||.26))list.splice(i,1);
   }
-  return {add,tick,reacts,chips,bursts,ghosts,
-   clear(){hold=settle=loud=0;rested=9;frozen=word=kick=hurt=null;lastShut=-9;for(const x of [reacts,chips])x.clear();bursts.length=ghosts.length=0;},
+  return {add,tick,reacts,chips,bursts,ghosts,pops,
+   clear(){hold=settle=loud=0;rested=9;frozen=word=kick=hurt=null;lastShut=-9;for(const x of [reacts,chips])x.clear();bursts.length=ghosts.length=pops.length=0;},
    // The picture stops for a moment. The battle behind it never does.
    view(s){if(hold<=0||s?.status!=='playing')return s;return frozen||=s;},
    get held(){return hold>0;},get settling(){return settle>0;},get loud(){return loud>0;},get word(){return word;},get kick(){return kick;},get hurt(){return hurt;},get clock(){return clock;}};
@@ -442,6 +446,8 @@
    nudge(c,id,calm){
     const x=show.reacts.get(id);if(!x)return;const u=x.t/x.max,out=Math.sin(Math.PI*Math.min(1,u*1.05+.12))*(calm?.35:1);
     c.translate(x.ux*x.push*out,x.uy*x.push*out*.8-(calm?0:x.hop*Math.sin(Math.PI*Math.min(1,u))));if(!calm&&x.push>6&&!x.solid)c.rotate(x.ux*.3*Math.sin(u*13+.6)*(1-u)*(x.big?1:.4));
+    // Flat as a pancake in the frozen picture, then he springs up tall and settles. His feet stay the middle of it.
+    if(!calm&&x.big&&!x.solid){const tall=1-.42*Math.cos(u*3*Math.PI)*(1-u)**1.5;c.translate(0,20);c.scale(1/Math.sqrt(tall),tall);c.translate(0,-20);}
    },
    dress(models){if(show.reacts.size)for(const [p,body] of models){const x=body&&show.reacts.get(p.id);if(x&&x.t<.24&&!p.guarding){body.flash=Math.max(body.flash||0,.2-x.t*.8);body.stun=Math.max(body.stun||0,x.big?.12:.05);}}},
    // The last you see of a knight you knocked out.
@@ -507,6 +513,11 @@
     }
     // A bar never hangs under your own name, where it would read as your health, nor on top of another.
     bars.length=0;const meets=(a,b)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top,clear=b=>!(mine&&meets(b,mine))&&!bars.some(k=>meets(b,k));
+    if(!calm)for(const p of show.pops){
+     const u=p.t/p.max,x=p.x+p.way*(16+74*u),y=p.y-104*Math.sin(Math.PI*Math.min(1,u*1.1+.06))+64*u*u;c.save();c.globalAlpha=Math.min(1,(1-u)*5);c.translate(x,y);c.rotate(p.way*u*15);
+     c.strokeStyle=INK;c.lineWidth=5;c.lineCap='round';c.beginPath();c.moveTo(1,-6);c.quadraticCurveTo(2,-15,9,-18);c.stroke();c.strokeStyle='#7d9c3b';c.lineWidth=2.5;c.stroke();
+     c.beginPath();c.arc(0,0,8,0,7);c.fillStyle='#e0283a';c.strokeStyle=INK;c.lineWidth=2.5;c.fill();c.stroke();c.beginPath();c.arc(-2.5,-3,2.2,0,7);c.fillStyle='#ffd9d0';c.fill();c.restore();
+    }
     for(const [id,x] of show.chips){
      let p=x.at?{x:x.at.x,top:x.at.y-26}:spot(id);if(!p)continue;
      if(!x.at){

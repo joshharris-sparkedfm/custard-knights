@@ -1,4 +1,4 @@
-const {app,BrowserWindow,Menu,crashReporter,dialog,protocol,net,session}=require('electron');
+const {app,BrowserWindow,Menu,crashReporter,dialog,ipcMain,protocol,net,session,shell}=require('electron');
 const path=require('node:path'),fs=require('node:fs');
 const acceptance=require('./acceptance.cjs').options(process.argv,app.getPath('temp'));
 const onlineSmoke=process.argv.includes('--online-smoke');
@@ -37,7 +37,9 @@ app.whenReady().then(async()=>{
  session.defaultSession.setPermissionCheckHandler(()=>false);
  if(smoke&&!onlineSmoke&&!factionSmoke)session.defaultSession.webRequest.onBeforeRequest({urls:['http://*/*','https://*/*','ws://*/*','wss://*/*']},(_details,callback)=>callback({cancel:true}));
  win=new BrowserWindow({title:`Custard Knights — ${app.getVersion()}`,width:1280,height:800,minWidth:800,minHeight:600,backgroundColor:'#201b2b',show:!smoke,autoHideMenuBar:true,icon:path.join(root,'desktop','icon.png'),
-  webPreferences:{contextIsolation:true,nodeIntegration:false,sandbox:true,webSecurity:true,backgroundThrottling:false}});
+  webPreferences:{preload:path.join(__dirname,'preload.cjs'),contextIsolation:true,nodeIntegration:false,sandbox:true,webSecurity:true,backgroundThrottling:false}});
+ const saves=require('./savefile.cjs').store(path.join(userData,'saves','local'),{game:app.getVersion(),log:crashes.log});
+ require('./bridge.cjs').attach({ipcMain,win,shell,saves,crashes,version:app.getVersion()});
  const recovery=!smoke&&require('./recovery.cjs').attach({win,app,dialog,directory:crashes.folder});
  win.webContents.setWindowOpenHandler(()=>({action:'deny'}));
  win.on('page-title-updated',event=>event.preventDefault());

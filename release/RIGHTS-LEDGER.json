@@ -1,0 +1,2290 @@
+{
+ "about": [
+  "Custard Knights rights ledger. As of 24th December 2026, Beta 149 before release.",
+  "One entry for every file, or clear group of files, that goes out with the game: in the Windows app, on the web page or inside the program's icon.",
+  "This is a record of what our own files and notes say. It is not legal advice, and it does not say that a lawyer has checked anything. A qualified person must read it before a shop build.",
+  "Every picture, sound, model, font and library carries a SHA-256 hash. Text files are hashed with plain line endings, so Windows and Mac copies agree.",
+  "Our own code is covered by pattern and has no hash, because it changes in every build. Git keeps its history. New art, sound or model data always needs its own entry.",
+  "Entries marked shipped: false are models that do not go out themselves. Their shapes appear in the files listed under usedIn.",
+  "A gap is a record still to be filed. The labels are at the top, and each entry names the ones that touch it. Josh keeps the full questions outside the repository.",
+  "Private proof, such as invoices, stays in Josh's own accounts. Never put account names, emails or keys in this file.",
+  "Check it with node scripts/rights-check.cjs. Before a shop build, add --store."
+ ],
+ "counts": {
+  "tunes": 23,
+  "shouts": 33,
+  "communityModels": {
+   "props": 14,
+   "cooks": 3,
+   "walk": 1,
+   "why": "art/blender/props.json lists 12, but one of those, a banquet table, was never used, and three more are in sources.json. 11 and 3 make 14."
+  },
+  "ownMeshyModels": 5
+ },
+ "gaps": {
+  "menu-tune": "menu tune record",
+  "suno-plan": "music plan record",
+  "suno-two-mp3": "two tunes, download record",
+  "suno-dates": "eight tunes, date record",
+  "community-pages": "shared model pages, saved copies",
+  "meshy-plan": "model plan record",
+  "meshy-two-ids": "two models, task record",
+  "higgsfield-plan": "film plan record",
+  "higgsfield-two-jobs": "two films, job record",
+  "icon-plan": "icon plan record",
+  "voice-plan": "voice plan record",
+  "picture-scripts": "four picture sheets, script record",
+  "shout-names": "shout names record",
+  "two-names": "character names record",
+  "privacy-read": "privacy words, review record"
+ },
+ "tools": {
+  "Suno": {
+   "terms": "https://suno.com/terms",
+   "says": "Read in December 2026, in force from 3rd September 2026. What Pro and Premier users make is assigned to them. Commercial use needs a permitted download. Suno does not promise that the music has copyright.",
+   "proof": "The plan names are in the repository's own records. Billing is in Josh's Suno account."
+  },
+  "ElevenLabs": {
+   "terms": "https://elevenlabs.io/terms-of-use-eu and https://elevenlabs.io/use-policy",
+   "says": "Read in December 2026. Paid plans may use the voice commercially. Products aimed at under 18s need written approval first, so this game must not be sold as one for children or families.",
+   "proof": "Billing is in Josh's ElevenLabs account."
+  },
+  "Meshy": {
+   "terms": "Meshy's help page on licences",
+   "says": "Read in December 2026. It says which licence goes with which plan.",
+   "proof": "Billing and the task list are in Josh's Meshy account."
+  },
+  "Higgsfield": {
+   "terms": "https://higgsfield.ai/terms-of-use-agreement (section 4.4)",
+   "says": "Read in December 2026. Claims no ownership of what users make and allows commercial use.",
+   "proof": "Billing and the job list are in Josh's Higgsfield account."
+  },
+  "Codex image tool (OpenAI)": {
+   "terms": "https://openai.com/policies/eu-terms-of-use/",
+   "says": "Read in December 2026. The user owns the output.",
+   "proof": "Prompts are in art/store/generation-prompts.json."
+  },
+  "Blender 5.2": {
+   "terms": "https://www.blender.org/about/license/",
+   "says": "Blender is free software.",
+   "proof": "The scripts in art/blender and the git history."
+  }
+ },
+ "entries": [
+  {
+   "id": "tune-01",
+   "what": "Tune: Custard Knights (the menu)",
+   "maker": "Suno",
+   "made": "In git by 25th September 2026",
+   "terms": "Suno. The user of a paid plan is given the rights. See tools.",
+   "source": "Suno",
+   "proof": "art/store/README.md, where Josh confirmed on 8th October 2026 that it came from Suno with commercial rights. The hash matches release/music/source-provenance.json.",
+   "ai": "Made with AI",
+   "gaps": [
+    "menu-tune"
+   ],
+   "files": {
+    "menu-theme.mp3": "ddf51a60e33a0bbbf53b8d83f4645258e365dccba91d59cd886489fa07463e58",
+    "audio/stream/menu-theme.m4a": "1167ef708d7bae81d55acf05276226c3c789e2ef87f55f21fce85077937ad91c"
+   }
+  },
+  {
+   "id": "tune-02",
+   "what": "Tune: A Very Noble Food Fight",
+   "maker": "Suno v6",
+   "made": "9th October 2026",
+   "terms": "Suno. The user of a paid plan is given the rights. See tools.",
+   "source": "https://suno.com/song/c684b1ac-b3aa-4c8a-854a-67cd29e2799b",
+   "proof": "release/music/source-provenance.json: link, hash and the Pro plan as seen on screen that day. The hash here matches it.",
+   "ai": "Made with AI",
+   "gaps": [
+    "suno-plan"
+   ],
+   "files": {
+    "audio/02-a-very-noble-food-fight.wav": "412bcf0044633a936f9218aa6fecec65e4f58b362ec878bad54b360283aebd65",
+    "audio/stream/02-a-very-noble-food-fight.m4a": "d96bc31c6e82139aacdf1edf4084de55c818c57e2dd2e10a76cf9d78ff509ed0"
+   }
+  },
+  {
+   "id": "tune-03",
+   "what": "Tune: Slippery When Knighted",
+   "maker": "Suno v6",
+   "made": "9th October 2026",
+   "terms": "Suno. The user of a paid plan is given the rights. See tools.",
+   "source": "https://suno.com/song/f9c73f12-25f2-42a5-b735-12aac9dd28d9",
+   "proof": "release/music/source-provenance.json: link, hash and the Pro plan as seen on screen that day. The hash here matches it.",
+   "ai": "Made with AI",
+   "gaps": [
+    "suno-plan"
+   ],
+   "files": {
+    "audio/03-slippery-when-knighted.wav": "40682025ebf6d0609f72d8f26e2de2c41e5ec86aa169f3f37ec63e97d8e5b21d",
+    "audio/stream/03-slippery-when-knighted.m4a": "1dd8999524ffd17f3d6a38df0d129a6243dfe592c95e46acb9a651d8ae90f646"
+   }
+  },
+  {
+   "id": "tune-04",
+   "what": "Tune: The Pie Production Line",
+   "maker": "Suno v6",
+   "made": "9th October 2026",
+   "terms": "Suno. The user of a paid plan is given the rights. See tools.",
+   "source": "https://suno.com/song/e7cf501c-6bc8-4be7-95c0-3eb039895852",
+   "proof": "release/music/source-provenance.json: link, hash and the Pro plan as seen on screen that day. The hash here matches it.",
+   "ai": "Made with AI",
+   "gaps": [
+    "suno-plan"
+   ],
+   "files": {
+    "audio/04-the-pie-production-line.wav": "5e0804e152dc4c611030e983768be9af599826c87497a3ac9bd95e8dcc881094",
+    "audio/stream/04-the-pie-production-line.m4a": "b669be66b81e3a50b35efba2f73895feaaaae22d0cc8ce36b765dedbc257bde3"
+   }
+  },
+  {
+   "id": "tune-05",
+   "what": "Tune: Too Hot for Armour",
+   "maker": "Suno v6",
+   "made": "9th October 2026",
+   "terms": "Suno. The user of a paid plan is given the rights. See tools.",
+   "source": "https://suno.com/song/f3bc66b0-dd3f-4027-b749-c5b6824c712d",
+   "proof": "release/music/source-provenance.json: link, hash and the Pro plan as seen on screen that day. The hash here matches it.",
+   "ai": "Made with AI",
+   "gaps": [
+    "suno-plan"
+   ],
+   "files": {
+    "audio/05-too-hot-for-armour.wav": "3303b7a2c5c22fe15e334a83393a43e060489078e2da514250cec9f09b0bcb0e",
+    "audio/stream/05-too-hot-for-armour.m4a": "4148d77afeb806c450a83bc30707ba16864269d7e21f3b394654b8ae1f91047f"
+   }
+  },
+  {
+   "id": "tune-06",
+   "what": "Tune: Mind the Battlements",
+   "maker": "Suno v6",
+   "made": "9th October 2026",
+   "terms": "Suno. The user of a paid plan is given the rights. See tools.",
+   "source": "https://suno.com/song/7d5cc7ee-8f37-494b-9b55-c3498f08bd6c",
+   "proof": "release/music/source-provenance.json: link, hash and the Pro plan as seen on screen that day. The hash here matches it.",
+   "ai": "Made with AI",
+   "gaps": [
+    "suno-plan"
+   ],
+   "files": {
+    "audio/06-mind-the-battlements.wav": "a9144e7b503d5f51732cd1bebb05b2a75d277fb3a388033ec948aef0ed15bb81",
+    "audio/stream/06-mind-the-battlements.m4a": "68a6d11e4ab96f70a246b064b96518e5df93f14deff26e1eac1f1d9c12352d91"
+   }
+  },
+  {
+   "id": "tune-07",
+   "what": "Tune: Bog Standard Heroics",
+   "maker": "Suno v6",
+   "made": "9th October 2026",
+   "terms": "Suno. The user of a paid plan is given the rights. See tools.",
+   "source": "https://suno.com/song/505ae180-09cd-4803-8867-90fb5dda8f25",
+   "proof": "release/music/source-provenance.json: link, hash and the Pro plan as seen on screen that day. The hash here matches it.",
+   "ai": "Made with AI",
+   "gaps": [
+    "suno-plan"
+   ],
+   "files": {
+    "audio/07-bog-standard-heroics.wav": "717bad599ade63ba5f5149355b8b369ad6aa9981b2671b47a04b62199df0c95c",
+    "audio/stream/07-bog-standard-heroics.m4a": "3aedbf5c60802fc304dce24113411a0fc54bbab07d0da8a707362a83bb93cbca"
+   }
+  },
+  {
+   "id": "tune-08",
+   "what": "Tune: Run, Little Chicken, Run",
+   "maker": "Suno v6",
+   "made": "9th October 2026",
+   "terms": "Suno. The user of a paid plan is given the rights. See tools.",
+   "source": "https://suno.com/song/c86b2994-d729-4a51-89ba-8f1710c71ccd",
+   "proof": "release/music/source-provenance.json: link, hash and the Pro plan as seen on screen that day. The hash here matches it.",
+   "ai": "Made with AI",
+   "gaps": [
+    "suno-plan"
+   ],
+   "files": {
+    "audio/08-run-little-chicken-run.wav": "06cf39b6b1251d729eb78d446392cdbe82dcb869e9b06d412a6ba68cc8cd15b6",
+    "audio/stream/08-run-little-chicken-run.m4a": "97d00fe0c1929875f6c375a3a5e1954ca63b22e5c325640576bd5bf29d48b7bc"
+   }
+  },
+  {
+   "id": "tune-09",
+   "what": "Tune: Pass the Pie",
+   "maker": "Suno v6",
+   "made": "9th October 2026",
+   "terms": "Suno. The user of a paid plan is given the rights. See tools.",
+   "source": "https://suno.com/song/8184ce89-44be-430e-8e8e-352614e355aa",
+   "proof": "release/music/source-provenance.json: link, hash and the Pro plan as seen on screen that day. The hash here matches it.",
+   "ai": "Made with AI",
+   "gaps": [
+    "suno-plan"
+   ],
+   "files": {
+    "audio/09-pass-the-pie.wav": "fb2eba3e6fcf048d02b137acdaa6450a2166b60da3fa45925c081ac31dec3d51",
+    "audio/stream/09-pass-the-pie.m4a": "adc59378d71bcfe238a05be87a626a9a25205eb9d187feeca5f4292f03a299cc"
+   }
+  },
+  {
+   "id": "tune-10",
+   "what": "Tune: Dressed to Spill",
+   "maker": "Suno v6",
+   "made": "9th October 2026",
+   "terms": "Suno. The user of a paid plan is given the rights. See tools.",
+   "source": "https://suno.com/song/c8aa05ae-3946-4d7f-8dc2-406f9aeba62c",
+   "proof": "release/music/source-provenance.json: link, hash and the Pro plan as seen on screen that day. The hash here matches it.",
+   "ai": "Made with AI",
+   "gaps": [
+    "suno-plan"
+   ],
+   "files": {
+    "audio/10-dressed-to-spill.wav": "3e745235ea44e9b94d50cce911a6461e2bbdf62163c3891f11d2294f5c4725b0",
+    "audio/stream/10-dressed-to-spill.m4a": "38de0b18632c8da576fa1129ac20932611a31f6d0e31734f663e7aaba4ed7227"
+   }
+  },
+  {
+   "id": "tune-11",
+   "what": "Tune: The Golden Spoon",
+   "maker": "Suno v6",
+   "made": "9th October 2026",
+   "terms": "Suno. The user of a paid plan is given the rights. See tools.",
+   "source": "https://suno.com/song/943df858-0a26-4b40-9e0e-77d6102c3170",
+   "proof": "release/music/source-provenance.json: link, hash and the Pro plan as seen on screen that day. The hash here matches it.",
+   "ai": "Made with AI",
+   "gaps": [
+    "suno-plan"
+   ],
+   "files": {
+    "audio/11-the-golden-spoon.wav": "9c51c45e0d771554fa6c70805e9b8335d0a26fb78e7b433fed7ecc9f729a1736",
+    "audio/stream/11-the-golden-spoon.m4a": "4f2942f371f553b3d1a80c253822a8f26e5a2595503c1e0cd54f557cc1d324eb"
+   }
+  },
+  {
+   "id": "tune-12",
+   "what": "Tune: Another Helping",
+   "maker": "Suno v6",
+   "made": "9th October 2026",
+   "terms": "Suno. The user of a paid plan is given the rights. See tools.",
+   "source": "https://suno.com/song/0e6c3053-2ccf-4536-8101-fc52eba56d12",
+   "proof": "release/music/source-provenance.json: link, hash and the Pro plan as seen on screen that day. The hash here matches it.",
+   "ai": "Made with AI",
+   "gaps": [
+    "suno-plan"
+   ],
+   "files": {
+    "audio/12-another-helping.wav": "952d75166efa93645bfb5583e04fdeb52e24f000488e2d7d777043524fd86ea0",
+    "audio/stream/12-another-helping.m4a": "d79120ad9241adbb453971658f8e0269c03e39026e9741a856327d9c2e6c5b55"
+   }
+  },
+  {
+   "id": "tune-13",
+   "what": "Tune: Oh Nae Nae, What's Your Name?",
+   "maker": "Suno v6",
+   "made": "9th October 2026",
+   "terms": "Suno. The user of a paid plan is given the rights. See tools.",
+   "source": "https://suno.com/song/31dd1e62-9d26-4efe-9a10-b48b6bae2a2f",
+   "proof": "release/music/source-provenance.json: link, hash and the Pro plan as seen on screen that day. The hash here matches it.",
+   "ai": "Made with AI",
+   "gaps": [
+    "suno-plan"
+   ],
+   "files": {
+    "audio/13-oh-nae-nae-whats-your-name.wav": "b0a29f48c7300e2a9e807f0b616b127c237f4436e5929d007c15e1d2655de917",
+    "audio/stream/13-oh-nae-nae-whats-your-name.m4a": "e7d98c7d2bcb5232f66ae8cf6ac1c7958eefdf00ffd16fb060f3784495732e4f"
+   }
+  },
+  {
+   "id": "tune-14",
+   "what": "Tune: The Seventh Tray",
+   "maker": "Suno",
+   "made": "14th December 2026",
+   "terms": "Suno. The user of a paid plan is given the rights. See tools.",
+   "source": "The song number is in release/ART-TO-STEAM.md, Loop 18.",
+   "proof": "The log names the Premier plan and says the two MP3s were included unlocks, changed to WAV and levelled by us.",
+   "ai": "Made with AI",
+   "gaps": [
+    "suno-plan",
+    "suno-two-mp3"
+   ],
+   "files": {
+    "audio/14-the-seventh-tray.wav": "13a3255bcce48d9d3428eaeec607812e694c8a2203c6d2157bb0d23abdd959cd",
+    "audio/stream/14-the-seventh-tray.m4a": "e0fae047f371be439ec3bbf0d5fcfa8fb0b542fa4664677f0204414b84e556aa"
+   }
+  },
+  {
+   "id": "tune-15",
+   "what": "Tune: Rind at the Winch",
+   "maker": "Suno",
+   "made": "14th December 2026",
+   "terms": "Suno. The user of a paid plan is given the rights. See tools.",
+   "source": "The song number is in release/ART-TO-STEAM.md, Loop 18.",
+   "proof": "The log names the Premier plan and says the two MP3s were included unlocks, changed to WAV and levelled by us.",
+   "ai": "Made with AI",
+   "gaps": [
+    "suno-plan",
+    "suno-two-mp3"
+   ],
+   "files": {
+    "audio/15-rind-at-the-winch.wav": "c0a5f665bcbdd7491c3073bd15062b0ce95e0c396db53393744c946cdf2ffb5a",
+    "audio/stream/15-rind-at-the-winch.m4a": "f5f38628cec9ebb3cbd5b75f31bfb36e90f27edd29779bb5bf1ac8fcaff0688d"
+   }
+  },
+  {
+   "id": "tune-16",
+   "what": "Tune: Banners of Buttergold",
+   "maker": "Suno v6.1",
+   "made": "Between 14th and 15th December 2026, by the log",
+   "terms": "Suno. The user of a paid plan is given the rights. See tools.",
+   "source": "https://suno.com/song/a973c336-86c9-4be8-8277-5bed26589dd0",
+   "proof": "release/suno-score.json: link, hash of the download and hash of our levelled copy, which matches here. release/ART-TO-STEAM.md, Loop 49, names the Premier plan.",
+   "ai": "Made with AI",
+   "gaps": [
+    "suno-plan",
+    "suno-dates"
+   ],
+   "files": {
+    "audio/16-banners-of-buttergold.wav": "5d3c1cb2fca82439554421d5089c8eb6542e5c6dcef2538d98e8d2f26a0a09fb",
+    "audio/stream/16-banners-of-buttergold.m4a": "36ff74dad42ad2dc3bae82acd6c275e1df6887d39512a4ef60aeda00a5b28a44"
+   }
+  },
+  {
+   "id": "tune-17",
+   "what": "Tune: Reed and Silver",
+   "maker": "Suno v6.1",
+   "made": "Between 14th and 15th December 2026, by the log",
+   "terms": "Suno. The user of a paid plan is given the rights. See tools.",
+   "source": "https://suno.com/song/9736d69b-72a2-444b-a386-68d2406fae1d",
+   "proof": "release/suno-score.json: link, hash of the download and hash of our levelled copy, which matches here. release/ART-TO-STEAM.md, Loop 49, names the Premier plan.",
+   "ai": "Made with AI",
+   "gaps": [
+    "suno-plan",
+    "suno-dates"
+   ],
+   "files": {
+    "audio/17-reed-and-silver.wav": "3245c7692a3af2f21f44a3e67f320f1b6553f5329888f6d24ad5fc08df96e69a",
+    "audio/stream/17-reed-and-silver.m4a": "ed0dd9076da513d1b7015f7c8bdd84ffd0a9d92ec20a5615ea9bf3643bcf42e8"
+   }
+  },
+  {
+   "id": "tune-18",
+   "what": "Tune: Three Mills Running",
+   "maker": "Suno v6.1",
+   "made": "Between 14th and 15th December 2026, by the log",
+   "terms": "Suno. The user of a paid plan is given the rights. See tools.",
+   "source": "https://suno.com/song/ec4014a8-1962-412a-8c5c-571e0ef115be",
+   "proof": "release/suno-score.json: link, hash of the download and hash of our levelled copy, which matches here. release/ART-TO-STEAM.md, Loop 49, names the Premier plan.",
+   "ai": "Made with AI",
+   "gaps": [
+    "suno-plan",
+    "suno-dates"
+   ],
+   "files": {
+    "audio/18-three-mills-running.wav": "0849e82ce8eb2c37b6ffe46ddeb5690feb2fd44a4bbc765780e43cd44b908ce5",
+    "audio/stream/18-three-mills-running.m4a": "eeae6c07544abcf13df177a0c921bd815266838478d0915364faecbc4d17fc0f"
+   }
+  },
+  {
+   "id": "tune-19",
+   "what": "Tune: When the Keeps Tremble",
+   "maker": "Suno v6.1",
+   "made": "Between 14th and 15th December 2026, by the log",
+   "terms": "Suno. The user of a paid plan is given the rights. See tools.",
+   "source": "https://suno.com/song/01e1d19c-fa24-4f7b-96e8-b72f313e5fa8",
+   "proof": "release/suno-score.json: link, hash of the download and hash of our levelled copy, which matches here. release/ART-TO-STEAM.md, Loop 49, names the Premier plan.",
+   "ai": "Made with AI",
+   "gaps": [
+    "suno-plan",
+    "suno-dates"
+   ],
+   "files": {
+    "audio/19-when-the-keeps-tremble.wav": "016c7d0b0b97cff98c94e67844abb3795e642f1f2afb34091fe337ab187abc1b",
+    "audio/stream/19-when-the-keeps-tremble.m4a": "f78dcc262039fc84ed0d479a0fd093d4c6c3c990f0ae936a2c479a86046a4872"
+   }
+  },
+  {
+   "id": "tune-20",
+   "what": "Tune: The Crumb Collector",
+   "maker": "Suno v6.1",
+   "made": "Between 14th and 15th December 2026, by the log",
+   "terms": "Suno. The user of a paid plan is given the rights. See tools.",
+   "source": "https://suno.com/song/408f862e-bff6-4980-9f03-a05637330887",
+   "proof": "release/suno-score.json: link, hash of the download and hash of our levelled copy, which matches here. release/ART-TO-STEAM.md, Loop 49, names the Premier plan.",
+   "ai": "Made with AI",
+   "gaps": [
+    "suno-plan",
+    "suno-dates"
+   ],
+   "files": {
+    "audio/20-the-crumb-collector.wav": "4fe74e8c9664eb652ad26c174de5be183175bbf6328ed023c3d92bfcd07f953b",
+    "audio/stream/20-the-crumb-collector.m4a": "dd1f5c2187bc83e722be0dacf8a16f51a2ed34f3f6917c2f44e014294e4d15df"
+   }
+  },
+  {
+   "id": "tune-21",
+   "what": "Tune: Half a Bun",
+   "maker": "Suno v6.1",
+   "made": "Between 14th and 15th December 2026, by the log",
+   "terms": "Suno. The user of a paid plan is given the rights. See tools.",
+   "source": "https://suno.com/song/f3a4b399-a337-43f4-956d-860c82d74578",
+   "proof": "release/suno-score.json: link, hash of the download and hash of our levelled copy, which matches here. release/ART-TO-STEAM.md, Loop 49, names the Premier plan.",
+   "ai": "Made with AI",
+   "gaps": [
+    "suno-plan",
+    "suno-dates"
+   ],
+   "files": {
+    "audio/21-half-a-bun.wav": "a80dd74edeef4ec4e6c9ab7cec20926fa43d641511eb53cfc244df500ba35604",
+    "audio/stream/21-half-a-bun.m4a": "f203af4609e104171445eeec2e87bc9eabca663cd375fb631f46528273b14c2a"
+   }
+  },
+  {
+   "id": "tune-22",
+   "what": "Tune: The Marshal Unmasked",
+   "maker": "Suno v6.1",
+   "made": "Between 14th and 15th December 2026, by the log",
+   "terms": "Suno. The user of a paid plan is given the rights. See tools.",
+   "source": "https://suno.com/song/de91f2e3-4c9e-43d9-8a14-5d53ed4c5546",
+   "proof": "release/suno-score.json: link, hash of the download and hash of our levelled copy, which matches here. release/ART-TO-STEAM.md, Loop 49, names the Premier plan.",
+   "ai": "Made with AI",
+   "gaps": [
+    "suno-plan",
+    "suno-dates"
+   ],
+   "files": {
+    "audio/22-the-marshal-unmasked.wav": "51c3047e0b60fc03096c9118031214c0a329f64cd20ae347fec7e81f7e912251",
+    "audio/stream/22-the-marshal-unmasked.m4a": "8a077a823549858319d045495140300de518adc0d367d4a30fbc16d46c71fdbb"
+   }
+  },
+  {
+   "id": "tune-23",
+   "what": "Tune: Room for One More",
+   "maker": "Suno v6.1",
+   "made": "Between 14th and 15th December 2026, by the log",
+   "terms": "Suno. The user of a paid plan is given the rights. See tools.",
+   "source": "https://suno.com/song/84165644-75b4-4fd8-9cf7-ed549616daa6",
+   "proof": "release/suno-score.json: link, hash of the download and hash of our levelled copy, which matches here. release/ART-TO-STEAM.md, Loop 49, names the Premier plan.",
+   "ai": "Made with AI",
+   "gaps": [
+    "suno-plan",
+    "suno-dates"
+   ],
+   "files": {
+    "audio/23-room-for-one-more.wav": "b8838edc74f12633b1c080eaccb2d1f5ff489834caedcd2a3b6e7410ad9bc14e",
+    "audio/stream/23-room-for-one-more.m4a": "76b0d31ff551f22b151924694259f447dfde923b5b1cecc59227f3a5da326b58"
+   }
+  },
+  {
+   "id": "herald",
+   "what": "The Herald: 33 recorded shouts",
+   "maker": "ElevenLabs Eleven v3, using \"Atlas\", a stock voice from its Voice Library",
+   "made": "22nd December 2026",
+   "terms": "Made on a paid plan, by our own record. See tools.",
+   "source": "release/voice/herald.json has the words, seed and hash of every shout.",
+   "proof": "The hashes here match release/voice/herald.json. The words are ours.",
+   "ai": "Made with AI, then treated by our own code",
+   "gaps": [
+    "voice-plan",
+    "shout-names"
+   ],
+   "files": {
+    "audio/herald/pielimanjaro.mp3": "dc5d5108257109b700dde728d4211f017965c161ee0346fb7639cb5743832420",
+    "audio/herald/double.mp3": "19059973a5c4396b5ba8f919ab2852bc69d6b9ad58baf3434fb8095f46285043",
+    "audio/herald/triple.mp3": "0cf599134a16a28805ac852aed5825a13cc7ec7b879aa078aa68f322353cdcb9",
+    "audio/herald/quadruple.mp3": "b1a7a37c13889221296abd8bb18a3393b0ac88d81f6a14f1ffa9b86b4849eeb3",
+    "audio/herald/custardgeddon.mp3": "9e14f09448a7be8b6bf6286805c46b09a8b32158d382b21fc09580b594c83a3a",
+    "audio/herald/boil.mp3": "52e0b56ac15782ed940810b626455ca4e4a90219ff0ba0389126d41f6809980c",
+    "audio/herald/boiling.mp3": "7a2f05c434ffdd6d28501af4e33314fd0901a3126b1c1426b7d7c4316e332f17",
+    "audio/herald/smoke.mp3": "a43ca2bce979384bf07665e7064baab2682aa53f9d9202a2674df71774bc3e0c",
+    "audio/herald/brigade.mp3": "8149bf6980942fedda647286812cb2138ae983bcf7c57d86d04fc39411b52821",
+    "audio/herald/curdled.mp3": "fdb201e035b197ac51b64099c059a798f1605e06e6f56494c4d6fc39ef6af5aa",
+    "audio/herald/stuffing.mp3": "a2a5ed72679f802f51250556a79e39f9b4021afcaeae20df208ffa78b96bf571",
+    "audio/herald/hendemonium.mp3": "3fa774fcab3f2e1962d6b90b9c075805cf6dc071b5225938bb221803b0670112",
+    "audio/herald/spoons.mp3": "5703475b957a39601457bea2e278cf08fc27aa4dc19e1bcaaaf44fa4fe4e19f8",
+    "audio/herald/raise.mp3": "6bcaa96a63aff5d36c084d8e4bcf197dc6506c56dbe4519d971275b099f1864a",
+    "audio/herald/polite.mp3": "f0b481e9a5c286c1d39d6b8337d41def8e2e793e02e00e792c201dc8839b4b27",
+    "audio/herald/duel.mp3": "c73661ed9c83b843285fbb3ec777b157c9c952ce79b55fc21d753a4acb6a069a",
+    "audio/herald/race.mp3": "b69849325049da1df869d1136d32730e9b8327a9f6aa4a049eae16ff585bd932",
+    "audio/herald/oven.mp3": "49e22b8a01bc9f2be9bd35f1c3bfdc9db3ee5ab3c0d85b16d4bc3771c985c2a5",
+    "audio/herald/roast.mp3": "e1be69e64a1d6cf8a305fcfac81b3fe0d1367bbfe2efbe3fe56506677c95c60f",
+    "audio/herald/gravy.mp3": "8e511890a54baeeb1693c2d61405666bd14a165b7c84ef622922d353287c84fd",
+    "audio/herald/orders.mp3": "18836cb309413b553338dcc9a2add70d35aeb29d3c910cf42a9044d32b90b83f",
+    "audio/herald/two.mp3": "e8f79f124d20b4044a4b4782355858ef94b8f4579a3519e70aae44cf90889257",
+    "audio/herald/win.mp3": "7401d8fcf8272a9f96b8839d2231206b4c9f47e29f4486a8ceed5457745b56b8",
+    "audio/herald/lose.mp3": "202af82ccae50e988f9606c63108500fb9755ab01fb78666b8f651451c82e9b6",
+    "audio/herald/level.mp3": "58e75eee6b3c51e3b736e77fc726feb66f047e375b75a7526f3e31b97ea5c805",
+    "audio/herald/ovenwon.mp3": "75817c53155b03276bd7d1f7fda1867657611f0e9afd414292681fbb54919216",
+    "audio/herald/goose.mp3": "7d2b4e564bdebfadec51395eabad56be7004ea5d1769301a1dfe062a7fd0f892",
+    "audio/herald/scored.mp3": "29a35ef015ecefb9b8b88ffcc2e514cf71a0604050abaa07b4e2fb49fc27ed91",
+    "audio/herald/conceded.mp3": "4ea07826a1f9de3ca42116cc4fecf10b9c22877cfd1a77b59bcd055279370fa1",
+    "audio/herald/won.mp3": "2fb2e0992d3f113d5c634dbcc594c2e005a203ae3a3aa150d06809cd8ad14eff",
+    "audio/herald/lost.mp3": "e8529d14069ff0f393e926ea6d6dc0da344f50a26359b902f84f8808823bd529",
+    "audio/herald/drawn.mp3": "c5588fd79c8d9fe2e8be83188287bf4806eaa5c49de7525eae5ee51681c2e607",
+    "audio/herald/minute.mp3": "5591d47e9b699b9a82d4673a9fc86071a5ceed9de23da9e7d6fb6441937eb579"
+   }
+  },
+  {
+   "id": "community-bakery-stall",
+   "what": "Picture of a community model: Harvest Market Bakery Stall",
+   "maker": "meishancui, on the Meshy community. We drew the picture from the model in Blender.",
+   "made": "Downloaded 23rd October 2026",
+   "terms": "CC0, as shown on the Meshy page on the date given",
+   "source": "https://www.meshy.ai/posts/019efdc7-39a1-7297-bb5d-accf1a657071",
+   "proof": "sprites/community/sources.json: maker, link and hash of the model.",
+   "ai": "Made from an AI model somebody else shared",
+   "community": "meishancui",
+   "gaps": [
+    "community-pages"
+   ],
+   "files": {
+    "sprites/community/bakery-stall.png": "1680301e54e633447409a347c43ebfabe2a3410ed7c0b90f670d60c2323c7e06"
+   }
+  },
+  {
+   "id": "community-bread-crate",
+   "what": "Picture of a community model: Crate of Fresh Bread",
+   "maker": "bigbro2236, on the Meshy community. We drew the picture from the model in Blender.",
+   "made": "Downloaded 23rd October 2026",
+   "terms": "CC0, as shown on the Meshy page on the date given",
+   "source": "https://www.meshy.ai/posts/0199f490-3c9b-7145-9e58-48d6ec287152",
+   "proof": "sprites/community/sources.json: maker, link and hash of the model.",
+   "ai": "Made from an AI model somebody else shared",
+   "community": "bigbro2236",
+   "gaps": [
+    "community-pages"
+   ],
+   "files": {
+    "sprites/community/bread-crate.png": "3e5714169a7d9873544d36df8801f49da64101e37cdbe968ea17b2324589a0aa"
+   }
+  },
+  {
+   "id": "community-solitude-tree",
+   "what": "Picture of a community model: Solitude Tree",
+   "maker": "Zahra, on the Meshy community. We drew the picture from the model in Blender.",
+   "made": "Downloaded 23rd October 2026",
+   "terms": "CC0, as shown on the Meshy page on the date given",
+   "source": "https://www.meshy.ai/posts/019a5320-5fbe-7efb-a9f8-baf780f737e8",
+   "proof": "sprites/community/sources.json: maker, link and hash of the model.",
+   "ai": "Made from an AI model somebody else shared",
+   "community": "Zahra",
+   "gaps": [
+    "community-pages"
+   ],
+   "files": {
+    "sprites/community/solitude-tree.png": "236b2f142035ab991dc1dd1a481fec9d71db97783179fb3593f738c5b67795dd"
+   }
+  },
+  {
+   "id": "community-bakery-house",
+   "what": "Picture of a community model: A stylized medieval bakery house, designed in a hand-painted fantasy art style.",
+   "maker": "sohaibblemka123, on the Meshy community. We drew the picture from the model in Blender.",
+   "made": "Downloaded 29th October 2026",
+   "terms": "CC0, as shown on the Meshy page on the date given",
+   "source": "https://www.meshy.ai/posts/01972630-f6c7-7534-96c0-5c42734d95b2",
+   "proof": "sprites/community/props-sources.json: maker, link and hash of the model.",
+   "ai": "Made from an AI model somebody else shared",
+   "community": "sohaibblemka123",
+   "gaps": [
+    "community-pages"
+   ],
+   "files": {
+    "sprites/community/bakery-house.png": "eb6d428edd6f576172292f5c3209c0e821c4219e99f0e40004e2cb84fed373f2"
+   }
+  },
+  {
+   "id": "community-chicken-coop",
+   "what": "Picture of a community model: medieval and vintage chicken coop, empty. stylized texture. wodden. made of wood",
+   "maker": "t-rexy, on the Meshy community. We drew the picture from the model in Blender.",
+   "made": "Downloaded 29th October 2026",
+   "terms": "CC0, as shown on the Meshy page on the date given",
+   "source": "https://www.meshy.ai/posts/01982f7d-bf76-7641-89ee-9fa9442a0172",
+   "proof": "sprites/community/props-sources.json: maker, link and hash of the model.",
+   "ai": "Made from an AI model somebody else shared",
+   "community": "t-rexy",
+   "gaps": [
+    "community-pages"
+   ],
+   "files": {
+    "sprites/community/chicken-coop.png": "1a1ed3ad7b2f74b0c12a7b19652e0e4897b3d312e6729d60fa4e5547ab8da133"
+   }
+  },
+  {
+   "id": "community-run-fence",
+   "what": "Picture of a community model: Wooden Barrier Fence",
+   "maker": "arq.thompson, on the Meshy community. We drew the picture from the model in Blender.",
+   "made": "Downloaded 29th October 2026",
+   "terms": "CC0, as shown on the Meshy page on the date given",
+   "source": "https://www.meshy.ai/posts/019bd3cd-e9a3-782e-b3e7-fe3f1fcc087c",
+   "proof": "sprites/community/props-sources.json: maker, link and hash of the model.",
+   "ai": "Made from an AI model somebody else shared",
+   "community": "arq.thompson",
+   "gaps": [
+    "community-pages"
+   ],
+   "files": {
+    "sprites/community/run-fence.png": "6e4de05b1a2b0ebb173d3affd68959b65eceb33da64eefed6c4415cd78f64dc8"
+   }
+  },
+  {
+   "id": "community-hedge",
+   "what": "Picture of a community model: Emerald Hedge",
+   "maker": "ccg3793, on the Meshy community. We drew the picture from the model in Blender.",
+   "made": "Downloaded 29th October 2026",
+   "terms": "CC0, as shown on the Meshy page on the date given",
+   "source": "https://www.meshy.ai/posts/019fba08-7aa0-7260-a949-e79a05d6791c",
+   "proof": "sprites/community/props-sources.json: maker, link and hash of the model.",
+   "ai": "Made from an AI model somebody else shared",
+   "community": "ccg3793",
+   "gaps": [
+    "community-pages"
+   ],
+   "files": {
+    "sprites/community/hedge.png": "af76b947c7c67447d26eac9006b480839821f0ef37bfef41f02ebc8a263dc9c1"
+   }
+  },
+  {
+   "id": "community-delivery-table",
+   "what": "Picture of a community model: Wooden Table",
+   "maker": "hiperc, on the Meshy community. We drew the picture from the model in Blender.",
+   "made": "Downloaded 29th October 2026",
+   "terms": "CC0, as shown on the Meshy page on the date given",
+   "source": "https://www.meshy.ai/posts/019740c4-465c-72d0-8963-71552d94461b",
+   "proof": "sprites/community/props-sources.json: maker, link and hash of the model.",
+   "ai": "Made from an AI model somebody else shared",
+   "community": "hiperc",
+   "gaps": [
+    "community-pages"
+   ],
+   "files": {
+    "sprites/community/delivery-table.png": "4f84acaa27f9406084de15a51f4c9d4f9575fa5b5d94eebba7e84bd2874b06b4"
+   }
+  },
+  {
+   "id": "community-bun-plate",
+   "what": "Picture of a community model: Bread Delight",
+   "maker": "cocodesigns, on the Meshy community. We drew the picture from the model in Blender.",
+   "made": "Downloaded 29th October 2026",
+   "terms": "CC0, as shown on the Meshy page on the date given",
+   "source": "https://www.meshy.ai/posts/019a46db-91a9-7769-b7b2-fc2ce4ad68ba",
+   "proof": "sprites/community/props-sources.json: maker, link and hash of the model.",
+   "ai": "Made from an AI model somebody else shared",
+   "community": "cocodesigns",
+   "gaps": [
+    "community-pages"
+   ],
+   "files": {
+    "sprites/community/bun-plate.png": "a4f5bdd3d07d8d2b5e43c2fc31885f64408b4dd63f1b40090ad441ee1671225a"
+   }
+  },
+  {
+   "id": "community-siege-bowl",
+   "what": "Picture of a community model: a ceramic bowl filled with fluffy white rice, soft texture, slightly heaped, rea",
+   "maker": "Allen_Chan, on the Meshy community. We drew the picture from the model in Blender.",
+   "made": "Downloaded 29th October 2026",
+   "terms": "CC0, as shown on the Meshy page on the date given",
+   "source": "https://www.meshy.ai/posts/01989d16-98d3-7f34-990f-dadccba553ac",
+   "proof": "sprites/community/props-sources.json: maker, link and hash of the model.",
+   "ai": "Made from an AI model somebody else shared",
+   "community": "Allen_Chan",
+   "gaps": [
+    "community-pages"
+   ],
+   "files": {
+    "sprites/community/siege-bowl.png": "48a66476247bca14b30230633024756580e3d804ac294437651d4bce34993f32"
+   }
+  },
+  {
+   "id": "community-siege-cart",
+   "what": "Picture of a community model: Wooden Toy Cart",
+   "maker": "HeumanAntunes, on the Meshy community. We drew the picture from the model in Blender.",
+   "made": "Downloaded 29th October 2026",
+   "terms": "CC0, as shown on the Meshy page on the date given",
+   "source": "https://www.meshy.ai/posts/0194bc79-87f3-7381-861f-e140758e07f1",
+   "proof": "sprites/community/props-sources.json: maker, link and hash of the model.",
+   "ai": "Made from an AI model somebody else shared",
+   "community": "HeumanAntunes",
+   "gaps": [
+    "community-pages"
+   ],
+   "files": {
+    "sprites/community/siege-cart.png": "9699e3101da859bff35aad411295556668f5210b0804da515d02287700e22040"
+   }
+  },
+  {
+   "id": "community-flour-sack",
+   "what": "Picture of a community model: Flour Sack Illustration",
+   "maker": "22906, on the Meshy community. We drew the picture from the model in Blender.",
+   "made": "Downloaded 29th October 2026",
+   "terms": "CC0, as shown on the Meshy page on the date given",
+   "source": "https://www.meshy.ai/posts/019927bd-7cea-73aa-983a-aea7f160ce63",
+   "proof": "sprites/community/props-sources.json: maker, link and hash of the model.",
+   "ai": "Made from an AI model somebody else shared",
+   "community": "22906",
+   "gaps": [
+    "community-pages"
+   ],
+   "files": {
+    "sprites/community/flour-sack.png": "983299affc9de763801538a6155732cd06f44bc61852879ae74722b1bfb2181d"
+   }
+  },
+  {
+   "id": "community-water-bucket",
+   "what": "Picture of a community model: Wooden Bucket",
+   "maker": "OG_Games, on the Meshy community. We drew the picture from the model in Blender.",
+   "made": "Downloaded 29th October 2026",
+   "terms": "CC0, as shown on the Meshy page on the date given",
+   "source": "https://www.meshy.ai/posts/019b4545-88b7-7ae5-a21b-4b788bfb523d",
+   "proof": "sprites/community/props-sources.json: maker, link and hash of the model.",
+   "ai": "Made from an AI model somebody else shared",
+   "community": "OG_Games",
+   "gaps": [
+    "community-pages"
+   ],
+   "files": {
+    "sprites/community/water-bucket.png": "5a811325191abc7a54f87165d2b5880279e5e7a624f19e2aa6d475d1736ee50e"
+   }
+  },
+  {
+   "id": "community-barricade",
+   "what": "Picture of a community model: Wooden Barrier",
+   "maker": "zak.t.thorpe, on the Meshy community. We drew the picture from the model in Blender.",
+   "made": "Downloaded 29th October 2026",
+   "terms": "CC0, as shown on the Meshy page on the date given",
+   "source": "https://www.meshy.ai/posts/01989626-7c67-775c-a2e6-003fe4b0864b",
+   "proof": "sprites/community/props-sources.json: maker, link and hash of the model.",
+   "ai": "Made from an AI model somebody else shared",
+   "community": "zak.t.thorpe",
+   "gaps": [
+    "community-pages"
+   ],
+   "files": {
+    "sprites/community/barricade.png": "382b888585ebf381fc15c0e8825468de8995ee354e12b6b385b94813c42ead3f"
+   }
+  },
+  {
+   "id": "community-mabel-cook",
+   "what": "Mabel, from the community model canteen lady",
+   "maker": "wis.domzcd, on the Meshy community. Rigged in Meshy on Josh's account, then drawn in Blender.",
+   "made": "Downloaded 23rd October 2026",
+   "terms": "CC0, as shown on the Meshy page on the date given. The rig was made on our own account.",
+   "source": "https://www.meshy.ai/posts/canteen-lady-01a1614f-6ff8-74bb-9b73-c26992535f6f",
+   "proof": "sprites/community/cooks-sources.json: maker, link, hash and the rig task.",
+   "ai": "Made from an AI model somebody else shared",
+   "community": "wis.domzcd",
+   "gaps": [
+    "community-pages",
+    "meshy-plan"
+   ],
+   "files": {
+    "sprites/community/mabel-cook.png": "4010cd84d2d2c9c09ef90831ffc371c1fdf8f6ea030a5619981f623593a8c55b"
+   }
+  },
+  {
+   "id": "community-alf-cook",
+   "what": "Alf, from the community model Baker's Delight",
+   "maker": "beingwallflower, on the Meshy community. Rigged in Meshy on Josh's account, then drawn in Blender.",
+   "made": "Downloaded 23rd October 2026",
+   "terms": "CC0, as shown on the Meshy page on the date given. The rig was made on our own account.",
+   "source": "https://www.meshy.ai/posts/019be467-8678-76d2-b883-3dcf4330d1fb",
+   "proof": "sprites/community/cooks-sources.json: maker, link, hash and the rig task.",
+   "ai": "Made from an AI model somebody else shared",
+   "community": "beingwallflower",
+   "gaps": [
+    "community-pages",
+    "meshy-plan"
+   ],
+   "files": {
+    "sprites/community/alf-cook.png": "553cfdbc6226a934901c9943774bd2075b3487ab96eb02dd0d2e6aa9e62be527"
+   }
+  },
+  {
+   "id": "community-pip-cook",
+   "what": "Pip, from the community model T-Pose Chef",
+   "maker": "ivan.morev, on the Meshy community. Rigged in Meshy on Josh's account, then drawn in Blender.",
+   "made": "Downloaded 29th October 2026",
+   "terms": "CC0, as shown on the Meshy page on the date given. The rig was made on our own account.",
+   "source": "https://www.meshy.ai/posts/019fde18-a13c-7ed4-8601-dffb91f980fc",
+   "proof": "sprites/community/cooks-sources.json: maker, link, hash and the rig task.",
+   "ai": "Made from an AI model somebody else shared",
+   "community": "ivan.morev",
+   "gaps": [
+    "community-pages",
+    "meshy-plan"
+   ],
+   "files": {
+    "sprites/community/pip-cook.png": "a5ab42c784e83d1853428b3f1d390fc31bcad3d628f55aa3b9fd982b86467c73"
+   }
+  },
+  {
+   "id": "community-walk",
+   "what": "The knights' walk, sampled from the community model Knight Defender T-pose. The model itself is not in the game.",
+   "maker": "bryarey, on the Meshy community. Rigged and walked in Meshy on Josh's account.",
+   "made": "Downloaded 23rd October 2026",
+   "terms": "CC0, as shown on the Meshy page on the date given. The walk was made on our own account.",
+   "source": "https://www.meshy.ai/posts/01964de9-75b0-786e-ba70-637191871712",
+   "proof": "sprites/community/motion-source.md.",
+   "ai": "Made from an AI model somebody else shared",
+   "community": "bryarey",
+   "usedIn": [
+    "sprites/knight.js",
+    "sprites/knight-open.js"
+   ],
+   "gaps": [
+    "community-pages",
+    "meshy-plan"
+   ],
+   "files": {}
+  },
+  {
+   "id": "community-notes",
+   "what": "Our notes on the community models",
+   "maker": "Ours",
+   "made": "In git by 29th October 2026",
+   "terms": "Our own work. Sparked FM Ltd.",
+   "source": "",
+   "proof": "git history",
+   "ai": "No",
+   "note": "LICENSE.txt names only sources.json. The other two lists sit beside it.",
+   "files": {
+    "sprites/community/sources.json": "435e59be34ec7d194b207e78a11c4c52538304b3b2528b5c63ea6a840d042824",
+    "sprites/community/props-sources.json": "cec0f7d3fa84a0b51fd30cdbde64cd524736d76ce060ecd929488286364f4e47",
+    "sprites/community/cooks-sources.json": "806dc92961e1eafea438c7aedbf0ca95f4def46780e47b6e0eb89d384f198186",
+    "sprites/community/LICENSE.txt": "83b3b280ed6ed8b15d9019bdcb7fe8331b7aa11104a204347dd47ed77eb942af"
+   }
+  },
+  {
+   "id": "community-cook-sheet",
+   "what": "Where each cook sits in their picture",
+   "maker": "Ours, by art/blender/pack_cook_sprites.py",
+   "made": "In git by 29th October 2026",
+   "terms": "Our own work. Sparked FM Ltd.",
+   "source": "art/blender/pack_cook_sprites.py",
+   "proof": "git history",
+   "ai": "Our own scripts draw it. AI assistants (Claude and Codex) helped write the scripts.",
+   "files": {
+    "sprites/community-cooks.js": "07fa1d5531652572f8a66cf3920e990bb0f5acac14053f93755dd954e8561f90"
+   }
+  },
+  {
+   "id": "model-seal",
+   "what": "The bakery seal",
+   "maker": "Meshy, smart topology T2.5, on Josh's account. The words asked for were ours.",
+   "made": "On or by 14th December 2026",
+   "terms": "Meshy. See tools.",
+   "source": "release/ART-TO-STEAM.md, Loop 01",
+   "proof": "The log and the model file. The task number is in the log.",
+   "ai": "Made with AI",
+   "shipped": false,
+   "usedIn": [
+    "game/bakery-seal.png",
+    "game/theft0.webp",
+    "game/theft1.webp",
+    "game/theft2.webp"
+   ],
+   "gaps": [
+    "meshy-plan"
+   ],
+   "files": {
+    "art/blender/bakery-seal.glb": "d433b06e0372374f9d8bb2b0e18483b3fd04bfa54b82c650b79b35ce0a415201"
+   }
+  },
+  {
+   "id": "model-toque",
+   "what": "The baker's hat",
+   "maker": "Meshy, smart topology T2.5, on Josh's account. The words asked for were ours.",
+   "made": "14th December 2026",
+   "terms": "Meshy. See tools.",
+   "source": "release/ART-TO-STEAM.md, Loop 07",
+   "proof": "The log and the model file. The task number is in the log.",
+   "ai": "Made with AI",
+   "shipped": false,
+   "usedIn": [
+    "game/armour-kit.js",
+    "game/bakery-cast.png"
+   ],
+   "gaps": [
+    "meshy-plan"
+   ],
+   "files": {
+    "art/blender/bakery-toque.glb": "dc401f466260990b2f3e974704fab80aa8a08f0dd4ef68a259fe379d10962338"
+   }
+  },
+  {
+   "id": "model-spoon",
+   "what": "The golden spoon",
+   "maker": "Meshy, smart topology T2.5, on Josh's account. The words asked for were ours.",
+   "made": "About 14th December 2026",
+   "terms": "Meshy. See tools.",
+   "source": "release/ART-TO-STEAM.md, Loop 19",
+   "proof": "The log and the model file. The task number is in the log.",
+   "ai": "Made with AI",
+   "shipped": false,
+   "usedIn": [
+    "game/armour-kit.js",
+    "game/theft0.webp",
+    "game/theft1.webp",
+    "game/theft2.webp",
+    "game/place.webp",
+    "game/claimed.webp",
+    "game/vacant.webp"
+   ],
+   "gaps": [
+    "meshy-plan"
+   ],
+   "files": {
+    "art/blender/golden-spoon.glb": "09ecf4b42e609a12b9342cc75feb6969820e66f9ceaf3d65cdc99b87d6ce0dba"
+   }
+  },
+  {
+   "id": "model-bell",
+   "what": "The supper bell",
+   "maker": "Meshy, smart topology T2.5, on Josh's account. The words asked for were ours.",
+   "made": "About 14th or 15th December 2026",
+   "terms": "Meshy. See tools.",
+   "source": "release/ART-TO-STEAM.md, Loop 30",
+   "proof": "The log and the model file.",
+   "ai": "Made with AI",
+   "shipped": false,
+   "usedIn": [
+    "game/harvest.png",
+    "game/gilded-models.js",
+    "art/keyart/home.webp",
+    "game/muster.webp",
+    "game/mantle.webp",
+    "game/war-table.webp",
+    "game/embers.webp"
+   ],
+   "gaps": [
+    "meshy-plan",
+    "meshy-two-ids"
+   ],
+   "files": {
+    "art/blender/supper-bell.glb": "0cc95451abbbc10da1aadec4e75264b94eb62c0ca376379f0ae63528bc32579d"
+   }
+  },
+  {
+   "id": "model-gate",
+   "what": "The guild gate",
+   "maker": "Meshy, smart topology T2.5, on Josh's account. The words asked for were ours.",
+   "made": "About 14th or 15th December 2026",
+   "terms": "Meshy. See tools.",
+   "source": "release/ART-TO-STEAM.md, Loop 37",
+   "proof": "The log and the model file.",
+   "ai": "Made with AI",
+   "shipped": false,
+   "usedIn": [
+    "game/lantern.png",
+    "game/gilded-models.js",
+    "art/keyart/home.webp",
+    "game/bastions.webp",
+    "game/pantry.webp",
+    "game/mantle.webp",
+    "game/field-guard.webp",
+    "game/field-banquet.webp",
+    "game/field-stirling.webp"
+   ],
+   "gaps": [
+    "meshy-plan",
+    "meshy-two-ids"
+   ],
+   "files": {
+    "art/blender/guild-gate.glb": "11a1a9f735cc6c6747fd763ba0aaeba80b37ff41a47c5be4266a59d0046041ba"
+   }
+  },
+  {
+   "id": "art-home",
+   "what": "The main menu picture and its podium",
+   "maker": "Our own Blender scenes",
+   "made": "In git by 21st December 2026",
+   "terms": "Our own work. Sparked FM Ltd.",
+   "source": "art/blender/terrace.py",
+   "proof": "The script, the git history and release/ART-TO-STEAM.md, Loop 53. An earlier menu picture (27th September 2026) came from art/blender/keyart.py. Neither came from an image tool.",
+   "ai": "Our own scripts draw it. AI assistants (Claude and Codex) helped write the scripts.",
+   "contains": [
+    "model-bell",
+    "model-gate"
+   ],
+   "files": {
+    "art/keyart/home.webp": "0606643ac55c668b828bedf33612225a0fa49fbc37da0a0b5199d1b1f6e59888",
+    "game/rostrum.png": "eb87d76b693418d64e924c118ad6332fdf6e4fba11bfb05d69cae6651e9f2ad9"
+   }
+  },
+  {
+   "id": "art-theft",
+   "what": "The spoon theft film, as 60 still frames",
+   "maker": "Our own Blender scenes",
+   "made": "About 14th December 2026",
+   "terms": "Our own work. Sparked FM Ltd.",
+   "source": "art/blender/seventh_film.py",
+   "proof": "The script renders these 60 frames and release/ART-TO-STEAM.md, Loop 19, describes doing it.",
+   "ai": "Our own scripts draw it. AI assistants (Claude and Codex) helped write the scripts.",
+   "contains": [
+    "model-seal",
+    "model-spoon"
+   ],
+   "files": {
+    "game/theft0.webp": "3e25f0a34de66418490b0407ca833cba456ccc81213e65343be6a41896124289",
+    "game/theft1.webp": "7db971c4b33f7a69672af093673f358201fed079f55a6831ac5faf4c3dc6f4f6",
+    "game/theft2.webp": "caaab38bb7b04f3e1b55e6534f6efa0e659f8341a572859cae4710ab4551e182"
+   }
+  },
+  {
+   "id": "art-angel-standard",
+   "what": "A house banner",
+   "maker": "Our own Blender scenes",
+   "made": "In git by 21st December 2026",
+   "terms": "Our own work. Sparked FM Ltd.",
+   "source": "art/blender/angel_standard.py",
+   "proof": "The script and the git history.",
+   "ai": "Our own scripts draw it. AI assistants (Claude and Codex) helped write the scripts.",
+   "files": {
+    "game/angel-standard.png": "60e47db9b734dc8f3ebff383f7ddd2e894890b8b7d2d06dbbf063e34a38ccfb0"
+   }
+  },
+  {
+   "id": "art-bakery-cast",
+   "what": "The bakery cooks, as a sheet",
+   "maker": "Our own Blender scenes",
+   "made": "In git by 21st December 2026",
+   "terms": "Our own work. Sparked FM Ltd.",
+   "source": "art/blender/bakery_cast.py",
+   "proof": "The script and the git history.",
+   "ai": "Our own scripts draw it. AI assistants (Claude and Codex) helped write the scripts.",
+   "contains": [
+    "model-toque"
+   ],
+   "files": {
+    "game/bakery-cast.png": "9cc5324f370a7e31422e1b57532031b107c1aa48b60d6fafedabfdfa00d733d6"
+   }
+  },
+  {
+   "id": "art-bakery-seal",
+   "what": "The bakery seal",
+   "maker": "Our own Blender scenes",
+   "made": "In git by 21st December 2026",
+   "terms": "Our own work. Sparked FM Ltd.",
+   "source": "art/blender/bakery_seal.py",
+   "proof": "The script and the git history.",
+   "ai": "Our own scripts draw it. AI assistants (Claude and Codex) helped write the scripts.",
+   "contains": [
+    "model-seal"
+   ],
+   "files": {
+    "game/bakery-seal.png": "857d73cc9836b3c9e5fb9baaab9bcfb7ac55fd20399399c23f3e480e11e83980"
+   }
+  },
+  {
+   "id": "art-bastions",
+   "what": "The keeps",
+   "maker": "Our own Blender scenes",
+   "made": "In git by 21st December 2026",
+   "terms": "Our own work. Sparked FM Ltd.",
+   "source": "art/blender/bastions.py",
+   "proof": "The script and the git history.",
+   "ai": "Our own scripts draw it. AI assistants (Claude and Codex) helped write the scripts.",
+   "contains": [
+    "model-gate"
+   ],
+   "files": {
+    "game/bastions.webp": "410401a2bfaeea5850d508d2e48ae3fc863a9d939e6378c46f9ad14cf7b9d829"
+   }
+  },
+  {
+   "id": "art-cannon",
+   "what": "The cannon, step by step",
+   "maker": "Our own Blender scenes",
+   "made": "In git by 22nd December 2026",
+   "terms": "Our own work. Sparked FM Ltd.",
+   "source": "art/blender/cannon_flight.py",
+   "proof": "The script and the git history.",
+   "ai": "Our own scripts draw it. AI assistants (Claude and Codex) helped write the scripts.",
+   "files": {
+    "game/cannon-flight.webp": "884617ce22812fecfc416cb983ea594213e1baed68a7e6a72f82d0c139568be6"
+   }
+  },
+  {
+   "id": "art-causeway",
+   "what": "The causeway",
+   "maker": "Our own Blender scenes",
+   "made": "In git by 21st December 2026",
+   "terms": "Our own work. Sparked FM Ltd.",
+   "source": "art/blender/causeway.py",
+   "proof": "The script and the git history.",
+   "ai": "Our own scripts draw it. AI assistants (Claude and Codex) helped write the scripts.",
+   "files": {
+    "game/causeway.webp": "9ac4276510ab8abfcb7a7a5a93a2d1b441cc35aaac2e6f85ae2f0f5a74cc5aba"
+   }
+  },
+  {
+   "id": "art-chamber",
+   "what": "Two film sets",
+   "maker": "Our own Blender scenes",
+   "made": "In git by 21st December 2026",
+   "terms": "Our own work. Sparked FM Ltd.",
+   "source": "art/blender/chamber.py",
+   "proof": "The script and the git history.",
+   "ai": "Our own scripts draw it. AI assistants (Claude and Codex) helped write the scripts.",
+   "files": {
+    "game/dais-stage.webp": "345cf8e53d12684257fd198529fa25b8f3aa40e1da36353e1db35c2231231939",
+    "game/pantry-stage.webp": "87d416353489dc1a9f9f3a63d9a13206c5d0e4a0d2cff3abfb212240c4283cb3"
+   }
+  },
+  {
+   "id": "art-chapters",
+   "what": "The eight chapter portraits",
+   "maker": "Our own Blender scenes",
+   "made": "In git by 21st December 2026",
+   "terms": "Our own work. Sparked FM Ltd.",
+   "source": "art/blender/chapter_portraits.py",
+   "proof": "The script, which poses the game's own 3D models, and the git history.",
+   "ai": "Our own scripts draw it. AI assistants (Claude and Codex) helped write the scripts.",
+   "files": {
+    "game/chapter-banquet.webp": "36529c6d1f52f64e1641445161bed9ba1c5248676db71b3a11c85f21305d4846",
+    "game/chapter-biscuit.webp": "26fd3725d0d70dbc23f7546c20a6b9823bd5e6065bf63f1a855bc3bd10e126c3",
+    "game/chapter-bridge.webp": "8539e1f6f3eb4539421018d26934faa4c8230b42babd94086024204686ece8b8",
+    "game/chapter-guard.webp": "7db06a187f58a26a26671ba969637447ea3599a6b17f7d770c83805626f0e25b",
+    "game/chapter-puddings.webp": "00e251eaf2bdf46e40bf82d5833dcc1b2cdc50696ee36a543dd24ea94713986a",
+    "game/chapter-rind.webp": "eaa483c6e74a86a4319606d11210de3cb91f736509fdf2b0596c86eb7372f214",
+    "game/chapter-steve.webp": "318f045473f87815810fa7798d3f21e926ac555ff77859a0f2770f57fe7acb6c",
+    "game/chapter-stirling.webp": "5499c45b17d5c6b895d7be00557cb04f032595b87b9fd103887c8b2384f6425a"
+   }
+  },
+  {
+   "id": "art-company-hall",
+   "what": "Niches in the hall",
+   "maker": "Our own Blender scenes",
+   "made": "In git by 21st December 2026",
+   "terms": "Our own work. Sparked FM Ltd.",
+   "source": "art/blender/company.py",
+   "proof": "The script and the git history.",
+   "ai": "Our own scripts draw it. AI assistants (Claude and Codex) helped write the scripts.",
+   "contains": [
+    "model-spoon"
+   ],
+   "files": {
+    "game/claimed.webp": "3b3cfcae614bc0bfc1304c8c6015f696c686480532d3f390fd00e741d9724df5",
+    "game/vacant.webp": "0f59641f16d3b871150607748004bc78e815d61d5cb615fee8b553c41d550ee6"
+   }
+  },
+  {
+   "id": "art-company",
+   "what": "The banquet company, as a sheet",
+   "maker": "Our own Blender scenes",
+   "made": "In git by 21st December 2026",
+   "terms": "Our own work. Sparked FM Ltd.",
+   "source": "release/ART-TO-STEAM.md, Loop 36",
+   "proof": "The log says Blender drew the seven court characters.",
+   "ai": "Our own scripts draw it. AI assistants (Claude and Codex) helped write the scripts.",
+   "gaps": [
+    "picture-scripts"
+   ],
+   "files": {
+    "game/company.png": "e78f7d991972a6bb55381c2da5f4e83b52eb277addf55eba68569c7521f0d692"
+   }
+  },
+  {
+   "id": "art-court",
+   "what": "Buildings and trees",
+   "maker": "Our own Blender scenes",
+   "made": "In git by 21st December 2026",
+   "terms": "Our own work. Sparked FM Ltd.",
+   "source": "art/blender/court.py",
+   "proof": "The script and release/ART-TO-STEAM.md, Loop 25.",
+   "ai": "Our own scripts draw it. AI assistants (Claude and Codex) helped write the scripts.",
+   "files": {
+    "game/court.png": "a42db691d2cef00c66d8e77884e2e6ee90a96ef50be77f794af436049e273f10"
+   }
+  },
+  {
+   "id": "art-crossing",
+   "what": "The crossing",
+   "maker": "Our own Blender scenes",
+   "made": "In git by 21st December 2026",
+   "terms": "Our own work. Sparked FM Ltd.",
+   "source": "art/blender/crossing.py",
+   "proof": "The script and the git history.",
+   "ai": "Our own scripts draw it. AI assistants (Claude and Codex) helped write the scripts.",
+   "files": {
+    "game/crossing.webp": "819545af47588e26f5fbf6daee26e7c7f489eb8625505bcfefd6952191f3c8e3"
+   }
+  },
+  {
+   "id": "art-cutbanks",
+   "what": "River banks",
+   "maker": "Our own Blender scenes",
+   "made": "In git by 21st December 2026",
+   "terms": "Our own work. Sparked FM Ltd.",
+   "source": "art/blender/field.py, art/blender/cutbanks.py",
+   "proof": "The script and the git history.",
+   "ai": "Our own scripts draw it. AI assistants (Claude and Codex) helped write the scripts.",
+   "files": {
+    "game/cutbanks.webp": "c684a4d8debec37c9c7dd577eccb77266be876015f59d0a4ed93990b8c8a93b1"
+   }
+  },
+  {
+   "id": "art-doorways",
+   "what": "Doorways",
+   "maker": "Our own Blender scenes",
+   "made": "In git by 21st December 2026",
+   "terms": "Our own work. Sparked FM Ltd.",
+   "source": "art/blender/doorways.py",
+   "proof": "The script and the git history.",
+   "ai": "Our own scripts draw it. AI assistants (Claude and Codex) helped write the scripts.",
+   "files": {
+    "game/doorways.webp": "718f78e25aa06780a1405d8a8f0762aebf71d9b35004907bbf1a2f196d5a6b0c"
+   }
+  },
+  {
+   "id": "art-eaves",
+   "what": "Roof edges",
+   "maker": "Our own Blender scenes",
+   "made": "In git by 21st December 2026",
+   "terms": "Our own work. Sparked FM Ltd.",
+   "source": "art/blender/field.py, art/blender/eaves.py",
+   "proof": "The script and the git history.",
+   "ai": "Our own scripts draw it. AI assistants (Claude and Codex) helped write the scripts.",
+   "files": {
+    "game/eaves.webp": "bc55266fb0cfe9e3a1356fb502e514c33eaefa4e436753f0347d3a96a18f41b4"
+   }
+  },
+  {
+   "id": "art-embers",
+   "what": "The oven embers",
+   "maker": "Our own Blender scenes",
+   "made": "In git by 21st December 2026",
+   "terms": "Our own work. Sparked FM Ltd.",
+   "source": "art/blender/embers.py",
+   "proof": "The script and the git history.",
+   "ai": "Our own scripts draw it. AI assistants (Claude and Codex) helped write the scripts.",
+   "contains": [
+    "model-bell"
+   ],
+   "files": {
+    "game/embers.webp": "2034bf40b1e3da24f37eed18fa547e3673845d884c62ce1e69b8b954ed2f1a6f"
+   }
+  },
+  {
+   "id": "art-fittings",
+   "what": "Floor fittings",
+   "maker": "Our own Blender scenes",
+   "made": "In git by 22nd December 2026",
+   "terms": "Our own work. Sparked FM Ltd.",
+   "source": "art/blender/fittings.py",
+   "proof": "The script and the git history.",
+   "ai": "Our own scripts draw it. AI assistants (Claude and Codex) helped write the scripts.",
+   "files": {
+    "game/fittings.webp": "da38c6d31edff6101690dbca62290293623b313fa8169db257d86decaf8f3bc6"
+   }
+  },
+  {
+   "id": "art-ford-sails",
+   "what": "Sails over the ford",
+   "maker": "Our own Blender scenes",
+   "made": "In git by 21st December 2026",
+   "terms": "Our own work. Sparked FM Ltd.",
+   "source": "art/blender/ford_sails.py",
+   "proof": "The script and the git history.",
+   "ai": "Our own scripts draw it. AI assistants (Claude and Codex) helped write the scripts.",
+   "files": {
+    "game/ford-sails.png": "b47c65813f68527b45a83aff0144e47d84d23b51c6c6efd50a0c6191e2a0456b"
+   }
+  },
+  {
+   "id": "art-frieze",
+   "what": "The city frieze",
+   "maker": "Our own Blender scenes",
+   "made": "In git by 21st December 2026",
+   "terms": "Our own work. Sparked FM Ltd.",
+   "source": "art/blender/field.py, art/blender/frieze.py",
+   "proof": "The script and the git history.",
+   "ai": "Our own scripts draw it. AI assistants (Claude and Codex) helped write the scripts.",
+   "files": {
+    "game/frieze.webp": "ee5a106801c337c1d0d3b5eddc93ed4c1709650ee261afca6c8c5ec43d67959f"
+   }
+  },
+  {
+   "id": "art-great-hall",
+   "what": "The great hall",
+   "maker": "Our own Blender scenes",
+   "made": "In git by 21st December 2026",
+   "terms": "Our own work. Sparked FM Ltd.",
+   "source": "art/blender/great_hall.py",
+   "proof": "The script and the git history.",
+   "ai": "Our own scripts draw it. AI assistants (Claude and Codex) helped write the scripts.",
+   "files": {
+    "game/great-hall.webp": "dc9850be15dd315ad16ea951282b081616956bbc314d90c959749d50d5877ec8"
+   }
+  },
+  {
+   "id": "art-hall-plinth",
+   "what": "The hall plinth",
+   "maker": "Our own Blender scenes",
+   "made": "In git by 21st December 2026",
+   "terms": "Our own work. Sparked FM Ltd.",
+   "source": "art/blender/hall_plinth.py",
+   "proof": "The script and the git history.",
+   "ai": "Our own scripts draw it. AI assistants (Claude and Codex) helped write the scripts.",
+   "files": {
+    "game/hall-plinth.png": "9c6772683d32a2f40b3a71cff830606988f0a724ec96bfa82440193368887695"
+   }
+  },
+  {
+   "id": "art-harvest",
+   "what": "Harvest props and the supper bell",
+   "maker": "Our own Blender scenes",
+   "made": "In git by 21st December 2026",
+   "terms": "Our own work. Sparked FM Ltd.",
+   "source": "art/blender/harvest.py",
+   "proof": "The script and the git history.",
+   "ai": "Our own scripts draw it. AI assistants (Claude and Codex) helped write the scripts.",
+   "contains": [
+    "model-bell"
+   ],
+   "files": {
+    "game/harvest.png": "19b9e780a0135357f05a21d17ebcb475964ca2ad02b3086f4602e6e3523fa5d0"
+   }
+  },
+  {
+   "id": "art-hatches",
+   "what": "Hen house hatches",
+   "maker": "Our own Blender scenes",
+   "made": "In git by 22nd December 2026",
+   "terms": "Our own work. Sparked FM Ltd.",
+   "source": "art/blender/henhouse.py",
+   "proof": "The script and the git history.",
+   "ai": "Our own scripts draw it. AI assistants (Claude and Codex) helped write the scripts.",
+   "files": {
+    "game/hatches.webp": "b37cbc7d4f40616de0ab318c735125ce5458050644b88166ae64fbf0fdad83cb",
+    "game/hatch-brace.webp": "de34850e30f503d33375813790e828a4c5420944a0315bc26f91c43d5f94468c"
+   }
+  },
+  {
+   "id": "art-hearth",
+   "what": "The hearth",
+   "maker": "Our own Blender scenes",
+   "made": "In git by 21st December 2026",
+   "terms": "Our own work. Sparked FM Ltd.",
+   "source": "art/blender/hearth.py",
+   "proof": "The script and the git history.",
+   "ai": "Our own scripts draw it. AI assistants (Claude and Codex) helped write the scripts.",
+   "files": {
+    "game/hearth.png": "ac859cb7e2d37dac24a91887da759f46d0d1ba5f84ccbe929be8042a6e37bf84"
+   }
+  },
+  {
+   "id": "art-mabels-hearth",
+   "what": "Mabel's hearth",
+   "maker": "Our own Blender scenes",
+   "made": "In git by 21st December 2026",
+   "terms": "Our own work. Sparked FM Ltd.",
+   "source": "art/blender/mabels_hearth.py",
+   "proof": "The script and the git history.",
+   "ai": "Our own scripts draw it. AI assistants (Claude and Codex) helped write the scripts.",
+   "files": {
+    "game/hearth.webp": "cd787478e7da2bf2641af5c3410ce0eb731943f7fd898577c93f500995d7741e"
+   }
+  },
+  {
+   "id": "art-medals",
+   "what": "The Herald's medals",
+   "maker": "Our own Blender scenes",
+   "made": "In git by 22nd December 2026",
+   "terms": "Our own work. Sparked FM Ltd.",
+   "source": "art/blender/herald_medals.py",
+   "proof": "The script and the git history.",
+   "ai": "Our own scripts draw it. AI assistants (Claude and Codex) helped write the scripts.",
+   "files": {
+    "game/herald-medals.webp": "a953d5e3a791807466611ae7c5452dca7299a66677687a424a57bf2e1640ec00"
+   }
+  },
+  {
+   "id": "art-honours",
+   "what": "Laurels and the vigil",
+   "maker": "Our own Blender scenes",
+   "made": "In git by 21st December 2026",
+   "terms": "Our own work. Sparked FM Ltd.",
+   "source": "art/blender/honours.py",
+   "proof": "The script and the git history.",
+   "ai": "Our own scripts draw it. AI assistants (Claude and Codex) helped write the scripts.",
+   "files": {
+    "game/laurels.webp": "b5b26f1f28764f7400df28ed0a1a46960e3c554424389d68dbc0981402a27f71",
+    "game/vigil.webp": "71f872dd1b9dcffb87f725023165288d172566c1183d732ecdc1041e47ca0363"
+   }
+  },
+  {
+   "id": "art-inlays",
+   "what": "Floor inlays",
+   "maker": "Our own Blender scenes",
+   "made": "In git by 21st December 2026",
+   "terms": "Our own work. Sparked FM Ltd.",
+   "source": "art/blender/inlays.py",
+   "proof": "The script and the git history.",
+   "ai": "Our own scripts draw it. AI assistants (Claude and Codex) helped write the scripts.",
+   "files": {
+    "game/inlays.png": "74e3defc6439477244047213fb561d69b6d54fdd41db458bc45e260cb964faa2"
+   }
+  },
+  {
+   "id": "art-joinery",
+   "what": "Woodwork",
+   "maker": "Our own Blender scenes",
+   "made": "In git by 21st December 2026",
+   "terms": "Our own work. Sparked FM Ltd.",
+   "source": "art/blender/joinery.py",
+   "proof": "The script and the git history.",
+   "ai": "Our own scripts draw it. AI assistants (Claude and Codex) helped write the scripts.",
+   "files": {
+    "game/joinery.png": "6d2a7369edda3c0149f55a638e4cc1e955905c8d69f284ee36c54e9562b00445"
+   }
+  },
+  {
+   "id": "art-build-kits",
+   "what": "Build kits",
+   "maker": "Our own Blender scenes",
+   "made": "In git by 21st December 2026",
+   "terms": "Our own work. Sparked FM Ltd.",
+   "source": "art/blender/build_kits.py",
+   "proof": "The script and the git history.",
+   "ai": "Our own scripts draw it. AI assistants (Claude and Codex) helped write the scripts.",
+   "files": {
+    "game/joinery.webp": "bfa7656ecbd81bd31d6fb23fe823a361e71a13f4acc58931acbcb24b3ddba033"
+   }
+  },
+  {
+   "id": "art-lantern",
+   "what": "Masonry, lanterns and gates",
+   "maker": "Our own Blender scenes",
+   "made": "In git by 21st December 2026",
+   "terms": "Our own work. Sparked FM Ltd.",
+   "source": "art/blender/lantern.py",
+   "proof": "The script and the git history.",
+   "ai": "Our own scripts draw it. AI assistants (Claude and Codex) helped write the scripts.",
+   "contains": [
+    "model-gate"
+   ],
+   "files": {
+    "game/lantern.png": "36ee77965fd251e056ae2f73d31428e6b89c9f07cdaf905e907263f292d406e9"
+   }
+  },
+  {
+   "id": "art-saucer",
+   "what": "The last loaf",
+   "maker": "Our own Blender scenes",
+   "made": "In git by 21st December 2026",
+   "terms": "Our own work. Sparked FM Ltd.",
+   "source": "art/blender/last_loaf.py",
+   "proof": "The script and the git history.",
+   "ai": "Our own scripts draw it. AI assistants (Claude and Codex) helped write the scripts.",
+   "files": {
+    "game/saucer.webp": "86f0f58bae23ecfcdf5a313ca90936e7d744c0e510deba73546ab4e18013fb1d"
+   }
+  },
+  {
+   "id": "art-mantle",
+   "what": "The mantle",
+   "maker": "Our own Blender scenes",
+   "made": "In git by 21st December 2026",
+   "terms": "Our own work. Sparked FM Ltd.",
+   "source": "art/blender/field.py, art/blender/mantle.py",
+   "proof": "The script and the git history.",
+   "ai": "Our own scripts draw it. AI assistants (Claude and Codex) helped write the scripts.",
+   "contains": [
+    "model-bell",
+    "model-gate"
+   ],
+   "files": {
+    "game/mantle.webp": "cae842f1eb71a4d17e45089d3dfffeb5a6d3a48a7ccfe4172e3f9e72fa6b98cc"
+   }
+  },
+  {
+   "id": "art-memories",
+   "what": "Two memories",
+   "maker": "Our own Blender scenes",
+   "made": "In git by 21st December 2026",
+   "terms": "Our own work. Sparked FM Ltd.",
+   "source": "art/blender/memories.py",
+   "proof": "The script and the git history.",
+   "ai": "Our own scripts draw it. AI assistants (Claude and Codex) helped write the scripts.",
+   "files": {
+    "game/memory-winter.webp": "ef45736f4398574a7a2069af5a8ecad82519f6ae281a49df9c3b242d3bb4cbf3",
+    "game/memory-step.webp": "98635777b12a24af11416d90e97b9dd2af535680bda801422ef56d761d48c9f5"
+   }
+  },
+  {
+   "id": "art-muster",
+   "what": "The muster",
+   "maker": "Our own Blender scenes",
+   "made": "In git by 21st December 2026",
+   "terms": "Our own work. Sparked FM Ltd.",
+   "source": "art/blender/muster.py",
+   "proof": "The script and the git history.",
+   "ai": "Our own scripts draw it. AI assistants (Claude and Codex) helped write the scripts.",
+   "contains": [
+    "model-bell"
+   ],
+   "files": {
+    "game/muster.webp": "58215876d4fa0aca3f2d25ed69d4cd4d3c3acdffd27ef8520172802c7cbf8b50"
+   }
+  },
+  {
+   "id": "art-night-recipes",
+   "what": "Night recipe cards",
+   "maker": "Our own Blender scenes",
+   "made": "In git by 22nd December 2026",
+   "terms": "Our own work. Sparked FM Ltd.",
+   "source": "art/blender/night_recipes.py, art/blender/pack_night_recipes.py",
+   "proof": "The script and the git history.",
+   "ai": "Our own scripts draw it. AI assistants (Claude and Codex) helped write the scripts.",
+   "files": {
+    "game/night-recipes.webp": "7c60a6fa3859583adb48888276a36d006319a22c7f2a2416da5fe6f77d5aef08"
+   }
+  },
+  {
+   "id": "art-recipes",
+   "what": "Recipe cards",
+   "maker": "Our own Blender scenes",
+   "made": "In git by 21st December 2026",
+   "terms": "Our own work. Sparked FM Ltd.",
+   "source": "art/blender/recipes.py",
+   "proof": "The script and the git history.",
+   "ai": "Our own scripts draw it. AI assistants (Claude and Codex) helped write the scripts.",
+   "files": {
+    "game/recipes.webp": "04f03d27d25d17f625b88b31610cb06ad3a12961c638b313b49a02248344fcf1"
+   }
+  },
+  {
+   "id": "art-night-shift",
+   "what": "The night shift and the supper table",
+   "maker": "Our own Blender scenes",
+   "made": "In git by 21st December 2026",
+   "terms": "Our own work. Sparked FM Ltd.",
+   "source": "art/blender/night_shift.py",
+   "proof": "The script and the git history.",
+   "ai": "Our own scripts draw it. AI assistants (Claude and Codex) helped write the scripts.",
+   "files": {
+    "game/night-shift.webp": "c149e6c97000be4f84d78c2dc65fadbfd8e2637c527e83e4a0c2f33dad46ccb9",
+    "game/supper-table.webp": "5faf475e6130c6519cd6b69445cbcb4f988a4b7f69e89a401923275b902e43e3"
+   }
+  },
+  {
+   "id": "art-oven-watch",
+   "what": "The oven at night",
+   "maker": "Our own Blender scenes",
+   "made": "In git by 21st December 2026",
+   "terms": "Our own work. Sparked FM Ltd.",
+   "source": "art/blender/oven_watch.py",
+   "proof": "The script and the git history.",
+   "ai": "Our own scripts draw it. AI assistants (Claude and Codex) helped write the scripts.",
+   "files": {
+    "game/oven-watch.webp": "c3d8668fd187cf44cbd3d64256e1a756be39b981fc1459b0ebd9344b9c11a21b"
+   }
+  },
+  {
+   "id": "art-oven-workshop",
+   "what": "The oven workshop",
+   "maker": "Our own Blender scenes",
+   "made": "In git by 21st December 2026",
+   "terms": "Our own work. Sparked FM Ltd.",
+   "source": "art/blender/oven_workshop.py",
+   "proof": "The script and the git history.",
+   "ai": "Our own scripts draw it. AI assistants (Claude and Codex) helped write the scripts.",
+   "files": {
+    "game/oven-workshop.webp": "212772888f2ad8405f148ba476d0390de1ccec847192370d41c151178f5ff57b"
+   }
+  },
+  {
+   "id": "art-palfrey",
+   "what": "Bramble the horse",
+   "maker": "Our own Blender scenes",
+   "made": "In git by 21st December 2026",
+   "terms": "Our own work. Sparked FM Ltd.",
+   "source": "art/blender/palfrey.py",
+   "proof": "The script and the git history.",
+   "ai": "Our own scripts draw it. AI assistants (Claude and Codex) helped write the scripts.",
+   "files": {
+    "game/palfrey.png": "ee76cfa3aea3a567a3c19ea29cb7a8975c045a273ffd45947e6315b5ef6ce9a1"
+   }
+  },
+  {
+   "id": "art-pantry",
+   "what": "The pantry",
+   "maker": "Our own Blender scenes",
+   "made": "In git by 21st December 2026",
+   "terms": "Our own work. Sparked FM Ltd.",
+   "source": "art/blender/pantry.py",
+   "proof": "The script and the git history.",
+   "ai": "Our own scripts draw it. AI assistants (Claude and Codex) helped write the scripts.",
+   "contains": [
+    "model-gate"
+   ],
+   "files": {
+    "game/pantry.webp": "d1797942204499681310d08db83172cd8c0a6a6407796ed0aca9ed9550474420"
+   }
+  },
+  {
+   "id": "art-kitchens",
+   "what": "Everything in High Tea and The Cold Shoulder that is not a floor",
+   "maker": "Our own Blender scenes",
+   "made": "December 2026, for Beta 149",
+   "terms": "Our own work. Sparked FM Ltd.",
+   "source": "art/blender/kitchens.py",
+   "proof": "The script and the git history.",
+   "ai": "Our own scripts draw it. AI assistants (Claude and Codex) helped write the scripts.",
+   "files": {
+    "game/kitchens.webp": "3ae5ca59837eb38a66bf67f1d57a469fff5a68f5c5613aca29c708f3dc34273a"
+   }
+  },
+  {
+   "id": "art-paving",
+   "what": "Paving",
+   "maker": "Our own Blender scenes",
+   "made": "In git by 21st December 2026",
+   "terms": "Our own work. Sparked FM Ltd.",
+   "source": "art/blender/paving.py",
+   "proof": "The script and the git history.",
+   "ai": "Our own scripts draw it. AI assistants (Claude and Codex) helped write the scripts.",
+   "files": {
+    "game/paving.png": "cd63e9c9d0f8931d4b027c3dadf86262e993e5ad8306c91fdf565a8bed294707"
+   }
+  },
+  {
+   "id": "art-place",
+   "what": "A place at the table",
+   "maker": "Our own Blender scenes",
+   "made": "In git by 21st December 2026",
+   "terms": "Our own work. Sparked FM Ltd.",
+   "source": "art/blender/field.py, art/blender/place.py",
+   "proof": "The script and the git history.",
+   "ai": "Our own scripts draw it. AI assistants (Claude and Codex) helped write the scripts.",
+   "contains": [
+    "model-spoon"
+   ],
+   "files": {
+    "game/place.webp": "c73045fa78e8710740ae9149ff027ebe54727706468c6a73ce157c5c6e6db2d6"
+   }
+  },
+  {
+   "id": "art-press",
+   "what": "Pressed surfaces",
+   "maker": "Our own Blender scenes",
+   "made": "In git by 21st December 2026",
+   "terms": "Our own work. Sparked FM Ltd.",
+   "source": "art/blender/press.py",
+   "proof": "The script and the git history.",
+   "ai": "Our own scripts draw it. AI assistants (Claude and Codex) helped write the scripts.",
+   "files": {
+    "game/press.png": "581bd81a4bd0a8dfea197f455357c583a23c971413d4303e877edbb73b0ba4e4"
+   }
+  },
+  {
+   "id": "art-quarter",
+   "what": "The bakery and the locks",
+   "maker": "Our own Blender scenes",
+   "made": "In git by 21st December 2026",
+   "terms": "Our own work. Sparked FM Ltd.",
+   "source": "art/blender/quarter.py",
+   "proof": "The script and the git history.",
+   "ai": "Our own scripts draw it. AI assistants (Claude and Codex) helped write the scripts.",
+   "files": {
+    "game/stage-bakery.webp": "9761e8b1361781fe39fa4e826cd485102e91a4b18d19365626af98142c7a3d18",
+    "game/stage-locks.webp": "58f437fd23f4adb1f7ae94a7669335408ac5f2bb1c6f11f95fb92e2688f186bd"
+   }
+  },
+  {
+   "id": "art-shed",
+   "what": "The timber mill",
+   "maker": "Our own Blender scenes",
+   "made": "In git by 21st December 2026",
+   "terms": "Our own work. Sparked FM Ltd.",
+   "source": "art/blender/shed.py",
+   "proof": "The script and the git history.",
+   "ai": "Our own scripts draw it. AI assistants (Claude and Codex) helped write the scripts.",
+   "files": {
+    "game/shed.webp": "ec8cf80718953ab42358983593308bb8b82692dbb4ff186e6c36f624c1ac8e7e"
+   }
+  },
+  {
+   "id": "art-yard",
+   "what": "The yard",
+   "maker": "Our own Blender scenes",
+   "made": "In git by 21st December 2026",
+   "terms": "Our own work. Sparked FM Ltd.",
+   "source": "art/blender/fletching.py",
+   "proof": "The script and the git history.",
+   "ai": "Our own scripts draw it. AI assistants (Claude and Codex) helped write the scripts.",
+   "files": {
+    "game/yard.webp": "1e63faa9d7d6847eb15f08772b10042277fa422e747e78ab6d3281a0a5d2c428"
+   }
+  },
+  {
+   "id": "art-silk",
+   "what": "Silks",
+   "maker": "Our own Blender scenes",
+   "made": "In git by 21st December 2026",
+   "terms": "Our own work. Sparked FM Ltd.",
+   "source": "art/blender/silk.py",
+   "proof": "The script and the git history.",
+   "ai": "Our own scripts draw it. AI assistants (Claude and Codex) helped write the scripts.",
+   "files": {
+    "game/silk.png": "8fdfba23e893b545d7f1ebe86b47efe580688cbd7e23ed7a3faebe7527eb3fcb"
+   }
+  },
+  {
+   "id": "art-standards",
+   "what": "Two house standards",
+   "maker": "Our own Blender scenes",
+   "made": "In git by 21st December 2026",
+   "terms": "Our own work. Sparked FM Ltd.",
+   "source": "art/blender/standards.py",
+   "proof": "The script and the git history.",
+   "ai": "Our own scripts draw it. AI assistants (Claude and Codex) helped write the scripts.",
+   "files": {
+    "game/standards.png": "15894e4963f37ad3ef8bf94558c8dbe42146ad75e26a3d6f7612168679367629"
+   }
+  },
+  {
+   "id": "art-story-props",
+   "what": "Story props",
+   "maker": "Our own Blender scenes",
+   "made": "In git by 21st December 2026",
+   "terms": "Our own work. Sparked FM Ltd.",
+   "source": "art/blender/story_props.py",
+   "proof": "The script and the git history.",
+   "ai": "Our own scripts draw it. AI assistants (Claude and Codex) helped write the scripts.",
+   "files": {
+    "game/story-props.png": "245bdbc9f503651172f640f6c0dc4c8cc5d0b93b062946748d04de05680e8235"
+   }
+  },
+  {
+   "id": "art-surfaces",
+   "what": "Ice, lava and mud",
+   "maker": "Our own Blender scenes",
+   "made": "In git by 21st December 2026",
+   "terms": "Our own work. Sparked FM Ltd.",
+   "source": "art/blender/surfaces.py",
+   "proof": "The script and the git history.",
+   "ai": "Our own scripts draw it. AI assistants (Claude and Codex) helped write the scripts.",
+   "files": {
+    "game/surfaces.webp": "985426500473d3db580b614c08865686730b22bf1ddf1579f4a78880e631fdc7"
+   }
+  },
+  {
+   "id": "art-arenas",
+   "what": "The seven arena floors and the front floor",
+   "maker": "Our own Blender scenes",
+   "made": "In git by 21st December 2026",
+   "terms": "Our own work. Sparked FM Ltd.",
+   "source": "art/blender/field.py, art/blender/tourney.py, art/blender/vesper_fields.py",
+   "proof": "The scripts and the git history. The bog was redrawn on 22nd December 2026 with art/blender/trifle_pack.py.",
+   "ai": "Our own scripts draw it. AI assistants (Claude and Codex) helped write the scripts.",
+   "files": {
+    "game/tour-bakehouse.webp": "fb7d8063e73298e7c7c02184a36cab4f5846c8d86b6e089c5a2a5f2e60a709e1",
+    "game/tour-bog.webp": "493752f1366237bc3777e4763bc961bed788a4459f227e923faf0151cfc448bc",
+    "game/tour-dungeon.webp": "299638500c29beac6bc96acf947a466ac954984d9620c6181b560a56e2ccb902",
+    "game/tour-factory.webp": "c2bf6c8e36c2579deabb7f6383c442cf8c72d143a672629db48cde27c4493764",
+    "game/tour-front.webp": "26aa8fbf957ceba86aaae3bfa1f5a4062a0db60b8a76993385a463a7c5b49a90",
+    "game/tour-gallery.webp": "043a21867f238af5066e90e3315afe090d08d79b541be991a0938ee7eeea4a37",
+    "game/tour-grass.webp": "b1bfa7d11fddbbfdb87a21800a707a288404db8482db11589f4c716f757014b3",
+    "game/tour-ice.webp": "3ac17f461901cdfdf823cda26d0fd8a139f6d3bd17016bb3bdb0b922a8dbf1b4",
+    "game/tour-roof.webp": "7d6aa1ec77e614b93e29a055f1cda123cb02d20a5dcefaff34ac42773d18038a"
+   }
+  },
+  {
+   "id": "art-front",
+   "what": "The three battle maps, large and small",
+   "maker": "Our own Blender scenes",
+   "made": "In git by 21st December 2026",
+   "terms": "Our own work. Sparked FM Ltd.",
+   "source": "art/blender/front.py, art/blender/front_finish.py, art/blender/lantern_front.py, art/blender/procession.py, art/blender/afterglow.py",
+   "proof": "The script and the git history.",
+   "ai": "Our own scripts draw it. AI assistants (Claude and Codex) helped write the scripts.",
+   "files": {
+    "game/front-brawl.webp": "c6a7f392efeed8afcbadd20f256de24d2d8293d5aec3e60310dfa73110906e1d",
+    "game/front-brawl-small.webp": "57d96c306dc94ae17039edef2d36b15761e07abc73a347f6a5447fc77fcad0c1",
+    "game/front-ctf.webp": "7645c186f22cfaf74fc48e44a921b8e9a19fc33ff3e1d92dd55c814be1b87012",
+    "game/front-ctf-small.webp": "61cb97e7df2e41f866262fa43d78ae80d954a607f5bfee0c9c70331e0e38ed70",
+    "game/front-siege.webp": "7efe0936fb1121966fb64180190f3d24f700010c728fd37faaa46956b970a298",
+    "game/front-siege-small.webp": "767ec273527bfb08ed17f4ea36c98a698900311cbdeb5a2fd3456347cb92d12d"
+   }
+  },
+  {
+   "id": "art-fields",
+   "what": "The eleven story fields",
+   "maker": "Our own Blender scenes",
+   "made": "In git by 21st December 2026",
+   "terms": "Our own work. Sparked FM Ltd.",
+   "source": "art/blender/field.py, art/blender/pilgrimage.py",
+   "proof": "The scripts and the git history. pilgrimage.py puts the guild gate in three of them: guard, banquet and stirling.",
+   "ai": "Our own scripts draw it. AI assistants (Claude and Codex) helped write the scripts.",
+   "contains": [
+    "model-gate"
+   ],
+   "files": {
+    "game/field-bakery.webp": "a9d0b2f9c5dcff01792c192471ec9e7b5eb8360bea534381740792e4620e1885",
+    "game/field-banquet.webp": "83adf8bcd0b999f7bf27b131852fd65c9206b05cb2ba742c1519e1f33bf02727",
+    "game/field-biscuit.webp": "3cdf7596b61b1bb30c779648cd0f116d24ec886a1abcad7f005e132a6e02f412",
+    "game/field-bridge.webp": "8a3b8db7898ed7ed40b10df94dbbfd73ab0cc2701bc85064ef4734e33eb24533",
+    "game/field-guard.webp": "44c5deb4fd66e1cb461d14fd24ba7a1e2f328ba14389b933b342b197f341480c",
+    "game/field-keep.webp": "19fe17a832443b1d8d97911ba9706e42805b6ab6cb6fb1ad5b1fe0d7b10cacae",
+    "game/field-mill.webp": "8c32751c6e6cd1e3f603c36f6f3060eb69b5d33794a32a3142d01225fc1f9069",
+    "game/field-orchard.webp": "684730b816e5e0019be2a44f59c1246b4fcd8bf866f9b3e9f525ac7283d0b009",
+    "game/field-rind.webp": "06330d017892bcadd3e85a80c2354f74994bbcbe95459b7aa3898e55856eb36e",
+    "game/field-steve.webp": "d4860c7ddef03bf7339765c2fe4b62f193c06233aa670f4881fb6c8399603b0e",
+    "game/field-stirling.webp": "3ab8ec83dac29d71856a51c2dd96572ed467fd3280ef72b2831ba025a5343f44"
+   }
+  },
+  {
+   "id": "art-yard-fittings",
+   "what": "Yard fittings",
+   "maker": "Our own Blender scenes",
+   "made": "In git by 21st December 2026",
+   "terms": "Our own work. Sparked FM Ltd.",
+   "source": "art/blender/field.py",
+   "proof": "field.py draws a picture called fittings at exactly this size. The match is by name and size.",
+   "ai": "Our own scripts draw it. AI assistants (Claude and Codex) helped write the scripts.",
+   "files": {
+    "game/yard-fittings.webp": "49598643f954739e416de38305b7f8ee7d4790f7e517b76f601efe5371420449"
+   }
+  },
+  {
+   "id": "art-trifle",
+   "what": "The trifle bog",
+   "maker": "Our own Blender scenes",
+   "made": "In git by 22nd December 2026",
+   "terms": "Our own work. Sparked FM Ltd.",
+   "source": "art/blender/trifle.py, art/blender/trifle_pack.py",
+   "proof": "The script and the git history.",
+   "ai": "Our own scripts draw it. AI assistants (Claude and Codex) helped write the scripts.",
+   "files": {
+    "game/trifle.webp": "78f2b6e6d68c21325ef848ad0885175ddb0e28ebd3c0a8639e258bb173740258"
+   }
+  },
+  {
+   "id": "art-vale",
+   "what": "The vale",
+   "maker": "Our own Blender scenes",
+   "made": "In git by 21st December 2026",
+   "terms": "Our own work. Sparked FM Ltd.",
+   "source": "art/blender/vale.py",
+   "proof": "The script and the git history.",
+   "ai": "Our own scripts draw it. AI assistants (Claude and Codex) helped write the scripts.",
+   "files": {
+    "game/vale.png": "5355cfa0d5c2bb57a4aaca874c9bd6da5eb9a0cd3157ddee0d97f137aef7a6f1"
+   }
+  },
+  {
+   "id": "art-valley",
+   "what": "Custardia valley",
+   "maker": "Our own Blender scenes",
+   "made": "In git by 21st December 2026",
+   "terms": "Our own work. Sparked FM Ltd.",
+   "source": "art/blender/valley.py",
+   "proof": "The script and the git history.",
+   "ai": "Our own scripts draw it. AI assistants (Claude and Codex) helped write the scripts.",
+   "files": {
+    "game/custardia-valley.png": "b3f5ee6f5fc09547209e71c3b723455b27bcbc151c6915ecd4b5132f0198d7de"
+   }
+  },
+  {
+   "id": "art-war-table",
+   "what": "The war table",
+   "maker": "Our own Blender scenes",
+   "made": "In git by 21st December 2026",
+   "terms": "Our own work. Sparked FM Ltd.",
+   "source": "art/blender/war_table.py",
+   "proof": "The script and the git history.",
+   "ai": "Our own scripts draw it. AI assistants (Claude and Codex) helped write the scripts.",
+   "contains": [
+    "model-bell"
+   ],
+   "files": {
+    "game/war-table.webp": "35b5f26a3681526e44b92c934ebf66a85789476a409a6bba0d00b856b9be3551"
+   }
+  },
+  {
+   "id": "art-watch-box",
+   "what": "The watch box",
+   "maker": "Our own Blender scenes",
+   "made": "In git by 21st December 2026",
+   "terms": "Our own work. Sparked FM Ltd.",
+   "source": "art/blender/watch_box.py",
+   "proof": "The script and the git history.",
+   "ai": "Our own scripts draw it. AI assistants (Claude and Codex) helped write the scripts.",
+   "files": {
+    "game/watch-box.webp": "46997c2fce513e2216e9c22cc5281f498faa1014809fb4c651978598efc4f531"
+   }
+  },
+  {
+   "id": "art-sulk-cloud",
+   "what": "The small cloud of custard over a beaten knight",
+   "maker": "Our own Blender scene",
+   "made": "22nd December 2026",
+   "terms": "Our own work. Sparked FM Ltd.",
+   "source": "A Blender script called cloud.py, which Josh keeps on their own PC.",
+   "proof": "The working log of that day shows the script being written and run.",
+   "ai": "Our own scripts draw it. AI assistants (Claude and Codex) helped write the scripts.",
+   "files": {
+    "game/sulk-cloud.webp": "fbd20020ec8d7502886879b8349a5c13bb5fac6c1528f874fab0c8441d47ac05"
+   }
+  },
+  {
+   "id": "art-parchment-seals",
+   "what": "The ledger's paper and wax seals",
+   "maker": "Our own Python script. Every shape is drawn by the code.",
+   "made": "22nd December 2026",
+   "terms": "Our own work. Sparked FM Ltd.",
+   "source": "A script called seals.py, which Josh keeps on their own PC.",
+   "proof": "The working log of that day shows the script being written and run. The script says no outside art was used.",
+   "ai": "Our own scripts draw it. AI assistants (Claude and Codex) helped write the scripts.",
+   "files": {
+    "game/parchment.webp": "321dfb6a067464b914bae5cf98db7c463acdd273a4c3ec87a4acdfd58c5dd6df",
+    "game/seals.webp": "adac7c8995639fcddfebe8a268881592bc64db3c898f10124a382d5cd044a50b"
+   }
+  },
+  {
+   "id": "shot-crossing-cast",
+   "what": "The crossing cast, for PCs without 3D",
+   "maker": "Pictures of our own 3D models, taken by the game itself",
+   "made": "In git by 21st December 2026",
+   "terms": "Our own work. Sparked FM Ltd.",
+   "source": "qa/crossing-review.cjs",
+   "proof": "The script makes both sheets by name and size.",
+   "ai": "Our own scripts draw it. AI assistants (Claude and Codex) helped write the scripts.",
+   "files": {
+    "game/crossing-cast.webp": "52182e398605c0d58e34fc7db5d0d9efaef3671907a2ba4538bc4fab56d92d9f",
+    "game/stage-reserve.webp": "b3e56b21f4f938c691bb910c01bf49ebd54d24a57b5b0935dafde18600ff1ac5"
+   }
+  },
+  {
+   "id": "shot-kit-samples",
+   "what": "Small pictures of each outfit",
+   "maker": "Pictures of our own 3D models, taken by the game itself",
+   "made": "In git by 21st December 2026",
+   "terms": "Our own work. Sparked FM Ltd.",
+   "source": "qa/gallery-icon.body.js",
+   "proof": "The script and the git history.",
+   "ai": "Our own scripts draw it. AI assistants (Claude and Codex) helped write the scripts.",
+   "files": {
+    "game/kit-samples.webp": "75cd2b4c3fe2abf87c24188f70695780994e56cc249825402c1fecd54751bd05"
+   }
+  },
+  {
+   "id": "shot-house-portraits",
+   "what": "The house portraits",
+   "maker": "Pictures of our own 3D models, taken by the game itself",
+   "made": "In git by 21st December 2026",
+   "terms": "Our own work. Sparked FM Ltd.",
+   "source": "qa/venue-review.cjs",
+   "proof": "release/ART-TO-STEAM.md says they were drawn straight from the game's own 3D cast.",
+   "ai": "Our own scripts draw it. AI assistants (Claude and Codex) helped write the scripts.",
+   "files": {
+    "game/house-portraits.webp": "fdcc13693e3e2bafbfd03bd66e6ef2c9b8f0dd8b04a8c74d5e286257cba75b6a"
+   }
+  },
+  {
+   "id": "shot-arena-plates",
+   "what": "The menu's arena pictures",
+   "maker": "Pictures of our own 3D models, taken by the game itself",
+   "made": "In git by 22nd December 2026",
+   "terms": "Our own work. Sparked FM Ltd.",
+   "source": "git commit 17dbc1e",
+   "proof": "The commit says they are pictures of the game as it looks now.",
+   "ai": "Our own scripts draw it. AI assistants (Claude and Codex) helped write the scripts.",
+   "files": {
+    "game/arena-plates.webp": "41325b837b1226b22f31e5944fcc738f94588eda24f8a1761efd8a7dc3f818df"
+   }
+  },
+  {
+   "id": "shot-kitchen-cards",
+   "what": "The three pictures on the kitchen chooser",
+   "maker": "Pictures of our own 3D models, taken by the game itself",
+   "made": "December 2026, for Beta 149",
+   "terms": "Our own work. Sparked FM Ltd.",
+   "source": "git log -- game/kitchen-cards.webp",
+   "proof": "The git history. They are pictures of the game itself.",
+   "ai": "Our own scripts draw it. AI assistants (Claude and Codex) helped write the scripts.",
+   "files": {
+    "game/kitchen-cards.webp": "c4d9d93d8d6753c949df07ca3fe13af28d89180256d77bdd135b79b62d0d4636"
+   }
+  },
+  {
+   "id": "shot-reserves",
+   "what": "Spare sheets of cooks, the masked guest and the hen house, for PCs without 3D",
+   "maker": "Pictures of our own 3D models, taken by the game itself",
+   "made": "In git by 21st December 2026",
+   "terms": "Our own work. Sparked FM Ltd.",
+   "source": "release/ART-TO-STEAM.md",
+   "proof": "The log says the hen house sheet was taken from the game's own models, and mentions a spare sheet for the kitchen set.",
+   "ai": "Our own scripts draw it. AI assistants (Claude and Codex) helped write the scripts.",
+   "gaps": [
+    "picture-scripts"
+   ],
+   "files": {
+    "game/kitchen-reserve.webp": "cc7288f229ed7e9a9491a434c7f65a3dbcb1f269047ae924ae1eb34658ecab4f",
+    "game/visitor-reserve.webp": "01d9b3ea34b72848ee0f455d74f5cd7cd900440692ac8123d975cba58c6d4d9e",
+    "game/roost-reserve.webp": "05b2257b1ad819e1714a3ae335924bacb218dec8f97c10240411b616348ee82a"
+   }
+  },
+  {
+   "id": "film-supper",
+   "what": "The last supper film, as 60 still frames",
+   "maker": "Higgsfield, using Seedance 2.5, starting from our own Blender picture",
+   "made": "14th December 2026 or just after",
+   "terms": "Higgsfield. See tools.",
+   "source": "release/ART-TO-STEAM.md, Loop 21, which has the job number.",
+   "proof": "The log.",
+   "ai": "Made with AI from our own picture",
+   "gaps": [
+    "higgsfield-plan"
+   ],
+   "files": {
+    "game/supper0.webp": "d4c56384e5c237ddc0808f404b26c3918ae8ae73ff1f675ea108f80144638146",
+    "game/supper1.webp": "43d65120977cca8a704406665d671e85ef57ed3d3c338e1e9622e2973f74dc6c",
+    "game/supper2.webp": "360f8685b1ee8f6b4cae9465e60393e534ebab05c07e5ff3a3148e3d5d428c2a"
+   }
+  },
+  {
+   "id": "film-halfway",
+   "what": "The halfway film, as 60 still frames",
+   "maker": "Higgsfield, using Seedance 2.5, starting from a frame of our own game",
+   "made": "14th or 15th December 2026",
+   "terms": "Higgsfield. See tools.",
+   "source": "release/ART-TO-STEAM.md, Loop 31.",
+   "proof": "The log.",
+   "ai": "Made with AI from our own picture",
+   "gaps": [
+    "higgsfield-plan",
+    "higgsfield-two-jobs"
+   ],
+   "files": {
+    "game/halfway0.webp": "b7c54de0774ddea4ef60567823c6491e34c6c5fa2cac0730b78c990fa903e413",
+    "game/halfway1.webp": "7edce6ee319eb614d1c3dd60bf7372fb4039e098acf36fa72b5997f5902490b7",
+    "game/halfway2.webp": "258ff6f980d2d2fce15088eafab564403f0b6cdfe50d740186124987dcfd4cb6"
+   }
+  },
+  {
+   "id": "film-doorstep",
+   "what": "The doorstep film, as 60 still frames",
+   "maker": "Higgsfield, using Seedance 2.5, starting from our own Blender picture (art/blender/return.py)",
+   "made": "14th or 15th December 2026",
+   "terms": "Higgsfield. See tools.",
+   "source": "release/ART-TO-STEAM.md, Loop 36.",
+   "proof": "The log.",
+   "ai": "Made with AI from our own picture",
+   "gaps": [
+    "higgsfield-plan",
+    "higgsfield-two-jobs"
+   ],
+   "files": {
+    "game/return0.webp": "cc4510793476c03da515e7e0b76e800b0a0eab625644b6b516142ef77a3f7dda",
+    "game/return1.webp": "f0fdd2ef4d6dc28863917313ce982beda009885f137446fd2dcc21e2abffb2ba",
+    "game/return2.webp": "a765eddc1078ca22789bcb8d66233b2c5f3f08d1c9ff802e6c3eccb8fc0b71ff"
+   }
+  },
+  {
+   "id": "icons",
+   "what": "The app icon in every size",
+   "maker": "Codex's built-in image tool, from our own castle and knights",
+   "made": "8th October 2026. The phone sizes were made from it on 22nd December 2026.",
+   "terms": "OpenAI. See tools.",
+   "source": "art/store/generation-prompts.json",
+   "proof": "The prompts, and art/store/README.md, where Josh confirms the pictures it was shown were theirs.",
+   "ai": "Made with AI from our own pictures",
+   "gaps": [
+    "icon-plan"
+   ],
+   "files": {
+    "desktop/icon.png": "83cd7f608fbb128b4717410174fd7ec9caa10e9b45857d2c3ba1e7e396779911",
+    "art/app/icon-180.png": "398bbb433d7e7be6235eff88aefa77a794cbf5e42bb18815940f4aa4921b998f",
+    "art/app/icon-192.png": "b892ab780dbd45b78b2b1f04248437d57094850cce77e7bf82cedf68d30d9b84",
+    "art/app/icon-512.png": "933380c4ce9d9c20d70a431d1951210cb8c7859e28b88abe69be6dc7221bdde2",
+    "art/store/exports/app.ico": "41c5319e18b0170dbfaba56b6f7ba0223449fb5fd1319f5e317d313825c94577",
+    "art/store/exports/app.icns": "1993f94d4e8e8d9f894edbb5b8dec4c5835dfae1ee3d864ff5cdfe409246bb4c"
+   }
+  },
+  {
+   "id": "data-armour",
+   "what": "The 3D knights, cooks, hens, horse, weapons and the Sunday Roast",
+   "maker": "Our own Blender models",
+   "made": "In git by 22nd December 2026",
+   "terms": "Our own work. Sparked FM Ltd.",
+   "source": "art/blender/armour.py, art/blender/sunday_roast.py, art/blender/roast_export.py, art/blender/kitchen_live.py, art/blender/hens.py, art/blender/desserts.py",
+   "proof": "The scripts and the git history. An early Sunday Roast was a Meshy model. release/ART-TO-STEAM.md (22nd December 2026) says it was thrown out and modelled again from nothing in Blender. The old file, art/blender/sunday-roast.glb, is not used.",
+   "ai": "Our own scripts draw it. AI assistants (Claude and Codex) helped write the scripts.",
+   "contains": [
+    "model-spoon",
+    "model-toque"
+   ],
+   "files": {
+    "game/armour-kit.js": "6635d37ce85531713dca1987a6bf1d524428836b83c3a993b607bb17b45495ae"
+   }
+  },
+  {
+   "id": "data-guild",
+   "what": "The gilded props, as 3D shapes",
+   "maker": "Our own Blender models",
+   "made": "In git by 21st December 2026",
+   "terms": "Our own work. Sparked FM Ltd.",
+   "source": "art/blender/gilded.py",
+   "proof": "The scripts and the git history.",
+   "ai": "Our own scripts draw it. AI assistants (Claude and Codex) helped write the scripts.",
+   "contains": [
+    "model-bell",
+    "model-gate"
+   ],
+   "files": {
+    "game/gilded-models.js": "2744ad47c386e770e88a02bc6cf5465bace945706e80bec9f46551cdd9549297"
+   }
+  },
+  {
+   "id": "data-knight",
+   "what": "The drawn knights",
+   "maker": "Our own Blender models",
+   "made": "In git by 21st December 2026",
+   "terms": "Our own work. Sparked FM Ltd.",
+   "source": "art/blender/knight.py, art/blender/community_motion_bake.py, art/blender/pack.py, art/blender/pack_remodel.py",
+   "proof": "The scripts and the git history. The first knight was shaped from two concept pictures, made on this PC with an open AI image model (art/concepts/gen.py says it only used Apache 2.0 models). Those pictures stay on Josh's PC and do not go out with the game. The sketch prompts originally asked for the look of several known cartoon games. That wording was changed on 24th December 2026. The original is in git at b01cc4e.",
+   "ai": "Our own scripts draw it. AI assistants (Claude and Codex) helped write the scripts.",
+   "contains": [
+    "community-walk"
+   ],
+   "files": {
+    "sprites/knight.js": "7423775741c93df2be74635ac04fc2db77747c9a47065e349f6c9a67052cfd99",
+    "sprites/knight-open.js": "360145858f700029337d3b3175253546dafcd2a0283be61e9b05f51d958c7ef6"
+   }
+  },
+  {
+   "id": "data-hero",
+   "what": "The large knight on the menu",
+   "maker": "Our own Blender models",
+   "made": "In git by 21st December 2026",
+   "terms": "Our own work. Sparked FM Ltd.",
+   "source": "art/blender/knight.py, art/blender/visor_bake.py, art/blender/pack.py",
+   "proof": "The scripts and the git history. The first knight was shaped from two concept pictures, made on this PC with an open AI image model (art/concepts/gen.py says it only used Apache 2.0 models). Those pictures stay on Josh's PC and do not go out with the game. The sketch prompts originally asked for the look of several known cartoon games. That wording was changed on 24th December 2026. The original is in git at b01cc4e.",
+   "ai": "Our own scripts draw it. AI assistants (Claude and Codex) helped write the scripts.",
+   "files": {
+    "sprites/hero.js": "5f1e76eaa4bab63de0ea23b77a1cbdc693d629b66517cda52a06faf5a0c38207",
+    "sprites/hero-open.js": "84ebbe8d995cefa0d0283888080b48cc6efedbd0c811f51a6529c7b71a234614"
+   }
+  },
+  {
+   "id": "data-chicken",
+   "what": "The drawn chicken",
+   "maker": "Our own Blender models",
+   "made": "In git by 21st December 2026",
+   "terms": "Our own work. Sparked FM Ltd.",
+   "source": "art/blender/knight.py, art/blender/pack.py",
+   "proof": "The scripts and the git history.",
+   "ai": "Our own scripts draw it. AI assistants (Claude and Codex) helped write the scripts.",
+   "files": {
+    "sprites/chicken.js": "1d63e49e3a7da8124aeb80c401372292c20f7549e21d6cc677a3929c49332c06"
+   }
+  },
+  {
+   "id": "lib-lilita",
+   "what": "Font: Lilita One",
+   "maker": "Juan Montoreano",
+   "made": "In git by 8th October 2026",
+   "terms": "SIL Open Font Licence 1.1",
+   "source": "@fontsource/lilita-one 5.3.0, copied by scripts/vendor.cjs",
+   "proof": "The licence sits beside it in vendor.",
+   "ai": "No",
+   "files": {
+    "vendor/lilita-one-latin-400-normal.woff2": "d2575d4fa3632580aafcbcdf6978b3b57e144b90cf5bd9c2c98194f28b869704",
+    "vendor/lilita-one-LICENSE.txt": "2db08f46f614cf63e96dc99390112b2a1d2c4171370443f510e2163fd4ad40eb"
+   }
+  },
+  {
+   "id": "lib-nunito",
+   "what": "Font: Nunito",
+   "maker": "The Nunito Project Authors",
+   "made": "In git by 8th October 2026",
+   "terms": "SIL Open Font Licence 1.1",
+   "source": "@fontsource/nunito 5.3.0, copied by scripts/vendor.cjs",
+   "proof": "The licence sits beside it in vendor.",
+   "ai": "No",
+   "files": {
+    "vendor/nunito-latin-600-normal.woff2": "45f437de32ff5973eb5616b43c1308bf9fe897442f3d78a603c4cd0a06d66573",
+    "vendor/nunito-latin-800-normal.woff2": "2363d3ed037283ebb961e8c4b4917e40a8bc8853cf9965cf1ea7b4daa1df630a",
+    "vendor/nunito-latin-900-normal.woff2": "9ca32f5d8334579387361096944286df451272a557bb09bd906254a623aba99e",
+    "vendor/nunito-LICENSE.txt": "40991bfa02ac620aae16dc527f3c47765a25e43f270d4c301ee6ab663a8d9015"
+   }
+  },
+  {
+   "id": "lib-fonts-css",
+   "what": "The list that loads the fonts",
+   "maker": "Ours",
+   "made": "In git by 8th October 2026",
+   "terms": "Our own work",
+   "source": "Written by scripts/vendor.cjs",
+   "proof": "The licence sits beside it in vendor.",
+   "ai": "No",
+   "files": {
+    "vendor/fonts.css": "1663ead62e96d1c6cc5c98cbd7625bd89ba1b6f29a669a00e725760b39b16eb3"
+   }
+  },
+  {
+   "id": "lib-peerjs",
+   "what": "PeerJS 1.5.4, which joins two machines for online play",
+   "maker": "Michelle Bu and Eric Zhang",
+   "made": "In git by 8th October 2026",
+   "terms": "MIT, with the notices of the parts inside it",
+   "source": "peerjs 1.5.4, copied by scripts/vendor.cjs",
+   "proof": "The licence sits beside it in vendor.",
+   "ai": "No",
+   "files": {
+    "vendor/peerjs.min.js": "ad5d8870d1e389914f9cba8d35be313c4327c69ee0a221e482e9bf7621136fe5",
+    "vendor/peerjs-LICENSE.txt": "9407807dba7f47a79bfb3ac55759d63d77c9371ebd0616d5a093e97d3e810397",
+    "vendor/peerjs-THIRD-PARTY-NOTICES.txt": "876e475c6816a63e25d444006fa8fd16ed1ba66f7d67123bdfd99648572aac75"
+   }
+  },
+  {
+   "id": "lib-qrcode",
+   "what": "qrcode-generator 2.0.4, which draws the scan to join square",
+   "maker": "Kazuhiko Arase",
+   "made": "In git by 22nd December 2026",
+   "terms": "MIT",
+   "source": "qrcode-generator 2.0.4, copied unchanged",
+   "proof": "The licence sits beside it in vendor.",
+   "ai": "No",
+   "files": {
+    "vendor/qrcode.js": "79ec86f82856005b1c887905cfccfcfbec3821ca61c7fd5a952faa5f778f791c",
+    "vendor/qrcode-LICENSE.txt": "1e6776929e3bfb5d8f5a8390d8580cd8a639e86012b29f24016a2692656eaacc"
+   }
+  },
+  {
+   "id": "lib-notices",
+   "what": "Every licence above in one file, and where Electron keeps its own",
+   "maker": "Ours, put together from the licence files",
+   "made": "24th December 2026",
+   "terms": "The notices belong to the people named in them",
+   "source": "The licence files in vendor",
+   "proof": "The test reads both and compares them.",
+   "ai": "No",
+   "files": {
+    "vendor/THIRD-PARTY-NOTICES.txt": "e68943db05a9b48f294d0adef5e83354adc2f3eabfd632053f34c4577bbeea73"
+   }
+  },
+  {
+   "id": "own-code",
+   "what": "The game itself: the page, the rules, the menus, the desktop wrapper and every sound effect. No sound effect is a recording. The code makes each one as you play.",
+   "maker": "Josh and Sparked FM Ltd",
+   "made": "From 25th September 2026",
+   "terms": "Our own work. Sparked FM Ltd.",
+   "source": "git history",
+   "proof": "git history",
+   "ai": "AI assistants (Claude and Codex) helped write it.",
+   "gaps": [
+    "two-names",
+    "privacy-read"
+   ],
+   "match": [
+    "index.html",
+    "app.webmanifest",
+    "desktop/*.cjs",
+    "game/*.js",
+    "game/*.css",
+    "audio/*.js",
+    "audio/tracks.json"
+   ]
+  }
+ ]
+}

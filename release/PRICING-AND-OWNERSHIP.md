@@ -1,3 +1,5 @@
+> **Out of date. Use this instead:** [the rights ledger](RIGHTS-LEDGER.json) for who made what. The licences are in [one notices file](../vendor/THIRD-PARTY-NOTICES.txt). The prices below were only ever a suggestion.
+
 # Commercial setup — Custard Knights
 
 Developer and publisher: **Sparked FM Ltd**. Confirmed by Joshua on 8 October 2026.

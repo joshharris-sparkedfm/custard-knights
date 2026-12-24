@@ -1,0 +1,25 @@
+/* Credits, Licences, Privacy and Wipe the slate, laid over Options. */
+.about{position:fixed;inset:0;z-index:31}
+.about>.panel{
+ width:min(760px,100%);max-height:100%;overflow-y:auto;overscroll-behavior:contain;
+ padding:0 clamp(14px,2.6vw,38px) clamp(14px,3vh,34px);gap:clamp(8px,1.4vh,13px);
+ background:linear-gradient(130deg,#421a22,#23111a 45%,#140c16);border:1px solid #bd8750;border-radius:5px;box-shadow:0 20px 55px #0a050b91;
+ scrollbar-width:thin;scrollbar-color:#bb8051 #24121e;
+}
+.about>.panel::before{display:none}
+.about>.panel>*{flex-shrink:0}
+/* Back stays in reach however far down the small print you are. */
+.about .head{
+ position:sticky;top:0;z-index:2;margin:0 calc(-1*clamp(14px,2.6vw,38px));padding:clamp(12px,2.4vh,24px) clamp(14px,2.6vw,38px) clamp(8px,1.2vh,12px);
+ background:#35161f;border-bottom:1px solid #d8a55f65;
+}
+.about .head h2{flex:1;font:400 clamp(24px,4.35vh,46px)/1.09 "Lilita One",sans-serif;letter-spacing:-.6px;color:#ffebc7;text-shadow:0 3px 10px #13071266}
+.about h3{margin:10px 0 0;font:400 clamp(20px,2.9vh,28px)/1.16 "Lilita One",sans-serif;color:#ffcf8e;text-shadow:none}
+.about :is(p,li){margin:0;font-size:clamp(15px,2vh,17px);line-height:1.5;color:#fff0d6;overflow-wrap:break-word}
+.about ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
+.about .note{color:#e8ceba}
+.about pre{margin:0;font:600 14px/1.5 Nunito,sans-serif;color:#f1dcc4;white-space:pre-wrap;overflow-wrap:anywhere}
+.about .btn{border:1px solid #c888547a;border-radius:4px;box-shadow:none;background:linear-gradient(110deg,#48202a,#30151f);color:#fff0d0;font-weight:800}
+.about .btn:enabled:hover{background:#762735;border-color:#ffd490;color:#ffebc0;transform:none}
+.about button:focus-visible{outline:3px solid #ffe6a0;outline-offset:2px}
+#about:not([hidden]){display:flex;flex-direction:column;gap:8px;border-top:1px solid #bd875066;padding-top:12px}

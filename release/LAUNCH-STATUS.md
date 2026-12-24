@@ -1,3 +1,5 @@
+> **Out of date. Use this instead:** [the Steam page text](STEAM-PAGE.md) for what the game is today, and [the rights ledger](RIGHTS-LEDGER.json) for who made what. This file describes October.
+
 > **October archive** · For current Windows builds and checks use the [live release plan](ART-TO-STEAM.md) and [checkout guide](CONTINUE.md). Steam upload files remain pending.
 
 # Sales readiness — reconciled 12 October 2026

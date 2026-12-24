@@ -1,3 +1,5 @@
+> **Out of date. Use this instead:** [the Steam page text](STEAM-PAGE.md). This file describes an October build with thirteen tunes and no voice. Do not paste from it.
+
 # Store field draft
 
 Updated 12 October 2026 against exported **0.3.0-beta.4**, the private Windows friends beta. This is preparation material; store fields have not been submitted or approved. Use BETA-PLAN.md for private test scope, ROADMAP-STATUS.md and LAUNCH-STATUS.md for unfinished work/acceptance, and PREVIEW-BUILD.md/the frozen manifest for exported build identity.

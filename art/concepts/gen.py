@@ -93,16 +93,11 @@ KNIGHT = ("a small chunky cartoon knight mascot character for a party video game
           "a short broad sword and a heater shield, big expressive cartoon eyes glowing through the visor slit, "
           "a glossy dollop of yellow vanilla custard sitting on top of the helmet with drips running down, a red feather plume")
 STYLES = {
-    "castlecrashers": "in the style of a hand-drawn 2D cartoon game like Castle Crashers, thick black ink outlines, flat bold colours, simple cel shading",
-    "cuphead": "in a playful modern animated cartoon style, thick clean ink linework, bouncy rubber-hose appeal, bright saturated flat colours with one shadow tone",
-    "brawlstars": "in a polished modern mobile party game style like Brawl Stars and Fall Guys, chunky shapes, clean cel shading with soft rim light, vivid palette",
-    "knightsquad": "in a crisp top-down arena brawler game art style like Knight Squad, bold dark outlines, flat colours, readable silhouette",
-    "rayman": "in a lush painterly cartoon style like Rayman Legends, bright colours, soft painted shading, clean silhouette",
     "sticker": "as a clean vector sticker illustration, thick uniform outline, flat colours with cel shadows and a white highlight, very readable",
 }
 
 BATCHES = {
-    # one hero knight across six art directions
+    # one hero knight in each art direction
     "styles": [dict(name=f"style_{k}_{s}", prompt=f"{KNIGHT}, full body, three-quarter front view, standing in a confident heroic pose, plain light cream background, {v}", seed=s)
                for k, v in STYLES.items() for s in (11, 12)],
     # a turnaround for the chosen style (filled in after review)

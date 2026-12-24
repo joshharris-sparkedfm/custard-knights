@@ -1,3 +1,5 @@
+> **Out of date. Use this instead:** [the Steam page text](STEAM-PAGE.md) and [the rights ledger](RIGHTS-LEDGER.json). This file describes an October build. Do not paste from it.
+
 > **October archive** · For current Windows builds and checks use the [live release plan](ART-TO-STEAM.md) and [checkout guide](CONTINUE.md). Steam upload files remain pending.
 
 # Custard Knights — Steam preparation handoff

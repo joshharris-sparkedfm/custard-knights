@@ -1,7 +1,7 @@
 // node tests/desktop-acceptance.cjs [path/to/Custard Knights.exe]
 // Launches independent real processes. Never opens the player's normal save profile.
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
-const {spawnSync}=require('node:child_process');
+const {spawnSync}=require('node:child_process'),{cleanUp}=require('./clean-up.cjs');
 const root=path.resolve(__dirname,'..');
 const temporary=fs.mkdtempSync(path.join(os.tmpdir(),'custard-acceptance-'));
 const profile=path.join(temporary,'user-data');
@@ -16,6 +16,7 @@ const run=(exe,phase)=>{
   throw Error(`Acceptance ${phase} failed: ${result.error||result.status}\n${result.stdout}\n${result.stderr}`);
  console.log(result.stdout.trim());
 };
+let failed=false;
 try{
  run(executable,'write');run(executable,'read');run(executable,'launcher');
  run(executable,'recovery');
@@ -31,7 +32,9 @@ try{
   run(path.join(relocated,path.basename(packaged)),'read');
  }
  console.log('DESKTOP_RESTART_PASS: fresh profile, normal close, separate processes'+(packaged?', relocated complete installation':'')+', earned legacy/collection rewards, pinned partial goal, outfit preset, campaign spoons/unlock/assistance, settings, offline assets, launcher reuse and fullscreen');
-}finally{
- // The harness owns this marked directory and all child processes have exited.
- fs.rmSync(temporary,{recursive:true,force:true,maxRetries:5,retryDelay:200});
+}catch(error){failed=true;throw error;}
+finally{
+ // The harness made this marked folder, and everything it started has been told to go.
+ try{const {tries,ms}=cleanUp(temporary,{parent:os.tmpdir()});console.log(`DESKTOP_CLEAN_UP: temporary folder deleted, ${tries} ${tries===1?'try':'tries'}, ${ms} ms`);}
+ catch(error){if(!failed)throw error;console.error(error.message);} // Never in place of what went wrong first.
 }

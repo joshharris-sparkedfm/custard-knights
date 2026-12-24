@@ -2,11 +2,13 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {source,create}=require('../audio/stream.js'),root=path.resolve(__dirname,'..');
 const web={protocol:'https:'},app={protocol:'custard:'};
-test('the desktop game keeps the original WAV files and the web page gets compressed copies',()=>{
- for(const place of [app,{protocol:'file:'}])assert.equal(source('audio/02-a-very-noble-food-fight.wav',place),'audio/02-a-very-noble-food-fight.wav');
- assert.equal(source('audio/02-a-very-noble-food-fight.wav',web),'audio/stream/02-a-very-noble-food-fight.m4a');
- assert.equal(source('menu-theme.mp3',web),'audio/stream/menu-theme.m4a');
- assert.equal(source(null,web),null);
+test('the web page and the Windows app play compressed copies, and a page opened from a folder plays the originals',()=>{
+ assert.equal(source('audio/02-a-very-noble-food-fight.wav',{protocol:'file:'}),'audio/02-a-very-noble-food-fight.wav');
+ for(const place of [web,{protocol:'http:'},app]){
+  assert.equal(source('audio/02-a-very-noble-food-fight.wav',place),'audio/stream/02-a-very-noble-food-fight.m4a');
+  assert.equal(source('menu-theme.mp3',place),'audio/stream/menu-theme.m4a');
+  assert.equal(source(null,place),null);
+ }
 });
 test('every track in the catalogue has a compressed copy under a tenth of its size',()=>{
  const text=fs.readFileSync(path.join(root,'audio/soundtrack.js'),'utf8');
@@ -34,6 +36,9 @@ test('a browser that obeys element volume is left alone',()=>{
 test('a copy that will not play falls back to the original once',()=>{
  const pc=player(false),out=create(pc,web);pc.src=out.use('audio/a.wav');assert.equal(pc.src,'audio/stream/a.m4a');
  pc.on.error();assert.equal(pc.src,'audio/a.wav');pc.src='broken';pc.on.error();assert.equal(pc.src,'broken');
+});
+test('the Windows app has no original to fall back to, so it never asks for one',()=>{
+ const pc=player(false),out=create(pc,app);pc.src=out.use('audio/a.wav');assert.equal(pc.src,'audio/stream/a.m4a');pc.on.error();assert.equal(pc.src,'audio/stream/a.m4a');
 });
 test('the Home Screen version opens full screen in landscape with real icons',()=>{
  const app=JSON.parse(fs.readFileSync(path.join(root,'app.webmanifest'))),page=fs.readFileSync(path.join(root,'index.html'),'utf8');

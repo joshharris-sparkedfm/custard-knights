@@ -32,14 +32,34 @@ test('acceptance profile flags cannot redirect checks into the normal save folde
 });
 test('release staging includes future game modules and licenses, excludes scratch/developer files',t=>{
  const root=fixture(t);
- for(const name of ['index.html','menu-theme.mp3','art/keyart/home.webp','art/app/icon-192.png','art/app/icon-180.png','app.webmanifest','audio/stream/new-song.m4a','audio/stream/new-song.wav','desktop/main.cjs','desktop/menu.cjs','desktop/assets.cjs',
-  'desktop/recovery.cjs','desktop/acceptance.cjs','desktop/online-smoke.cjs','desktop/faction-smoke.cjs','desktop/icon.png','sprites/hero.js','vendor/peerjs-LICENSE.txt','game/campaign.js',
+ for(const name of ['index.html','menu-theme.mp3','art/keyart/home.webp','art/app/icon-192.png','art/app/icon-180.png','app.webmanifest','audio/stream/new-song.m4a','audio/stream/new-song.wav','desktop/main.cjs','desktop/menu.cjs','desktop/save-folder.cjs','desktop/crashes.cjs','desktop/preload.cjs','desktop/bridge.cjs','desktop/savefile.cjs','desktop/window-place.cjs','desktop/platform.cjs','desktop/assets.cjs',
+  'desktop/recovery.cjs','desktop/checks.cjs','desktop/acceptance.cjs','desktop/online-smoke.cjs','desktop/faction-smoke.cjs','desktop/icon.png','sprites/hero.js','vendor/peerjs-LICENSE.txt','game/campaign.js',
   'game/cups.js','audio/new-song.mp3','audio/new-song.wav','audio/.secret.json','audio/draft.psd','desktop/developer-tool.cjs'])write(root,name);
  write(root,'package.json',JSON.stringify({name:'test',productName:'Custard Knights',version:'0.2.0',main:'desktop/main.cjs',devDependencies:{electron:'44.7.0'}}));
  const {stage}=createStage(root);
- for(const file of ['game/campaign.js','game/cups.js','audio/new-song.mp3','audio/new-song.wav','vendor/peerjs-LICENSE.txt','desktop/faction-smoke.cjs'])assert.ok(fs.existsSync(path.join(stage,file)),file);
- for(const file of ['audio/.secret.json','audio/draft.psd','audio/stream','desktop/developer-tool.cjs'])assert.ok(!fs.existsSync(path.join(stage,file)),file);
+ for(const file of ['game/campaign.js','game/cups.js','audio/new-song.mp3','audio/stream/new-song.m4a','vendor/peerjs-LICENSE.txt','desktop/faction-smoke.cjs'])assert.ok(fs.existsSync(path.join(stage,file)),file);
+ for(const file of ['audio/.secret.json','audio/draft.psd','audio/new-song.wav','audio/stream/new-song.wav','menu-theme.mp3','desktop/developer-tool.cjs'])assert.ok(!fs.existsSync(path.join(stage,file)),file);
  assert.equal(JSON.parse(fs.readFileSync(path.join(stage,'package.json'))).devDependencies,undefined);
+ const shop=createStage(root,{store:true}).stage,has=(at,f)=>fs.existsSync(path.join(at,'desktop',f)),mark=at=>JSON.parse(fs.readFileSync(path.join(at,'package.json'))).flavour;
+ for(const f of ['checks.cjs','acceptance.cjs','online-smoke.cjs','faction-smoke.cjs']){assert.ok(has(stage,f),f);assert.ok(!has(shop,f),f);}
+ assert.equal(mark(stage),undefined);assert.equal(mark(shop),'store');assert.ok(has(shop,'main.cjs')&&has(shop,'recovery.cjs'));
+});
+test('the shop build knows nothing of the self checks or their switches',()=>{
+ const desk=path.join(__dirname,'..','desktop'),checks=['checks.cjs','acceptance.cjs','online-smoke.cjs','faction-smoke.cjs'];
+ for(const name of fs.readdirSync(desk).filter(f=>f.endsWith('.cjs')&&!checks.includes(f)))assert.doesNotMatch(fs.readFileSync(path.join(desk,name),'utf8'),/smoke|acceptance/i,name);
+ const main=fs.readFileSync(path.join(desk,'main.cjs'),'utf8');
+ assert.match(main,/const checks=shop\?null:require\('\.\/checks\.cjs'\)/);assert.equal(main.split('checks.cjs').length,2,'no other way in');
+ for(const door of ['remote-debugging-port','remote-debugging-pipe'])assert.ok(main.indexOf(door)>0&&main.indexOf(door)<main.indexOf('whenReady'),door);
+});
+test('every file the main program needs is on the list that gets packed',()=>{
+ const stage=fs.readFileSync(path.join(__dirname,'..','scripts','package.cjs'),'utf8'),desk=path.join(__dirname,'..','desktop'),seen=new Set(),todo=['main.cjs'];
+ while(todo.length){
+  const name=todo.pop();if(seen.has(name))continue;seen.add(name);
+  for(const [,next] of fs.readFileSync(path.join(desk,name),'utf8').matchAll(/['"]\.?\/?([a-z-]+\.cjs)['"]/g))if(fs.existsSync(path.join(desk,next)))todo.push(next);
+ }
+ for(const name of seen)assert.ok(stage.includes(`'desktop/${name}'`),name+' is needed but not packed');
+ assert.ok(seen.has('checks.cjs')&&seen.has('faction-smoke.cjs'));
+ assert.ok(seen.size>=7);
 });
 test('failed staging removes its partial build instead of retaining release input',t=>{
  const root=fixture(t);assert.throws(()=>createStage(root));

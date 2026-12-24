@@ -9,3 +9,9 @@ test('In-game version and diagnostics identify the Windows build',()=>{
  assert.equal(lock.version,version);
  assert.equal(lock.packages[''].version,version);
 });
+test('The window is named after the game and its build, with no long dash, and the acceptance check agrees',()=>{
+ const read=f=>fs.readFileSync(require.resolve('../desktop/'+f),'utf8'),title=read('main.cjs').match(/title:(`[^`]+`)/)[1];
+ assert.equal(title,'`Custard Knights ${app.getVersion()}`');
+ assert.ok(read('acceptance.cjs').includes('win.getTitle()!=='+title));
+ for(const f of ['main.cjs','acceptance.cjs','recovery.cjs','menu.cjs','crashes.cjs','bridge.cjs'])assert.doesNotMatch(read(f),/[\u2013\u2014]/,f);
+});

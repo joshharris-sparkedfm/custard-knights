@@ -7,7 +7,7 @@
 //   node qa/pantry-balance.cjs alone 30 1          each dish on its own at one heat, against nothing at all
 //   node qa/pantry-balance.cjs one '{"heat":1,"seed":5,"picks":"random","skill":"steady"}'
 // CK_ROOT=<folder> plays another copy of the game, such as the last release. SHUT=golden,kettle,lucky,sherb plays as
-// somebody new. FIRST=1 is the very first watch, with its easy menu. NIGHT=1 carries on after wave 15. SKILLS, PLAYERS and JOBS say who and how many at once.
+// somebody new. KITCHEN=hightea or shoulder plays in that kitchen. FIRST=1 is the very first watch, with its easy menu. NIGHT=1 carries on after wave 15. SKILLS, PLAYERS and JOBS say who and how many at once.
 const path=require('node:path'),os=require('node:os'),{Worker,isMainThread,parentPort,workerData}=require('node:worker_threads');
 const {open,seeded}=require('../tests/arena-sim.cjs');
 const root=process.env.CK_ROOT||path.join(__dirname,'..');
@@ -23,7 +23,7 @@ const GOOD='staff cook brew brenda oops crois onion honey twice cherry gas big p
 function watch({heat=1,seed=1,picks='random',skill='steady',players=1,night=false,waves=99,level=1,all=null,look=null,shut=null,first=false}={}){
  const A=sim(),{cfg,world}=A,H=world.CKHorde,W=world.CKWatch,rand=seeded(seed^0x5bd1e995),P={...SKILL[skill]};
  A.random(seeded(seed));Object.assign(cfg,{players,mode:'teams',map:'courtyard',teamSplit:false,arenaSize:'classic',bots:'full',diff:'normal'});
- A.newGame(false);const G=A.G;W.reset(G,seed);const s=G.horde;s.spice=heat;if(!first)H.menu(s);if(shut)s.shut=shut;
+ A.newGame(false);const G=A.G;W.reset(G,seed,process.env.KITCHEN||undefined);const s=G.horde;s.spice=heat;if(!first)H.menu(s);if(shut)s.shut=shut;
  const people=G.ents.filter(e=>e.human),mind=new Map(people.map(e=>[e.id,{mx:0,my:0,atk:0,block:0,dash:false,hold:0}]));
  let f=0;const near=(p,q)=>Math.hypot(p.x-q.x,p.y-q.y);
  world.__drive=(n,e)=>{const m=mind.get(e?.id);if(!m||e.dead)return {mx:0,my:0,atk:false,dash:false,block:false,faceTo:null};

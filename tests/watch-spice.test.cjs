@@ -1,7 +1,7 @@
 'use strict';
 const {test}=require('node:test'),a=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const H=require('../game/horde.js'),R=require('../game/watch-records.js'),P=require('../game/preferences.js'),root=path.resolve(__dirname,'..');
-const ctx={CKHorde:H,Image:class{}};vm.runInNewContext(fs.readFileSync(path.join(root,'game/oven-watch.js'),'utf8'),ctx);const W=ctx.CKWatch;
+const ctx={CKHorde:H,Image:class{}};vm.runInNewContext(fs.readFileSync(path.join(root,'game/kitchens.js'),'utf8')+fs.readFileSync(path.join(root,'game/kitchen-tricks.js'),'utf8')+fs.readFileSync(path.join(root,'game/oven-watch.js'),'utf8'),ctx);const W=ctx.CKWatch;
 const ID='8c6c637a-130a-4d73-b79b-fa1cee3df19a';
 function game(spice,seed=136){const g={roundId:ID,grid:[],ents:Array.from({length:4},(_,i)=>({id:i,human:i?0:1,hitSet:[]}))};W.reset(g,seed);if(spice!==undefined)g.horde.spice=spice;return g}
 function clear(s){const out=[],n=s.wave;H.start(s);while(s.pending){s.spawnIn=0;out.push(H.hatch(s));s.hens=[]}s.boss=null;H.tick(s,.01);a.equal(s.completed,n);return out}

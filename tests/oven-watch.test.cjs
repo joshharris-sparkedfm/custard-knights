@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs'),vm=require('node:vm');
 const rules=require('../game/horde.js');
 const ctx={CKHorde:rules,Image:class{}};
-for(const f of ['boss-acts','oven-watch'])vm.runInNewContext(fs.readFileSync(require.resolve('../game/'+f+'.js'),'utf8'),ctx);
+for(const f of ['kitchens','kitchen-tricks','boss-acts','oven-watch'])vm.runInNewContext(fs.readFileSync(require.resolve('../game/'+f+'.js'),'utf8'),ctx);
 function rehearsal(kind,options={}){
  const g={ents:Array.from({length:4},(_,id)=>({id,human:id===0?1:0,hitSet:[]})),grid:[]};
  ctx.CKWatch.reset(g,136);

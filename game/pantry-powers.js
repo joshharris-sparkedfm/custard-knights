@@ -4,7 +4,7 @@
 // while hens are out: the bell to stop clears the floor.
 (function(root){
 'use strict';
-const P=root.CKPantry,rules=root.CKHorde;
+const P=root.CKPantry,rules=root.CKHorde,Z=root.CKKitchens,K=s=>Z.of(s.kitchen),inside=(s,b,n)=>Z.gone(K(s),b)>n;
 if(!P)return;
 const cap=(x,a,b)=>Math.min(b,Math.max(a,x)),distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const cream='#ffefdb',gold='#ffdc88',mint='#9df0c4',rose='#ff9583',lanes=[240,440,640];
@@ -51,7 +51,7 @@ function look(s){
  kept.set(s,k);return k;
 }
 const targets=s=>s.boss?[s.boss,...s.hens]:s.hens;
-const solid=b=>b.hp>0&&b.state!=='air';
+const solid=b=>b.hp>0&&b.state!=='air'&&!Z.aloft(b);
 const wide=(a,b)=>Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)));
 
 function install(kit){
@@ -80,10 +80,10 @@ function install(kit){
  // The thickest part of the flock, or the boss if that is all there is.
  function crowd(s,r){
   let best=null,most=-1;
-  for(const b of targets(s)){if(!solid(b)||b.x>1130)continue;let n=b===s.boss?2.5:0;for(const o of s.hens)if(o.hp>0&&distance(o,b)<r)n++;if(n>most){most=n;best=b}}
+  for(const b of targets(s)){if(!solid(b)||!inside(s,b,71))continue;let n=b===s.boss?2.5:0;for(const o of s.hens)if(o.hp>0&&distance(o,b)<r)n++;if(n>most){most=n;best=b}}
   return best;
  }
- const busiest=s=>{const n=[0,0,0];for(const b of targets(s))if(solid(b)&&b.x<1140)n[lanes.reduce((m,y,i)=>Math.abs(y-b.y)<Math.abs(lanes[m]-b.y)?i:m,0)]+=b===s.boss?3:b.type==='heavy'?2:1;const m=Math.max(...n);return {lane:n.indexOf(m),n:m,all:n[0]+n[1]+n[2]}};
+ const busiest=s=>{const n=[0,0,0];for(const b of targets(s))if(solid(b)&&inside(s,b,61))n[s.kitchen?b.lane??1:lanes.reduce((m,y,i)=>Math.abs(y-b.y)<Math.abs(lanes[m]-b.y)?i:m,0)]+=b===s.boss?3:b.type==='heavy'?2:1;const m=Math.max(...n);return {lane:n.indexOf(m),n:m,all:n[0]+n[1]+n[2]}};
 
  /* ---- Knights ---- */
  function jam(g,s,k,p,e){
@@ -285,12 +285,12 @@ function install(kit){
   }
   if(k.kettle){
    f.kettle=(f.kettle??at(N.kettle.every,k.kettle)*.45)-dt;
-   if(f.kettle<=0&&s.hens.filter(b=>b.hp>0&&b.x<1120).length>2){
+   if(f.kettle<=0&&s.hens.filter(b=>b.hp>0&&inside(s,b,81)).length>2){
     f.kettle=at(N.kettle.every,k.kettle);sound('crow');sound('parry');show(s,'whistle',o.x-6,o.y+92,1,{r:900});used(s,'kettle');float(o.x,o.y+44,'TWEEEE!',cream);
     for(const b of s.hens)if(solid(b)){tumble(b);b.windTarget=null;b.stun=Math.max(b.stun||0,N.kettle.stun)}
    }
   }
-  if(k.honey){const r=at(N.honey.r,k.honey);for(const y of lanes)for(const b of s.hens)if(b.hp>0&&Math.hypot(b.x-N.honey.x,(b.y-y)*1.3)<r)b.sticky=Math.max(b.sticky||0,.35)}
+  if(k.honey){const r=at(N.honey.r,k.honey);for(const [x,y] of K(s).honey)for(const b of s.hens)if(b.hp>0&&!Z.aloft(b)&&Math.hypot(b.x-x,(b.y-y)*1.3)<r)b.sticky=Math.max(b.sticky||0,.35)}
   if(k.rise)for(const p of s.sites){
    if(p.kind!=='wall')continue;const had=f.walls[p.id]||0;f.walls[p.id]=p.hp;
    if(had>0&&!p.hp&&f.rises>0){f.rises--;(f.proof??=[]).push({id:p.id,t:N.rise.wait});float(p.x,p.y-40,'Rising...',cream)}
@@ -317,7 +317,7 @@ function install(kit){
  }
  function sprung(s,p){
   const k=look(s);if(!k.boing)return;show(s,'spring',p.x,p.y,.4,{});let n=0;
-  for(const b of s.hens)if(solid(b)&&distance(b,p)<N.boing.r+b.r){n++;trip(s,b,Math.atan2(cap((b.y-p.y)*.4,-40,40),200),N.boing.push,.7)}
+  for(const b of s.hens)if(solid(b)&&distance(b,p)<N.boing.r+b.r){n++;trip(s,b,Z.back(K(s),b,p),N.boing.push,.7)}
   if(n){sound('spring');used(s,'boing');if(n>2)float(p.x,p.y-50,'Boing!',gold)}
  }
 
@@ -330,19 +330,19 @@ function install(kit){
  function hands(g,s,k,dt){
   const f=own(s),o=s.oven;
   const pals=f.crew.filter(b=>b.pal==='brenda');
-  for(let i=pals.length;i<(k.brenda||0);i++)f.crew.push(friend(s,'brenda',300,340+i*100,17,'rubber'));
-  if(k.cook&&!f.crew.some(b=>b.pal==='cook'))f.crew.push({id:'pal'+(++f.serial),pal:'cook',kind:'kitchen',chef:1,x:330,y:520,vx:0,vy:0,walk:0,turn:0,stride:0,color:'#ff8f5a',parcel:'sack',size:18,fx:{},cd:0,mend:1});
+  for(let i=pals.length;i<(k.brenda||0);i++)f.crew.push(friend(s,'brenda',K(s).pals[0],K(s).pals[1]+i*K(s).pals[2],17,'rubber'));
+  if(k.cook&&!f.crew.some(b=>b.pal==='cook'))f.crew.push({id:'pal'+(++f.serial),pal:'cook',kind:'kitchen',chef:1,x:K(s).pals[3],y:K(s).pals[4],vx:0,vy:0,walk:0,turn:0,stride:0,color:'#ff8f5a',parcel:'sack',size:18,fx:{},cd:0,mend:1});
   for(const b of f.crew){
    b.cd=Math.max(0,b.cd-dt);b.peck=Math.max(0,(b.peck||0)-dt);b.peckStrike=b.peck/.24;
    if(b.pal==='brenda'){
-    const n=Number(b.id.slice(3)),foe=s.phase==='attack'?nearest(s,b,900,q=>q.x<1080&&q.id%Math.max(1,k.brenda)===n%Math.max(1,k.brenda))||nearest(s,b,700,q=>q.x<1080):null;
+    const n=Number(b.id.slice(3)),foe=s.phase==='attack'?nearest(s,b,900,q=>inside(s,q,121)&&q.id%Math.max(1,k.brenda)===n%Math.max(1,k.brenda))||nearest(s,b,700,q=>inside(s,q,121)):null;
     if(foe){if(go(b,foe,N.brenda.speed,dt,foe.r+22)&&!b.cd){b.cd=N.brenda.every;b.peck=.24;smack(s,foe,N.brenda.hurt,null);if(foe.hp>0&&foe!==s.boss)foe.stun=Math.max(foe.stun||0,.3);used(s,'brenda')}}
-    else go(b,{x:330+n%3*46,y:350+n%4*70},120,dt,6);
+    else go(b,{x:K(s).pals[0]+30+n%3*46,y:K(s).pals[1]+10+n%4*K(s).pals[2]*.7},120,dt,6);
     b.pie=(b.pie??2)-dt;
     if(k.made.has('bakery')&&b.pie<=0&&foe&&f.floor.filter(q=>q.kind==='pie').length<8){b.pie=N.brenda.pie;f.floor.push({kind:'pie',id:++f.serial,x:b.x,y:b.y+4,r:22,t:14,max:14})}
    }else if(b.pal==='cook'){
     b.mend-=dt;const l=k.cook,worn=[...s.sites.filter(p=>p.hp>0&&p.hp<p.max),...(o.hp<o.max*.6?[o]:[])].sort((p,q)=>p.hp/p.max-q.hp/q.max)[0];
-    const foe=s.phase==='attack'?nearest(s,b,150):null,goal=worn||foe||{x:330,y:520};
+    const foe=s.phase==='attack'?nearest(s,b,150):null,goal=worn||foe||{x:K(s).pals[3],y:K(s).pals[4]};
     const was=b.x,by=b.y,there=go(b,{x:goal.x-(goal.kind==='wall'?34:28),y:goal.y+22},at(N.cook.speed,l),dt,10);
     b.stride=cap(Math.sin(b.walk*2.2)*5,-6,6)*(there?0:1);b.turn=b.x<was-.01?-.98:b.x>was+.01?.98:b.y<by?1.6:0;
     if(there&&worn&&b.mend<=0&&s.phase==='attack'){b.mend=at(N.cook.mend,l);worn.hp=Math.min(worn.max,worn.hp+1);b.busy=.4;used(s,'cook');if(worn.hp%4===0)sound('clang')}
@@ -354,27 +354,27 @@ function install(kit){
   if(k.steve&&f.shifts>0&&!f.steve&&s.phase==='attack'&&s.time>2.5){
    const q=busiest(s),need=s.time>9||s.oven.hp<s.oven.max*.35?3:6;
    if(q.all>=need&&q.n>=2){
-    f.shifts--;f.steve=friend(s,'steve',-70,lanes[q.lane],42,'steve');f.steve.met=[];sound('crow');sound('charge');used(s,'steve');
+    f.shifts--;const [x,y,a]=K(s).steve[q.lane];f.steve=friend(s,'steve',x,y,42,'steve');f.steve.met=[];f.steve.a=a;sound('crow');sound('charge');used(s,'steve');
     const wed=k.made.has('wedding');f.steve.wed=wed;message(s,wed?'The happy couple are coming through!':'Steve is coming through!',1.6);
     if(wed)for(const e of g.ents)if(e.human&&alive(e))api.feed?.(e);
    }
   }
   const b=f.steve;
   if(b){
-   b.vx=N.steve.speed;b.x+=b.vx*dt;b.walk+=b.vx*dt*.05;b.face=0;
-   for(const q of targets(s))if(solid(q)&&!b.met.includes(q.id)&&Math.abs(q.x-b.x)<N.steve.r&&Math.abs(q.y-b.y)<N.steve.r+q.r+(b.wed?46:0)){b.met.push(q.id);smack(s,q,N.steve.hurt,null);if(q.hp>0)trip(s,q,q.y<b.y?-.9:.9,N.steve.push,1.1)}
-   if(b.x>1330)f.steve=null;
+   const c=Math.cos(b.a),n=Math.sin(b.a),run=N.steve.speed*dt,side=q=>(q.y-b.y)*c-(q.x-b.x)*n;b.vx=N.steve.speed*c;b.vy=N.steve.speed*n;b.x+=c*run;b.y+=n*run;b.walk+=run*.05;b.face=b.a;b.gone=(b.gone||0)+run;
+   for(const q of targets(s))if(solid(q)&&!b.met.includes(q.id)&&Math.abs((q.x-b.x)*c+(q.y-b.y)*n)<N.steve.r&&Math.abs(side(q))<N.steve.r+q.r+(b.wed?46:0)){b.met.push(q.id);smack(s,q,N.steve.hurt,null);if(q.hp>0)trip(s,q,b.a+(side(q)<0?-.9:.9),N.steve.push,1.1)}
+   if(b.gone>=1400)f.steve=null;
   }
   // She is worth four wood and she knows it.
-  if(k.golden&&f.golden&&!f.gold&&s.phase==='attack'&&s.time>3){f.golden=0;f.gold=friend(s,'gold',1190,lanes[s.wave%3],16,'golden');f.gold.t=N.golden.stay;f.gold.turn=s.wave;sound('gateBell',3)}
+  if(k.golden&&f.golden&&!f.gold&&s.phase==='attack'&&s.time>3){f.golden=0;f.gold=friend(s,'gold',...K(s).gold.from[s.wave%3],16,'golden');f.gold.t=N.golden.stay;f.gold.turn=s.wave;sound('gateBell',3)}
   const h=f.gold;
   if(h){
-   h.t-=dt;const spots=[[900,260],[620,600],[420,300],[760,440],[980,650],[540,420]];
+   h.t-=dt;const {spots,exit}=K(s).gold;
    if(!h.goal||distance(h,h.goal)<22){const p=spots[(h.turn=(h.turn||0)+1)%6];h.goal={x:p[0],y:p[1]}}
-   go(h,h.t<0?{x:1240,y:440}:h.goal,N.golden.speed*(h.t<0?1.5:1),dt);
+   go(h,h.t<0?{x:exit[0],y:exit[1]}:h.goal,N.golden.speed*(h.t<0?1.5:1),dt);
    const e=g.ents.find(e=>e.swing>0&&alive(e)&&distance(e,h)<82*(e.grown?1.4:1)&&wide(Math.atan2(h.y-e.y,h.x-e.x),e.face)<1.7);
    if(e){f.gold=null;sound('unlock');api.pluck?.(h.x,h.y,16,Math.atan2(h.y-e.y,h.x-e.x));earn(s,N.golden.wood,h.x,h.y-40);used(s,'golden');e.hitLanded=true}
-   else if(h.x>1225&&h.t<0)f.gold=null;
+   else if(h.t<0&&(s.kitchen?distance(h,{x:exit[0],y:exit[1]})<24||h.t<-9:h.x>1225))f.gold=null;
   }
  }
 

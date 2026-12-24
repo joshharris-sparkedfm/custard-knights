@@ -477,6 +477,7 @@ select{font:inherit;font-weight:800;border:3px solid var(--ink);border-radius:12
 <link rel="stylesheet" href="game/gallery.css">
 <link rel="stylesheet" href="game/honours.css">
 <link rel="stylesheet" href="game/embers.css">
+<link rel="stylesheet" href="game/kitchen-menu.css">
 </head>
 <body>
 
@@ -945,6 +946,8 @@ select{font:inherit;font-weight:800;border:3px solid var(--ink);border-radius:12
 <script src="game/bot-wits.js"></script>
 <script src="game/big-swing.js"></script>
 <script src="game/weapons.js"></script>
+<script src="game/kitchens.js"></script>
+<script src="game/kitchen-tricks.js"></script>
 <script src="game/pantry-upgrades.js"></script>
 <script src="game/horde.js"></script>
 <script src="game/hen-attacks.js"></script>
@@ -952,6 +955,8 @@ select{font:inherit;font-weight:800;border:3px solid var(--ink);border-radius:12
 <script src="game/pantry-powers.js"></script>
 <script src="game/oven-watch.js"></script>
 <script src="game/pantry-art.js"></script>
+<script src="game/kitchen-art.js"></script>
+<script src="game/kitchen-menu.js"></script>
 <script src="game/watch-records.js"></script>
 <script src="game/cookbook.js"></script>
 <script src="game/cup.js"></script>
@@ -1513,13 +1518,14 @@ function watchSpark(x,y){
 function watchPluck(x,y,n,dir=null){
  const b=henAt(x,y),coat=b?.broodQueen?'queen':b?.chickSkin||'hen';feathers(x,y,n,dir,coat);
  if(!b||b.hp>0)return;
- const by=swinger(x,y,150),big=!by||by.swingKind==='heavy'||by.cutStep===3;
+ if(b.chute>0)y-=b.lift||0;
+ const by=swinger(x,y,150),big=!by||by.swingKind==='heavy'||by.cutStep===3,gone=G.horde.kitchen&&CKKitchenArt.leave(G,b);
  const {sky,speed,word}=CKFlockFx.throwOf(b,{power:big?1.6:1,roll:Math.random()}),a=dir??rand(-.7,.7);
  const star=()=>bonkStar(x,y-b.r*(word?1.8:.95)-(word?25:0),b===G.horde.boss?word?58:72:word?34+b.r*.16:b.r*2.05,word?Math.floor(Math.random()*CKFlockFx.WORDS.length):-1);
  // A plain star bursts behind her face. A word goes on top, or nobody can read it,
  // and sits well above the blow so it never covers the knight who landed it.
  if(!word)star();
- dust(x-Math.cos(a)*8,y+6,5);henOff(x,y,Math.cos(a)*speed,Math.sin(a)*speed,CKFlockFx.parcel(b),sky);
+ dust(x-Math.cos(a)*8,y+6,5);if(!gone)henOff(x,y,Math.cos(a)*speed,Math.sin(a)*speed,CKFlockFx.parcel(b),sky);
  if(word)star();
  G.shake=Math.max(G.shake,b===G.horde.boss?13:b.type==='heavy'?6:3.4);
  // A blink of stillness for the knight who landed it. Never twice in a row.
@@ -2044,7 +2050,7 @@ function explode(x,y,R,owner,o={}){
  const c0=tcol(x-R),c1=tcol(x+R),r0=trow(y-R),r1=trow(y+R);
  for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++){ const p=centerOf(c,r); if(Math.hypot(p.x-x,p.y-y)<R+10) hitCrate(c,r,3); }
 }
-function respawn(e){ const p=G.horde?{x:300,y:320+e.id*75}:spawnPointFor(e); Object.assign(e,{x:p.x,y:p.y,vx:0,vy:0,hp:3,dead:false,falling:0,inv:2,protect:2,fx:{},lvl:{},shieldN:0,regenT:0,hot:false,slip:0,swing:0,dashT:0,dashAtkT:0,landingBlade:false,waitForTrigger:false,wpn:null,weaponLevels:{},lastHit:null,portalCd:0,spot:e.human?1.6:0,spawnAt:G.clock,stun:0,hitLock:0,guard:1.5,guardLock:0,charge:0,holdT:0,combo:0,riposte:0}); dust(e.x,e.y+10,10); fxRing(e.x,e.y,50,TEAL,.5);
+function respawn(e){ const p=G.horde?CKWatch.respawn(G,e):spawnPointFor(e); Object.assign(e,{x:p.x,y:p.y,vx:0,vy:0,hp:3,dead:false,falling:0,inv:2,protect:2,fx:{},lvl:{},shieldN:0,regenT:0,hot:false,slip:0,swing:0,dashT:0,dashAtkT:0,landingBlade:false,waitForTrigger:false,wpn:null,weaponLevels:{},lastHit:null,portalCd:0,spot:e.human?1.6:0,spawnAt:G.clock,stun:0,hitLock:0,guard:1.5,guardLock:0,charge:0,holdT:0,combo:0,riposte:0}); dust(e.x,e.y+10,10); fxRing(e.x,e.y,50,TEAL,.5);
  let ne=1e9; for(const o of G.ents) if(o!==e&&alive(o)&&!isAlly(o,e)) ne=Math.min(ne,Math.hypot(o.x-e.x,o.y-e.y)); logEv('respawn',{id:e.id,h:hb(e),x:Math.round(e.x),y:Math.round(e.y),ne:Math.round(ne)}); if(isMine(e)) tip('respawn','Crates can hide power-ups. Give them a whack.'); }
 function startFall(e){ if(G.rareEvent?.ownerId===e.id)endRareEvent();e.falling=.7; e.vx*=.15; e.vy*=.15; e.swing=0; if(e.human||Math.hypot(e.x-W/2,e.y-(OY+(H-OY)/2))<2000)sfx('fall'); if(!e.human&&Math.random()<.6) say(e,pick(['Nooooo','Wheee','Tell my mum…']),1); }
 
@@ -2545,7 +2551,7 @@ function update(dt){
   if(e.swing>0&&e.prize)e.face=e.prizeFace;
   const tile=tileAt(e.x,e.y+4);
   let sp=speedOf(e); if(tile==='m'&&!e.fx.steve&&e.dashT<=0)sp*=.55; let k=COMBAT.acceleration;
-  if((custard&&G.ev.owner!==e)||tile==='~') k=2.6;
+  if((custard&&G.ev.owner!==e)||tile==='~'||G.horde&&watchGame.slick(G.horde)) k=2.6;
   if(G.horde?.gravy&&CKWatch.greasy(G,e)){k=1.5;if(!e.gravyT&&e.dashT<=0&&Math.hypot(e.vx,e.vy)>120){e.gravyT=2.6;e.slip=Math.max(e.slip,.38);e.vx*=1.55;e.vy*=1.55;sfx('slip');say(e,pick(['Gravy!','WHOA','Who spilt this?','Lumpy!']),1.1);}}
   if(e.gravyT>0)e.gravyT=Math.max(0,e.gravyT-dt);
   if(e.slip>0){k=.5;mx=my=0;e.face+=dt*20}
@@ -2599,7 +2605,8 @@ function update(dt){
   const spd=Math.hypot(e.vx,e.vy); e.walk+=dt*spd*.055;
   const rr=e.r*sizeMul(e);
   const flying=e.flung>0?Math.hypot(e.vx,e.vy):0;
-  moveInArena(e,dt,bx,by,Math.min(rr*.8,T*.48),custard||tile==='~'||(G.ev&&G.ev.kind==='jelly'));
+  if(G.horde&&!(e.protect>0)){const push=watchGame.push(G.horde,e);if(push){bx+=push[0];by+=push[1];}}
+  moveInArena(e,dt,bx,by,Math.min(rr*.8,T*.48),custard||tile==='~'||G.horde&&watchGame.slick(G.horde)||(G.ev&&G.ev.kind==='jelly'));
   if(flying)wallBonk(e,flying,dt);
   if(G.practice&&e.human)practiceObserve(e,inp);
   // hazards
@@ -3134,11 +3141,12 @@ function drawBg(){
  const c=bg.getContext('2d'), R=seeded(7), g=G.grid, th=G.map.theme, P=PAL[th];
  c.setTransform(2,0,0,2,0,0); c.clearRect(0,0,W,H); c.lineCap='round'; c.lineJoin='round';
  const at=(cc,r)=>(r<0||r>=ROWS||cc<0||cc>=COLS)?'#':g[r][cc];
- const floor=G.horde&&bakehouse.naturalWidth?bakehouse:grounds[th];
+ const kit=G.horde?.kitchen?CKWatch.K(G.horde):null,floor=kit?grounds[kit.floor]:G.horde&&bakehouse.naturalWidth?bakehouse:grounds[th];
  const set=!G.campaign&&floor?.naturalWidth;
  if(set){
   c.drawImage(floor,0,0,W,H);
   if(floor===bakehouse)CKKitchenFloor.paint(c,W,H,CKFlockFx.feather);
+  if(kit)CKKitchenArt.back(c,G.horde);
  }else{
  CKTournamentArt.skyline(c,W,OY,th);
  CKGilded.skyline(c,th,W,OY,T);
@@ -4911,7 +4919,7 @@ function drawKeyBar(mine,tip,y){
  // Select a clear strip once, so moving actors don't chase the help bar.
  if(G.helpY===undefined){
   const low=HUD_H-height/2-17;
-  const lanes=G.campaign?[y,HUD_H*.78,Math.max(HUD_H*.31,182+height/2)]:[low,HUD_H*.79,Math.max(HUD_H*.27,148+height/2)];
+  const lanes=G.horde?.kitchen&&CKKitchens.of(G.horde.kitchen).keysUp?[82+height/2]:G.campaign?[y,HUD_H*.78,Math.max(HUD_H*.31,182+height/2)]:[low,HUD_H*.79,Math.max(HUD_H*.27,148+height/2)];
   const cost=cy=>mine.reduce((total,e)=>{
    const x=(offX+scale*e.x-hudX)/hudS,foot=(offY+scale*e.y-hudY)/hudS;
    const head=(offY+scale*(headTop(e)-25)-hudY)/hudS;
@@ -4964,7 +4972,7 @@ function drawCards(){
   const hint=G.pitLine?'The dark holes are a long drop. Dash to hop over them.':G.horde?(mine.length===2||mine.length===3?'Take a gate. Allies fill gaps at the bell.':'Share wood with your team. Defend the oven together.'):G.mode==='race'?'Peck a rival to shove them off the racing line':mine.some(e=>!e.wpn)
    ? (G.practice?'Tap to swing. Hold and release to break a block.':'')
    : 'Swing fires your pickup · Block just as they swing to parry';
-  if(!G.practice)drawKeyBar(mine,hint,promptY);
+  if(!G.practice)drawKeyBar(mine,G.horde?.kitchen&&CKKitchens.of(G.horde.kitchen).keysUp?'':hint,promptY);
   else card([...lines,hint],CUST,promptY);
   return;
  }
@@ -5103,7 +5111,7 @@ galleryFrame.src='game/tour-gallery.webp';
 function framePlayfield(c,w,h){
  const left=Math.max(0,offX*dpr),top=Math.max(0,offY*dpr);
  const cw=Math.min(w,W*scale*dpr),ch=Math.min(h,H*scale*dpr);
- if(galleryFrame.naturalWidth&&ch>0&&cw>0){
+ if(galleryFrame.naturalWidth&&!G.horde?.kitchen&&ch>0&&cw>0){
   const pillar=(margin,length)=>{
    const width=Math.min(margin,length*.72);
    const cut=width*galleryFrame.naturalHeight/length;
@@ -5119,6 +5127,7 @@ function framePlayfield(c,w,h){
   }
   c.restore();
  }
+ if(G.horde?.kitchen)CKKitchenArt.surround(c,w,h,left,top,cw,ch,G,SET.flash&&SET.shake?G.clock:0);
  c.beginPath();c.rect(left,top,cw,ch);c.clip();
 }
 // Where a big swing is about to land, and the glint that says it is ready. Everybody's shows.
@@ -5143,7 +5152,7 @@ function drawGlints(inShot){
 }
 function draw(){
  if(!terrainReady())return;
- if(G.demo&&['menu','ovenReturn','quickRoute','friendsRoute','setup'].some(id=>!$(id).hidden))return;
+ if(G.demo&&['menu','kitchens','ovenReturn','quickRoute','friendsRoute','setup'].some(id=>!$(id).hidden))return;
  if(terrainDirty&&G?.grid&&G.map){drawBg();terrainDirty=false;}
  const w=cv.width,h=cv.height;
  ctx.setTransform(1,0,0,1,0,0); ctx.fillStyle='#100e18'; ctx.fillRect(0,0,w,h);
@@ -5212,7 +5221,7 @@ function draw(){
  const cast=G.ents.filter(e=>!e.dead);
  const kitchen=G.horde?CKWatch.kitchen(G,SET.flash&&SET.shake?G.clock:0):[];
  cast.push(...kitchen);
- const flock=G.horde?CKWatch.onFloor(G.horde):[];
+ const flock=G.horde?[...CKWatch.onFloor(G.horde),...CKKitchenArt.cast(G)]:[];
  cast.push(...flock);
  if(!liveCast()&&G.horde)CKArmour.prepare([...kitchen,...flock,...unposed()],G.clock,false,{motion:!!SET.flash&&!!SET.shake,mounted:e=>e.chef!=null?'':'bird',winner:()=>false});
  for(const p of G.parts)if((p.droppedHelm||p.sendOff&&p.sendOff!=='hen')&&cast.length<100)cast.push(p.sendOff?p.ghost:p);
@@ -5225,7 +5234,7 @@ function draw(){
  if(G.mayhem?.kind==='slowmo'&&!stillNow())for(const e of cast)if(e.fx&&alive(e)&&!e.kind&&!e.chick&&!e.fx.ghost)slowTrail(e); // A Ghost leaves no trail to follow.
  if(showDepth)CKArmour.beginFight(ctx,G.ents.filter(e=>isMine(e)&&!e.dead&&!isChicken(e)&&!e.rescue));
  for(const e of G.ents) if(!e.dead) rows[clamp(trow(e.y),0,ROWS-1)].push(e);
- if(G.horde)for(const b of [...kitchen,...flock,...benches])if(b.kind!=='trap')rows[clamp(trow(b.y),0,ROWS-1)].push(b);
+ if(G.horde)for(const b of [...kitchen,...flock,...benches])if(b.kind!=='trap'&&!b.ghostly)rows[clamp(trow(b.y),0,ROWS-1)].push(b);
  for(let r=0;r<ROWS;r++){
   if(!fieldState?.framed&&!G.quietStory&&!(G.campaign&&['banquet','puddings'].includes(ADVENTURE?.campaign.run?.node.id))){
    // The service yard and bridge use modelled abutments. Keep the outer walls
@@ -5724,7 +5733,7 @@ function advanceFrame(now){
  if(bonkShow){stepBonk(dt);if(paintFrame(()=>bonkShow?inBonk(draw):drawViews()))requestAnimationFrame(frame);return;}
  sampleHallInput();
  if(NET.role==='client'&&G&&!G.demo){ if(!G.over){ clientTick(dt,wallDt); clientSend(now); } }
- else if(G.demo&&['menu','ovenReturn','quickRoute','friendsRoute','setup'].some(id=>!$(id).hidden)){
+ else if(G.demo&&['menu','kitchens','ovenReturn','quickRoute','friendsRoute','setup'].some(id=>!$(id).hidden)){
   // Podium time is cosmetic. Never run hidden AI matches and rebake
   // the courts under a full-screen menu.
   if(!paused)G.clock+=dt;
@@ -5833,8 +5842,9 @@ const parseV=v=>v==='true'?true:v==='false'?false:(/^-?\d+$/.test(v)?+v:v);
 document.querySelectorAll('.seg[data-k]').forEach(seg=>{ seg.addEventListener('click',ev=>{ const b=ev.target.closest('button'); if(!b)return; seg.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b))); cfg[seg.dataset.k]=parseV(b.dataset.v); if(lent)delete lent[seg.dataset.k]; saveCfg(); refreshSetup(); if(seg.dataset.k==='spice'){refreshQuick();if(partyOpen())renderParty();} }); });
 function syncSegs(){ document.querySelectorAll('.seg[data-k]').forEach(seg=>{ const k=seg.dataset.k; seg.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(parseV(x.dataset.v)===cfg[k]))); }); }
 /* ---------- screens ---------- */
-const SCREENS=['menu','ovenReturn','quickRoute','friendsRoute','setup','online','lobby','wardrobe','howto','ledger','settings','controls','pause','end','party','cupResults','firstLaunch','practiceResult'];
+const SCREENS=['menu','kitchens','ovenReturn','quickRoute','friendsRoute','setup','online','lobby','wardrobe','howto','ledger','settings','controls','pause','end','party','cupResults','firstLaunch','practiceResult'];
 const menuFocus=new Map(),screenReturn=new Map();
+CKKitchenMenu.mount($('ovenReturn'));
 const esc=t=>String(t).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
 function menuControls(sc){const recovery=$('deviceRecovery'),roots=[sc];if(recovery&&!recovery.hidden&&!sc.contains(recovery))roots.push(recovery);return roots.flatMap(root=>[...root.querySelectorAll('button,input,select,summary,[tabindex="0"]')]).filter(el=>!el.hidden&&el.getClientRects().length&&!el.disabled);}
 function rememberMenuFocus(){const sc=visibleScreen();if(sc&&sc.contains(document.activeElement))menuFocus.set(sc.id,document.activeElement);return sc;}
@@ -5901,6 +5911,7 @@ const grounds={};
 const bakehouse=new Image();
 bakehouse.onload=()=>{if(G?.horde)terrainDirty=true;};
 bakehouse.src='game/tour-bakehouse.webp';
+CKKitchenArt.ready=()=>{if(G?.horde)terrainDirty=true;};
 for(const {theme} of Object.values(MAPS)){
  const image=new Image();grounds[theme]=image;
  image.addEventListener('load',()=>{
@@ -6031,9 +6042,9 @@ function sayHeat(){
  const [what,coins='']=HEAT_LINES[cfg.spice].split(' · ');
  for(const q of document.querySelectorAll('.heatSays')){q.textContent=what;if(coins){const more=document.createElement('small');more.textContent=coins;q.append(more);}}
 }
-const watchMark=(players,spice)=>CKWatchRecords.rows(CKWatchRecords.read(localStorage),spice)[Math.min(4,Math.max(1,players))-1].wave;
+const watchMark=(players,spice,kitchen)=>CKWatchRecords.rows(CKWatchRecords.read(localStorage),spice,kitchen)[Math.min(4,Math.max(1,players))-1].wave;
 function watchBest(players){
- const best=watchMark(players,cfg.spice);
+ const best=watchMark(players,cfg.spice,'every');
  return HEAT_LINES[cfg.spice]+' · '+(best?'Best: wave '+best+(best>=CKHorde.LAST?', win to stay on':' of '+CKHorde.LAST):'Boss every fifth wave');
 }
 function launchWatch(couch,checkpoint=null,replaceId=null){
@@ -6045,6 +6056,13 @@ function launchWatch(couch,checkpoint=null,replaceId=null){
   SEATS=PARTY.seats.map(d=>d?{...d}:null);cfg.players=SEATS.filter(Boolean).length;partyGo=true;
  }else{SEATS=null;cfg.players=1;}
  start(true,checkpoint,replaceId);
+}
+// The kitchen the next watch is in. Nothing for the Bakehouse. A save brings its own.
+let watchKitchen;
+function pickKitchen(couch,replaceId=null){
+ screenReturn.set('kitchens',couch?'party':'quickRoute');
+ menuFocus.set('kitchens',CKKitchenMenu.deal({spice:cfg.spice,people:couch?PARTY.seats.filter(Boolean).length:1,pick:id=>{watchKitchen=id==='bakehouse'?undefined:id;launchWatch(couch,null,replaceId);}}));
+ showScreen('kitchens');cueMusic('bakery');
 }
 function watchChoice(asking,wave){
  $('warmNew').textContent=asking?'Keep save':'New watch';
@@ -6064,7 +6082,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelRepla
 function chooseWatch(couch){
  if(NET.role)return;
  const checkpoint=CKWatch.read(PROG.receipts);
- if(!checkpoint){launchWatch(couch);return;}
+ if(!checkpoint){pickKitchen(couch);return;}
  const s=checkpoint.state;
  $('warmOven').textContent=s.oven.hp+' / '+s.oven.max;$('warmWood').textContent=s.wood;
  $('warmWorks').textContent=s.sites.filter(p=>p.hp>0).length+' / '+s.sites.length;
@@ -6073,7 +6091,7 @@ function chooseWatch(couch){
  $('warmBooks').textContent=offers?'Mabel has '+[0,'one dish','two dishes','three dishes'][offers]+' for you to choose from. ':'';
  CKCookbook.row($('warmBooks'),s);
  $('warmBooks').hidden=!$('warmBooks').childNodes.length;
- $('warmResume').textContent='Return to wave '+s.wave+(s.spice?' · '+CKHorde.spice(s).name:'');
+ $('warmResume').textContent='Return to wave '+s.wave+(s.spice?' · '+CKHorde.spice(s).name:'')+(s.kitchen?' · '+CKWatch.K(s).name:'');
  $('warmResume').onclick=()=>launchWatch(couch,checkpoint);
  // Never turn the button under a finger into a destructive action.
  watchChoice(false);
@@ -6085,7 +6103,7 @@ function chooseWatch(couch){
  $('warmReplace').onclick=()=>{
   if($('ovenReturn').hidden||$('warmReplace').hidden)return;
   watchChoice(false);
-  launchWatch(couch,null,checkpoint.id);
+  pickKitchen(couch,checkpoint.id);
  };
  menuFocus.delete('ovenReturn');
  screenReturn.set('ovenReturn',couch?'party':'quickRoute');
@@ -6729,7 +6747,7 @@ for(const [id,title] of Object.entries(window.CK_TRACK_TITLES||{})){
 }
 $('scorePreview').onchange=e=>cueMusic(e.target.value);
 function matchMusic(){
- if(G.horde)return cueMusic(G.horde.phase==='build'?'bakery':CKHorde.now(G.horde).boss?'marshal':G.horde.night?'siege':'factory');
+ if(G.horde)return cueMusic(G.horde.phase==='build'?'bakery':CKHorde.now(G.horde).boss?'marshal':G.horde.night?'siege':CKWatch.K(G.horde).music||'factory');
  const stage=G.campaign&&ADVENTURE?.campaign?.run;
  if(stage)return cueMusic(CKCampaign.score(stage));
  cueMusic(G.mode==='race'?'race':G.mode==='hotpie'?'hotpie':G.mapKey);}
@@ -6747,12 +6765,13 @@ function start(watch=false,checkpoint=null,replaceId=null,spice=cfg.spice){ cons
   const saved={mode:cfg.mode,map:cfg.map,teamSplit:cfg.teamSplit,arenaSize:cfg.arenaSize,bots:cfg.bots};
   try{Object.assign(cfg,{mode:'teams',map:'courtyard',teamSplit:false,arenaSize:'classic',bots:'full'});newGame(false);}
   finally{Object.assign(cfg,saved);}
-  CKWatch.reset(G,new URLSearchParams(location.search).has('qa')?136:undefined);
+  CKWatch.reset(G,new URLSearchParams(location.search).has('qa')?136:undefined,checkpoint?checkpoint.state.kitchen:watchKitchen);
+  watchKitchen=G.horde.kitchen;CKKitchenMenu.remember(watchKitchen);CKKitchenArt.load(watchKitchen);
   if(checkpoint){CKWatch.resume(G,checkpoint);G.horde.saved=true;}
   // The first watch is dealt the same for everybody. After that each one is different.
   else{G.horde.spice=spice;if(CKWatchRecords.read(localStorage).watches)CKHorde.menu(G.horde);}
   G.horde.shut=CKCookbook.shut();
-  G.horde.best=watchMark(cfg.players,G.horde.spice);
+  G.horde.best=watchMark(cfg.players,G.horde.spice,G.horde.kitchen);
   if(!checkpoint&&replaceId)CKWatch.clear(replaceId);
   drawBg();cueMusic('bakery');
  }else if(duel){
@@ -6867,7 +6886,7 @@ function openLedger(){
   li.append(make('b','',MODES[m].name),make('span','',top?CKLedger.show(m,top.mark):t.plays[m]?'No mark yet':'Not played yet'),make('small','',t.wins[m]?t.wins[m]+' '+CKLedger.plural(t.wins[m],'win'):''));return li;});
  const told=make('li',tale.tries?'':'empty');told.append(make('b','','Story'),make('span','',tale.tries?tale.done+'/'+CKCampaign.nodes.length+' chapters':'Not played yet'),make('small','',tale.spoons?CKLedger.count(tale.spoons,'spoon'):''));rows.push(told);
  // The furthest wave at any heat. A tie goes to the hotter one.
- const [long,spice]=[0,1,2].map(n=>[Math.max(...CKWatchRecords.rows(oven,n).map(b=>b.wave)),n]).sort((a,b)=>b[0]-a[0]||b[1]-a[1])[0],li=make('li',long?'':'empty');
+ const [long,spice]=[0,1,2].map(n=>[Math.max(...CKWatchRecords.rows(oven,n,'every').map(b=>b.wave)),n]).sort((a,b)=>b[0]-a[0]||b[1]-a[1])[0],li=make('li',long?'':'empty');
  li.append(make('b','','Horde'),make('span','',long?'Wave '+long:'Not played yet'),make('small','',long?CKHorde.SPICES[spice].name:''));rows.push(li);fill('ledgerBest',rows,'');
  const rivals=Object.entries(t.rivals).sort((a,b)=>(b[1].you+b[1].them)-(a[1].you+a[1].them)).slice(0,6),face=rivalFace(rivals.map(([n])=>n));
  fill('ledgerRivals',rivals.map(([n,r])=>{const p=make('li',r.them>r.you?'owed':r.you>r.them?'ahead':''),bar=make('i');p.append(face(n));bar.style.setProperty('--you',r.you/(r.you+r.them)*100+'%');p.append(make('b','',n),make('span','',r.you+' : '+r.them),bar);return p;}),'Nobody has it in for you yet. Play a brawl and that will change.');
@@ -6953,10 +6972,12 @@ function endMatch(remoteResults){
  if(G.horde){
   collectionUnlocks=[];
   const s=G.horde,won=s.phase==='won'||!!s.night;G.winners=won?sorted.slice():[];
-  s.record=CKWatchRecords.apply(CKWatchRecords.read(localStorage),{id:G.roundId,players:G.ents.filter(e=>e.human).length,wave:s.completed,foes:s.kills,night:!!s.night,spice:s.spice});
+  s.record=CKWatchRecords.apply(CKWatchRecords.read(localStorage),{id:G.roundId,players:G.ents.filter(e=>e.human).length,wave:s.completed,foes:s.kills,night:!!s.night,spice:s.spice,kitchen:s.kitchen});
   if(s.record.applied)CKWatchRecords.write(localStorage,s.record.table);
+  const news=CKKitchenMenu.opened(s.record);
   title=s.night?(s.record.beaten?'Your longest night!':'The oven burned to wave '+s.wave):won?'The oven stands!':'Your goose is cooked!';
   sub=(s.night?some(s.completed,'wave')+' held · ':s.completed+' of 15 waves held · ')+some(s.kills,'foe')+' turned back · '+some(s.builds,'defence')+' · '+some(s.repairs,'repair');
+  if(s.kitchen)sub=CKWatch.K(s).name+' · '+sub;if(news)sub='New kitchen: '+CKKitchens.of(news).name+'! '+sub;
   $('againBtn').textContent='Restart Horde';
  }
  offerNight(false);
@@ -7001,7 +7022,7 @@ function stayForNight(){
  if(!G?.horde||!G.over||!G.rewarded||G.pendingWatch||NET.role||$('nightBtn').hidden||!CKHorde.stay(G.horde))return;
  const s=G.horde;offerNight(false);clearArenaInput();
  Object.assign(G,{roundId:crypto.randomUUID(),over:false,rewarded:false,winners:[]});
- s.record=null;s.best=watchMark(G.ents.filter(e=>e.human).length,s.spice);
+ s.record=null;s.best=watchMark(G.ents.filter(e=>e.human).length,s.spice,s.kitchen);
  for(const e of G.ents){if(!alive(e))respawn(e);e.hp=3;if(isMine(e))e.spot=2.6;}
  s.saved=CKWatch.remember(G);s.message='The door opens again. Pick a dish and hold on.';s.show=5;
  showScreen(null);paused=false;$('pauseBtn').hidden=false;showTouch(true);cueMusic('bakery');sfx('unlock');productArenaStart();

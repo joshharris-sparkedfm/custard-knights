@@ -92,7 +92,7 @@ function marks(s){
  if(b.stun>0||b.reel>0||!tell&&!live)return out;
  const k=tell?cap(1-b.timer/(b.windFor||1.12),0,1):1,key=b.move+':'+b.turns+':'+(b.leg||0);
  const lane=(o,w,more)=>out.push({kind:'lane',x:o.x,y:o.y,a:b.face,len:Math.max(0,b.len-(b.ran||0)),w,k,live,key,...more});
- if(!b.move){if(b.id!=='coop')out.push({kind:'lane',x:b.x,y:b.y,a:b.face,len:room(b.x,b.y,b.face,tell?252:504*Math.max(0,b.timer)),w:b.r+22,k,live,key})}
+ if(!b.move){if(b.id!=='coop')out.push({kind:'lane',x:b.x,y:b.y,a:b.face,len:room(b.x,b.y,b.face,504*(tell?root.CKKitchens.of(s.kitchen).dash||.5:Math.max(0,b.timer))),w:b.r+22,k,live,key})}
  else if(b.move==='parade'){lane(b,b.r+20);for(const q of b.squad||[])lane({x:b.x-Math.sin(b.face)*q.side*RANK,y:b.y+Math.cos(b.face)*q.side*RANK},q.r+20,{side:q.side})}
  else if(b.move==='turn')lane(b,b.r+22,{back:!b.leg});
  else if(b.move==='roll')lane(b,b.r+20);
@@ -131,7 +131,7 @@ function install(kit){
  const wind=(g,b,move,t)=>{b.move=move;b.state='tell';b.timer=b.windFor=t*RULES.pace[heat(g.horde)];b.ran=0;b.rushed=[];b.vx=b.vy=0;b.windTarget=null};
  function aim(g,b,most){
   const e=victim(g,b);b.chargeSeat=e.human||0;b.face=Math.atan2(e.y-b.y,e.x-b.x);b.len=room(b.x,b.y,b.face,most);
-  if(b.len<190){b.face=Math.atan2(440-b.y,640-b.x);b.len=room(b.x,b.y,b.face,most)} // Nose to the wall. Come about.
+  if(b.len<190){const [x,y]=root.CKKitchens.of(g.horde.kitchen).about?.[b.y<440?0:1]||[640,440];b.face=Math.atan2(y-b.y,x-b.x);b.len=room(b.x,b.y,b.face,most)} // Nose to the wall. Come about.
  }
  const go=(b,speed)=>{b.state='rush';b.ran=0;b.timer=b.len/speed};
  // An opening the crew has earned. It never gets shorter, whatever happened just before.
@@ -180,7 +180,7 @@ function install(kit){
    api.sound('bawk');warn(g.horde,b.turns<2?CAST.mother.shout[1]:'More eggs! Swing to bat them back.',1.5);
   },
   brood(g,b){
-   const s=g.horde;wind(g,b,'brood',1);b.from={x:b.x,y:b.y};b.mark={x:s.oven.x+142,y:s.oven.y+(b.y<s.oven.y?-14:26)};b.face=Math.atan2(b.mark.y-b.y,b.mark.x-b.x);
+   const s=g.horde;wind(g,b,'brood',1);b.from={x:b.x,y:b.y};const seat=root.CKKitchens.of(s.kitchen).brood;b.mark={x:s.oven.x+seat[0],y:s.oven.y+(seat[1]??(b.y<s.oven.y?-14:26))};b.face=Math.atan2(b.mark.y-b.y,b.mark.x-b.x);
    api.sound('crow');warn(s,b.turns<2?CAST.mother.shout[2]:'She is off to the oven again!',1.7);
   }
  };
@@ -242,7 +242,7 @@ function install(kit){
     if(r==='hit')b.smug=1;if(r==='parry'){tip(s,b,'Tipped! Wheels in the air. Carve it!');return}
    }
    for(const h of s.hens)if(h.hp>0&&!b.rushed.includes('h'+h.id)&&distance(h,b)<b.r+h.r+8){b.rushed.push('h'+h.id);fling(s,h,b,3,null);if(h.hp<=0)float(h.x,h.y-40,'Strike!',gold)}
-   const cooked=distance(b,s.oven)<b.r+66;if(cooked)strike(g,b,s.oven,3,true);
+   const Z=root.CKKitchens,K=Z.of(s.kitchen),cooked=distance(b,s.oven)<b.r+66&&Z.rams(K,b,s.oven);if(cooked&&Z.scorch(K,b))strike(g,b,s.oven,3,true);
    if(!end&&!cooked)return;
    api.thud?.(b.x,b.y,50);api.sound('clang');
    if((b.leg||0)<2){const leg=b.leg+1,smug=b.smug;aim(g,b,600);wind(g,b,'roll',.62);b.leg=leg;b.smug=smug;return}

@@ -184,8 +184,8 @@ function install(kit){
   // Nobody left to hide behind. Three seconds of that and she comes down to join in.
   b.alone=!s.pending&&!s.boss&&!s.brood&&s.hens.filter(h=>h.hp>0&&!(h.eggs>0)).length<3?(b.alone||0)+dt:0;
   if(!a){
-   const post=900+b.id%4*21;
-   if(b.x>post||g.ents.some(e=>alive(e)&&distance(e,b)<76))return false; // Walks out, and pecks like the rest up close.
+   const Z=root.CKKitchens,K=Z.of(s.kitchen);
+   if(Z.gone(K,b)<K.throwAt-b.id%4*21||g.ents.some(e=>alive(e)&&distance(e,b)<76))return false; // Walks out, and pecks like the rest up close.
    b.bored=(b.bored||0)+dt;
    if(b.bored>p.bored||b.alone>3){b.eggs=0;if(b.alone>3)float(b.x,b.y-44,'Bored now.');return false}
    b.vx=b.vy=0;b.wait=Math.max(0,(b.wait||0)-dt);
@@ -456,7 +456,7 @@ function install(kit){
     }
    }
    // Some of them got out of bed cross.
-   if(p.born&&!b.woke&&!b.act&&!b.eggs&&b.x<1090&&!(b.stun>0)){
+   if(p.born&&!b.woke&&!b.act&&!b.eggs&&root.CKKitchens.gone(root.CKKitchens.of(s.kitchen),b)>root.CKKitchens.of(s.kitchen).born&&!(b.chute>0)&&!(b.stun>0)){
     b.woke=1;const e=b.id%p.born===1&&mark(g,b,900);
     if(e)anger(s,b,e,true);
    }

@@ -2,7 +2,7 @@
 // Sergeant Peck, the Siege Coop and Motherclukka: how big they are, who may finish them and what each new move does.
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const H=require('../game/horde.js'),read=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');
-const ctx={CKHorde:H,Image:class{}};for(const f of ['boss-acts','oven-watch'])vm.runInNewContext(read('game/'+f+'.js'),ctx);
+const ctx={CKHorde:H,Image:class{}};for(const f of ['kitchens','kitchen-tricks','boss-acts','oven-watch'])vm.runInNewContext(read('game/'+f+'.js'),ctx);
 const W=ctx.CKWatch,B=ctx.CKBossActs,ID='8c6c637a-130a-4d73-b79b-fa1cee3df19a',near=(a,b,d=.01)=>assert.ok(Math.abs(a-b)<d,a+' is not '+b);
 const WAVES={peck:5,coop:10,mother:15};
 // A boss in the middle of the floor, one person beside it and everybody else parked in the corner.
@@ -226,6 +226,6 @@ test('a watch saved on Beta 148 opens on the wave of a boss and the boss is the 
  const b={...H.BOSSES[15],hp:9,max:30};B.ready(b);assert.equal(b.stage,3);
 });
 test('without the new file the old fight still runs',()=>{
- const old={CKHorde:H,Image:class{}};vm.runInNewContext(read('game/oven-watch.js'),old);assert.ok(old.CKWatch.install({alive:()=>true,sound(){},music(){},spark(){},float(){},angle:()=>0}).step);
+ const old={CKHorde:H,Image:class{}};vm.runInNewContext(read('game/kitchens.js')+read('game/kitchen-tricks.js')+read('game/oven-watch.js'),old);assert.ok(old.CKWatch.install({alive:()=>true,sound(){},music(){},spark(){},float(){},angle:()=>0}).step);
  const page=read('index.html');assert.ok(page.indexOf('game/boss-acts.js')<page.indexOf('game/oven-watch.js'));
 });

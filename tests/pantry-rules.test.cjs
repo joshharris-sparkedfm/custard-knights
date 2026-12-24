@@ -2,7 +2,7 @@
 // Mabel's menu: what gets dealt, what it may cost, what a save holds and what the cookbook remembers.
 const {test}=require('node:test'),a=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const H=require('../game/horde.js'),P=H.pantry,R=require('../game/watch-records.js'),{kitchen,page}=require('./pantry-kit.cjs');
-const ctx={CKHorde:H,Image:class{}};vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../game/oven-watch.js'),'utf8'),ctx);const W=ctx.CKWatch;
+const ctx={CKHorde:H,Image:class{}};vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../game/kitchens.js'),'utf8')+fs.readFileSync(path.join(__dirname,'../game/kitchen-tricks.js'),'utf8')+fs.readFileSync(path.join(__dirname,'../game/oven-watch.js'),'utf8'),ctx);const W=ctx.CKWatch;
 const ID='8c6c637a-130a-4d73-b79b-fa1cee3df19a',index=id=>P.byId[id].index;
 function crew(seed=5,menu=seed){const g={roundId:ID,grid:[],ents:Array.from({length:4},(_,i)=>({id:i,human:i?0:1,score:0,work:0,deaths:0,hitSet:[]}))};W.reset(g,seed);if(menu!==null)H.menu(g.horde,menu);return g}
 const at=(s,wave)=>{s.wave=wave;s.completed=wave-1;s.phase='build';return s};
@@ -206,7 +206,7 @@ test('honey never runs over the menu, the good news sits above a card, and every
  const pen=name=>new Proxy({name},{get:(o,k)=>k in o?o[k]:k==='getTransform'?()=>({a:1}):k==='measureText'?t=>({width:String(t).length*11}):/Gradient$/.test(String(k))?()=>({addColorStop(){}}):(...v)=>{if(k==='drawImage'&&name==='court')log.push(v[0].pen.name);if(k==='fillText')log.push([v[0],v[2],name])},set:(o,k,v)=>(o[k]=v,true)});
  let made=0;const sheet=()=>{const c={width:0,height:0};c.pen=pen('sheet'+made++);c.getContext=()=>c.pen;return c};
  const world={CKHorde:H,CKPantry:P,Math,document:{createElement:sheet},Image:class{},Path2D:class{},performance:{now:()=>0}};world.globalThis=world;vm.createContext(world);
- for(const f of ['oven-watch','pantry-powers','pantry-art'])vm.runInContext(fs.readFileSync(path.join(__dirname,'../game/'+f+'.js'),'utf8'),world);
+ for(const f of ['kitchens','kitchen-tricks','oven-watch','pantry-powers','pantry-art'])vm.runInContext(fs.readFileSync(path.join(__dirname,'../game/'+f+'.js'),'utf8'),world);
  const art=world.CKPantryArt,g=crew(3),s=at(g.horde,9);Object.assign(g,{clock:1});for(const e of g.ents)Object.assign(e,{x:480,y:560});P.grant(s,'honey');P.grant(s,'slick');s.larder={floor:[],air:[],show:[],crew:[],bait:[],k:[]};s.offer={wave:9,ids:['buns','cake','cook']};
  art.floor(pen('court'),g,1);g.clock=9;log=[];art.floor(pen('court'),g,1);const drawn=log.filter(x=>typeof x==='string'&&!x.startsWith('icon'));a.equal(drawn.length,6);
  const text=log.filter(x=>Array.isArray(x)),ribbon=text.find(x=>x[0]==='Makes Crème brûlée!');a.ok(ribbon,'the ribbon');

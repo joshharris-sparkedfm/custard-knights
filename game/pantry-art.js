@@ -223,7 +223,7 @@ function pastry(c,s,k,e,t,back){
 function floor(c,g,t,least=0){ground(c,g,t);menu(c,g,t,least)}
 function ground(c,g,t){
  const s=g.horde,f=s.larder;if(!f)return;const k=W.look(s),N=W.N;
- if(k.honey)for(const [i,y] of W.lanes.entries())puddle(c,'honey',N.honey.x,y+4,W.at(N.honey.r,k.honey),i,'#ffb526','#a85f0c','#fff0b0');
+ if(k.honey)for(const [i,[x,y]] of root.CKKitchens.of(s.kitchen).honey.entries())puddle(c,'honey',x,y+4,W.at(N.honey.r,k.honey),i,'#ffb526','#a85f0c','#fff0b0');
  for(const q of f.floor){
   const life=cap(q.t/.5,0,1),grow=Math.min(1,(q.max-q.t)/.12+.2);
   c.save();c.globalAlpha=life;

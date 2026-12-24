@@ -1423,8 +1423,12 @@ function feed(text,mine){ G.feed.unshift({text,t:5,mine:!!mine}); G.feed.length=
 // anybody who had those before big swings came. Until Beta 149 RB was a Block, so a pad is told where Block went.
 function teachBig(){
  if(G.clock<1)G.back=hitsLanded>=3;
- if(TAUGHT.has('big')||hitsLanded<3||G.clock<3||G.campaign||G.practice||G.horde||G.demo)return; // Not over the herald.
- const mine=G.ents.filter(isMine),e=mine.find(m=>bigKey(m.human)==='RB')||mine[0];if(e)tip('big',G.keepTip=bigTip(e,G.back));
+ if(TAUGHT.has('big')||hitsLanded<3||G.clock<3||G.practice||G.demo||G.quietStory)return; // Not over the herald.
+ const mine=G.ents.filter(isMine),rb=mine.find(m=>bigKey(m.human)==='RB'),e=rb||mine[0];if(!e)return;
+ // Story and Horde only say that Block moved. Everything else waits for a brawl. Horde has no tips, so there it goes
+ // in the corner, and never with friends online, who would read it too.
+ if((G.campaign||G.horde)&&!(rb&&G.back)||G.horde&&NET.role)return;
+ const line=bigTip(e,G.back);if(G.horde){taught('big');feed(line,true);}else tip('big',G.keepTip=line);
 }
 function bigTip(e,before=false){const n=NET.role==='client'?1:e.human,k=bigKey(n);return before&&k==='RB'?'RB is your big swing now. Block is on '+blockHint(n,true)+'.':k?'Press '+k+' for a big swing. Two hearts, and off they go.':'Hold Swing for a big one. Let go when it glows.';}
 function pieTip(e){tip('hotpie',(G.ents.filter(isMine).length>1?e.name+' has':'You have')+' the hot pie. Whack anyone to pass it before it blows.');}
@@ -2473,7 +2477,6 @@ function update(dt){
  if(!G.horde){
  if(!G.demo){ if(!G.quietStory&&!(G.campaign&&G.campaignRescuePaused))G.time-=dt; G.chaos=G.practice?0:G.chaosPolicy?CKChaos.progress(G.chaos,dt,G.chaosPolicy):Math.min(1,G.chaos+dt/G.chaosRate);
   const tier=G.chaos>=.66?2:G.chaos>=.33?1:0; if(tier>G.tierShown){ G.tierShown=tier; showBanner({title:tier===2?'CHAOS: UNHINGED':'CHAOS: SILLY',sub:tier===2?'Anything goes now. Chickens, meteors, the lot.':'The crates just got daft.',col:tier===2?CUST:PINK,t:2.2,max:2.2},'flavour','chaos:'+tier,'event'); }
-  teachBig();
   if(G.ents.some(e=>isMine(e)&&e.dead&&e.lastKO)){} // The knockout card has the screen. Nothing is read, so nothing is spent.
   else if(G.tipT>0) G.tipT-=dt; else if(G.tips.length&&(G.clock>=4||hitsLanded>=3&&!G.pitLine)){ if(G.tipGap>0) G.tipGap-=dt; else { G.tip=G.tips.shift(); G.tipT=2.6; G.tipGap=6; } } if(G.tipT<=0) G.tip=null; }
  else { G.chaos=Math.min(1,G.chaos+dt/38); if(G.chaos>=1){G.chaosHold+=dt; if(G.chaosHold>22){ newGame(true); return; }} }
@@ -2490,7 +2493,7 @@ function update(dt){
  if(G.ev&&G.ev.kind==='swapparty'){ G.ev.next-=dt; if(G.ev.next<=0){ G.ev.next=2; swapAll(); } }
  updateMayhem(dt);
  }
- stepBanner(dt);
+ stepBanner(dt);teachBig();
  const custard=G.ev&&G.ev.kind==='custard', mirror=G.ev&&G.ev.kind==='mirror', spk=spikeState();
  if(spk==='up'&&G.lastSpike!=='up') sfx('spike'); G.lastSpike=spk;
 

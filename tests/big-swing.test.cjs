@@ -237,11 +237,11 @@ test('the first match says how, once, for whatever is in your hands',()=>{
 });
 test('somebody back from Beta 148 is told once too, and a pad is told where Block went',()=>{
  const vm=require('node:vm'),line=n=>page.split('\n').find(l=>l.startsWith('function '+n+'('));
- const back=({input='kbm',pads,dev,hits=3,taught=['pit','heavy'],campaign=null,clock=0}={})=>{
+ const back=({input='kbm',pads,dev,hits=3,taught=['pit','heavy'],campaign=null,horde=null,quietStory=false,clock=0}={})=>{
   const s=Controls.fresh();if(pads)s.pads[0]={...s.pads[0],...pads};
-  const c={NET:{role:null},G:{ents:[{human:1}],tips:[],tipT:0,tipGap:0,clock,campaign},INPUT:input,SEATS:null,classicDevices:new Map(dev?[[1,{dev:'pad',idx:0}]]:[]),CONTROLS:s,CKControls:Controls,touchSeat:()=>1,keyboardProfile:()=>'solo',TAUGHT:new Set(taught),hitsLanded:hits,isMine:e=>!!e.human};
-  c.taught=k=>c.TAUGHT.add(k);vm.createContext(c);vm.runInContext(['bigKey','blockHint','teachBig'].map(cut).join('\n')+'\n'+line('bigTip')+'\n'+line('tip'),c);
-  const said=[];for(let t=0;t<240;t++){c.G.clock+=STEP;c.teachBig();said.push(...c.G.tips.splice(0));}return {said,c};
+  const c={NET:{role:null},G:{ents:[{human:1}],tips:[],tipT:0,tipGap:0,feed:[],clock,campaign,horde,quietStory},INPUT:input,SEATS:null,classicDevices:new Map(dev?[[1,{dev:'pad',idx:0}]]:[]),CONTROLS:s,CKControls:Controls,touchSeat:()=>1,keyboardProfile:()=>'solo',TAUGHT:new Set(taught),hitsLanded:hits,isMine:e=>!!e.human};
+  c.taught=k=>c.TAUGHT.add(k);vm.createContext(c);vm.runInContext(['bigKey','blockHint','teachBig'].map(cut).join('\n')+'\n'+['bigTip','tip','feed'].map(line).join('\n'),c);
+  const said=[];for(let t=0;t<240;t++){c.G.clock+=STEP;c.teachBig();said.push(...c.G.tips.splice(0),...c.G.feed.splice(0).map(f=>f.text));}return {said,c};
  };
  assert.deepEqual(back().said,['Press Q for a big swing. Two hearts, and off they go.']);assert.match(back({input:'touch'}).said.join(),/^Hold Swing/);
  assert.deepEqual(back({input:'pad',dev:true}).said,['RB is your big swing now. Block is on X or LT.']);
@@ -250,7 +250,10 @@ test('somebody back from Beta 148 is told once too, and a pad is told where Bloc
  // A new player hears it after three hits, not before, and nobody hears it twice, or in the middle of a story.
  assert.deepEqual(back({hits:2}).said,[]);assert.match(back({input:'pad',dev:true,clock:20}).said.join(),/^Press RB /);assert.deepEqual(back({taught:['big']}).said,[]);assert.deepEqual(back({campaign:{}}).said,[]);
  const {c,said}=back();Object.assign(c.G,{tip:said[0],tipT:2.2});c.tip('hole','Hole',true);assert.deepEqual([...c.G.tips],['Hole',said[0]]);Object.assign(c.G,{tips:[],tipT:1});c.tip('hole2','Hole',true);assert.deepEqual([...c.G.tips],['Hole']);
- assert.match(cut('update'),/\n  teachBig\(\);/);for(const i of [true,false])assert.ok(back({input:'pad',dev:true,clock:i?0:20}).said[0].length<70);
+ // Story and Horde only pass on that Block moved, and never over a quiet scene.
+ for(const place of [{campaign:{}},{horde:{}}]){assert.deepEqual(back({input:'pad',dev:true,...place}).said,['RB is your big swing now. Block is on X or LT.']);assert.deepEqual(back(place).said,[]);assert.deepEqual(back({input:'pad',dev:true,clock:20,...place}).said,[]);}
+ assert.deepEqual(back({input:'pad',dev:true,campaign:{},quietStory:true}).said,[]);
+ assert.match(cut('update'),/\n stepBanner\(dt\);teachBig\(\);/);for(const i of [true,false])assert.ok(back({input:'pad',dev:true,clock:i?0:20}).said[0].length<70);
 });
 test('the big word is drawn once, over the names and hearts',()=>{
  const F=require('../game/flock-fx.js'),vm=require('node:vm'),drawn=[],c={CKFlockFx:{BIG:F.BIG,drawStar:(x,p)=>drawn.push(p.word)},G:{parts:[{kind:'bonk',word:F.BIG+1},{kind:'bonk',word:2},{kind:'bonk',word:-1},{kind:'star'}]},ctx:{},SET:{flash:true},quietScenery:{matches:false}};

@@ -99,6 +99,7 @@ kbd{font-family:Nunito,sans-serif;font-weight:900;font-size:11px;background:var(
 .rot-card{display:grid;justify-items:center;gap:10px;text-align:center;color:var(--cream);max-width:300px}
 .rot-card svg{width:88px;height:88px;color:var(--custard);animation:rot 2.4s ease-in-out infinite}
 .rot-card b{font-family:"Lilita One",Impact,sans-serif;font-weight:400;font-size:30px;color:var(--custard);text-shadow:0 3px 0 var(--ink)}
+.rot-card .btn{min-height:48px;min-width:150px;margin-top:8px}
 @keyframes rot{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
 @media (prefers-reduced-motion:reduce){.rot-card svg{animation:none}}
 #joy{position:absolute;left:-6px;bottom:-6px;pointer-events:none}
@@ -490,7 +491,7 @@ select{font:inherit;font-weight:800;border:3px solid var(--ink);border-radius:12
   </div>
 
   <div id="bonk" hidden role="status"><p id="bonkTag">Bonk of the Match</p><div id="bonkCard"><h2 id="bonkTitle"></h2><p id="bonkLine"></p></div><button id="bonkSkip" class="btn" type="button">Skip</button></div>
-  <div id="rotate" hidden role="status"><div class="rot-card"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="20" y="8" width="24" height="44" rx="5" fill="none" stroke="currentColor" stroke-width="4"/><path d="M50 40a18 18 0 0 1-18 18" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M28 56l4 4 4-4" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Turn your <span data-here>phone</span> sideways</b><span>The arena needs the long side. The brawl waits for you.</span></div></div>
+  <div id="rotate" hidden role="status"><div class="rot-card"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="20" y="8" width="24" height="44" rx="5" fill="none" stroke="currentColor" stroke-width="4"/><path d="M50 40a18 18 0 0 1-18 18" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M28 56l4 4 4-4" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Turn your <span data-here>phone</span> sideways</b><span>The arena needs the long side. The brawl waits for you.</span><button id="rotateMenu" class="btn" type="button">Pause menu</button></div></div>
   <div id="touch" hidden>
     <div id="joyZone"></div>
     <div id="joy"><div id="knob"></div></div>
@@ -5873,8 +5874,10 @@ function menuHintText(){ const h=$('menuHint'); if(!h) return;
  h.textContent=(INPUT==='touch'?'Turn sideways to play · Stick left, actions right':INPUT==='pad'?'D-pad to move · A to select · B to go back':'Tab to move · Enter to pick · Esc to go back')+'   ·   '+gameVersion.replace(/^.*-beta\./,'Beta '); }
 // phones in portrait: the arena needs the long side, so matches ask to turn the phone and wait until it is turned
 let rotPaused=false;
-function checkRotate(){ const el=$('rotate'); if(!el) return; const need=touchWanted&&INPUT==='touch'&&innerHeight>innerWidth*1.05&&!!G&&!G.demo&&!G.over;
- el.hidden=!need; if(need&&!NET.role&&!paused){ paused=true; rotPaused=true; } if(!need&&rotPaused){ rotPaused=false; if($('pause').hidden) paused=false; } }
+// The Pause menu works either way up, so the card steps aside for it and comes back if you close it still upright.
+function checkRotate(){ const el=$('rotate'); if(!el) return; const need=touchWanted&&INPUT==='touch'&&innerHeight>innerWidth*1.05&&!!G&&!G.demo&&!G.over,menu=(need||rotPaused)&&SCREENS.some(id=>$(id)&&!$(id).hidden);
+ el.hidden=!need||menu; if(need&&!NET.role&&!paused){ paused=true; rotPaused=true; } if(!need&&rotPaused){ rotPaused=false; if(!menu) paused=false; } }
+$('rotateMenu').onclick=()=>setPause(true);
 addEventListener('resize',()=>checkRotate()); addEventListener('orientationchange',()=>setTimeout(checkRotate,200));
 // on a phone, a match goes full screen and asks the browser to hold landscape (browsers that refuse just carry on)
 function phoneFullscreen(){ if(INPUT!=='touch') return; try{ const d=document.documentElement, p=d.requestFullscreen?d.requestFullscreen({navigationUI:'hide'}):null; if(p&&p.then) p.then(()=>{ try{ if(screen.orientation&&screen.orientation.lock) screen.orientation.lock('landscape').catch(()=>{}); }catch(e){} }).catch(()=>{}); }catch(e){} }
@@ -6833,7 +6836,7 @@ function start(watch=false,checkpoint=null,replaceId=null,spice=cfg.spice){ cons
  for(const e of G.ents) if(isMine(e)) e.spot=2.6;
  $('pauseBtn').textContent=NET.role?'Menu':'Pause';if(NET.role==='host')broadcast({t:'start',setup:netSetup()}); }
 function toMenu(){ if(practice){leavePractice();return;}clearArenaInput();NET.menuOpen=false;firstFightFinish('abandoned');firstFightResult=null;$('firstFightRecognition').hidden=true; if(ADVENTURE)ADVENTURE.stop(); cancelCup(); if(NET.role==='host'){ newGame(true); showLobby(); menuMusic(true); broadcast({t:'tolobby'}); return; } if(NET.role==='client'){ leaveOnline(); return; } menuMusic(true); newGame(true); paused=false; showScreen('menu'); $('pauseBtn').hidden=true; showTouch(false); }
-function setPause(p){ if(!G||G.demo||G.over)return;if(p)menuFocus.delete('pause');if(!p&&!NET.role&&missingDevices().length){askForSeat(null);return;} clearArenaInput();if(NET.role){NET.menuOpen=p;paused=false;$('pauseTitle').textContent='Match menu';$('pauseNote').hidden=false;$('pauseRestart').hidden=$('pauseSetup').hidden=true;$('matchOptions').hidden=false;$('quitBtn').textContent=NET.role==='host'?'Close room and leave':'Leave room';if(p){showTouch(false);showScreen('pause');$('resumeBtn').focus();}else{showScreen(null);matchMusic();showTouch(true);}return;}paused=p; $('pauseTitle').textContent='Paused';$('pauseNote').hidden=true;$('pauseRestart').hidden=$('pauseSetup').hidden=!localMatch();$('matchOptions').hidden=false;$('quitBtn').textContent=practice?'Leave practice':'Quit to menu';showScreen(p?'pause':null);if(practice)$('practiceHud').hidden=p; if(p){ const b=$('resumeBtn'); if(b) b.focus(); }else{if(!G.rareMusic)matchMusic();else cueMusic('oh-nae-nae');syncRareMusic();}if(G.quietStory)ADVENTURE?.ui.refresh(); }
+function setPause(p){ if(!G||G.demo||G.over)return;if(p)menuFocus.delete('pause');if(!p&&!NET.role&&missingDevices().length){askForSeat(null);return;} clearArenaInput();if(NET.role){NET.menuOpen=p;paused=false;$('pauseTitle').textContent='Match menu';$('pauseNote').hidden=false;$('pauseRestart').hidden=$('pauseSetup').hidden=true;$('matchOptions').hidden=false;$('quitBtn').textContent=NET.role==='host'?'Close room and leave':'Leave room';if(p){showTouch(false);showScreen('pause');$('resumeBtn').focus();}else{showScreen(null);matchMusic();showTouch(true);}return;}paused=p; $('pauseTitle').textContent='Paused';$('pauseNote').hidden=true;$('pauseRestart').hidden=$('pauseSetup').hidden=!localMatch();$('matchOptions').hidden=false;$('quitBtn').textContent=practice?'Leave practice':'Quit to menu';showScreen(p?'pause':null);if(practice)$('practiceHud').hidden=p; if(p){ const b=$('resumeBtn'); if(b) b.focus(); }else{if(!G.rareMusic)matchMusic();else cueMusic('oh-nae-nae');syncRareMusic();}checkRotate();if(G.quietStory)ADVENTURE?.ui.refresh(); }
 addEventListener('keydown',ev=>{ if(ev.code==='Escape'&&!(G&&!G.demo&&!G.over)){ const sc=visibleScreen(); if(sc&&sc.id!=='menu') menuBack(); } });
 // Two people or more on this PC: say who by name, and keep the evening's score between them.
 let sofaTally=null;

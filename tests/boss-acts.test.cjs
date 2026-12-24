@@ -75,7 +75,7 @@ test('three rounds: each one stops at its notch, staggers, and nothing gets thro
   for(const stage of [1,2]){
    const floor=B.floorOf(b);b.stun=5;c.swat(999);
    assert.equal(b.hp,floor,'a big blow cannot skip a round');assert.equal(b.stage,stage+1);assert.equal(b.stun,0);
-   near(b.reel,B.RULES.reel);seen.push(s.message);assert.equal(s.oven.hp,10+Math.round(s.oven.max*B.RULES.stoke/2),'a round won warms the oven');s.oven.hp=10;
+   near(b.reel,B.RULES.reel);seen.push(s.message);assert.equal(s.oven.hp,10+Math.round(s.oven.max*B.RULES.warm[0]),'a round won warms the oven');s.oven.hp=10;
    assert.equal(c.swat(9),0);assert.equal(b.hp,floor);
    c.advance(Math.ceil(B.RULES.reel*60)+1);assert.equal(b.reel,0);assert.ok(c.swat(1)>0);
   }
@@ -180,6 +180,27 @@ test('half the flock waits for round two and the rest for round three, then all 
  s.boss.stage=2;assert.ok(!H.held(s));const two=come();assert.ok(two>0);s.boss.stage=3;const three=come();assert.ok(three>0);assert.equal(s.pending,0);
  const n=H.create({x:206,y:440},[],136);Object.assign(n,{wave:30,completed:29,night:{seed:1}});H.start(n);n.boss.stage=3;const t=n.pending;let k=0;while(!H.held(n)&&k++<400){n.spawnIn=0;n.hens=[];H.hatch(n)}
  assert.ok(n.pending>t*.5,'most of a Long Night flock waits to see who wins');n.boss=null;assert.ok(!H.held(n));
+});
+test('a round won warms the oven more the gentler the heat',()=>{
+ const won=spice=>{const c=court({id:'mother',spice});c.s.oven.hp=10;c.swat(999);return c.s.oven.hp-10};
+ const [mild,hot,extra]=[0,1,2].map(won);assert.ok(mild>hot&&hot>extra&&extra>0,[mild,hot,extra].join());
+});
+test('on Mild the flock nibbles while a boss is up, and bites as usual when it is gone or the heat is on',()=>{
+ const peck=(spice,boss,type='hen')=>{
+  const c=court({id:'mother',spice}),{s,g}=c;if(!boss){s.boss=null;s.pending=9}else Object.assign(c.b,{x:1100,y:200});
+  for(const e of g.ents)Object.assign(e,{x:1100,y:680});s.hens=[{id:900,lane:1,type,hp:9,max:9,speed:80,r:16,x:s.oven.x+58,y:s.oven.y,vx:0,vy:0,walk:0,face:Math.PI,cd:0,stun:0,flash:0,fx:{}}];
+  const was=s.oven.hp;let i=0;while(s.oven.hp===was&&i++<240)c.advance(1);return was-s.oven.hp;
+ };
+ assert.equal(peck(0,true),1);assert.equal(peck(0,false),2);assert.equal(peck(1,true),2);assert.equal(peck(2,true),2);
+ assert.equal(peck(0,true,'heavy'),2);assert.equal(peck(0,false,'heavy'),3);
+});
+test('a crew that has all chased the bird is called home once a round. One at home, or one alone, is not',()=>{
+ const call=(humans,home,low=true)=>{
+  const c=court({id:'mother',humans}),{s,g,b}=c;for(const e of g.ents)Object.assign(e,{x:1000,y:500});if(home)Object.assign(g.ents[0],{x:s.oven.x+90,y:s.oven.y});
+  s.oven.hp=Math.floor(s.oven.max*(low?.45:.9));let n=0;for(let i=0;i<120;i++){c.advance(1);if(/run home/.test(s.message))n++;s.message=''}
+  return n;
+ };
+ assert.equal(call(4,false),1);assert.equal(call(2,false),1);assert.equal(call(4,true),0);assert.equal(call(1,false),0);assert.equal(call(4,false,false),0);
 });
 test('a finish: a cheer, a card, a breather and a warmer oven before the next wave',()=>{
  const c=court({stage:3}),{b,s}=c;s.oven.hp=10;b.hp=1;c.swat(1);

@@ -181,7 +181,7 @@ test('a simultaneous oven hit does not hide a live boss warning',()=>{
  const b=hen(0);b.x=s.oven.x+12;b.y=s.oven.y;
  s.boss={...rules.BOSSES[15],x:884,y:410,r:55,state:'tell',timer:1,walk:0,special:7};
  s.show=1;s.message='Dodge Motherclukka!';
- advance(1);assert.ok(s.heat>0);assert.equal(s.oven.hp,34);
+ advance(1);assert.ok(s.heat>0);assert.equal(s.oven.hp,35,'on Mild a hen only nibbles while a boss is up');
  assert.equal(s.message,'Dodge Motherclukka!');
  s.boss=null;b.cd=0;advance(1);assert.equal(s.message,'Hens at the oven!');
 });

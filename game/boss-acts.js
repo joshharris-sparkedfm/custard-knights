@@ -20,7 +20,11 @@ const RULES=Object.freeze({
  bored:20,      // this long without a person hitting it and it goes for the oven
  // By heat: how long the marks stay up, what a big knock costs and what one peck costs the oven.
  pace:Object.freeze([1.2,1,.88]),knock:Object.freeze([1,2,2]),bite:Object.freeze([2,2,3]),
- stoke:.25,     // how much of the oven comes back when it falls. A round won is worth half
+ stoke:.25,     // how much of the oven comes back when it falls
+ warm:Object.freeze([.35,.22,.125]), // and when a round is won, by heat. Four people chasing one bird leave nobody at home
+ // On Mild nobody in the flock fights back, so all of it reaches the oven. While the boss is up they have one eye on the show.
+ gawp:Object.freeze([1,0,0]),
+ home:.5,       // with the oven below this and everybody away from it, somebody is asked to go back
  lure:240,      // how far off a person can catch its eye
  spoon:172,egg:24,wing:345,puff:.065,blow:.95
 });
@@ -281,7 +285,7 @@ function install(kit){
   const a=e?Math.atan2(b.y-e.y,b.x-e.x):0;
   Object.assign(b,{staffed:0,turns:0,reel:RULES.reel,burst:1,stun:0,down:0,wary:0,smug:0,tipped:0,state:'walk',windTarget:null,peckWind:0,signal:0,vx:0,vy:0,rollers:null,
    shoved:{x:Math.cos(a)*250,y:Math.sin(a)*250},lid:b.id==='peck'?{x:b.x,y:b.y,vx:Math.cos(a+.7)*150,vy:Math.sin(a+.7)*110,t:0,n:b.stage}:null});
-  stoke(s,RULES.stoke/2);api.pluck?.(b.x,b.y,26,a);api.thud?.(b.x,b.y,b.r*1.5);api.sound('ko');api.sound('crow');
+  stoke(s,RULES.warm[heat(s)]);api.pluck?.(b.x,b.y,26,a);api.thud?.(b.x,b.y,b.r*1.5);api.sound('ko');api.sound('crow');
   warn(s,CAST[b.id].shout[b.stage-1],0); // The card in the middle says it.api.note?.('boss-round',{id:b.id,round:b.stage});
  }
  function felt(s,b,e){if(b.hp>0&&b.stage<ROUNDS&&b.hp<=floorOf(b)+1e-6)round(s,b,e)}
@@ -350,6 +354,9 @@ function install(kit){
   // Nobody has laid a hand on it for a while. It goes to see about the oven.
   const bored=b.age-b.seen>RULES.bored;if(bored&&!b.bored)warn(s,b.name+' is bored. The oven is next!',2.4);
   b.bored=bored;if(bored)b.special=Math.max(b.special,1);
+  // Once a round, a crew that has all gone after the bird hears that the pies are burning.
+  const crew=g.ents.filter(e=>e.human);
+  if(crew.length>1&&b.called!==b.stage&&s.oven.hp<s.oven.max*RULES.home&&crew.every(e=>e.dead||distance(e,s.oven)>RULES.lure)){b.called=b.stage;warn(s,'The oven! Somebody run home!',2.4);api.sound('alarm')}
   // What it still has on, how far its hatches hang open and how far over it has gone.
   if(b.id==='peck')b.bare=b.stage-1;
   if(b.id==='coop'){b.agape=b.stage>1?.62+.2*Math.sin(b.age*9):0;b.tip=cap((b.tip||0)+(b.tipped?4.5:-4)*dt,0,1)}
@@ -380,9 +387,9 @@ function install(kit){
  }
  // It would rather have you than the oven, so a person can always lead it away. The staff have to stand on its toes.
  // One call to the side gates a round, and one more for the Coop, who has the bell. A long fight should not mean a hundred hens.
- const may=b=>!plays(b)||(b.batch||0)<b.stage+(b.id==='coop'?1:0),bite=s=>plays(s.boss)?RULES.bite[heat(s)]:4;
+ const may=b=>!plays(b)||(b.batch||0)<b.stage+(b.id==='coop'?1:0),bite=s=>plays(s.boss)?RULES.bite[heat(s)]:4,gawp=s=>plays(s.boss)?RULES.gawp[heat(s)]:0;
  const lure=(b,e)=>!plays(b)?0:b.bored?1:e.human?RULES.lure:0;
- return {step,walk,lure,may,bite,felt,fell,parried,shrug,bat,struck,scatter};
+ return {step,walk,lure,may,bite,gawp,felt,fell,parried,shrug,bat,struck,scatter};
 }
 // The line on the left of the board, while something is on its way.
 function warning(s){

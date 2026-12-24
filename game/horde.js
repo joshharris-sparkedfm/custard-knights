@@ -14,7 +14,7 @@ const ROAST=Object.freeze({id:'roast',name:'The Sunday Roast',warning:'Too crisp
 // How big a boss is when it walks in. BOSSES keeps the plain number, and what the crew brings to the fight is weighed
 // here and nowhere else: how hot they asked for it, how many people came and how many recipes they hold.
 // The Long Night is one heat for everybody. The Roast is served in helpings, so its own numbers already fit any crew.
-const SIZE=Object.freeze({peck:3.6,coop:2.9,mother:4.1,heat:Object.freeze([1,1.08,1.16]),night:.6,friend:.78,recipe:.03,most:14});
+const SIZE=Object.freeze({peck:3.6,coop:2.9,mother:4.1,heat:Object.freeze([1,1.08,1.16]),night:.6,friend:.7,recipe:.03,most:14});
 const upgrades=s=>Object.values(s.picks||{}).filter(id=>id&&id!=='wood').length;
 function heft(s,boss){
  if(!SIZE[boss.id])return boss.hp;

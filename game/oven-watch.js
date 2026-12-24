@@ -666,7 +666,7 @@ function install(api){
     if(ram){b.signal=0;api.sound('clang');}
    }else if(!player&&b.cd<=0){
     b.cd=boss?1.24:1.18;b.peck=.24;b.peckStrike=1;
-    strike(g,b,goal,boss?acts&&goal===s.oven?acts.bite(s):4:b.type==='heavy'?3:2,boss);
+    strike(g,b,goal,boss?acts&&goal===s.oven?acts.bite(s):4:(b.type==='heavy'?3:2)-(acts&&goal===s.oven?acts.gawp(s):0),boss);
    }
   }else{
    const bolt=s.spice>0&&!boss&&b.x>930;

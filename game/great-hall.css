@@ -124,6 +124,7 @@
  #menu .hero {padding:0}
  #menu .logo.xl {font-size:clamp(27px,9vh,39px)}
  #menu .tag,#menu #menuHint,#menu .plate,#menu .mbtn:not(.primary) small {display:none}
+ #menu #tHorde.saved small {display:block}
  #menu .mbtn {min-height:clamp(44px,13vh,60px);padding:4px 8px;gap:6px}
  #menu .mbtn b {font-size:clamp(15px,2.4vw,19px)}
  #menu .mbtn i {flex-basis:26px;height:27px}
@@ -137,8 +138,6 @@
  #menu #heroCv {max-width:90vh!important}
 }
 
-/* Leave the long help label room when the desktop Quit control is present. */
-#menu .home-utilities:has(#tQuit:not([hidden])) {grid-template-columns:1.06fr .94fr 1.27fr .73fr}
 #menu .home-utilities button {white-space:normal;line-height:1.16}
 #quickRoute,#friendsRoute,#setup {
  background:linear-gradient(115deg,#170f21cc,#31112877 70%,#190d248c),url(great-hall.webp) 67% 50%/cover;

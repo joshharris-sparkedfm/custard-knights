@@ -5,6 +5,10 @@
 #kitchens h2{margin:0;font:400 clamp(28px,4.6vw,60px)/1 "Lilita One",sans-serif;color:#fff0d4;letter-spacing:-.01em;-webkit-text-stroke:0;text-shadow:0 3px 8px #170919}
 #kitchens .btn{font:400 clamp(17px,1.5vw,22px)/1.2 "Lilita One",sans-serif;min-height:44px;min-width:88px;border:1px solid #c79259;color:#fff3d6;background:linear-gradient(#563135,#311a25);border-radius:9px;padding:.5em 1.1em;box-shadow:0 3px #170d13;text-shadow:none}
 #kitchens .kitchenHead .btn{flex:none;width:auto;margin:0}
+#kitchens .heat{display:flex;align-items:center;justify-content:flex-end;gap:12px;margin-left:auto}
+#kitchens .heat .heatSays{display:block;flex:none;text-align:right;font:400 16px/1.15 "Lilita One",sans-serif;color:#ffcc78}
+#kitchens .heatSays small{display:block;font:800 12px/1.25 Nunito,sans-serif;color:#eed3b0}
+#kitchens .heat .seg button{min-height:44px}
 #kitchens .kitchenRow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(10px,1.9vw,26px)}
 #kitchens .kitchenCard{position:relative;display:flex;flex-direction:column;min-height:44px;padding:0;text-align:left;cursor:pointer;color:#fff3dc;font:inherit;background:linear-gradient(#4a2934,#2c1622);border:2px solid #b27a45;border-radius:16px;box-shadow:0 5px #150a12,0 16px 34px #0c040c99;overflow:hidden;transition:transform .16s cubic-bezier(.2,1.4,.4,1),border-color .16s,box-shadow .16s}
 #kitchens .kitchenView{display:block;aspect-ratio:16/10;width:100%;background:#1a1024 0 0/300% 100% no-repeat;box-shadow:inset 0 -1px #0e0610;transition:filter .2s}
@@ -40,6 +44,10 @@
 }
 @media(max-width:600px) and (orientation:portrait){
  #kitchens .kitchenRow{grid-template-columns:1fr;gap:14px}
+ #kitchens .kitchenHead{flex-wrap:wrap}
+ #kitchens h2{flex:1;font-size:26px}
+ #kitchens .heat{order:1;flex:1 0 100%;justify-content:space-between}
+ #kitchens .heat .heatSays{flex:1;text-align:left;font-size:14px}
  #kitchens .kitchenCard{flex-direction:row}
  /* On the picture, or it sits on the end of the longest name. */
  #kitchens .kitchenNew{right:auto;left:-3px;padding:5px 12px 5px 15px;border-radius:0 8px 8px 0}

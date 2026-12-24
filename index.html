@@ -536,13 +536,13 @@ select{font:inherit;font-weight:800;border:3px solid var(--ink);border-radius:12
         <nav class="home-routes" aria-label="Main menu">
           <button class="mbtn primary" id="tAdventure" type="button"><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg></i><span><b id="homeStoryTitle">Story</b><small id="homeStorySummary">Custard Knights · Solo</small></span><span class="story-path" id="storyPath" aria-hidden="true"></span></button>
           <button class="mbtn" id="tQuick" type="button"><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 3.5 20.5 3.5 20.5 9.5 9 21 3 15z"/><path d="M5 13l6 6"/><path d="M3 21l3-3"/></svg></i><span><b>Quick Brawl</b><small>All factions · Solo or Cup</small></span></button>
+          <button class="mbtn" id="tHorde" type="button"><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21V10a9 7 0 0 1 18 0v11z"/><path d="M8 21v-5a4 4 0 0 1 8 0v5"/></svg></i><span><b>Horde</b><small id="homeHorde">Keep hens off the oven</small></span></button>
           <button class="mbtn" id="tFriends" type="button"><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="3.2"/><circle cx="17" cy="9" r="2.6"/><path d="M2.5 20c.6-3.6 2.8-5.5 5.5-5.5s4.9 1.9 5.5 5.5"/><path d="M14.5 14.6c.8-.4 1.6-.6 2.5-.6 2.3 0 4 1.6 4.5 4.8"/></svg></i><span><b>Play with Friends</b><small>Local or online</small></span></button>
           <button class="mbtn" id="tFactionBattle" type="button"><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V3"/><path d="M5 4h12l-2.5 4L17 12H5"/></svg></i><span><b>Faction Front</b><small>Practice or host · Preview</small></span></button>
-          <button class="mbtn" type="button" id="tCinema" aria-label="Watch cinematics"><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 8h20M2 16h20M7 4v4m5-4v4m5-4v4M7 16v4m5-4v4m5-4v4"/><path fill="currentColor" stroke="none" d="M10 9v6l5-3z"/></svg></i><span><b>Films</b><small>Watch cinematics</small></span></button>
         </nav>
         <nav class="home-utilities" aria-label="Utilities">
           <button class="btn" id="tWardrobe" type="button">Wardrobe</button><button class="btn" id="tSettings" type="button">Options</button>
-          <button class="btn" id="tLedger" type="button">King’s Ledger</button><button class="btn" id="tHowto" type="button">How to Play</button><button class="btn" id="tQuit" type="button" hidden>Quit</button>
+          <button class="btn" id="tLedger" type="button">King’s Ledger</button><button class="btn" id="tHowto" type="button">How to Play</button><button class="btn" id="tCinema" type="button">Films</button><button class="btn" id="tQuit" type="button" hidden>Quit</button>
         </nav>
         <p class="note" id="homeStatus" role="status"></p>
         <p class="note" id="menuHint">Keyboard, touch or controller</p>
@@ -5897,12 +5897,12 @@ addEventListener('resize',()=>checkRotate()); addEventListener('orientationchang
 // on a phone, a match goes full screen and asks the browser to hold landscape (browsers that refuse just carry on)
 function phoneFullscreen(){ if(INPUT!=='touch') return; try{ const d=document.documentElement, p=d.requestFullscreen?d.requestFullscreen({navigationUI:'hide'}):null; if(p&&p.then) p.then(()=>{ try{ if(screen.orientation&&screen.orientation.lock) screen.orientation.lock('landscape').catch(()=>{}); }catch(e){} }).catch(()=>{}); }catch(e){} }
 const parseV=v=>v==='true'?true:v==='false'?false:(/^-?\d+$/.test(v)?+v:v);
-document.querySelectorAll('.seg[data-k]').forEach(seg=>{ seg.addEventListener('click',ev=>{ const b=ev.target.closest('button'); if(!b)return; seg.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b))); cfg[seg.dataset.k]=parseV(b.dataset.v); if(lent)delete lent[seg.dataset.k]; saveCfg(); refreshSetup(); if(seg.dataset.k==='spice'){refreshQuick();if(partyOpen())renderParty();} }); });
+CKKitchenMenu.mount($('ovenReturn')); // It has a heat row of its own, wired up with the rest.
+document.querySelectorAll('.seg[data-k]').forEach(seg=>{ seg.addEventListener('click',ev=>{ const b=ev.target.closest('button'); if(!b)return; seg.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b))); cfg[seg.dataset.k]=parseV(b.dataset.v); if(lent)delete lent[seg.dataset.k]; saveCfg(); refreshSetup(); if(seg.dataset.k==='spice'){refreshQuick();if(partyOpen())renderParty();if(!$('kitchens').hidden)CKKitchenMenu.heat(cfg.spice);} }); });
 function syncSegs(){ document.querySelectorAll('.seg[data-k]').forEach(seg=>{ const k=seg.dataset.k; seg.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(parseV(x.dataset.v)===cfg[k]))); }); }
 /* ---------- screens ---------- */
 const SCREENS=['menu','kitchens','ovenReturn','quickRoute','friendsRoute','setup','online','lobby','wardrobe','howto','ledger','settings','controls','pause','end','party','cupResults','firstLaunch','practiceResult'];
 const menuFocus=new Map(),screenReturn=new Map();
-CKKitchenMenu.mount($('ovenReturn'));
 const esc=t=>String(t).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
 function menuControls(sc){const recovery=$('deviceRecovery'),roots=[sc];if(recovery&&!recovery.hidden&&!sc.contains(recovery))roots.push(recovery);return roots.flatMap(root=>[...root.querySelectorAll('button,input,select,summary,[tabindex="0"]')]).filter(el=>!el.hidden&&el.getClientRects().length&&!el.disabled);}
 function rememberMenuFocus(){const sc=visibleScreen();if(sc&&sc.contains(document.activeElement))menuFocus.set(sc.id,document.activeElement);return sc;}
@@ -5928,6 +5928,7 @@ for(const g of document.querySelectorAll('[data-house-picker]'))g.addEventListen
 function refreshQuick(){
  const checkpoint=CKWatch.read(PROG.receipts);sayHeat();
  $('quickHorde').querySelector('small').textContent=checkpoint?'Saved at wave '+checkpoint.state.wave+' · Continue or start again':watchBest(1);
+ $('homeHorde').textContent=checkpoint?'Continue · Wave '+checkpoint.state.wave:'Keep hens off the oven';$('tHorde').classList.toggle('saved',!!checkpoint);
  refreshHouses();const r=quickRules(),arena=cfg.map==='random'?'Random arena':MAPS[cfg.map]?.name||'Random arena';$('quickSummary').textContent=`${MODES[r.mode].name} · ${r.diff==='steve'?'STEVE':r.diff[0].toUpperCase()+r.diff.slice(1)} bots · ${arena} · ${arenaSize(cfg.arenaSize)==='roomier'?'Roomier':'Classic'} · ${cfg.length} seconds · ${cfg.chaosSpeed[0].toUpperCase()+cfg.chaosSpeed.slice(1)} chaos${cfg.chaosPlus?' + Mirror Curse / Swap Party':''}.`+(r.first?' Your first two quick brawls use Easy bots.':' Remembered arena rules.');}
 function homeStory(){if(!ADVENTURE)return null;const c=ADVENTURE.campaign,s=c.save,id=s.checkpoint?.id||(c.next()||CKCampaign.byId[s.selected]).id;return {id,node:CKCampaign.byId[id],started:!!s.checkpoint||Object.values(s.results).some(r=>r.attempts>0),checkpoint:s.checkpoint};}
 function refreshHome(){
@@ -6118,7 +6119,8 @@ function launchWatch(couch,checkpoint=null,replaceId=null){
 // The kitchen the next watch is in. Nothing for the Bakehouse. A save brings its own.
 let watchKitchen;
 function pickKitchen(couch,replaceId=null){
- screenReturn.set('kitchens',couch?'party':'quickRoute');
+ // Starting again goes back to wherever the saved watch was opened from.
+ screenReturn.set('kitchens',couch?'party':replaceId?screenReturn.get('ovenReturn'):'quickRoute');
  menuFocus.set('kitchens',CKKitchenMenu.deal({spice:cfg.spice,people:couch?PARTY.seats.filter(Boolean).length:1,pick:id=>{watchKitchen=id==='bakehouse'?undefined:id;launchWatch(couch,null,replaceId);}}));
  showScreen('kitchens');cueMusic('bakery');
 }
@@ -6167,7 +6169,7 @@ function chooseWatch(couch){
  screenReturn.set('ovenReturn',couch?'party':'quickRoute');
  showScreen('ovenReturn');cueMusic('bakery');
 }
-$('quickHorde').onclick=()=>chooseWatch(false);
+$('quickHorde').onclick=$('tHorde').onclick=()=>chooseWatch(false);
 $('partyHorde').onclick=()=>chooseWatch(true);
 $('tFriends').onclick=()=>showScreen('friendsRoute');
 $('friendsCustom').onclick=()=>{buildSetup();showScreen('setup');};

@@ -284,6 +284,14 @@ test('each card shows the best for this heat and this many people',()=>{
  const store=shelf();mark(store,{id:'1',wave:6,kitchen:'hightea',spice:2});mark(store,{id:'2',wave:11,kitchen:'hightea',spice:2,players:3});const m=menu(store.m),line=id=>m.card(id).querySelector('.kitchenMark').textContent;
  m.deal({spice:2});a.match(line('hightea'),/wave 6$/);m.deal({spice:2,people:3});a.match(line('hightea'),/three: wave 11$/);m.deal({spice:0});a.equal(line('hightea'),'');a.equal(line('bakehouse'),'');
 });
+test('the heat can be chosen beside the kitchens, and the marks on the cards follow it',()=>{
+ const store=shelf();mark(store,{id:'1',wave:6,kitchen:'hightea',spice:2,players:2});const m=menu(store.m),row=m.el.all(n=>n.dataset.k==='spice'),line=()=>m.card('hightea').querySelector('.kitchenMark').textContent;
+ a.equal(row.length,1);a.deepEqual(row[0].kids.map(b=>[b.tag,b.dataset.v,b.textContent]),[['button','0','Mild'],['button','1','Hot'],['button','2','Extra hot']]);a.ok(m.el.querySelector('.heatSays'),'and it says what that means');
+ m.deal({spice:0,people:2});a.equal(line(),'');m.M.heat(2);a.match(line(),/two: wave 6$/,'for the same crew');m.card('hightea').click();a.deepEqual(m.went,['hightea'],'and the same door');
+ // It has to be on the page before the page wires its choices up.
+ const page=read('index.html'),at=page.indexOf("CKKitchenMenu.mount($('ovenReturn'))");a.ok(at>0&&at<page.indexOf("document.querySelectorAll('.seg[data-k]').forEach(seg=>{ seg.addEventListener"));
+ a.match(page,/if\(!\$\('kitchens'\)\.hidden\)CKKitchenMenu\.heat\(cfg\.spice\)/);
+});
 test('the chooser is laid out for a thumb: three across on a wide screen, one below another on a tall phone',()=>{
  const css=read('game/kitchen-menu.css');a.match(css,/\.kitchenRow\{[^}]*repeat\(3,minmax\(0,1fr\)\)/);a.match(css,/\.kitchenCard\{[^}]*min-height:44px/);a.match(css,/orientation:portrait\)\{[^}]*grid-template-columns:1fr/);a.match(css,/prefers-reduced-motion:reduce/);
 });

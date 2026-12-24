@@ -116,3 +116,28 @@ test('a dish is still one short walk and one swing away',()=>{
   assert.ok(t<90,id+' took '+t);K.hands[1]={atk:true};K.step(3);K.hands[1]={};K.step(30);assert.ok(K.s.picks[K.s.wave],id);assert.equal(K.cards().length,0);
  }
 });
+
+/* ---------- 3. Horde on the front page ---------- */
+const menuHtml=page.slice(page.indexOf('<div id="menu"'),page.indexOf('<div class="home-right"')),row=cls=>[...menuHtml.slice(menuHtml.indexOf('<nav class="'+cls)).split('</nav>')[0].matchAll(/<button class="(\w+)[^>]*id="(\w+)"/g)].map(m=>[m[2],m[1]]);
+test('Horde has a row of its own under Quick Brawl, and Films is a small button',()=>{
+ assert.deepEqual(row('home-routes').map(b=>b[0]),['tAdventure','tQuick','tHorde','tFriends','tFactionBattle'],'so keys, pads and Tab go down them in this order');
+ assert.deepEqual(row('home-utilities'),[['tWardrobe','btn'],['tSettings','btn'],['tLedger','btn'],['tHowto','btn'],['tCinema','btn'],['tQuit','btn']]);
+ // One line of small buttons, however many there are.
+ const css=read('game/ledger.css');assert.match(css,/#menu\.home-ov \.home-utilities\{grid-template-columns:repeat\(6,/);assert.match(css,/:has\(#tQuit\[hidden\]\)\{grid-template-columns:repeat\(5,/);
+ assert.doesNotMatch(read('game/great-hall.css'),/#tQuit:not/,'nothing puts Quit on a line of its own');
+});
+test('it says there is a watch to go back to, on a phone too',()=>{
+ const cells={},$=id=>cells[id]??={textContent:'',on:new Set(),classList:{toggle:(k,v)=>v?cells[id].on.add(k):cells[id].on.delete(k)},querySelector:()=>({})},c={$,PROG:{},checkpoint:null,CKWatch:{read:()=>c.checkpoint},sayHeat(){},watchBest:()=>'',refreshHouses(){},quickRules:()=>({mode:'ffa',diff:'easy'}),cfg:{map:'random',length:180,chaosSpeed:'normal'},MAPS:{},MODES:{ffa:{name:''}},arenaSize:v=>v};
+ vm.createContext(c);vm.runInContext(block('function refreshQuick('),c);c.refreshQuick();assert.equal(cells.homeHorde.textContent,'Keep hens off the oven');assert.ok(!cells.tHorde.on.has('saved'));
+ c.checkpoint={state:{wave:6}};c.refreshQuick();assert.equal(cells.homeHorde.textContent,'Continue \u00b7 Wave 6');assert.ok(cells.tHorde.on.has('saved'));
+ assert.match(read('game/great-hall.css'),/\(max-height:540px\) and \(orientation:landscape\) \{[^@]*#tHorde\.saved small \{display:block\}/);
+});
+test('it opens the same doors as the Horde button in Quick Brawl, and Back goes to the page you came from',()=>{
+ const click=page.match(/^\$\('quickHorde'\)\.onclick=.*$/m)[0];assert.equal(click,"$('quickHorde').onclick=$('tHorde').onclick=()=>chooseWatch(false);");
+ const back=new Map(),shown=[],c={screenReturn:back,menuFocus:new Map(),cfg:{spice:1},CKKitchenMenu:{deal:()=>null},launchWatch(){},cueMusic(){},showScreen:id=>shown.push(id),watchKitchen:undefined,PARTY:{seats:[]}};
+ vm.createContext(c);vm.runInContext(block('function pickKitchen('),c);
+ back.set('ovenReturn','menu');c.pickKitchen(false,'old');assert.equal(back.get('kitchens'),'menu','a new watch over a saved one');back.set('ovenReturn','quickRoute');c.pickKitchen(false,'old');assert.equal(back.get('kitchens'),'quickRoute');
+ c.pickKitchen(true,'old');assert.equal(back.get('kitchens'),'party');assert.equal(shown.at(-1),'kitchens');
+ // Coming straight from the front page, showScreen itself remembers it.
+ assert.match(line('function showScreen('),/\['menu','quickRoute','friendsRoute','lobby'\]\.includes\(from\.id\)&&id!=='menu'\)screenReturn\.set\(id,from\.id\)/);
+});

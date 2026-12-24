@@ -90,6 +90,7 @@
 body[data-text=large]{--big:1.2}
 body[data-text=large] :is(.overlay>:not([aria-hidden=true]),#practiceHud,#campaignHUD,.rot-card){zoom:var(--big)}
 body[data-text=large] #menu .hero{zoom:calc(1/var(--big))}
+body[data-text=large] #menu.home-ov .home-utilities:has(#tQuit:not([hidden])){grid-template-columns:repeat(3,minmax(0,1fr))}
 body[data-text=large] .deviceRecovery{zoom:var(--big);box-sizing:border-box;width:min(510px,calc(83vw - 24px));max-height:38vh}
 body[data-text=large] .ck-battle .ck-battle-setup>*{zoom:1.1}
 @media(min-width:1000px){body[data-text=large] .ck-battle .ck-battle-setup>*{zoom:var(--big)}}
@@ -103,7 +104,7 @@ body[data-text=large] #cupResults th{overflow-wrap:normal;padding-inline:4px}
 }
 @media(max-width:600px){
  body[data-text=large] .ledgerCols{grid-template-columns:1fr}
- body[data-text=large] #menu.home-ov .home-utilities:has(#tLedger){grid-template-columns:repeat(2,minmax(0,1fr))}
+ body[data-text=large] #menu.home-ov .home-utilities:has(#tLedger){grid-template-columns:repeat(3,minmax(0,1fr))}
  body[data-text=large] #quickRoute .heat .seg button{padding-inline:8px}
  body[data-text=large] #settings .slider{gap:7px}
  body[data-text=large] #settings .slider input{min-width:0;flex:1 1 60px}
@@ -422,7 +423,7 @@ body[data-input=kbm] #cupResults .podiumActions kbd[data-in=kbm],body[data-input
  #menu #tQuick {--insignia:100%}
  #menu #tFriends {--insignia:33.33333%;--shelf:0%}
  #menu #tFactionBattle {--insignia:66.66667%}
- #menu #tCinema {--insignia:33.33333%}
+ #menu #tHorde i{background:url(hearth.webp) 0 0/400% 400% no-repeat;transform:translateY(11%) scale(1.18)}
  #menu .home-routes .mbtn i svg{display:none}
 }
 

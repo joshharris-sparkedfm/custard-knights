@@ -175,7 +175,7 @@ test('a clean slate leaves nothing, and nothing comes back',t=>{
 test('how far the player has come only counts things that go up',()=>{
  assert.equal(worth({}),0);assert.equal(worth({'ck-name':'x','ck-progress':'not json'}),0);
  const more=(k,v)=>assert.ok(worth({...progress(3),[k]:JSON.stringify(v)})>worth(progress(3)),k);
- more('ck-collection',{completed:2,owned:['a']});more('ck-campaign-v1',{results:{banquet:{spoons:[true,false,false]}}});more('ck-ledger-1',{rounds:4});more('ck.front.honours.1',{xp:75,games:1});
+ more('ck-collection',{completed:2,owned:['a']});more('ck-campaign-v1',{results:{banquet:{spoons:[true,false,false]}}});more('ck-ledger-1',{rounds:4});more('ck.front.honours.1',{xp:75,games:1});more('ck-oven-records-1',{watches:1});more('ck-oven-records-1',{hot:[{wave:0},{wave:6}]});more('ck-played',3);
  assert.deepEqual(pick({'ck-a':5,'other':'x','ck-b':'y'}),{'ck-b':'y'});
 });
 // A real process, saving as fast as it can, ended by Windows without warning.
@@ -195,4 +195,9 @@ test('a real program killed in the middle of saving, again and again, never lose
   const back=matches(refill(dir).restore);assert.ok(back>=said,`kill ${i}: said ${said}, found ${back}`);assert.ok(back<=said+1);said=back;
  }
  t.diagnostic(`${kills} kills, ${said} saves, ${mid} of the kills left a half-finished step behind`);assert.ok(said>100);
+});
+test('somebody who only ever plays Horde is looked after like everybody else',t=>{
+ const dir=folder(t),horde=w=>({'ck-oven-records-1':JSON.stringify({v:1,best:[{wave:w,foes:9}],watches:1,nights:0})});
+ assert.equal(open(dir).save({seen:0,seq:1,data:horde(7)}).ok,true);assert.equal(open(dir).save({seen:1,seq:2,data:{'ck-name':'x'}}).why,'empty');assert.deepEqual(refill(dir).restore,horde(7));
+ assert.deepEqual(open(dir).begin({seen:0,data:{'ck-name':'x'}}).restore,horde(7));
 });

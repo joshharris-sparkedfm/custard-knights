@@ -22,9 +22,10 @@ const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 function worth(data){
  const part=key=>{try{return JSON.parse(data[key])||{}}catch{return {}}};
  const n=v=>Number.isFinite(v)&&v>0?v:0,len=v=>Array.isArray(v)?v.length:0,all=(v,f)=>v&&typeof v==='object'?Object.values(v).reduce((a,x)=>a+f(x),0):0;
- const p=part('ck-progress'),c=part('ck-collection'),s=part('ck-campaign-v1'),l=part('ck-ledger-1'),f=part('ck.front.honours.1');
+ const p=part('ck-progress'),c=part('ck-collection'),s=part('ck-campaign-v1'),l=part('ck-ledger-1'),f=part('ck.front.honours.1'),o=part('ck-oven-records-1');
  return n(p.earned)+n(p.matches)+n(p.wins)+len(p.unlocked)+n(c.completed)+len(c.owned)+
-  all(s.results,r=>1+(Array.isArray(r?.spoons)?r.spoons.filter(Boolean).length:0))+n(l.rounds)+n(f.xp)+n(f.games)+n(f.wins)+len(f.seals);
+  all(s.results,r=>1+(Array.isArray(r?.spoons)?r.spoons.filter(Boolean).length:0))+n(l.rounds)+n(f.xp)+n(f.games)+n(f.wins)+len(f.seals)+
+  n(o.watches)+n(o.nights)+['best','hot','extra'].reduce((a,heat)=>a+all(o[heat],r=>n(r?.wave)),0)+n(Number(data['ck-played']));
 }
 
 function pause(ms){

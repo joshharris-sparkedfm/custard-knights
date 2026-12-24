@@ -975,7 +975,7 @@ select{font:inherit;font-weight:800;border:3px solid var(--ink);border-radius:12
 <script src="game/herald.js"></script>
 <script src="game/thumb-pad.js"></script>
 <script src="game/scan-to-join.js"></script>
-<script src="game/mass-battle-news.js"></script>
+<script src="game/mass-battle-news.js"></script><script src="game/front-hits.js"></script>
 <script src="game/mass-battle-ui.js"></script>
 <script src="audio/soundtrack.js"></script>
 <script src="audio/warning-mixer.js"></script>
@@ -7811,7 +7811,9 @@ if(window.CKMassBattle&&window.CKMassBattleUI){
   onMusic:cueMusic,
   herald:{offer:x=>SET.herald!==false&&heraldStage.offer({...x,who:''}),tick:dt=>heraldStage.tick(dt),clear:()=>heraldStage.clear(),still:()=>!SET.shake||!SET.flash,shake:()=>SET.shake,get live(){return heraldStage.live}},
   onEffect:(effect,meta)=>{
-   const sound={hit:'hit',finish:'finish',block:'clang',parry:'parry',riposte:'riposte',volley:'volley',guardBreak:'guard',defeat:'ko',bash:'bash',blast:'boom',heal:'potion',repair:'clang',siege:'bash',capture:'pickup'}[effect.kind];
+   const sound={hit:'hit',finish:'finish',block:'clang',parry:'parry',riposte:'riposte',volley:'volley',guardBreak:'guard',defeat:'ko',bash:'bash',blast:'boom',heal:'potion',repair:'clang',siege:'bash',capture:'pickup',
+    // Your own blows, played over everybody else's. The Front only ever asks for these on your own screen.
+    skewer:'landBomb',whiff:'whiff',crumble:'crate',ouch:'blob',ready:'charge',full:'turnCrust'}[effect.kind];
    if(!sound)return;const demo=G.demo;
    try{G.demo=false;sfx(sound,undefined,meta.volume);}finally{G.demo=demo;}
   },

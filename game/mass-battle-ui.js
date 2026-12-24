@@ -119,7 +119,7 @@
   function startProductRound(){const me=localPlayer();if(!me||me.bot||!snap||snap.status!=='playing')return;if(productRound&&!productRound.complete)return;award=null;productRound={roundId:productToken(),format:'faction',mode:snap.mode,difficulty:snap.difficulty||'medium',humanCount:snap.players.filter(p=>!p.bot).length,botCount:snap.players.filter(p=>p.bot).length,online,joinedLate:!!(online&&snap.elapsed>1)};report('round_started',{...productRound});}
   function productAction(cmd,pad){if(!productRound||productRound.complete||productRound.action||!snap||snap.status!=='playing'||!localPlayer()?.alive)return;const action=cmd.attack||cmd.heavy?'attack':cmd.dash?'dash':cmd.guard?'block':cmd.ability?'interact':Math.hypot(cmd.moveX||0,cmd.moveY||0)>.18?'move':null;if(!action)return;productRound.action=true;const padUsed=pad&&(Math.hypot(pad.axes[0]||0,pad.axes[1]||0)>.18||[0,1,2,6,7].some(i=>pad.buttons[i]?.pressed));report('first_meaningful_action',{roundId:productRound.roundId,format:'faction',action,input:padUsed?'gamepad':'keyboard'});}
   function finishProductRound(){if(!productRound||productRound.complete)return;const me=localPlayer();if(!me)return;productRound.complete=true;earnHonours(me);const {action,complete,...fields}=productRound;report('round_completed',{...fields,result:snap.winner==='draw'?'draw':snap.winner===me.team?'win':'loss'});}
-  const mapCanvas=el('canvas'),mini=el('canvas'),shadows=el('canvas');let mapKey='';
+  const mapCanvas=el('canvas'),mini=el('canvas'),shadows=el('canvas'),radar=el('canvas');let mapKey='';
   const fieldReady=root.CKRenderer.watch([canvas,mapCanvas,mini],()=>{mapKey=''});
   function button(text,fn,primary){const b=el('button',text,primary?'ck-primary':'');b.type='button';b.onclick=fn;return b;}
   function field(label,n){const l=el('label',label);l.appendChild(n);return l;}
@@ -449,7 +449,7 @@
    ceremony=null;root.CKFactionArt.leave?.();mapKey='';
    // A full terrain canvas alone holds 22 MiB. Return its backing store
    // alongside the decoded image when leaving or returning to setup.
-   for(const surface of [canvas,mapCanvas,mini,shadows]){
+   radarKey='';for(const surface of [canvas,mapCanvas,mini,shadows,radar]){
     if(surface.width>1)surface.width=1;
     if(surface.height>1)surface.height=1;
    }
@@ -477,7 +477,7 @@
    ceremony=null;guideUntil=performance.now()+4000;preferPad=hand==='pad';guide(preferPad);controlHelp.hidden=false;
    const mode=snap.mode||modeSelect.value;
    options.onMusic?.(mode==='siege'?'siege':mode==='ctf'?'mills':houseCue(localPlayer()?.team,false));
-   captureMode=false;setup.hidden=true;hud.hidden=bottom.hidden=objective.hidden=false;modal.hidden=true;modalKind='';endedShown=false;whistle=0;heraldSeen=null;disconnected='';mapKey='';acc=0;lastPlayer=null;drawCache.clear();heardEffects.clear();effectSoundAt=-1;const me=localPlayer();if(me){camera={x:me.x,y:me.y};aim={x:Math.cos(me.angle||0),y:Math.sin(me.angle||0)};}aimSource='move';padAimActive=false;resetInput();canvas.focus();if(me&&!me.bot){finishProductJoin('join_succeeded');startProductRound();}else finishProductJoin('join_failed','invalid');}
+   hits?.reset();captureMode=false;setup.hidden=true;hud.hidden=bottom.hidden=objective.hidden=false;modal.hidden=true;modalKind='';endedShown=false;whistle=0;heraldSeen=null;disconnected='';mapKey='';acc=0;lastPlayer=null;drawCache.clear();heardEffects.clear();effectSoundAt=-1;const me=localPlayer();if(me){camera={x:me.x,y:me.y};aim={x:Math.cos(me.angle||0),y:Math.sin(me.angle||0)};}aimSource='move';padAimActive=false;resetInput();canvas.focus();if(me&&!me.bot){finishProductJoin('join_succeeded');startProductRound();}else finishProductJoin('join_failed','invalid');}
   function selectedVisor(){const profile=options.profile?options.profile():null;return profile&&(profile.visor==='open'||profile.kit&&profile.kit.visor==='open')?'open':'closed';}
   function startLocal(){disconnect();factions(houseInput.value,rivalInput.value);clearRanking();productRound=null;online=false;localId='local';try{state=Core.create({mode:modeSelect.value,teamSize:+sizeSelect.value,seed:Date.now()>>>0,difficulty:difficultySelect.value});const joined=Core.join(state,{id:localId,name:nameInput.value.trim()||'Knight',role:roleSelect.value,visor:selectedVisor()});if(joined&&joined.ok===false)throw new Error(joined.error||'Could not join the battle.');snap=Core.snapshot(state);enterBattle();}catch(e){setStatus('Could not start: '+e.message,true);}}
   function startOnline(recover){
@@ -537,6 +537,8 @@
    return online&&connected&&connectionPhase==='battle'&&snap?.status==='playing'&&!rankedPause?.paused&&performance.now()-lastPacket>900;
   }
   const networkStats={full:0,delta:0,resync:0};const drawCache=new Map(),heardEffects=new Set();let effectSoundAt=-1;
+  // What your own blows did, worked out on this screen alone. Without the file the battle plays as before.
+  const hits=root.CKFrontHits?.create({Core,canvas:()=>el('canvas'),ko:root.CKHerald?.SPLATS});let drawnBack='';
   function profileText(profile){const matches=Number(profile.matches)||0;return `${Number(profile.rating)||0} rating${profile.provisional?' · provisional':''} · ${matches} ${matches===1?'match':'matches'} · ${Number(profile.wins)||0} W / ${Number(profile.losses)||0} L / ${Number(profile.draws)||0} D`;}
   function renderRating(){if(!ratingBox)return;
    if(modalKind==='result')ratingBox.replaceChildren(el('strong','Private ladder'));
@@ -827,7 +829,7 @@
    const keyboardAction=keyboardMove||mouseAttack||mouseGuard||key('atk')||key('dash')||key('block')||held(binds.skill);
    const padAction=pad&&(Math.hypot(mx,my)>.18||padMoved||action('atk')||action('dash')||action('block')||action('shout'));
    if(thumbs?.active&&(keyboardAction||padAction))thumbs.wake(false);
-   if(thumb&&player){thumbs.label('skill',thumbSkill[player.role]||'Skill');thumbs.ready('skill',!(player.abilityCooldown>0));}
+   if(thumb&&player){thumbs.label('skill',thumbSkill[player.role]||'Skill');thumbs.ready('skill',!(player.abilityCooldown>0));thumbs.label('atk',hits&&blade.ready(player)?'Let go!':'Swing');}
    const oldPad=preferPad;
    if(!pad||keyboardAction||pointerChanged)preferPad=false;
    else if(padAction)preferPad=true;
@@ -859,7 +861,7 @@
   function pointerAim(e){if(focusedUI()||inputSuspended||e.pointerType==='touch')return;const r=canvas.getBoundingClientRect();pointer={x:(e.clientX-r.left)*viewW/r.width,y:(e.clientY-r.top)*viewH/r.height,active:true};pointerSerial++;}
   canvas.addEventListener('pointermove',pointerAim);canvas.addEventListener('pointerdown',e=>{if(e.pointerType==='touch')return;if(focusedUI()||inputSuspended||doc.hidden||disconnected||rankedPause?.paused)return;pointerAim(e);canvas.focus();if(e.button===0||e.button===2)pendingTaps.add('Mouse'+e.button);if(e.button===0)mouseAttack=true;if(e.button===2)mouseGuard=true;e.preventDefault();});const releaseMouse=e=>{if(e.button===0)mouseAttack=false;if(e.button===2)mouseGuard=false;};root.addEventListener('pointerup',releaseMouse);canvas.addEventListener('pointerleave',resetPointer);canvas.addEventListener('pointercancel',resetPointer);canvas.addEventListener('contextmenu',e=>e.preventDefault());
   let low=null,lowFor=0,roof=[],roofAt=NaN;
-  function resize(event){if(!opened||!snap)return;low=null;roofAt=NaN;viewW=shell.clientWidth||innerWidth;viewH=shell.clientHeight||innerHeight;
+  function resize(event){if(!opened||!snap)return;low=null;roofAt=wallsAt=NaN;viewW=shell.clientWidth||innerWidth;viewH=shell.clientHeight||innerHeight;
    if(viewW>=960&&vitals.parentNode!==hud)hud.append(objective,vitals);
    if(viewW<960&&vitals.parentNode!==bottom){shell.append(objective);bottom.prepend(vitals);}
    dpr=Math.min(root.devicePixelRatio||1,2);
@@ -883,16 +885,32 @@
        // Private hosts can confirm a rating after the simulation stops.
        lateRecords=true;renderRating();renderLeaderboard();
       }
-     }dispatchEffects();watchHerald(dt);if(!paintFrame(()=>{
+     }watchHits(dt);dispatchEffects();watchHerald(dt);if(!paintFrame(()=>{
      // Keep the final battlefield on the existing surface. Only the
      // podium actors need a new pose while the results card is open.
-     if(snap.status!=='finished'||!endedShown||modal.hidden||!mapKey)draw(dt);
+     if(snap.status!=='finished'||!endedShown||modal.hidden||!mapKey)drawHeld(dt);
      ceremony?.portrait(()=>salute(now));
     }))return;if(now-hudAt>160){refreshHUD();hudAt=now;}if(snap.status==='finished'&&!endedShown&&(now>=whistle||!modal.hidden)){endedShown=true;options.onMusic?.(houseCue(snap.winner,true));finishProductRound();showModal('result');}}raf=requestAnimationFrame(frame);}
   // The server owns the score. The Herald only watches your own two numbers move,
   // and the news compares one picture of the field with the next.
   let heraldTally=null,heraldSeen=null,news=null,whistle=0;
   const fellTo=id=>online?undefined:state?.players.find(p=>p.id===id)?._by;
+  // Your own blows come first and at full volume, in place of the battle's own noise for them.
+  function watchHits(dt){
+   const me=localPlayer();if(!hits||!me)return;
+   const open=modal.hidden,{sound,quiet}=hits.update(snap,me,fellTo);for(const id of quiet)heardEffects.add(id);
+   const draw=me.alive&&snap.status==='playing'&&blade.ready(me)?me.charge>=Core.combat.fullDraw?'full':'ready':'';
+   if(draw&&draw!==drawnBack)sound.push([draw,.8]);drawnBack=draw;
+   if(open&&options.onEffect)for(const [kind,volume] of sound)options.onEffect({kind},{distance:0,localPlayer:me,volume});
+   if(online||open)hits.tick(dt);
+  }
+  // A big blow stops the picture for a moment. The battle itself never waits.
+  let heldAs='';
+  function drawHeld(dt){
+   const now=snap;if(!hits)return draw(dt);
+   const still=hits.held?viewW+'/'+viewH+'/'+dpr:'';if(still&&still===heldAs&&mapKey)return;heldAs=still;
+   snap=hits.view(now);try{draw(still?0:dt);}finally{snap=now;}
+  }
   function watchHerald(dt){
    const me=localPlayer(),herald=options.herald;if(!herald||!me)return;
    const News=root.CKFrontNews;let called=0;
@@ -901,7 +919,7 @@
    for(let n=seen.kills;n<Math.min(now.kills,seen.kills+12);n++)for(const x of heraldTally.fell(me.id,null,now.at)){called++;herald.offer({...x,hush:!root.CKHerald.spoken(x.call,snap.players.length>=80)});}
    if(now.deaths>seen.deaths)heraldTally.fell(null,me.id,now.at);
    for(const x of news?.read(snap,me,fellTo)||[]){
-    if(x.call==='bonk'){if(called)continue;x.text=root.CKHerald.SPLATS[x.turn%root.CKHerald.SPLATS.length];}
+    if(x.call==='bonk'){if(called||hits?.spoke)continue;x.text=root.CKHerald.SPLATS[x.turn%root.CKHerald.SPLATS.length];}
     x.tint=x.about?TEAM[x.about].color:'#ffd75a';
     // The last shout gets a breath of its own before the results cover it.
     if(herald.offer(x)&&snap.status==='finished')whistle=performance.now()+1700;
@@ -914,7 +932,7 @@
    const hit=chooseEffect(snap,me,heardEffects,effectSoundAt);
    if(hit){
     effectSoundAt=snap.elapsed;
-    options.onEffect(hit.e,{distance:hit.distance,localPlayer:me,volume:clamp(1-hit.distance/800,.12,.8)});
+    options.onEffect(hit.e,{distance:hit.distance,localPlayer:me,volume:clamp(1-hit.distance/800,.12,.8)*(hits?.loud?.45:1)});
    }
   }
   // Keep these nodes alive across frames. Updating the clock must not
@@ -1087,7 +1105,7 @@
    if(!fieldReady())return;
    bakeMap();const me=localPlayer()||lastPlayer,w=snap.world||{width:3200,height:1800},z=zoom();if(me){const t=1-Math.exp(-dt*12);camera.x+=(me.x-camera.x)*t;camera.y+=(me.y-camera.y)*t;}camera.x=clamp(camera.x,Math.min(w.width/2,viewW/2/z),Math.max(w.width/2,w.width-viewW/2/z));camera.y=clamp(camera.y,Math.min(w.height/2,viewH/2/z),Math.max(w.height/2,w.height-viewH/2/z));ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#24362d';ctx.fillRect(0,0,viewW,viewH);ctx.save();ctx.translate(viewW/2,viewH/2);jolt();ctx.scale(z,z);ctx.translate(-camera.x,-camera.y);ctx.drawImage(mapCanvas,0,0);
    const still=(typeof options.reducedFlash==='function'?options.reducedFlash():options.reducedFlash)||(calm??=root.matchMedia?.('(prefers-reduced-motion: reduce)'))?.matches;
-   const time=still?0:snap.elapsed||0,mode=snap.mode||modeSelect.value;
+   const hush=!!still||!!options.herald?.still?.(),time=still?0:snap.elapsed||0,mode=snap.mode||modeSelect.value;
    root.CKFactionArt.life(ctx,mode,Core.fields[mode],CKTournamentArt,time);
    root.CKFactionArt.rally(ctx,snap.bell,mode,time,TEAM);
    root.CKFactionArt.supper(ctx,snap.bell,time,TEAM,CKTournamentArt);
@@ -1098,7 +1116,7 @@
      CKTournamentArt.inlay(ctx,house==='rice'?3:house==='angel'?2:1,cp.x,cp.y,158,121);ctx.restore();
     }
    }
-   (snap.castles||[]).forEach(b=>castle(ctx,b));for(const f of snap.flags||[]){if((snap.mode||modeSelect.value)!=='ctf')break;const color=TEAM[f.team].color;groundMarks(ctx,f.homeX,f.homeY,43,color);
+   const rocking=hits?.rocking;(snap.castles||[]).forEach(b=>{if(!rocking)return castle(ctx,b);ctx.save();hits.nudge(ctx,'wall/'+b.team,hush);castle(ctx,b);ctx.restore();});for(const f of snap.flags||[]){if((snap.mode||modeSelect.value)!=='ctf')break;const color=TEAM[f.team].color;groundMarks(ctx,f.homeX,f.homeY,43,color);
     if(f.carrier||f.dropped){
      ctx.save();ctx.globalAlpha=.72;CKTournamentArt.inlay(ctx,TEAM[f.team].id==='rice'?3:TEAM[f.team].id==='angel'?2:1,f.homeX,f.homeY,62,46);ctx.restore();
     }
@@ -1120,7 +1138,7 @@
    for(const p of visible){
     live.add(p.id);
     let pos=drawCache.get(p.id);
-    if(!pos||!online||Math.hypot(p.x-pos.x,p.y-pos.y)>300)pos={x:p.x,y:p.y};
+    if(!pos||!(online||hits?.settling)||Math.hypot(p.x-pos.x,p.y-pos.y)>300)pos={x:p.x,y:p.y};
     else{
      const f=1-Math.exp(-dt*(p===me?38:22));
      pos.x+=(p.x-pos.x)*f;pos.y+=(p.y-pos.y)*f;
@@ -1132,7 +1150,8 @@
    // crowd never erases the local pose or leaves a transparent double image.
    const mine=visible.indexOf(me);
    if(mine>=0&&mine<visible.length-1)visible.push(...visible.splice(mine,1));
-   const models=new Map();
+   const models=new Map(),flown=hits?.ghosts(snap.players)||[];
+   hits?.under(ctx,{s:snap,me,at:me&&drawCache.get(me.id),charge:me?.alive&&blade.ready(me)?me.charge:0,calm:hush});
    if(options.makeActor){
     for(const p of visible)models.set(p,options.makeActor({...p,...drawCache.get(p.id),charge:p===me?(blade.ready(p)?p.charge:0):p.charge||0,teamColor:TEAM[p.team].color,house:TEAM[p.team].id,local:p===me,elapsed:snap.elapsed}));
     if(me?.alive&&models.has(me)){
@@ -1152,6 +1171,8 @@
      const {x,y}=drawCache.get(p.id);
      body.waterDepth=root.CKFactionArt.waterDepth(Core.fields[mode],x,y);
     }
+    hits?.dress(models);
+    for(const g of flown)models.set(g,options.makeActor({...g,teamColor:TEAM[g.team].color,house:TEAM[g.team].id,local:false,elapsed:snap.elapsed}));
     const cast=[...models.values()];
     const capacity=cast.length<=56?56:100;
     const crew=root.CKFactionArt.attendants(mode,time,camera,viewW/2/z,viewH/2/z)
@@ -1165,7 +1186,7 @@
      rig.draw(ctx,cook,cook.size);ctx.restore();
     }
    }
-   for(const p of visible){const color=TEAM[p.team].color;const drawn=drawCache.get(p.id);ctx.save();ctx.translate(drawn.x,drawn.y);
+   for(const p of visible){const color=TEAM[p.team].color;const drawn=drawCache.get(p.id);ctx.save();ctx.translate(drawn.x,drawn.y);if(rocking)hits.nudge(ctx,p.id,hush);
     const depth=models.get(p)?.waterDepth;
     if(depth)root.CKFactionArt.wake(ctx,p,depth,time,!!p.riding);
     if(mode==='ctf'){
@@ -1179,6 +1200,9 @@
      carrier:mode==='ctf'&&snap.flags.some(f=>f.carrier===p.id)});
     ctx.restore();
    }
+   for(const g of flown){
+    ctx.save();if(hits.soar(ctx,g.ghost,hush))options.renderKnight?.(ctx,{...g,actor:models.get(g),x:0,y:0,teamColor:TEAM[g.team].color,local:false,elapsed:snap.elapsed});ctx.restore();
+   }
    if(mode==='ctf')henRun(time);
    for(const e of snap.effects||[])if(shieldEffect(e)){
     // Two blades can meet one guard on the same tick. Show the break
@@ -1188,7 +1212,7 @@
    }
    for(const {actor,bar,barY,badge,name,flag,flagBelow} of root.CKFactionArt.labels(actors,snap.players.length<=16)){
     const {p,x,top}=actor,color=TEAM[p.team].color;
-    if(bar){
+    if(bar&&!hits?.show.chips.has(p.id)){
      const width=actor.local?58:42;
      CKTournamentArt.health(ctx,x,barY,width,p.hp/p.maxHp,actor.local&&p.hp<=p.maxHp*.25?'#ff7256':color,actor.local?4:0);
      root.CKChapterArt?.status(ctx,x,barY,width,p.protection,false,p.charge);
@@ -1201,6 +1225,9 @@
     }
     if(flag)CKTournamentArt.marker(ctx,x,flagBelow?actor.y+49:top-26,'FLAG',color,flagBelow);
    }
+   const own=me?.alive&&drawCache.get(me.id);
+   hits?.over(ctx,{s:snap,me,at:me&&drawCache.get(me.id),mine:own&&{left:own.x-34,right:own.x+34,top:own.y+myTop-50,bottom:own.y+myTop+2},spot:id=>{const a=actors.find(a=>a.p.id===id);return a&&{x:a.x,top:a.top};},colour:id=>TEAM[snap.players.find(p=>p.id===id)?.team]?.color||'#fff',calm:hush});
+   let mineAt=null;
    if(me?.alive){
     const pos=drawCache.get(me.id)||me;
     const flag=(snap.flags||[]).some(f=>f.carrier===me.id);
@@ -1208,6 +1235,7 @@
     // Below him at the top rail, and on a small screen where he stands so high that a box at the top hides it.
     const labelBelow=tagLow(top<151&&pos.y<camera.y&&camera.y<=viewH/2/z+1,(pos.x-camera.x)*z+viewW/2,top-24*z,top+3*z,tag.length*5*z,dt);
     seen=[span(pos.y+myTop-(labelBelow?14:50),pos.y+(labelBelow?58:30))];
+    const mid=(pos.x-camera.x)*z+viewW/2,half=Math.max(34*z,tag.length*5*z);mineAt={...seen[0],left:mid-half,right:mid+half};
     CKTournamentArt.marker(ctx,pos.x,labelBelow?pos.y+63:pos.y+myTop-23,tag,honours?career.badge(honours).trim:TEAM[me.team].color,labelBelow);
    }
    for(const p of snap.projectiles||[]){
@@ -1219,7 +1247,7 @@
     if(!CKTournamentArt.feast(ctx,0,0,0,175))CKTournamentArt.piece(ctx,7,0,0,154);
     ctx.restore();
    }
-   ctx.restore();drawObjectiveMarkers(me);drawMinimap(w,me);
+   ctx.restore();drawObjectiveMarkers(me);layMinimap(w,me);
    if(me&&!me.alive&&snap.status==='playing'&&me.respawn>0){
     const compact=viewW<600,margin=compact?10:18,mapWidth=minimapWidth();
     const between=thumbs?.active,width=Math.min(448,viewW-(between?380:mapWidth+32+margin));
@@ -1231,6 +1259,19 @@
    const shout=options.herald?.live;
    if(mode==='ctf')for(const f of snap.flags)if(f.carrier===Core.standoff.carrier&&Math.abs(f.x-camera.x)*z<viewW*.4)seen.push(span(f.y-105,f.y+22));
    if(shout)announce(shout,me,still||options.herald.still(),dt,seen);
+   if(hits?.show.word)hits.top(ctx,{view:{x:camera.x,y:camera.y,z,W:viewW,H:viewH},scale:viewH<520?.74:viewW<900?.84:1,dpr,you:mineAt,walls:hitWalls(me,shout),calm:hush});
+  }
+  // Everything a word about your own blow has to keep off: the notices, the map, the thumb buttons and the caption.
+  let walls=[],wallsAt=NaN;
+  function hitWalls(me,shout){
+   const now=performance.now(),mapWidth=minimapWidth(),mapHeight=mapWidth*9/16,mapY=thumbs?.active?(snap.bell?133:104):viewH-mapHeight-25;
+   if(!(now-wallsAt<400)){
+    wallsAt=now;walls=[score,objective,tools,vitals,controlHelp,pauseBanner,...(thumbs?.active&&shell.querySelectorAll?.('.ck-thumb,.ck-thumb-ring')||[])].filter(n=>!n.hidden&&n.getClientRects().length).map(n=>n.getBoundingClientRect());
+   }
+   const list=[...walls,{left:viewW-mapWidth-24,right:viewW,top:mapY-(snap.bell?59:28),bottom:mapY+mapHeight+8}];
+   if(shout?.y!==undefined)list.push({left:0,right:viewW,top:shout.y-shout.half-2,bottom:shout.y+shout.half+2});
+   if(bearing)list.push(bearing);if(!me?.alive)list.push({left:0,right:viewW,top:viewH-82,bottom:viewH});
+   return list;
   }
   // Which side his label is on. It moves only when the other side has been right
   // for a moment, so a step or a dash never makes it jump. The boxes are measured
@@ -1273,6 +1314,9 @@
   function jolt(){
    const x=options.herald?.live,power=x&&root.CKHerald.NEWS[x.call]?.loud&&!options.herald.still()&&modal.hidden?Math.max(0,.38-x.t)*30*(options.herald.shake?.()??1):0;
    if(power)ctx.translate(power*Math.sin(x.t*97),power*.7*Math.cos(x.t*79));
+   // Your own blow gives the view one push the way it went.
+   const kick=modal.hidden&&!options.herald?.still?.()&&!calm?.matches&&hits?.show.kick;
+   if(kick){const k=kick.size*(options.herald?.shake?.()??1)*(1-kick.t/.22)**2*Math.cos(kick.t*38);ctx.translate(kick.x*k/kick.size,kick.y*k/kick.size);}
   }
   function celebrate(x,you){
    const spec=root.CKHerald.NEWS[x.call],fade=Math.max(0,1-x.t/.9);
@@ -1336,8 +1380,9 @@
   function flagTask(me){
    return me&&root.CKFactionArt.flagTask(snap.flags,me,Core.escorted(snap,me));
   }
+  let bearing=null;
   function drawObjectiveMarkers(me){
-   if(!me?.alive)return;
+   bearing=null;if(!me?.alive)return;
    const mode=snap.mode||modeSelect.value;
    const target=mode==='ctf'?flagTask(me):mode==='siege'?
     root.CKFactionArt.siegeTask(snap,me,Core.deliveryInterval(snap)):
@@ -1360,14 +1405,26 @@
    ctx.lineWidth=3;ctx.strokeStyle='#241617';ctx.stroke();ctx.fill();ctx.restore();
    ctx.save();ctx.font='bold 14px Nunito,sans-serif';ctx.textAlign='center';
    const label=target.label,width=Math.min(166,ctx.measureText(label).width+18);
-   const centre=clamp(px,width/2+8,viewW-width/2-8);
+   const centre=clamp(px,width/2+8,viewW-width/2-8);bearing={left:centre-width/2,right:centre+width/2,top:py-16,bottom:py+38};
    ctx.fillStyle='#2c181cf5';ctx.beginPath();ctx.roundRect(centre-width/2,py+14,width,24,6);ctx.fill();
    ctx.fillStyle=color;ctx.fillText(label,centre,py+31,width-14);ctx.restore();
   }
   // Keep the bell header and map below the knight at the south rail.
   // Camera scale changes twice, independently of the HTML layout.
   function minimapWidth(){return thumbs?.active&&viewH<520?118:viewW<800?140:viewW<1120?172:208;}
-  function drawMinimap(w,me){
+  // The little map is painted on a sheet of its own twenty times a second and laid down every frame.
+  // A knight crosses less than half a pixel of it in that time.
+  let radarTurn=0,radarKey='';
+  function layMinimap(w,me){
+   const width=minimapWidth(),height=width*w.height/w.width,x=viewW-width-16,y=thumbs?.active?(snap.bell?133:104):viewH-height-25,head=snap.bell?57:26;
+   const left=Math.floor((x-9)*dpr)/dpr,top=Math.floor((y-head-3)*dpr)/dpr,wide=Math.ceil((width+20)*dpr),high=Math.ceil((height+head+14)*dpr),key=[left,top,wide,high,!!snap.bell].join();
+   if(key!==radarKey||++radarTurn>2){
+    const c=radar.getContext('2d');radarTurn=0;if(key!==radarKey){radar.width=wide;radar.height=high;radarKey=key;}
+    c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,wide,high);c.setTransform(dpr,0,0,dpr,-left*dpr,-top*dpr);drawMinimap(w,me,c);
+   }
+   ctx.drawImage(radar,left,top,wide/dpr,high/dpr);
+  }
+  function drawMinimap(w,me,ctx){
    const width=minimapWidth(),height=width*w.height/w.width,x=viewW-width-16,y=thumbs?.active?(snap.bell?133:104):viewH-height-25;
    const sx=width/w.width,sy=height/w.height,mode=snap.mode||modeSelect.value,bell=snap.bell;
    const head=bell?57:26;

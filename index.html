@@ -101,7 +101,7 @@ kbd{font-family:Nunito,sans-serif;font-weight:900;font-size:11px;background:var(
 .rot-card b{font-family:"Lilita One",Impact,sans-serif;font-weight:400;font-size:30px;color:var(--custard);text-shadow:0 3px 0 var(--ink)}
 @keyframes rot{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
 @media (prefers-reduced-motion:reduce){.rot-card svg{animation:none}}
-#joy{position:absolute;left:14px;bottom:16px;pointer-events:none}
+#joy{position:absolute;left:-6px;bottom:-6px;pointer-events:none}
 .panel.wide{width:min(1000px,100%)}
 .hero{position:relative;display:inline-block} .hero .logo{animation:wob 3.2s ease-in-out infinite}
 .drip{position:absolute;left:38%;bottom:-14px;width:12px;height:22px;background:var(--custard);border:3px solid var(--ink);border-radius:0 0 10px 10px;animation:drip 2.8s ease-in infinite;transform-origin:top}
@@ -5127,7 +5127,7 @@ const galleryFrame=new Image();
 galleryFrame.src='game/tour-gallery.webp';
 function framePlayfield(c,w,h){
  const left=Math.max(0,offX*dpr),top=Math.max(0,offY*dpr);
- const cw=Math.min(w,W*scale*dpr),ch=Math.min(h,H*scale*dpr);
+ const cw=Math.min(w,(offX+W*scale)*dpr)-left,ch=Math.min(h,(offY+H*scale)*dpr)-top,right=w-left-cw,low=h-top-ch;
  if(galleryFrame.naturalWidth&&!G.horde?.kitchen&&ch>0&&cw>0){
   const pillar=(margin,length)=>{
    const width=Math.min(margin,length*.72);
@@ -5135,12 +5135,13 @@ function framePlayfield(c,w,h){
    c.drawImage(galleryFrame,galleryFrame.naturalWidth-cut,0,cut,galleryFrame.naturalHeight,-width,0,width,length);
   };
   c.save();c.globalAlpha=.48;
-  if(left>.5){
-   c.translate(left,0);pillar(left,h);
-   c.translate(cw,0);c.scale(-1,1);pillar(left,h);
-  }else if(top>.5){
-   c.translate(w,top);c.rotate(Math.PI/2);pillar(top,w);
-   c.translate(ch,0);c.scale(-1,1);pillar(top,w);
+  // A kitchen that has slid clear of your thumbs has more room on one side than on the other.
+  if(left>.5||right>.5){
+   c.translate(left,0);if(left>.5)pillar(left,h);
+   c.translate(cw,0);c.scale(-1,1);if(right>.5)pillar(right,h);
+  }else if(top>.5||low>.5){
+   c.translate(w,top);c.rotate(Math.PI/2);if(top>.5)pillar(top,w);
+   c.translate(ch,0);c.scale(-1,1);if(low>.5)pillar(low,w);
   }
   c.restore();
  }
@@ -5673,12 +5674,34 @@ function updateCamera(){
   cam.stood={x:me.x,y:me.y};cam.mid={x:offX+scale*W/2,y:offY+scale*H/2};
   return;
  }
- cam.follow=null;cam.on=false;scale=fitS;offX=fitX;offY=fitY;
+ cam.follow=null;cam.on=false;({scale,x:offX,y:offY}=floorFit());
  // The whole arena still slides aside when your knight would be standing under a button.
  if(me)leanView(me);
 }
 // Thumbs cover both lower corners. These are the sizes in game/thumb-pad.css, in CSS pixels.
-const THUMBS={left:152,right:178,low:156,high:190};
+const THUMBS={left:116,right:126,low:116,high:210};
+// Each control as [in from the side, up from the bottom, radius]. The stick is the one on the left.
+const THUMB_PADS=Object.freeze([['bSwing',54,54,46],['bBlock',94,129,28],['bDash',34,129,28],['bShout',32,183,24],['joy',-60,60,52]]);
+// A Horde kitchen is always all on screen. With thumbs in the way its floor slides or shrinks a touch, once, until every
+// gate, plot, bell and oven is clear of them.
+let floorAt=null;
+function floorFit(){
+ const s=G?.horde;if(!s||!thumbsOn()||!globalThis.CKWatch?.makeRoom)return {scale:fitS,x:fitX,y:fitY};
+ const key=[s.kitchen,Math.round(stW),Math.round(stH)].join('/');
+ if(floorAt?.key!==key)floorAt={key,...(CKWatch.makeRoom(s,{w:stW,h:stH,pads:THUMB_PADS.map(([,x,y,r])=>[x<0?-x:stW-x,stH-y,r])})||{scale:fitS,x:fitX,y:fitY})};
+ return floorAt;
+}
+// A control goes see-through while anybody is underneath it, and only then.
+function seeThrough(){
+ if($('touch').hidden||!G||G.demo)return;
+ const s=G.horde,cast=[...G.ents.filter(e=>!e.dead).map(e=>[e.x,e.y,24*sizeMul(e),74*sizeMul(e)]),...(s?[s.boss,...s.hens]:[]).filter(h=>h&&h.hp>0).map(h=>[h.x,h.y,h===s.boss?60:26,h===s.boss?112:48])];
+ for(const [id,x,y,r] of THUMB_PADS){
+  const el=$(id),stick=id==='joy'&&joy.id!==null,px=stick?joy.x:x<0?-x:stW-x,py=stick?joy.y:stH-y,room=stick?66:r;
+  const under=cast.some(([a,b,half,tall])=>{const X=offX+scale*a,Y=offY+scale*b;return Math.hypot(Math.max(X-half*scale-px,0,px-X-half*scale),Math.max(Y-tall*scale-py,0,py-Y-6*scale))<room;});
+  // It stays clear for a moment after they step out, or it would flicker at the edge.
+  if(under)el.seen=last;el.classList.toggle('under',last-(el.seen??-1e9)<200);
+ }
+}
 function underThumb(x,y,room=0){return thumbsOn()&&(y>stH-THUMBS.high-room&&x>stW-THUMBS.right-room||y>stH-THUMBS.low-room&&x<THUMBS.left+room);}
 // The one thing to reach next: a gate, a flag, a cook, the pudding under attack.
 function nextGoal(me){return !me||me.dead?null:G.campaign?ADVENTURE?.campaign.goal?.()||null:CKMatchRibbon.orders(G,me)[1]||null;}
@@ -5757,7 +5780,7 @@ function advanceFrame(now){
   acc=0;
  }
  else if(!paused&&!G.over){ acc+=dt; let n=0; while(acc>=1/60&&n<5){ if(G.hitstop>0){ G.hitstop-=1/60; acc-=1/60; n++; continue; } update((1/60)*(G.ts||1)); acc-=1/60; n++; if(NET.role==='host'&&!G.demo&&!G.over&&++NET.tick%3===0) broadcast(netFrame()); } if(n===5)acc=0; }
- swingDial();
+ swingDial();seeThrough();
  if(paintFrame(drawViews))requestAnimationFrame(frame);
 }
 
@@ -7227,7 +7250,7 @@ addEventListener('blur',()=>{ for(const k in keys)keys[k]=false; });
 // The stick comes to the thumb: press anywhere on the lower left to start it.
 const joyEl=$('joy'),joyZone=$('joyZone'),knob=$('knob');
 joyZone.addEventListener('pointerdown',ev=>{ if(joy.id!=null)return;ev.preventDefault();joy.id=ev.pointerId;try{joyZone.setPointerCapture(ev.pointerId)}catch{}
- joyEl.style.transform='';const r=joyEl.getBoundingClientRect();joyEl.style.transform=`translate(${ev.clientX-r.left-r.width/2}px,${ev.clientY-r.top-r.height/2}px)`;moveJoy(ev);audio(); });
+ joyEl.style.transform='';const r=joyEl.getBoundingClientRect(),z=joyZone.offsetParent.getBoundingClientRect();joy.x=ev.clientX-z.left;joy.y=ev.clientY-z.top;joyEl.style.transform=`translate(${ev.clientX-r.left-r.width/2}px,${ev.clientY-r.top-r.height/2}px)`;moveJoy(ev);audio(); });
 joyZone.addEventListener('pointermove',ev=>{ if(ev.pointerId===joy.id) moveJoy(ev); });
 const endJoy=ev=>{ if(ev.pointerId!==joy.id)return; joy.id=null; joy.mx=joy.my=0; knob.style.transform=joyEl.style.transform=''; };
 for(const t of ['pointerup','pointercancel','lostpointercapture'])joyZone.addEventListener(t,endJoy);

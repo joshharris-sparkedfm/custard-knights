@@ -17,6 +17,15 @@
 #bDash,.ck-battle .ck-thumbs .ck-thumb-dash{--lit:#4fb8ae;--face:#1f7a78;--deep:#134a50;width:68px;height:68px;right:118px;bottom:12px}
 #bBlock,.ck-battle .ck-thumbs .ck-thumb-block{--lit:#7c93d6;--face:#40569e;--deep:#27346b;width:66px;height:66px;right:104px;bottom:92px}
 #bShout,.ck-battle .ck-thumbs .ck-thumb-skill{--lit:#d68cc0;--face:#94508a;--deep:#5c2b5b;width:62px;height:62px;right:22px;bottom:119px}
+/* Arena matches: a tall stack hard against the edge, so the floor of a kitchen shows between the thumbs. Swing sits in the
+   corner, Block and Dash are one roll above it, and OI! is over the top. THUMBS and THUMB_PADS in index.html are these sizes. */
+#bSwing{width:92px;height:92px;right:8px;bottom:8px}
+#bBlock{width:56px;height:56px;right:66px;bottom:101px;font-size:14px}
+#bDash{width:56px;height:56px;right:6px;bottom:101px;font-size:14px}
+#bShout{width:48px;height:48px;right:8px;bottom:159px;font-size:14px}
+/* Somebody is standing underneath, so look straight through it. The rim and the word stay. */
+.tb,#joy{transition:opacity .12s}
+#touch .under{opacity:.4}
 .ck-battle .ck-thumbs .ck-thumb.waiting{filter:saturate(.35) brightness(.72)}
 #joy,.ck-thumb-ring{
  box-sizing:border-box;width:132px;height:132px;border-radius:50%;border:3px solid #e2ab5799;
@@ -24,6 +33,8 @@
 #knob,.ck-thumb-knob{
  position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;box-sizing:border-box;border-radius:50%;border:3px solid #2a1620;
  background:radial-gradient(circle at 38% 28%,#fff0b8,#eeb84f 58%,#a8692b);box-shadow:0 3px 0 #2a1620}
+/* The arena stick waits small in the corner and is full size the moment a thumb lands. */
+#joy{transform:scale(.788)}
 .ck-thumbs{position:absolute;inset:0;z-index:3;pointer-events:none;overflow:hidden;
  padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 .ck-thumbs[hidden]{display:none}

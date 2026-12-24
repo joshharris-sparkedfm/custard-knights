@@ -1138,6 +1138,37 @@ watch.fixtures=function(g){
  if(k.ham)add('ham',...k.ham.at,SHAPE.ham);
  return out;
 };
+// The same, for the whole game at once: every plot at its biggest and with its sign, the dish cards up and the cards gone.
+watch.ground=function(s){
+ const k=watch.K(s),at=s.shelf||{x:652,y:244,gap:234,w:222,h:236,logs:{x:206,y:226}},out=[];
+ const add=(kind,x,y,q)=>out.push({kind,x,y,box:boxed(x,y,q)});
+ for(const gate of k.gates){
+  const left=gate.way[0]===1,x=left?100:1180,q=SHAPE.door;
+  if(k.chute)add('gate',gate.x,gate.y,SHAPE.cloth);else add('gate',x,gate.y,left?[-74,q[1],65,q[3]]:[-65,q[1],74,q[3]]);
+  if(gate.board)add('board',...gate.board,SHAPE.board);else for(const back of [77,136])add('board',x-back,gate.y-29,SHAPE.board);
+ }
+ for(const p of [s.oven,s.bell,...s.sites]){const q=SHAPE[p.kind],sign=p===s.bell||p===s.oven?70:p.kind==='trap'?58:p.kind==='wall'?66:92;add(p.kind,p.x,p.y,[-sign,q[1],sign,Math.max(q[3],24)+20])}
+ for(const i of [-1,0,1])add('card',at.x+i*at.gap,at.y,[-at.w/2,-at.h/2,at.w/2,at.h/2]);
+ add('logs',at.logs.x,at.logs.y,SHAPE.logs);
+ return out;
+};
+// On a phone the thumbs cover both lower corners. This finds the biggest and least moved view of the floor that leaves
+// everything on it clear of the stick and the buttons. pads are [x, y, radius] on a stage of w by h pixels.
+watch.makeRoom=function(s,{w,h,pads,W=1280,H=800,least=.86}){
+ const boxes=watch.ground(s).map(f=>f.box),fit=Math.min(w/W,h/H),half=v=>Math.round(v*2)/2;
+ const free=(k,x,y)=>boxes.every(([l,t,r,b])=>pads.every(([px,py,pr])=>{const X=Math.max(x+k*l-px,0,px-x-k*r),Y=Math.max(y+k*t-py,0,py-y-k*b);return X*X+Y*Y>=(pr+2)*(pr+2)}));
+ for(let part=1;part>=least;part-=.01){
+  // The floor may run off an edge as far as its skirting and no further.
+  const k=fit*part,mx=(w-W*k)/2,my=(h-H*k)/2,xs=[Math.min(mx,-34*k),Math.max(mx,w-(W-34)*k)],ys=[Math.min(my,-24*k),Math.max(my,h-(H-24)*k)];
+  let best=null,cost=Infinity;
+  for(let y=ys[0];y<=ys[1]+.1;y+=3)for(let x=xs[0];x<=xs[1]+.1;x+=3){
+   const far=Math.abs(x-mx)+Math.abs(y-my);if(far<cost&&free(k,x,y)){cost=far;best={scale:k,x:half(x),y:half(y)}}
+  }
+  if(free(k,mx,my))best={scale:k,x:mx,y:my};
+  if(best)return best;
+ }
+ return null;
+};
 // Where every price goes. A sign is always nearer its own plot than any other, and no two ever touch. They stay put while
 // people walk about. If they cannot all fit, the plot somebody is nearest to keeps its sign and the others give way.
 const signed=new WeakMap();

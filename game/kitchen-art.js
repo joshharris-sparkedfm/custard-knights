@@ -186,13 +186,13 @@ function beyondLarder(q,w,h,left,top,cw,ch){
  if(sides)for(const [x,d] of [[left,-1],[left+cw,1]]){q.fillStyle=fade(q,x,0,x+d*22*u,0,[0,'rgba(4,14,30,.7)'],[1,'rgba(4,14,30,0)']);q.fillRect(d<0?x-22*u:x,0,22*u,h)}
 }
 art.surround=function(c,w,h,left,top,cw,ch,g,t){
- const k=kit(g);if(!k||left<.5&&top<.5)return;
- const key=[k.id,w,h,left|0,top|0,got()].join();
+ const right=w-left-cw,low=h-top-ch,k=kit(g);if(!k||Math.max(left,top,right,low)<.5)return;
+ const key=[k.id,w,h,left|0,top|0,cw|0,ch|0,got()].join();
  if(key!==pastKey){
   past??=document.createElement('canvas');past.width=w;past.height=h;
   (k.trick==='wind'?beyondRoof:beyondLarder)(past.getContext('2d'),w,h,left,top,cw,ch);pastKey=key;
  }
- c.save();c.beginPath();if(left>.5){c.rect(0,0,left,h);c.rect(left+cw,0,w-left-cw,h)}if(top>.5){c.rect(0,0,w,top);c.rect(0,top+ch,w,h-top-ch)}c.clip();
+ c.save();c.beginPath();c.rect(0,0,w,h);c.rect(left,top,cw,ch);c.clip('evenodd');
  c.drawImage(past,0,0);
  if(k.trick==='wind'){
   const m=left>.5?left:top,s=m*2.1;c.globalAlpha=.75;

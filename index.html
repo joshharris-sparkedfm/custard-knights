@@ -692,6 +692,8 @@ select{font:inherit;font-weight:800;border:3px solid var(--ink);border-radius:12
           <div class="field"><span class="lab">Helm</span><div class="seg" data-w="helm"></div></div>
           <div class="field"><span class="lab">Visor</span><div class="seg" data-w="visor"></div></div>
           <div class="field"><span class="lab">Plume <span id="fixedCrest" role="status"></span></span><div class="seg" data-w="plume"></div></div>
+          <div class="field"><span class="lab">Plume colour</span><div class="seg" data-w="tuft"></div><p class="note">In a team match your plume keeps your side’s colour.</p></div>
+          <div class="field"><span class="lab">Victory pose</span><div class="seg" data-w="pose"></div></div>
           <div class="field"><span class="lab">Metal</span><div class="seg" data-w="metal"></div></div>
           <div class="field"><span class="lab">Emblem</span><div class="seg" data-w="emblem"></div></div>
           <div class="field"><span class="lab">Colour</span><div class="seg" data-w="color"></div></div>
@@ -744,6 +746,8 @@ select{font:inherit;font-weight:800;border:3px solid var(--ink);border-radius:12
         <section class="leaf"><h3>Scores to settle <small>you : them</small></h3><ul id="ledgerRivals"></ul><h3>Silly titles</h3><ul id="ledgerTitles"></ul><ul id="ledgerBare" aria-label="Titles still to win"></ul></section>
         <section class="leaf"><h3>Mabel’s cookbook <small id="cookCount"></small></h3><p class="note">Every dish you have tried in the Horde. Good cooking brings a bigger flock.</p><ul id="cookTried" aria-label="Dishes tried"></ul><ul id="cookBare"></ul></section>
         <section class="leaf"><h3>Specials <small id="cookMade"></small></h3><ul id="cookSpecials"></ul><h3>Still in the cupboard</h3><ul id="cookLocked"></ul></section>
+        <section class="leaf" id="findsBook"></section>
+        <section class="leaf" id="findsNext"></section>
       </div>
     </div>
   </div>
@@ -878,6 +882,7 @@ select{font:inherit;font-weight:800;border:3px solid var(--ink);border-radius:12
       <ol id="board" aria-label="Standings"></ol>
       <button class="btn" id="showPlaces" aria-controls="board" aria-expanded="false" type="button">Full standings</button>
       <div id="endPrizes">
+        <div id="endFinds" hidden></div>
         <p class="note" id="endReward" hidden></p>
         <div id="nextUnlock" hidden><span></span><progress aria-label="Coins towards next unlock"></progress></div>
       </div>
@@ -973,6 +978,10 @@ select{font:inherit;font-weight:800;border:3px solid var(--ink);border-radius:12
 <script src="game/faction-career.js"></script>
 <script src="game/silly-awards.js"></script>
 <script src="game/ledger.js"></script>
+<script src="game/finds.js"></script>
+<script src="game/finds-art.js"></script>
+<script src="game/finds-ui.js"></script>
+<link rel="stylesheet" href="game/finds.css">
 <script src="game/send-off.js"></script>
 <script src="game/flock-fx.js"></script>
 <script src="game/kitchen-floor.js"></script>
@@ -1093,10 +1102,10 @@ const byTier=t=>Object.keys(PU).filter(k=>PU[k].t===t&&(cfg.chaosPlus||!CHAOS_PL
 const HELMS=['great','sallet','horned','crest','kettle','barbute','roosterCrown','riceGuard'], PLUMES=['feather','twin','mohawk','flame','brush'], METAL_KEYS=['steel','gold','dark'];
 // Cosmetics are earned by playing. Nothing here changes how a knight fights: capes, blades, colours and chicken skins are drawing only.
 const CAPES=['plain','stripes','chevron','checker','stars','trim','teaTowel','burntToast'], BLADES=['steel','wooden','baguette','fish','candy','spoon','goldenWhisk'], CHICKS=['hen','rooster','rubber','knight','golden','custard'];
-const EXTRA_COLS=['#C9B9E6','#8FF0C8','#C98A4B'], PLAYER_COLS=FFA_COLS.concat(EXTRA_COLS);
+const EXTRA_COLS=['#C9B9E6','#8FF0C8','#C98A4B','#E4D2AF','#7A3F73','#8DA98A','#8B5E3C'], PLAYER_COLS=FFA_COLS.concat(EXTRA_COLS), TUFTS=['match','#8E2A5B','#F0861C','#B4CF5E','#E23B6D','#8A4B1F','#FFF1CF','#D6BE1C','#8FB4D0','#FA9A84','#4C2C70','#5B3222','#2B2831'], POSES=['plain','steveStrut','teapot','floursack','jelly','scone','toaster','bow'];
 const TIER_COST=25, TRACK=[['cape','stripes'],['blade','wooden'],['chick','rooster'],['color','#C9B9E6'],['cape','chevron'],['blade','baguette'],['chick','rubber'],['cape','checker'],['blade','fish'],['color','#8FF0C8'],['chick','knight'],['cape','stars'],['blade','candy'],['chick','golden'],['cape','trim'],['blade','spoon'],['color','#C98A4B'],['chick','custard']];
 const CHALLENGES={firstWin:{text:'Win any match',item:['blade','wooden'],goal:1},parry10:{text:'Parry 10 swings',item:['cape','checker'],goal:10},ringout3:{text:'Knock 3 knights into pits in one match',item:['blade','fish'],goal:3},raceWin:{text:'Win a Chicken Race',item:['chick','golden'],goal:1},lksWin:{text:'Be the last knight standing',item:['cape','stars'],goal:1},lava5:{text:'Send 5 knights into lava',item:['blade','candy'],goal:5}};
-let COLLECTION=CKCollection.normalize();try{COLLECTION=CKCollection.normalize(JSON.parse(localStorage.getItem('ck-collection')||'null'));}catch(e){}
+let FINDS=CKFinds.read(localStorage),COLLECTION=CKCollection.normalize();try{COLLECTION=CKCollection.normalize(JSON.parse(localStorage.getItem('ck-collection')||'null'));}catch(e){}
 function saveCollection(s,required=false){
  const next=CKCollection.normalize(s);
  try{localStorage.setItem('ck-collection',JSON.stringify(next));}catch(e){if(required)return false;}
@@ -1106,18 +1115,18 @@ const PROG=CKProgress.normalize(null);
 try{ Object.assign(PROG,CKProgress.normalize(JSON.parse(localStorage.getItem('ck-progress')||'{}'))); }catch(e){}
 function saveProg(progress=PROG){ try{ localStorage.setItem('ck-progress',JSON.stringify(progress));return true; }catch(e){return false;} }
 const tierOf=()=>Math.min(TRACK.length,Math.floor(PROG.earned/TIER_COST));
-function owned(kind,v){ if(CKCollection.items.some(i=>i.kind===kind&&i.value===v))return CKCollection.owns(COLLECTION,kind,v); if(kind==='cape'&&v==='plain'||kind==='blade'&&v==='steel'||kind==='chick'&&v==='hen'||kind==='color'&&FFA_COLS.includes(v)) return true; if(!['cape','blade','chick','color'].includes(kind)) return true;
+function owned(kind,v){ const found=CKFinds.owns(FINDS,kind,v);if(found!==null)return found;if(CKCollection.items.some(i=>i.kind===kind&&i.value===v))return CKCollection.owns(COLLECTION,kind,v); if(kind==='cape'&&v==='plain'||kind==='blade'&&v==='steel'||kind==='chick'&&v==='hen'||kind==='color'&&FFA_COLS.includes(v)) return true; if(!['cape','blade','chick','color'].includes(kind)) return true;
  const i=TRACK.findIndex(t=>t[0]===kind&&t[1]===v); if(i>=0&&i<tierOf()) return true; return PROG.unlocked.includes(kind+':'+v); }
-function lockText(kind,v){ const item=CKCollection.items.find(i=>i.kind===kind&&i.value===v);if(item)return item.goal+' completions with this goal pinned'; const i=TRACK.findIndex(t=>t[0]===kind&&t[1]===v); const ch=Object.values(CHALLENGES).find(c=>c.item[0]===kind&&c.item[1]===v); const parts=[]; if(i>=0) parts.push('tier '+(i+1)); if(ch) parts.push(ch.text); return parts.join(' or '); }
-const DEFAULT_PROFILE={visor:'closed',helm:'great',plume:'feather',metal:'steel',emblem:'star',color:'#FF5A4E',cape:'plain',blade:'steel',chick:'hen',pose:'plain'};
-function cleanKit(k,strict){ k=k&&typeof k==='object'?k:{}; const o={house:k.house==='rice'||k.house==='angel'?k.house:'custardia',visor:k.visor==='open'?'open':'closed',helm:HELMS.includes(k.helm)?k.helm:DEFAULT_PROFILE.helm,plume:PLUMES.includes(k.plume)?k.plume:DEFAULT_PROFILE.plume,metal:METAL_KEYS.includes(k.metal)?k.metal:DEFAULT_PROFILE.metal,emblem:EMBLEMS.includes(k.emblem)?k.emblem:DEFAULT_PROFILE.emblem,color:PLAYER_COLS.includes(k.color)?k.color:DEFAULT_PROFILE.color,cape:CAPES.includes(k.cape)?k.cape:'plain',blade:BLADES.includes(k.blade)?k.blade:'steel',chick:CHICKS.includes(k.chick)?k.chick:'hen',pose:k.pose==='steveStrut'?'steveStrut':'plain'};
- if(strict){ if(!owned('helm',o.helm))o.helm='great';if(!owned('pose',o.pose))o.pose='plain'; if(!owned('cape',o.cape)) o.cape='plain'; if(!owned('blade',o.blade)) o.blade='steel'; if(!owned('chick',o.chick)) o.chick='hen'; if(!owned('color',o.color)) o.color=DEFAULT_PROFILE.color; } return o; }
+function lockText(kind,v){ const how=CKFinds.how(kind,v,PROG.earned);if(how)return how;const item=CKCollection.items.find(i=>i.kind===kind&&i.value===v);if(item)return item.goal+' completions with this goal pinned'; const i=TRACK.findIndex(t=>t[0]===kind&&t[1]===v); const ch=Object.values(CHALLENGES).find(c=>c.item[0]===kind&&c.item[1]===v); const parts=[]; if(i>=0) parts.push('tier '+(i+1)); if(ch) parts.push(ch.text); return parts.join(' or '); }
+const DEFAULT_PROFILE={visor:'closed',helm:'great',plume:'feather',metal:'steel',emblem:'star',color:'#FF5A4E',cape:'plain',blade:'steel',chick:'hen',pose:'plain',tuft:'match'};
+function cleanKit(k,strict){ k=k&&typeof k==='object'?k:{}; const o={house:k.house==='rice'||k.house==='angel'?k.house:'custardia',visor:k.visor==='open'?'open':'closed',helm:HELMS.includes(k.helm)?k.helm:DEFAULT_PROFILE.helm,plume:PLUMES.includes(k.plume)?k.plume:DEFAULT_PROFILE.plume,metal:METAL_KEYS.includes(k.metal)?k.metal:DEFAULT_PROFILE.metal,emblem:EMBLEMS.includes(k.emblem)?k.emblem:DEFAULT_PROFILE.emblem,color:PLAYER_COLS.includes(k.color)?k.color:DEFAULT_PROFILE.color,cape:CAPES.includes(k.cape)?k.cape:'plain',blade:BLADES.includes(k.blade)?k.blade:'steel',chick:CHICKS.includes(k.chick)?k.chick:'hen',pose:POSES.includes(k.pose)?k.pose:'plain',tuft:TUFTS.includes(k.tuft)?k.tuft:'match'};
+ if(strict){ if(!owned('helm',o.helm))o.helm='great';if(!owned('pose',o.pose))o.pose='plain';if(o.tuft!=='match'&&!owned('tuft',o.tuft))o.tuft='match'; if(!owned('cape',o.cape)) o.cape='plain'; if(!owned('blade',o.blade)) o.blade='steel'; if(!owned('chick',o.chick)) o.chick='hen'; if(!owned('color',o.color)) o.color=DEFAULT_PROFILE.color; } return o; }
 // null: not read yet. false: nobody has dressed this seat, so it borrows a look unlike the seats before it.
 const PROFILES=[null,null,null];
 function loadProfile(n){ if(PROFILES[n]==null){ let k=null; try{ k=JSON.parse(localStorage.getItem('ck-profile'+(n>1?n:''))||'null'); }catch(e){} PROFILES[n]=k||n<2?cleanKit(k,true):false; } return PROFILES[n]||cleanKit(CKSeats.look(n,Array.from({length:n-1},(_,i)=>loadProfile(i+1))),true); }
 function saveProfile(n,k){ PROFILES[n]=cleanKit(k,true); try{ localStorage.setItem('ck-profile'+(n>1?n:''),JSON.stringify(PROFILES[n])); }catch(e){} if(n===1&&NET.role==='client'&&NET.conn&&NET.conn.open)try{NET.conn.send({t:'kit',kit:PROFILES[n]});}catch(e){} return PROFILES[n]; }
 // give a knight a chosen look; in free-for-all it also takes the chosen colour and hands its old one to whoever had it
-function applyKit(e,k,ents,mode){ k=cleanKit(k);e.house=k.house; e.kit={helm:k.helm,plume:k.plume,metal:k.metal,visor:k.visor}; e.emblem=k.emblem; e.cape=k.cape; e.blade=k.blade; e.chickSkin=k.chick;e.pose=k.pose;
+function applyKit(e,k,ents,mode){ k=cleanKit(k);e.house=k.house; e.kit={helm:k.helm,plume:k.plume,metal:k.metal,visor:k.visor}; e.emblem=k.emblem; e.cape=k.cape; e.blade=k.blade; e.chickSkin=k.chick;e.pose=k.pose;e.tuft=isTeams(mode)||k.tuft==='match'?null:k.tuft;
  if(!isTeams(mode)){ const o=ents.find(x=>x!==e&&x.color===k.color); if(o){ o.color=e.color; o.plume=o.color===CUST?PINK:CUST; } e.color=k.color; e.plume=e.color===CUST?PINK:CUST; } }
 const SOLID=new Set(['#','h','w','x']);
 
@@ -1907,7 +1916,7 @@ const watchGame=CKWatch.install({
  counter:counterStrike,riposteTime:COMBAT.riposteTime,
  cut:e=>COMBAT.landCut(e,G.clock),finishPush:COMBAT.finishPush,
  alive,angle:angDiff,sound:sfx,music:cueMusic,blocks:blockedFrom,block:clang,parry:parryOk,damage:hurt,finish:endMatch,
- spark:watchSpark,pluck:watchPluck,float:floater,felled:e=>heraldNote(null,e),picked:d=>CKCookbook.note(d),saveBreak:CKWatch.remember,saveLessons:CKWatch.jot,note:logEv,
+ spark:watchSpark,pluck:watchPluck,float:floater,felled:e=>heraldNote(null,e),picked:d=>CKCookbook.note(d),saveBreak:g=>{findsUI.held(g);return CKWatch.remember(g);},saveLessons:CKWatch.jot,note:logEv,
  thud:(x,y,r)=>{G.shake=Math.max(G.shake,17);dust(x-r*.6,y,8);dust(x+r*.6,y,8);burst(x,y,20,['#7b3a16','#a75a24','#ffd59a'],330);},
  serve:(x,y)=>{G.shake=Math.max(G.shake,16);sfx('ko');burst(x,y-20,40,['#f28a26','#f7bf54','#7b3a16','#8fb04a'],430);fxRing(x,y,120,'#ffd59a',.5);},
  cheer:(b,line)=>{G.shake=Math.max(G.shake,17);sfx('ko');burst(b.x,b.y-24,46,[CUST,CREAM,TOM,'#8fd3ff'],480);fxRing(b.x,b.y,140,'#ffd59a',.6);if(SET.herald!==false)heraldSay(line);for(const e of G.ents)if(alive(e))say(e,pick(['Huzzah!','Get in!','Who is next?','Tea break!']),1.6);},
@@ -3737,7 +3746,7 @@ function drawKnight(e){
   if(CKArmour.has(e)){
    const lift=e.fx.steve?r*1.55+saddleLift(e,r,moving)*1.5:onHorse(e)?r*1.6:0;
    ctx.save();
-   CKCollectionArt.pose(ctx,e,r,t,G.over||e.collectionPreview);
+   CKCollectionArt.pose(ctx,e,r,t,G.over||e.collectionPreview,stillNow());
    if(e.fx.thorns&&!isChicken(e))CKTrifle.belt(ctx,r,-r*.36-lift,stillNow()?0:t*.5,false);
    CKArmour.draw(ctx,e,r,SET.flash);
    if(e.goo>0&&!isChicken(e))onBrow(e,r,()=>CKTrifle.dollop(ctx,0,-r*.41,r*1.5,e.goo));
@@ -3755,7 +3764,7 @@ function drawKnight(e){
  }
  combatPose(e,r);
  if(e.faction&&!useSprites())CKFactionArt.drawBack(ctx,e,r,{bob:bob*(useSprites()?.3:1)});
- CKCollectionArt.pose(ctx,e,r,G.clock,G.over||e.collectionPreview);CKCollectionArt.drawBack(ctx,e,r,G.clock);
+ CKCollectionArt.pose(ctx,e,r,G.clock,G.over||e.collectionPreview,stillNow());CKCollectionArt.drawBack(ctx,e,r,G.clock);
  if(useSprites()){ const ride=!!e.fx.steve, lift=ride?r*1.55+saddleLift(e,r,moving)*1.5:0;
   if(ride) drawSteve(e,r,fx,moving);
   const weapon=()=>{ctx.save();ctx.translate(0,-bob-r*.3);if(e.swing>0&&e.swingKind==='bash')drawShield(e,r);else if(e.wpn)drawHeld(e,r);else if(proceduralBlade(e))drawSword(e,r);ctx.restore();};
@@ -5892,7 +5901,7 @@ function refreshPlate(){
  $('plateName').textContent=n||'Your knight';
  $('plateTier').textContent=`Tier ${tr} of ${TRACK.length} · ${PROG.earned} Custard Coins`;
  $('plateBar').style.width=Math.round(next*100)+'%';
- $('plateGoal').hidden=!aim;
+ $('plateGoal').hidden=!aim;if(!aim)findsUI.plate($('plateGoal'));
  if(aim){const left=aim.goal-COLLECTION.progress[aim.id];$('plateGoal').textContent='Next: '+aim.name+' in '+left+(left===1?' round':' rounds');}
 }
 function openQuit(){rememberMenuFocus();$('menu').inert=true;$('quitDialog').hidden=false;$('quitCancel').focus();}
@@ -6367,13 +6376,13 @@ $('cWhole').onchange=e=>{ SET.whole=e.target.checked; saveSet(); };
 $('tipsReset').onclick=()=>{ TAUGHT.clear(); try{ localStorage.removeItem('ck-taught'); localStorage.setItem('ck-hits','0'); }catch(e){} hitsLanded=0; $('tipsReset').textContent='Tips are back on'; };
 /* ---------- shared household collection and costume previews ---------- */
 let collectionUI=null,collectionUnlocks=[];
-function reloadWardrobeSaves(){inspectKit();Object.assign(PROG,CKProgress.normalize(JSON.parse(localStorage.getItem('ck-progress')||'null')));COLLECTION=CKCollection.normalize(JSON.parse(localStorage.getItem('ck-collection')||'null'));PROFILES.fill(null);if(ADVENTURE){const campaignSave=localStorage.getItem(CKCampaign.KEY);if(campaignSave)ADVENTURE.campaign.restore(JSON.parse(campaignSave));}syncWardrobe();}
+function reloadWardrobeSaves(){inspectKit();Object.assign(PROG,CKProgress.normalize(JSON.parse(localStorage.getItem('ck-progress')||'null')));COLLECTION=CKCollection.normalize(JSON.parse(localStorage.getItem('ck-collection')||'null'));PROFILES.fill(null);FINDS=CKFinds.read(localStorage);if(ADVENTURE){const campaignSave=localStorage.getItem(CKCampaign.KEY);if(campaignSave)ADVENTURE.campaign.restore(JSON.parse(campaignSave));}findsUI.catchUp(ADVENTURE?.campaign.save,true);syncWardrobe();}
 function productRewardType(kind){return ['cape','blade','chick','visor'].includes(kind)?kind:'unknown';}
 function productEquip(n,p){const before=loadProfile(n),saved=saveProfile(n,p);for(const item of CKCollection.items)if(saved[item.kind]===item.value&&before[item.kind]!==item.value)productEvent('reward_equipped',{rewardType:productRewardType(item.kind)});return saved;}
 function collectionAdapters(){return {getState:()=>COLLECTION,setState:s=>{const pinned=COLLECTION.pinned;saveCollection(s);if(COLLECTION.pinned&&COLLECTION.pinned!==pinned){const item=CKCollection.items.find(i=>i.id===COLLECTION.pinned);productEvent('challenge_selected',{format:'challenge',rewardType:productRewardType(item?.kind)});}},getProfile:()=>loadProfile(wardWho),saveProfile:p=>productEquip(wardWho,p),onChange:()=>{inspectKit();syncWardrobe()},onImport:reloadWardrobeSaves,drawPreview:drawCollectionPreview};}
 function ensureCollectionUI(){if(!collectionUI){const box=document.createElement('section');box.id='collectionGoals';$('wardrobe').querySelector('.panel').append(box);collectionUI=CKCollectionUI.mount(box,collectionAdapters());}else collectionUI.refresh();}
 function knightAppearance(p){
- return {house:p.house,kit:{helm:p.helm,plume:p.plume,metal:p.metal,visor:p.visor},color:p.color,emblem:p.emblem,cape:p.cape,blade:p.blade,plume:p.color===CUST?PINK:CUST};
+ return {house:p.house,kit:{helm:p.helm,plume:p.plume,metal:p.metal,visor:p.visor},color:p.color,emblem:p.emblem,cape:p.cape,blade:p.blade,plume:p.color===CUST?PINK:CUST,tuft:p.tuft&&p.tuft!=='match'?p.tuft:null};
 }
 function drawCollectionPreview(canvas,p,{gameplay=false,time=0,pose=false,face}={}){const x=canvas.getContext('2d'),e=mkKnight({id:42,hero:gameplay?0:1,collectionPreview:pose,...knightAppearance(p),pose:p.pose||'plain',chickSkin:p.chick,face:face===undefined?time*.7:face});const old=ctx,oldG=G;
  try{G={...G,clock:time,demo:true,over:false,ev:null,mode:'ffa'};ctx=x;x.setTransform(1,0,0,1,0,0);stageBg(x,canvas.width,canvas.height,gameplay?.64:.8);const sc=gameplay?1:Math.min(canvas.width/147,canvas.height/128);
@@ -6438,7 +6447,7 @@ function prepareHonours(result){
  }
  const roll=CKPodium.cast(people,result?G.winners:[]),spots=CKPodium.places(roll),beaten=roll.some(m=>m.won)&&roll.some(m=>!m.won);
  honoursCast=roll.map((m,i)=>{const p=m.e;return mkKnight({
-  id:200+i,hero:1,house:p.house,kit:{...p.kit},emblem:p.emblem,color:p.color,plume:p.plume,cape:p.ownCape||p.cape,blade:p.blade,
+  id:200+i,hero:1,house:p.house,kit:{...p.kit},emblem:p.emblem,color:p.color,plume:p.plume,tuft:p.tuft,cape:p.ownCape||p.cape,blade:p.blade,
   pose:p.pose,honour:m.won||result&&cheers(p),sulk:beaten&&!m.won,seat:m.here?people.indexOf(p)+1:0,tag:beaten&&m.here&&people.length<2?youLabel(p):'',place:spots[i],face:Math.PI*.5,plate:p.name
  });});
  $(result?'endCast':'pauseCast').setAttribute('aria-label',beaten?roll.filter(m=>m.won).map(m=>m.e.name).join(', ')+' on the winner’s step. '+roll.filter(m=>!m.won).map(m=>m.e.name).join(', ')+' sulking beside them.':'Your knights');
@@ -6462,13 +6471,13 @@ function drawBakehouse(c,people,t,won,quiet){
   // Put steel away before approaching the saucer. The nearest knight
   // offers a palm and the others wave in sequence.
   e.assist=won?Math.max(0,Math.min(1,(pace-.35)*1.5))*(i===n-1?.91:.4):0;
-  e.storyRaise=won?.54+.36*Math.sin(t*3.2-i*.83):0;
+  e.storyRaise=won?.54+.36*Math.sin(t*3.2-i*.83):0;if(won||e.trying)CKCollectionArt.bend(e,t,quiet);
  }
  if(!CKArmour.prepare(won?[...people,mabel,hen]:[...people,mabel],t,true,{mounted:e=>e===hen?'bird':'',winner:()=>false,beat:combatBeat}))return false;
  c.clearRect(0,0,800,600);
  const draw=(e,x,y,r)=>{
   carpetShadow(c,x,y,2.2*r);
-  c.save();c.translate(x,y-r*.76);CKArmour.draw(c,e,r,false);c.restore();
+  c.save();c.translate(x,y-r*.76);if(won||e.trying)CKCollectionArt.act(c,e,r,t,quiet,.76);CKArmour.draw(c,e,r,false);c.restore();
  };
  if(!quiet){
   const flame=c.createRadialGradient(496,280,2,496,280,158);
@@ -6513,22 +6522,24 @@ function drawHonours(){
   e.walk=strut?t*7:0;e.vx=strut?128:0;
   const back=e.showCape?(quiet?1:Math.max(0,Math.min(1,(2.4-t)*1.6))):0;
   e.face=Math.PI*.5-.16+(400-spots[i].x)*.001+Math.PI*back+(quiet?0:(strut?.48:.16)*Math.sin(t*(strut?3.5:1.35)+i));
-  if(e.sulk){const s=CKPodium.sulk(t,i,spots[i].x>400?1:-1,quiet);e.bowRespect=s.bow;e.glance=s.glance;e.guardLock=.52;e.face=s.face+Math.PI*back;}
+  if(e.sulk&&!e.trying){const s=CKPodium.sulk(t,i,spots[i].x>400?1:-1,quiet);e.bowRespect=s.bow;e.glance=s.glance;e.guardLock=.52;e.face=s.face+Math.PI*back;}
+  // Putting a new pose on is the end of any sulk.
+  else if(e.honour||e.trying){CKCollectionArt.bend(e,t,quiet);e.lean=n>2?.65:0;}
  }
- const posed=liveCast()&&CKArmour.prepare(honoursCast,t,true,{mounted:()=>'',winner:e=>e.honour,beat:combatBeat});
+ const posed=liveCast()&&CKArmour.prepare(honoursCast,t,true,{mounted:()=>'',winner:e=>(e.honour||e.trying)&&!CKCollectionArt.calm(e),beat:combatBeat});
  px.clearRect(0,0,c.width,c.height);
  const over=i=>[spots[i].x,spots[i].y-spots[i].size*93,spots[i].size*.72];
- honoursCast.forEach((e,i)=>{if(e.sulk){if(!sulkCloud.src)sulkCloud.src='game/sulk-cloud.webp';CKPodium.gloom(px,...over(i));}});
+ honoursCast.forEach((e,i)=>{if(e.sulk&&!e.trying){if(!sulkCloud.src)sulkCloud.src='game/sulk-cloud.webp';CKPodium.gloom(px,...over(i));}});
  // Furthest back first, so a sulking knight at the front is never covered.
  for(const i of spots.map((s,i)=>i).sort((a,b)=>spots[a].y-spots[b].y||b-a)){
   const e=honoursCast[i],{x,y,size:sc}=spots[i];
   carpetShadow(px,x,y,sc*58);
   px.save();px.translate(x,y);px.scale(sc,sc);
   const r=KV*e.r;px.translate(0,-r*.79);
-  if(posed&&CKArmour.has(e))CKArmour.draw(px,e,r,false);
+  if(posed&&CKArmour.has(e)){if(e.honour||e.trying)CKCollectionArt.act(px,e,r,t,quiet,.79);CKArmour.draw(px,e,r,false);}
   else{const keep=ctx;ctx=px;try{drawKnight(e)}finally{ctx=keep}}
   px.restore();
-  if(e.sulk)CKPodium.cloud(px,...over(i),t,quiet,sulkCloud);
+  if(e.sulk&&!e.trying)CKPodium.cloud(px,...over(i),t,quiet,sulkCloud);
  }
  // The arrow points up at the boots. They go on last, so no shield hides a name.
  honoursCast.forEach((e,i)=>{if(e.tag){const {x,y,size:sc}=spots[i];px.save();px.translate(x,y+sc*10+62);px.scale(1.9,1.9);CKTournamentArt.marker(px,0,0,e.tag,e.color,true);px.restore();}});
@@ -6564,16 +6575,17 @@ function inspectKit(k='helm',trial=null){
  $('wardMount').hidden=k==='chick';
  previewMount(wardRide);
 }
-const COLOR_NAMES={'#FF5A4E':'Tomato','#2EC4B6':'Teal','#FFD23F':'Custard','#FF8FB1':'Pink','#9B7BFF':'Violet','#9BE564':'Lime','#FF9F43':'Orange','#4DA8FF':'Sky','#C9B9E6':'Lilac','#8FF0C8':'Mint','#C98A4B':'Bronze'};
+const COLOR_NAMES={'#FF5A4E':'Tomato','#2EC4B6':'Teal','#FFD23F':'Custard','#FF8FB1':'Pink','#9B7BFF':'Violet','#9BE564':'Lime','#FF9F43':'Orange','#4DA8FF':'Sky','#C9B9E6':'Lilac','#8FF0C8':'Mint','#C98A4B':'Bronze','#E4D2AF':'Oatmeal','#7A3F73':'Damson','#8DA98A':'Sage','#8B5E3C':'Cold Tea'};
 const prizeName=([kind,v])=>{const n=kind==='color'?COLOR_NAMES[v]||v:NICE[v]||v,what=kind==='color'?'colour':kind==='chick'?'chicken':kind;return n.endsWith(what)?n:n+' '+what;};
 const NICE={closed:'Closed',open:'Open',teaTowel:'Tea Towel',burntToast:'Burnt Toast',goldenWhisk:'Golden Whisk',roosterCrown:'Rooster Crown',riceGuard:'Rice Guard',steveStrut:'Steve Strut',plain:'Plain',stripes:'Stripes',chevron:'Chevron',checker:'Checker',stars:'Stars',trim:'Gold trim',steel:'Steel',wooden:'Wooden',baguette:'Baguette',fish:'Fish',candy:'Candy cane',spoon:'Spoon',hen:'Hen',rooster:'Rooster',rubber:'Rubber chicken',knight:'Knight chicken',golden:'Golden',custard:'Custard',great:'Great helm',sallet:'Sallet',horned:'Horned',crest:'Crested',kettle:'Kettle hat',barbute:'Barbute',feather:'Feathers',twin:'Twin plumes',mohawk:'Mohawk',flame:'Flame',brush:'Brush',steel:'Steel',gold:'Gold',dark:'Dark iron',star:'Star',heart:'Heart',crown:'Crown',skull:'Skull',bolt:'Bolt',moon:'Moon',pie:'Pie',sun:'Sun'};
-function buildWardrobe(){ const lists={helm:HELMS,visor:['closed','open'],plume:PLUMES,metal:METAL_KEYS,emblem:EMBLEMS,color:PLAYER_COLS,cape:CAPES,blade:BLADES,chick:CHICKS};
+const lookName=(k,v)=>k==='tuft'&&v==='match'?'The usual':CKFinds.name(k,v)||COLOR_NAMES[v]||NICE[v]||v;
+function buildWardrobe(){ const lists={helm:HELMS,visor:['closed','open'],plume:PLUMES,metal:METAL_KEYS,emblem:EMBLEMS,color:PLAYER_COLS,tuft:TUFTS,pose:POSES,cape:CAPES,blade:BLADES,chick:CHICKS};
  // Keep in sync with the transparent sheet generated by qa/gallery-icon.body.js.
  const rows=['helm','plume','emblem','cape','blade','chick'];
  for(const b of $('wardTurn').children)b.onclick=()=>wardAngle(b.dataset.look);
  for(const b of $('wardMount').children)b.onclick=()=>previewMount(b.dataset.ride);
  $('wardUndo').onclick=()=>{inspectKit();syncWardrobe();$('wardTurn').querySelector('[aria-pressed=true]').focus()};
- for(const k in lists){ const seg=document.querySelector(`.seg[data-w="${k}"]`); seg.innerHTML=''; for(const v of lists[k]){ const b=document.createElement('button'); b.type='button'; b.dataset.v=v; if(k==='color'){ b.className='sw'; b.style.background=v; b.title=COLOR_NAMES[v]||v; b.setAttribute('aria-label',COLOR_NAMES[v]||v); } else b.textContent=NICE[v]||v; if(rows.includes(k)){
+ for(const k in lists){ const seg=document.querySelector(`.seg[data-w="${k}"]`); seg.innerHTML=''; for(const v of lists[k]){ const b=document.createElement('button'); b.type='button'; b.dataset.v=v; if(k==='color'||k==='tuft'&&v!=='match'){ b.className='sw'; b.style.background=v; b.title=lookName(k,v); b.setAttribute('aria-label',lookName(k,v)); } else b.textContent=NICE[v]||v; if(rows.includes(k)){
    b.classList.add('kitSample');
    b.style.setProperty('--piece-x',lists[k].indexOf(v)*100/7+'%');
    if(k!=='helm'&&k!=='plume')b.style.setProperty('--piece-y',rows.indexOf(k)*100/9+'%');
@@ -6595,11 +6607,12 @@ function syncWardrobe(){refreshHouses(); if(collectionUI)collectionUI.refresh();
  $('fixedCrest').textContent=fixed?'· '+NICE[helm]+' has its own crest. '+NICE[pr.plume]+' stays saved.':'';
  for(const b of document.querySelectorAll('#wardrobe [data-w=plume] button'))b.disabled=fixed;
  const accent=pr.house==='angel'?'Angel Delight':pr.house==='rice'?'rice pudding':'custard';
- $('wardFinish').textContent=fitting?'Preview · '+(NICE[fitting.value]||COLOR_NAMES[fitting.value]||fitting.value):wardPreview==='chick'?NICE[pr.chick]:NICE[pr.helm]+' with '+accent;
+ $('wardFinish').textContent=fitting?'Preview · '+lookName(fitting.key,fitting.value):wardPreview==='chick'?NICE[pr.chick]:NICE[pr.helm]+' with '+accent;
  wardNote();
  $('wardUndo').hidden=!fitting;
- document.querySelectorAll('.seg[data-w]').forEach(seg=>{ const k=seg.dataset.w; seg.querySelectorAll('button').forEach(b=>{ const v=b.dataset.v, ok=k==='who'||owned(k,v); b.setAttribute('aria-pressed',String(k==='who'?+b.dataset.v===wardWho:v===pr[k])); b.classList.toggle('locked',!ok);b.classList.toggle('trying',fitting?.key===k&&fitting.value===v); if(k!=='who'){ const base=k==='color'?(COLOR_NAMES[v]||v):(NICE[v]||v); if(k==='color'){ b.title=ok?base:base+' (unlocks at '+lockText(k,v)+')'; } else { b.textContent=base; if(!ok){ const r=document.createElement('small'); r.className='req'; r.textContent=lockText(k,v); b.append(' ',r); } } } }); });
+ document.querySelectorAll('.seg[data-w]').forEach(seg=>{ const k=seg.dataset.w; seg.querySelectorAll('button').forEach(b=>{ const v=b.dataset.v, ok=k==='who'||owned(k,v); b.setAttribute('aria-pressed',String(k==='who'?+b.dataset.v===wardWho:v===pr[k])); b.classList.toggle('locked',!ok);b.classList.toggle('trying',fitting?.key===k&&fitting.value===v); if(k!=='who'){ const base=lookName(k,v); if(k==='color'||k==='tuft'&&v!=='match'){ b.title=ok?base:base+' (unlocks with '+lockText(k,v)+')'; } else { b.textContent=base; if(!ok){ const r=document.createElement('small'); r.className='req'; r.textContent=lockText(k,v); b.append(' ',r); } } } }); });
  const next=CKProgress.next(PROG); $('wardProg').textContent=`Custard Coins earned: ${PROG.earned}. Tier ${tierOf()} of ${TRACK.length}. `+(next?`${next.coins} more ${next.coins===1?'coin unlocks':'coins unlock'} ${prizeName(next.prize)}.`:'Everything on the track is yours.');
+ const more=next?null:CKFinds.next(PROG.earned,true);if(more)$('wardProg').textContent+=` ${more.left} more ${more.left===1?'coin brings':'coins bring'} ${more.name}.`;
  $('wardCh').textContent='Challenges: '+Object.entries(CHALLENGES).map(([k,c])=>`${c.text} (${Math.min(c.goal,PROG.ch[k]||0)}/${c.goal})`).join(' · ');
  let n=''; try{ n=localStorage.getItem(wardWho===1?'ck-name':'ck-name'+wardWho)||''; }catch(e){} $('wardName').value=n; $('wardName').placeholder=wardWho===1?"Your knight's name":`Player ${wardWho}'s name`; }
 function localName(n){ try{ return (localStorage.getItem(n===1?'ck-name':'ck-name'+n)||'').trim().slice(0,14); }catch(e){ return ''; } }
@@ -6717,11 +6730,12 @@ function stageBg(px,w,h,floorY=.8){
 }
 function drawWardrobe(){ const c=$('wardCv'); if(!c||$('wardrobe').hidden||!G) return; const pr=wardrobeProfile();
  const ride=wardPreview==='chick'?'':wardRide;
- const e=wardEnt; e.previewHorse=ride==='pony';e.fx.steve=ride==='steve'; e.house=pr.house;e.x=0; e.y=-16; e.kit={helm:pr.helm,plume:pr.plume,metal:pr.metal,visor:pr.visor}; e.emblem=pr.emblem; e.color=pr.color; e.cape=pr.cape; e.blade=pr.blade;e.pose=pr.pose; e.chickSkin=pr.chick; e.chick=wardPreview==='chick'; e.plume=pr.color===CUST?PINK:CUST; const t=quietHall()?0:Math.max(0,G.clock-wardStart);
+ const e=wardEnt; e.previewHorse=ride==='pony';e.fx.steve=ride==='steve'; e.house=pr.house;e.x=0; e.y=-16; e.kit={helm:pr.helm,plume:pr.plume,metal:pr.metal,visor:pr.visor}; e.emblem=pr.emblem; e.color=pr.color; e.cape=pr.cape; e.blade=pr.blade;e.pose=pr.pose;e.collectionPreview=wardPreview==='pose'&&(!ride||pr.pose==='steveStrut');e.poseFrom=wardStart;e.tuft=pr.tuft==='match'?null:pr.tuft; e.chickSkin=pr.chick; e.chick=wardPreview==='chick'; e.plume=pr.color===CUST?PINK:CUST; const t=quietHall()?0:Math.max(0,G.clock-wardStart);
  e.face=Math.PI*.5-.12+(wardLook==='turn'&&!quietHall()?Math.max(0,t-1.3)*.63:wardStep*Math.PI/4);
  e.swingKind='light';e.swingDur=.22;e.swing=wardPreview==='blade'&&t>.35?Math.max(0,.57-t):0;
  if(ride&&wardLook==='front')e.face-=.62;
  e.walk=ride?t*4.7:0;e.vx=ride&&!quietHall()?116:0;e.vy=0;
+ e.bowRespect=0;if(e.collectionPreview)CKCollectionArt.bend(e,G.clock,quietHall());
  const px=hallFrame(c,[e],t);if(!px)return;
  stageBg(px,600,600,.73);
  // Leave the plumes and the highest beat of Steve's stride below the frame.
@@ -6771,6 +6785,8 @@ function start(watch=false,checkpoint=null,replaceId=null,spice=cfg.spice){ cons
   // The first watch is dealt the same for everybody. After that each one is different.
   else{G.horde.spice=spice;if(CKWatchRecords.read(localStorage).watches)CKHorde.menu(G.horde);}
   G.horde.shut=CKCookbook.shut();
+  // Nobody takes sides in the kitchen, so a plume may be any colour it likes.
+  for(const e of G.ents)if(isMine(e)){const k=seatLook(e.human-1);e.tuft=k.tuft&&k.tuft!=='match'?k.tuft:null;}
   G.horde.best=watchMark(cfg.players,G.horde.spice,G.horde.kitchen);
   if(!checkpoint&&replaceId)CKWatch.clear(replaceId);
   drawBg();cueMusic('bakery');
@@ -6896,7 +6912,7 @@ function openLedger(){
   seal.style.setProperty('--x',i%8);seal.style.setProperty('--y',(i>>3)+(n?0:3));seal.style.setProperty('--turn',(i*37%19-9)+'deg');li.append(seal);
   if(n){const b=make('b','',x.name);if(n>1)b.append(make('small','',' ×'+n));li.append(b);}return li;});
  $('ledgerTitles').replaceChildren(...seals.filter(li=>li.children[1]));$('ledgerBare').replaceChildren(...seals.filter(li=>!li.children[1]));
- CKCookbook.page();
+ CKCookbook.page();findsUI.page();
  showScreen('ledger');
 }
 // What the host settled at the whistle, down to the silly titles and the replay.
@@ -7005,7 +7021,7 @@ function endMatch(remoteResults){
    li.children[4].textContent=e.human?some(e.work||0,'job'):'';
   }
   li.children[2].textContent=e.name; ol.appendChild(li); });
- tallySofa();writeLedger(roster);
+ tallySofa();writeLedger(roster);findsUI.round();
  productEvent('round_completed',{roundId:G.roundId,result:G.winners.length?(G.winners.some(isMine)?'win':'loss'):'draw'});
  cueMusic(G.winners.concat(G.level||[]).some(isMine)?'victory':'defeat');heraldResult();
  menuFocus.delete('end');calmCard();$('end').hidden=false;prepareHonours(true);
@@ -7032,7 +7048,7 @@ function rematch(){
  if(G?.pendingWatch){
   if($('end').hidden)return;
   grantMatch(G.pendingWatch);
-  if(!G.pendingWatch){showCollectionReward($('endPrizes'));$('againBtn').focus();}
+  if(!G.pendingWatch){findsUI.late();showCollectionReward($('endPrizes'));$('againBtn').focus();}
   return;
  }
  if(G&&!G.demo&&G.over&&NET.role!=='client')productEvent('rematch_selected',{roundId:G.roundId,source:'results'});partyGo=!!SEATS;
@@ -7173,10 +7189,13 @@ function menuNav(dx,dy){ const sc=visibleScreen(); if(!sc) return; const els=men
  // Edge to edge, so a wide button is as near as it looks. Middles only settle a
  // tie, or stand in when two overlap, as with a button pinned over the rest.
  const gap=(a,b,c,d)=>Math.max(0,c-b,a-d);
- const cr=(heat||cur).getBoundingClientRect(), cx0=cr.left+cr.width/2, cy0=cr.top+cr.height/2; let best=null,bs=1e9;
+ // After a round the bar at the foot comes last, whatever is scrolled behind it. And a new look is one row with
+ // its button, so Up from Rematch finds it on the far side.
+ const at=e=>{const r=e.getBoundingClientRect();return dy&&sc.id==='end'&&e.closest('.podiumActions')?{left:r.left,top:r.top+1e5,width:r.width,height:r.height}:r;};
+ const cr=at(heat||cur), cx0=cr.left+cr.width/2, cy0=cr.top+cr.height/2; let best=null,bs=1e9;
  for(const el of els){ if(el===cur) continue; const row=el.closest('#quickRoute .heat');if(row&&(dx||row===heat)||!el.matches('summary')&&el.closest('details:not([open])'))continue;
-  const r=(row||el).getBoundingClientRect(), ex=dy&&(row||sc.id==='quickRoute'&&el.matches('.mbtn'))&&cx0>=r.left&&cx0<=r.right?0:r.left+r.width/2-cx0, ey=r.top+r.height/2-cy0; const along=ex*dx+ey*dy, across=Math.abs(ex*dy)+Math.abs(ey*dx); if(along<8) continue;
-  const wide=gap(cr.left,cr.left+cr.width,r.left,r.left+r.width),high=gap(cr.top,cr.top+cr.height,r.top,r.top+r.height),over=dx?Math.min(cr.left+cr.width-r.left,r.left+r.width-cr.left):Math.min(cr.top+cr.height-r.top,r.top+r.height-cr.top);
+  const r=at(row||el), gift=dy&&el.closest('.find-look'), g=gift?at(gift):r, ex=dy&&(row||sc.id==='quickRoute'&&el.matches('.mbtn'))&&cx0>=r.left&&cx0<=r.right?0:r.left+r.width/2-cx0, ey=r.top+r.height/2-cy0; const along=ex*dx+ey*dy, across=Math.abs(ex*dy)+Math.abs(ey*dx); if(along<8) continue;
+  const wide=gap(cr.left,cr.left+cr.width,g.left,g.left+g.width),high=gap(cr.top,cr.top+cr.height,r.top,r.top+r.height),over=dx?Math.min(cr.left+cr.width-r.left,r.left+r.width-cr.left):Math.min(cr.top+cr.height-r.top,r.top+r.height-cr.top);
   const sc2=(over>4?along:dx?wide:high)+(dx?high*5:wide*2.5)+(along+across*2)*.05; if(sc2<bs-.1){bs=sc2;best=el} } // Two as near as each other: the first one, so rounding never picks.
  best=best?.closest('#quickRoute .heat')?.querySelector('[aria-pressed=true]')||best;if(best){ best.focus(); best.scrollIntoView({block:'nearest'}); }
  // Nothing further that way, but there may be more to read. The ledger has one button.
@@ -7635,12 +7654,12 @@ function showCup(){if(!CUP||CUP.status==='playing')return;
   $('cupResults').classList.toggle('lit',winners.some(k=>locals.includes(k)));
   const key=e=>e.human?cupKey(e):'rival:'+e.id;
   honoursCast=G.ents.filter(e=>winners.includes(key(e))).sort((a,b)=>Number(isMine(b))-Number(isMine(a))).slice(0,4).map((e,i)=>mkKnight({
-   id:220+i,hero:1,house:e.house,kit:{...e.kit},emblem:e.emblem,color:e.color,plume:e.plume,cape:e.ownCape||e.cape,blade:e.blade,pose:e.pose,honour:true,
+   id:220+i,hero:1,house:e.house,kit:{...e.kit},emblem:e.emblem,color:e.color,plume:e.plume,tuft:e.tuft,cape:e.ownCape||e.cape,blade:e.blade,pose:e.pose,honour:true,
    localWinner:isMine(e)&&(NET.role==='client'||e.human===1),plate:e.name
   }));
   honoursStart=performance.now();honoursFrame=-1;drawHonours();
  }
- if(cupLocalKeys().some(k=>CUP.players.some(p=>p.key===k&&p.connected)))showCollectionReward($('cupPrizes'));
+ if(cupLocalKeys().some(k=>CUP.players.some(p=>p.key===k&&p.connected)))showCollectionReward($('cupPrizes'));findsUI.again($('cupPrizes'));
 }
 function syncCup(){if(NET.role!=='client')for(const p of CUP?.players||[])if(p.seat&&!p.peer){if(seatDevice(p.seat)?.away)p.away=true;else delete p.away;}if(NET.role==='host')broadcast({t:'cup',state:CUP});showCup();}
 function receiveCup(state){
@@ -7816,13 +7835,20 @@ ADVENTURE=CKCampaignIntegration.connect({
  sceneMusic:(id,phase,t)=>cueMusic(CKCinema.storyMusic(id,phase,t)),
  phaseMusic:matchMusic,
  play:()=>{clearArenaInput();showScreen(null);paused=false;$('pauseBtn').hidden=false;showTouch(true);matchMusic();},
- finished:r=>{calmCard();clearBanner();sfxMixer?.stopWarnings();if(r.won)campaignCollectionReward(r,ADVENTURE.campaign.save);else collectionUnlocks=[];paused=false;$('pauseBtn').hidden=true;showTouch(false);if(!r.won||r.id!=='rind')cueMusic(r.won?'victory':'defeat');return [...collectionUnlocks];},
- resultPresented:(r,panel,unlocks)=>{const overlay=$('campaignResult');if(overlay.hidden||panel!==overlay.querySelector('.panel')||panel.dataset.resultReceipt!==(r.receipt||''))return;showCollectionReward(panel,unlocks);cueMusic(!r.won?'defeat':r.id==='rind'?'credits':'victory');},
+ finished:r=>{calmCard();clearBanner();sfxMixer?.stopWarnings();if(r.won)campaignCollectionReward(r,ADVENTURE.campaign.save);else collectionUnlocks=[];findsUI.story(r,ADVENTURE.campaign.save);paused=false;$('pauseBtn').hidden=true;showTouch(false);if(!r.won||r.id!=='rind')cueMusic(r.won?'victory':'defeat');return [...collectionUnlocks];},
+ resultPresented:(r,panel,unlocks)=>{const overlay=$('campaignResult');if(overlay.hidden||panel!==overlay.querySelector('.panel')||panel.dataset.resultReceipt!==(r.receipt||''))return;showCollectionReward(panel,unlocks);findsUI.storyCard(panel);cueMusic(!r.won?'defeat':r.id==='rind'?'credits':'victory');},
  mapOpened:()=>{if(NET.role)return;firstFightFinish('abandoned');cancelCup();if(G&&!G.demo)G.over=true;clearBanner();showScreen(null);$('pauseBtn').hidden=true;showTouch(false);cueMusic('bakery');},
  menu:toMenu
 },{onReward:campaignCollectionReward,onProductEvent:productEvent});
 SCREENS.push(...ADVENTURE.ui.screens);
 adventureMenu.onclick=()=>{if(!NET.role){rememberMenuFocus();ADVENTURE.open(homeStory()?.id);}};
+const findsUI=CKFindsUI.mount({get:()=>FINDS,set:s=>{const k=CKFinds.keep(localStorage,s);FINDS=k.state;return k.saved;},game:()=>G,mine:()=>G.ents.filter(isMine),sofa,coins:()=>PROG.earned,dry:()=>!CKProgress.next(PROG),still:stillNow,focus:el=>focusScreen(el.closest('.overlay')),
+ tip:(id,coins)=>{const r=CKFinds.tip(CKProgress,PROG,id,coins);if(r.applied){Object.assign(PROG,r.progress);saveProg();}return r;},prizeName,seat:e=>NET.role==='client'?1:e?.human||1,
+ // Only the new piece goes on, so a knight in team colours stays in them. A new pose plays at once, even for somebody who is sulking.
+ wear:(n,look)=>{productEquip(n,{...loadProfile(n),[look.kind]:look.value});const e=honoursCast.find(k=>k.seat===n||n===1&&k.localWinner),kit=knightAppearance(loadProfile(n));if(e){Object.assign(e,look.kind==='pose'?{pose:look.value,trying:true,guardLock:0,glance:0,poseFrom:(performance.now()-honoursStart)/1000}:look.kind==='tuft'?{tuft:kit.tuft}:{color:kit.color,plume:kit.plume});if(look.kind!=='pose')honoursStart=performance.now();honoursFrame=-1;}},
+ // Your own book is your own business. Nobody else in the room hears it.
+ wearing:look=>loadProfile(1)[look.kind]===look.value,sfx:k=>quietNet(()=>sfx(k))});
+findsUI.catchUp(ADVENTURE?.campaign.save);
 refreshHome();
 newGame(true);
 /* ---------- larger faction battles: separate simulation, shared accepted art ---------- */
@@ -7933,7 +7959,7 @@ if(new URLSearchParams(location.search).has('qa')){
    }finally{ctx=keep}
    return tile;
   },
-  cosmeticGrid:()=>({helm:HELMS,plume:PLUMES,metal:METAL_KEYS,visor:['closed','open'],color:PLAYER_COLS,cape:CAPES,blade:BLADES,emblem:EMBLEMS,pose:['plain','steveStrut'],chick:CHICKS}),
+  cosmeticGrid:()=>({helm:HELMS,plume:PLUMES,metal:METAL_KEYS,visor:['closed','open'],color:PLAYER_COLS,cape:CAPES,blade:BLADES,emblem:EMBLEMS,tuft:TUFTS,pose:POSES,chick:CHICKS}),
  portraitFrame:t=>{const clock=G.clock;try{G.clock=t;drawHero();return [heroMain,heroL,heroR].map(e=>sprFrame(e,false));}finally{G.clock=clock;}},
  companyFrame:(t,elapsed)=>{const clock=G.clock,start=previewAt,tag=lastPreview;try{G.clock=t;previewAt=t-elapsed;lastPreview='two'+loadProfile(1).house;routePreview();}finally{G.clock=clock;previewAt=start;lastPreview=tag;}},
  portraitReady:()=>!portraitPending&&!!SPRH&&sprReady,

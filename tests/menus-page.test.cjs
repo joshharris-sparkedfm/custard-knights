@@ -82,7 +82,7 @@ test('your own row says why you got the silly title, and nobody else is explaine
 });
 test('the ledger seals won titles in wax with their names, and paints every rival',()=>{
  const d=desk(),won=[A.TITLES[1],A.TITLES[9]],table=L.normalize({v:1,rounds:1,wins:{ffa:1},titles:{[won[0].id]:1,[won[1].id]:3},rivals:{'Earl Grey':{you:1,them:4},'Sir Loin':{you:3,them:1}}}),faces=[];
- const c={...d,localStorage:{getItem:()=>JSON.stringify(table)},CKLedger:L,CKAwards:A,CKCookbook:{page(){}},CKWatchRecords:{read:()=>({}),rows:()=>[{wave:0}]},CKHorde:{SPICES:[{name:'Mild'},{name:'Hot'},{name:'Extra Hot'}]},MAPS:{courtyard:{},frost:{}},MODES:{ffa:{name:'Free-for-all'}},ADVENTURE:{campaign:{save:{}}},CKCampaign:{nodes:[]},showScreen(){},rivalFace:names=>n=>{const f=new Node('canvas');f.of=n;faces.push(n);return f}};
+ const c={...d,localStorage:{getItem:()=>JSON.stringify(table)},CKLedger:L,CKAwards:A,CKCookbook:{page(){}},findsUI:{page(){}},CKWatchRecords:{read:()=>({}),rows:()=>[{wave:0}]},CKHorde:{SPICES:[{name:'Mild'},{name:'Hot'},{name:'Extra Hot'}]},MAPS:{courtyard:{},frost:{}},MODES:{ffa:{name:'Free-for-all'}},ADVENTURE:{campaign:{save:{}}},CKCampaign:{nodes:[]},showScreen(){},rivalFace:names=>n=>{const f=new Node('canvas');f.of=n;faces.push(n);return f}};
  vm.createContext(c);vm.runInContext(between('function openLedger(','\nfunction finalResults('),c);c.openLedger();
  const sealed=d.$('ledgerTitles').children,bare=d.$('ledgerBare').children;
  a.deepEqual(sealed.map(li=>li.textContent),[won[0].name,won[1].name+' ×3']);a.equal(bare.length,A.TITLES.length-2);a.ok(bare.every(li=>!li.textContent),'a locked title keeps its name to itself');
@@ -96,7 +96,7 @@ function drawStage(list,{t=9000,quiet=false}={}){
  const px=new Proxy({},{get:(o,k)=>k==='save'?()=>at.push(at.at(-1).slice()):k==='restore'?()=>at.pop():k==='translate'?(x,y)=>{at.at(-1)[0]+=x;at.at(-1)[1]+=y}:k==='drawImage'?(img=>log.push({what:'cloud',img})):()=>({addColorStop(){}}),set:()=>true});
  nodes.endCast={width:800,height:600,getContext:()=>px};
  const cast=list.map((m,i)=>({r:16,seat:i,sulk:!m.won,honour:m.won,tag:m.tag||'',color:'#fff',place:spots[i]}));
- const c={$:id=>nodes[id],honoursCast:cast,honoursStart:0,honoursFrame:0,performance:{now:()=>t},quietHall:()=>quiet,G:{},CKPodium:{...P,cloud:(...v)=>{log.push({what:'cloud',x:v[1],y:v[2]})}},liveCast:()=>false,CKArmour:{},combatBeat:0,sulkCloud:{},carpetShadow(){},KV:1,ctx:null,
+ const c={$:id=>nodes[id],honoursCast:cast,honoursStart:0,honoursFrame:0,performance:{now:()=>t},quietHall:()=>quiet,G:{},CKPodium:{...P,cloud:(...v)=>{log.push({what:'cloud',x:v[1],y:v[2]})}},liveCast:()=>false,CKArmour:{},CKCollectionArt:{bend(){},calm:()=>false},combatBeat:0,sulkCloud:{},carpetShadow(){},KV:1,ctx:null,
   drawKnight:e=>log.push({what:'knight',seat:e.seat,x:Math.round(at.at(-1)[0]),bow:e.bowRespect||0,glance:e.glance||0}),CKTournamentArt:{marker:(...v)=>log.push({what:'tag',text:v[3],x:at.at(-1)[0]})},stageNames:(px,cast,xs)=>{if(cast.length>1)log.push({what:'names',xs:[...xs]})}};
  vm.createContext(c);vm.runInContext(between('function drawHonours(','\nfunction drawCollectionPodiums'),c);c.drawHonours();return {log,spots};
 }

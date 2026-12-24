@@ -146,17 +146,35 @@ test('a file that is held open for a moment is waited for, and one held for good
  for(let i=0;i<8;i++)assert.equal(s.save({seen:seen+1,seq:seen+2,data:progress(9)}).ok,false);
  assert.equal(look(dir)['progress.json'],before);assert.equal(s.status().notice,'stuck');assert.equal(matches(refill(dir).restore),9,'the finished new file is used next time');
 });
-test('a real folder nobody may write to, and a real file locked by another program',{skip:process.platform!=='win32'},t=>{
+// Slow process startup is not a save attempt. Require a positive signal from
+// the real child before testing its lock or interrupting a write.
+function firstLine(child){
+ return new Promise((resolve,reject)=>{
+  let data='';
+  const done=error=>{
+   clearTimeout(timer);child.stdout.off('data',read);child.off('close',closed);child.off('error',done);
+   if(error)reject(error);else resolve(data.split('\n')[0].trim());
+  };
+  const read=chunk=>{data+=chunk;if(data.includes('\n'))done();};
+  const closed=code=>done(Error('Helper stopped before confirming readiness, exit '+code));
+  const timer=setTimeout(()=>done(Error('No ready signal from the test helper after 90 seconds')),90000);
+  child.stdout.on('data',read);child.once('close',closed);child.once('error',done);
+ });
+}
+test('a real folder nobody may write to, and a real file locked by another program',{skip:process.platform!=='win32'},async t=>{
  const dir=folder(t),{seen}=play(dir,1,7),who=os.userInfo().username,acl=(...a)=>execFileSync('icacls',[dir,...a],{stdio:'ignore'});
  acl('/deny',who+':(OI)(CI)(WD,AD,DE,DC)');
  try{const s=open(dir),before=look(dir);assert.equal(s.begin({seen,data:progress(7)}).restore,null);const r=s.save({seen,seq:seen+1,data:progress(8)});assert.equal(r.ok,false);assert.equal(s.status().notice,'stuck');assert.deepEqual(look(dir),before);assert.equal(matches(refill(dir).restore),7,'it can still be read');}
  finally{acl('/remove:d',who);}
- const file=path.join(dir,'progress.json'),flag=path.join(dir,'..','held'),held=spawn('powershell',['-NoProfile','-Command',`$f=[IO.File]::Open('${file}','Open','Read','None');Set-Content '${flag}' 1;Start-Sleep 60`],{stdio:'ignore',windowsHide:true});
+ const file=path.join(dir,'progress.json'),held=spawn('powershell',['-NoProfile','-NonInteractive','-Command',
+  '$ErrorActionPreference="Stop";$f=[IO.File]::Open($env:CK_LOCK_FILE,"Open","Read","None");try{[Console]::WriteLine("locked");Start-Sleep -Seconds 60}finally{$f.Dispose()}'],
+  {env:{...process.env,CK_LOCK_FILE:file},stdio:['ignore','pipe','ignore'],windowsHide:true});
+ const gone=new Promise(resolve=>held.once('close',resolve));
  try{
-  for(let i=0;i<200&&!fs.existsSync(flag);i++)Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,100);assert.ok(fs.existsSync(flag));
+  assert.equal(await firstLine(held),'locked');
   const s=open(dir),r=s.save({seen,seq:seen+1,data:progress(8)});assert.equal(r.ok,false);assert.equal(s.status().notice,'stuck');
   const lost=open(dir),b=lost.begin({seen:0,data:{}});assert.equal(matches(b.restore),6);assert.equal(lost.status().notice,'older');
- }finally{held.kill();}
+ }finally{held.kill();await gone;}
  for(let i=0;i<100;i++)try{fs.closeSync(fs.openSync(file,'r+'));break;}catch{Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,100);}
  // It was only locked. The save that could not be seen is still not buried.
  assert.equal(open(dir).save({seen:seen-1,seq:seen,data:progress(6,{'ck-name':'New'})}).ok,true);
@@ -180,7 +198,7 @@ test('how far the player has come only counts things that go up',()=>{
  assert.deepEqual(pick({'ck-a':5,'other':'x','ck-b':'y'}),{'ck-b':'y'});
 });
 // A real process, saving as fast as it can, ended by Windows without warning.
-test('a real program killed in the middle of saving, again and again, never loses what it had saved',{timeout:240000},async t=>{
+test('a real program killed in the middle of saving, again and again, never loses what it had saved',async t=>{
  const dir=folder(t);fs.mkdirSync(dir,{recursive:true});
  const code=`const {store}=require(${JSON.stringify(path.join(__dirname,'..','desktop','savefile.cjs'))}),fs=require('fs');const s=store(process.argv[1],{game:'149'});
   const b=s.begin({seen:0,data:{}});let seen=b.seq,n=b.restore?JSON.parse(b.restore['ck-progress']).matches:0;
@@ -189,8 +207,12 @@ test('a real program killed in the middle of saving, again and again, never lose
  for(let i=0;i<40;i++){
   const child=spawn(process.execPath,['-e',code,dir],{stdio:['ignore','pipe','pipe'],windowsHide:true});let out='',bad='';child.stdout.on('data',d=>out+=d);child.stderr.on('data',d=>bad+=d);
   const gone=new Promise(r=>child.once('close',r));
-  for(let w=0;w<400&&!out.includes('\n');w++)await new Promise(r=>setTimeout(r,10));
-  await new Promise(r=>setTimeout(r,Math.random()*60));child.kill('SIGKILL');await gone;kills++;assert.equal(bad,'');
+  try{
+   const confirmed=Number(await firstLine(child));
+   assert.ok(Number.isSafeInteger(confirmed)&&confirmed>said,'expected a confirmed new save before interrupting');
+   await new Promise(r=>setTimeout(r,Math.random()*60));
+  }finally{child.kill('SIGKILL');await gone;}
+  kills++;assert.equal(bad,'');
   const rows=out.split('\n').filter(Boolean).map(Number);said=Math.max(said,rows.at(-1)||0);
   if(fs.existsSync(path.join(dir,'progress.json.new'))||fs.existsSync(path.join(dir,'progress.json.spare')))mid++;
   const back=matches(refill(dir).restore);assert.ok(back>=said,`kill ${i}: said ${said}, found ${back}`);assert.ok(back<=said+1);said=back;

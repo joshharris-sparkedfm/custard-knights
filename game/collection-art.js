@@ -28,22 +28,43 @@ function helm(c,e,r,t,headY){const k=e.kit&&e.kit.helm;if(!['roosterCrown','rice
 function drawWhisk(c,L,w){c.save();c.strokeStyle=INK;c.lineCap='round';c.lineJoin='round';c.lineWidth=w*.65;c.beginPath();c.moveTo(0,0);c.lineTo(L*.47,0);c.stroke();c.strokeStyle='#C98B25';c.lineWidth=w*.4;c.stroke();
  // Five separate balloon wires meet at the tip and collar; the outline stays inside existing blade reach.
  for(const n of [-1,-.52,0,.52,1]){c.beginPath();c.moveTo(L*.4,0);c.bezierCurveTo(L*.65,w*n*1.3,L*.97,w*n*1.15,L,0);c.bezierCurveTo(L*.97,-w*n*1.15,L*.65,-w*n*1.3,L*.4,0);c.strokeStyle=INK;c.lineWidth=w*.27+1;c.stroke();c.strokeStyle=n===0?'#FFF1AC':'#E5B53E';c.lineWidth=w*.16;c.stroke();}ellipse(c,L*.43,0,w*.23,w*.5,'#D39C2C',0,1.5);c.restore();}
-const FEET=.7;
+const FEET=.7,TALL=3.3,soft=u=>{u=Math.max(0,Math.min(1,u));return u*u*(3-2*u);};
+// Up at a, all the way by b, down again from c, back by d.
+const swell=(k,a,b,c,d)=>soft((k-a)/(b-a))-soft((k-c)/(d-c));
 // The boots stay where they are: every pose turns about the point they stand on. A page that asks for
 // stillness gets one held moment instead of a movement.
 const POSE={
- teapot:[1.4,(c,r,p)=>c.rotate(.34*Math.max(0,Math.sin(p*1.1)))],
- floursack:[2,(c,r,p)=>{const k=p*.16%1;c.rotate(k<.18?k/.18*1.45:k<.55?1.45:k<.8?1.45*(1-(k-.55)/.25):0)}],
- jelly:[.3,(c,r,p)=>{const w=Math.sin(p*5)*.11;c.scale(1+w,1-w)}],
- scone:[.5,(c,r,p)=>{const k=Math.min(1,p*.5%3);c.translate(0,-r*1.6*Math.sin(Math.PI*k)-r*.9);c.rotate(k<1?k*2*Math.PI:0);c.translate(0,r*.9)}],
- toaster:[1.9,(c,r,p)=>{const k=p*.45%1;c.translate(0,k<.7?r*.08:-r*.9*Math.sin(Math.PI*(k-.7)/.3))}],
- bow:[1,(c,r,p)=>c.rotate(.12*Math.max(0,Math.sin(p*1.6)))]
+ // Tips over, pours, and stands back up, short and stout.
+ teapot:[1.6,(c,r,p)=>{const k=p*.3%1;c.rotate(.4*swell(k,.12,.3,.62,.8)+.02*Math.sin(p*19)*swell(k,.3,.36,.58,.62));}],
+ // Goes down flat and lands in the middle of its own spot, so nobody beside it is hit. Then a puff of flour.
+ floursack:[2,(c,r,p)=>{const k=p*.2%1,u=Math.min(1,k/.12),d=k<.12?u*u:1-soft((k-.6)/.2),land=(k-.12)/.2;
+  c.save();c.fillStyle='#1d0d1a';c.globalAlpha=.3*d;c.beginPath();c.ellipse(0,-r*.05,r*1.6,r*.3,0,0,Math.PI*2);c.fill();
+  // The cloud stands well above somebody lying down, or nobody would see it.
+  if(land>0&&land<1){c.fillStyle='#fff4dc';c.globalAlpha=.95*(1-land*land);for(const [x,s,h] of [[-1.75,.52,.3],[-1.15,.7,.9],[-.4,.8,1.25],[.4,.78,1.35],[1.15,.7,.95],[1.8,.5,.35]]){const q=r*s*(.45+.75*land);c.beginPath();c.arc(x*r*(.75+land*.4),-r*h*(.35+land),q,0,Math.PI*2);c.fill();}}
+  c.restore();
+  c.translate(-r*TALL*.48*d,-r*.5*d);c.rotate(1.5*d);}],
+ // Somebody put the plate down too hard.
+ jelly:[.14,(c,r,p)=>{const k=p%3,w=.2*Math.sin(k*10)*Math.exp(-k*.8);c.transform(1+w,0,.2*Math.sin(k*7.5+.6)*Math.exp(-k*.7),1-w,0,0);}],
+ // Up, over, and butter side down. Then the right way up again, as if nothing had happened.
+ scone:[1.7,(c,r,p)=>{const k=p%3.2,hop=(a,b)=>k>a&&k<b?Math.sin(Math.PI*(k-a)/(b-a)):0,over=k<.25?0:k<.85?(k-.25)/.6:k<2?1:k<2.5?1+(k-2)/.5:2;
+  const flat=.16*(hop(.05,.25)+hop(.85,1.1)+hop(1.85,2)+hop(2.5,2.7));c.scale(1+flat,1-flat);
+  c.translate(0,-r*(1.15*hop(.25,.85)+.7*hop(2,2.5)+TALL*.5));c.rotate(over*Math.PI);c.translate(0,r*TALL*.5);}],
+ // Down goes the lever. Wait for it.
+ toaster:[1.42,(c,r,p)=>{const k=p%2.6,down=soft(k/.2)*(k<1.15?1:0),up=k>1.15&&k<1.75?Math.sin(Math.PI*(k-1.15)/.6):0,thud=k>1.75&&k<1.95?Math.sin(Math.PI*(k-1.75)/.2):0;
+  c.translate(down*(k>.5?r*.025*Math.sin(k*70):0),-r*.85*up);c.scale(1+.13*down-.07*up+.1*thud,1-.24*down+.1*up-.12*thud);}],
+ // So small that you could miss it.
+ bow:[.7,(c,r,p)=>c.rotate(.11*swell(p%2.8,.3,.6,.95,1.4))]
 };
 // feet: how far below the middle of the knight the boots are drawn, as a share of r. The stages differ a little.
-function act(c,e,r,t,still,feet=FEET){const a=Object.hasOwn(POSE,e.pose||'')?POSE[e.pose]:null;if(!a)return false;c.translate(0,r*feet);a[1](c,r,still?a[0]:t+(e.id||0)*.37);c.translate(0,-r*feet);return true;}
+// Whoever has only just put it on starts at the beginning. Friends never move in step.
+const at=(e,t,still)=>still?POSE[e.pose][0]:e.poseFrom!==undefined?Math.max(0,t-e.poseFrom):t+(e.id||0)%4*.37;
+function act(c,e,r,t,still,feet=FEET){if(!Object.hasOwn(POSE,e.pose||''))return false;c.translate(0,r*feet);POSE[e.pose][1](c,r,at(e,t,still));c.translate(0,-r*feet);return true;}
+// A stage with a live cast can also bend a back, and can keep a sword arm down for the poses that want both hands free.
+const calm=e=>['bow','floursack','jelly','toaster'].includes(e.pose);
+function bend(e,t,still){if(e.pose==='bow')e.bowRespect=1.15*swell(at(e,t,still)%2.8,.3,.6,.95,1.4);else if(!e.sulk||e.trying)e.bowRespect=0;}
 function pose(c,e,r,t,enabled,still){if(enabled&&act(c,e,r,t,still))return;
  if(enabled&&e.pose==='steveStrut'){const phase=t*7+e.id;c.translate(Math.sin(phase)*r*.16,-Math.max(0,Math.sin(phase))*r*.16);c.rotate(Math.sin(phase)*.13);}}
 function drawBack(c,e,r,t){if(Math.sin(e.face)>=-.45)cape(c,e,r,t);}
 function drawFront(c,e,r,t,options={}){if(Math.sin(e.face)<-.45)cape(c,e,r,t);helm(c,e,r,t,options.headY);if((options.results||options.preview)&&e.pose==='steveStrut'){c.save();c.strokeStyle=INK;c.lineWidth=3;c.lineCap='round';for(const side of [-1,1]){const lift=Math.max(0,Math.sin(t*7+e.id+side*Math.PI/2))*r*.2;c.beginPath();c.moveTo(side*r*.37,r*.51-lift);c.lineTo(side*r*.61,r*.6-lift);c.stroke();}c.restore();}}
-root.CKCollectionArt={drawBack,drawFront,drawWhisk,pose,act,isHelm:k=>['roosterCrown','riceGuard'].includes(k),isCape:k=>['teaTowel','burntToast'].includes(k),isBlade:k=>k==='goldenWhisk'};
+root.CKCollectionArt={drawBack,drawFront,drawWhisk,pose,act,bend,calm,isHelm:k=>['roosterCrown','riceGuard'].includes(k),isCape:k=>['teaTowel','burntToast'].includes(k),isBlade:k=>k==='goldenWhisk'};
 })(typeof globalThis!=='undefined'?globalThis:this);

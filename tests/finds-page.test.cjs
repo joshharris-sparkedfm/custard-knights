@@ -131,6 +131,20 @@ function wardrobe(kept=[]){
  const c={CKFinds:F,FINDS:F.normalize({kept}),CKCollection:C,COLLECTION:C.normalize(),PROG:P.normalize(),CKProgress:P,isTeams:m=>['teams','heist','flags'].includes(m),CUST:'#FFD23F',PINK:'#FF8FB1'};vm.createContext(c);
  vm.runInContext([...['const HELMS=','const FFA_COLS=','const CAPES=','const EXTRA_COLS=','const METALS=','const EMBLEMS=','const TIER_COST=','const DEFAULT_PROFILE=','const tierOf='].map(s=>part(s,'\n')),part('function owned(','\nfunction lockText('),part('function cleanKit(','\n// null: not read yet'),part('function applyKit(',' }\n')+' }'].join('\n').replace(/^const /gm,'var '),c);return c;
 }
+test('clothes nobody has earned go back to plain here, and are kept when they arrive from another PC',()=>{
+ const k={helm:'great',pose:'teapot',tuft:'#8E2A5B',color:'#7A3F73'},c=wardrobe(),mine=c.cleanKit(k,true),theirs=c.cleanKit(k);
+ a.deepEqual([mine.pose,mine.tuft,mine.color],['plain','match','#FF5A4E']);a.deepEqual([theirs.pose,theirs.tuft,theirs.color],['teapot','#8E2A5B','#7A3F73']);
+ const rich=wardrobe(['teapot','beetroot','damson']).cleanKit(k,true);a.deepEqual([rich.pose,rich.tuft,rich.color],['teapot','#8E2A5B','#7A3F73']);
+ a.deepEqual([c.cleanKit({pose:'nonsense',tuft:'<b>'}).pose,c.cleanKit({pose:'nonsense',tuft:'<b>'}).tuft],['plain','match']);
+});
+test('the page lists the same clothes as the book, and only those',()=>{
+ const c=wardrobe(),by=k=>Object.values(F.LOOKS).filter(l=>l[0]===k).map(l=>l[1]).sort();
+ a.deepEqual([...c.TUFTS].filter(x=>x!=='match').sort(),by('tuft'));a.deepEqual([...c.POSES].filter(x=>!['plain','steveStrut'].includes(x)).sort(),by('pose'));for(const v of by('color'))a.ok(c.EXTRA_COLS.includes(v),v);
+});
+test('in a team match a plume keeps the side’s colour, whatever the outfit says',()=>{
+ const c=wardrobe(),k={tuft:'#8E2A5B'};for(const m of ['teams','heist','flags']){const e={color:'#f00'};c.applyKit(e,k,[e],m);a.equal(e.tuft,null,m)}
+ const e={color:'#f00'};c.applyKit(e,k,[e],'ffa');a.equal(e.tuft,'#8E2A5B');c.applyKit(e,{},[e],'ffa');a.equal(e.tuft,null);
+});
 test('backups: one from before still loads, one with the book joins it and never shrinks it, and a plume travels',()=>{
  const store=o=>({box:o,getItem:k=>o[k]??null,setItem(k,v){o[k]=v}}),outfit={house:'custardia',helm:'great',plume:'feather',metal:'steel',emblem:'star',color:'#7A3F73',cape:'plain',blade:'steel',chick:'hen',pose:'teapot',visor:'closed',tuft:'#8E2A5B'};
  const before=store({'ck-progress':JSON.stringify(P.normalize({earned:90}))}),file=C.exportBackup(before),now=store({[F.KEY]:JSON.stringify(F.normalize({got:{'went-floor':{n:4}},kept:['bow'],hens:9}))});
@@ -156,4 +170,27 @@ test('the page loads the book in order and calls it where it should',()=>{
 test('hens still to beat have a picture of their own, though they bring no clothes',()=>{
  const w=load({state:{hens:140},coins:20});w.ui.page();const rows=w.$('findsNext').querySelectorAll('.finds-near li');
  a.match(rows[0].textContent,/Enough for a Pillow: 140 of 150 hens/);a.equal(rows[0].children[0].tagName,'CANVAS');
+});
+test('when the old prizes run out the wardrobe names the next one on the shelf',()=>{
+ const say=(earned,next)=>{const el={textContent:''},c={PROG:{earned},CKFinds:F,CKProgress:{next:()=>next},TRACK:Array(18),tierOf:()=>18,prizeName:x=>x,$:()=>el};vm.createContext(c);vm.runInContext('{'+part(' const next=CKProgress.next(PROG); $(\'wardProg\')','\n $(\'wardCh\'')+'}',c);return el.textContent};
+ a.match(say(460,null),/Everything on the track is yours\. 50 more coins bring The Very Small Bow\.$/);a.match(say(509,null),/ 1 more coin brings /);
+ a.match(say(9999,null),/Everything on the track is yours\.$/);a.doesNotMatch(say(20,{coins:5,prize:'Rooster'}),/bring/);
+});
+// Boots, both hands and the top of the feather of a knight one r wide, moved the way each pose moves them.
+test('every victory pose stays on its plinth, and holds one still moment when stillness is asked for',()=>{
+ const root={Math};root.globalThis=root;vm.createContext(root);vm.runInContext(read('game/collection-art.js'),root);const A=root.CKCollectionArt,r=10,feet=.7;
+ const run=(pose,t,still)=>{let m=[1,0,0,1,0,0];const mul=n=>{m=[m[0]*n[0]+m[2]*n[1],m[1]*n[0]+m[3]*n[1],m[0]*n[2]+m[2]*n[3],m[1]*n[2]+m[3]*n[3],m[0]*n[4]+m[2]*n[5]+m[4],m[1]*n[4]+m[3]*n[5]+m[5]]},keep=[];
+  const c=new Proxy({},{get:(o,k)=>({translate:(x,y)=>mul([1,0,0,1,x,y]),rotate:q=>mul([Math.cos(q),Math.sin(q),-Math.sin(q),Math.cos(q),0,0]),scale:(x,y)=>mul([x,0,0,y,0,0]),transform:(...n)=>mul(n),save:()=>keep.push(m),restore:()=>{m=keep.pop()}})[k]||(()=>{}),set:()=>true});
+  a.equal(A.act(c,{pose,id:0},r,t,still,feet),true,pose);return [[0,0],[-1.2,-1.2],[1.2,-1.2],[0,-3.3]].map(([x,y])=>[m[0]*x*r+m[2]*(y+feet)*r+m[4],m[1]*x*r+m[3]*(y+feet)*r+m[5]-feet*r].map(v=>v/r))};
+ for(const l of Object.values(F.LOOKS).filter(l=>l[0]==='pose')){
+  let moved=0;for(let t=0;t<12;t+=.04)for(const [i,[x,y]] of run(l[1],t,false).entries()){a.ok(Math.abs(x)<2.3,l[1]+' reaches sideways to '+x);a.ok(y<.8,l[1]+' goes through the floor at '+t+': '+y);a.ok(y>-4.95,l[1]+' leaves the picture');if(i===3)moved=Math.max(moved,Math.hypot(x,y+3.3))}
+  a.ok(moved>.3,l[1]+' hardly moves: '+moved);a.deepEqual(run(l[1],1,true),run(l[1],7.3,true),l[1]+' should hold still');
+ }
+ a.equal(A.act({},{pose:'plain'},r,1,false),false);a.equal(A.act({},{pose:'constructor'},r,1,false),false);
+});
+test('Wear it dresses the knight on the stage, only in the new piece, and a pose starts from its beginning',()=>{
+ const me={seat:2,color:'#f00',tuft:null,pose:'plain'},saved=[],c={honoursCast:[{seat:1,localWinner:true},me],honoursStart:1000,honoursFrame:5,performance:{now:()=>6000},productEquip:(n,p)=>saved.push([n,p]),loadProfile:()=>saved.at(-1)?.[1]||{color:'#0f0'},knightAppearance:p=>({color:p.color,tuft:p.tuft,plume:'p'})};
+ vm.createContext(c);vm.runInContext('var w={'+part(' wear:(n,look)','\n // Your own book')+'}.wear',c);
+ c.w(2,F.look('scone'));a.deepEqual([me.pose,me.trying,me.poseFrom,me.color],['scone',true,5,'#f00']);a.equal(c.honoursStart,1000,'nobody else starts again');a.equal(c.honoursFrame,-1);
+ c.w(2,F.look('beetroot'));a.equal(me.tuft,'#8E2A5B');a.equal(me.color,'#f00');a.deepEqual(saved.map(x=>x[0]),[2,2]);
 });

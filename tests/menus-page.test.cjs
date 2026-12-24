@@ -96,7 +96,7 @@ function drawStage(list,{t=9000,quiet=false}={}){
  const px=new Proxy({},{get:(o,k)=>k==='save'?()=>at.push(at.at(-1).slice()):k==='restore'?()=>at.pop():k==='translate'?(x,y)=>{at.at(-1)[0]+=x;at.at(-1)[1]+=y}:k==='drawImage'?(img=>log.push({what:'cloud',img})):()=>({addColorStop(){}}),set:()=>true});
  nodes.endCast={width:800,height:600,getContext:()=>px};
  const cast=list.map((m,i)=>({r:16,seat:i,sulk:!m.won,honour:m.won,tag:m.tag||'',color:'#fff',place:spots[i]}));
- const c={$:id=>nodes[id],honoursCast:cast,honoursStart:0,honoursFrame:0,performance:{now:()=>t},quietHall:()=>quiet,G:{},CKPodium:{...P,cloud:(...v)=>{log.push({what:'cloud',x:v[1],y:v[2]})}},liveCast:()=>false,CKArmour:{},combatBeat:0,sulkCloud:{},carpetShadow(){},KV:1,ctx:null,
+ const c={$:id=>nodes[id],honoursCast:cast,honoursStart:0,honoursFrame:0,performance:{now:()=>t},quietHall:()=>quiet,G:{},CKPodium:{...P,cloud:(...v)=>{log.push({what:'cloud',x:v[1],y:v[2]})}},liveCast:()=>false,CKArmour:{},CKCollectionArt:{bend(){},calm:()=>false},combatBeat:0,sulkCloud:{},carpetShadow(){},KV:1,ctx:null,
   drawKnight:e=>log.push({what:'knight',seat:e.seat,x:Math.round(at.at(-1)[0]),bow:e.bowRespect||0,glance:e.glance||0}),CKTournamentArt:{marker:(...v)=>log.push({what:'tag',text:v[3],x:at.at(-1)[0]})},stageNames:(px,cast,xs)=>{if(cast.length>1)log.push({what:'names',xs:[...xs]})}};
  vm.createContext(c);vm.runInContext(between('function drawHonours(','\nfunction drawCollectionPodiums'),c);c.drawHonours();return {log,spots};
 }

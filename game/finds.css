@@ -100,3 +100,5 @@
  #ledger .finds-grid{grid-template-columns:minmax(0,1fr)}
  #ledger .finds-prizes{grid-template-columns:minmax(0,1fr)}
 }
+/* ---- The Wardrobe ---- */
+.seg button.locked small.req::first-letter{text-transform:uppercase}

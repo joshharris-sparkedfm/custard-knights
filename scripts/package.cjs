@@ -31,6 +31,17 @@ function createStage(project=root){
  }catch(error){fs.rmSync(stage,{recursive:true,force:true});throw error;}
 }
 
+// The game speaks English. Windows menus and Chromium's own words need only these
+// two, and Chromium falls back to en-US on a PC set to any other language.
+const LANGUAGES=['en-US.pak','en-GB.pak'];
+function trimLanguages(folder){
+ const dir=path.join(folder,'locales'),all=fs.readdirSync(dir);
+ for(const name of LANGUAGES)if(!all.includes(name))throw Error('Language file absent: '+name);
+ const extra=all.filter(name=>name.endsWith('.pak')&&!LANGUAGES.includes(name));
+ for(const name of extra)fs.unlinkSync(path.join(dir,name));
+ return extra.length;
+}
+
 async function packageApp(target){
  require('./vendor.cjs');require('./music.cjs').writeCatalog();
  const {stage,pkg}=createStage();
@@ -42,8 +53,12 @@ async function packageApp(target){
   console.log(paths.join('\n'));return paths;
  }finally{fs.rmSync(stage,{recursive:true,force:true,maxRetries:5,retryDelay:200});}
 }
-const packageWindows=()=>packageApp({platform:'win32',arch:'x64',icon:path.join(root,'art','store','exports','app.ico'),
+async function packageWindows(){
+ const [folder]=await packageApp({platform:'win32',arch:'x64',icon:path.join(root,'art','store','exports','app.ico'),
  win32metadata:{ProductName:'Custard Knights',FileDescription:'Custard Knights',CompanyName:'Sparked FM Ltd'}});
+ console.log('Language files left out: '+trimLanguages(folder));
+ return folder;
+}
 // Apple silicon by default. The bundle is only signed for this Mac: giving it to
 // anyone else needs a paid Developer ID certificate and Apple's notarisation.
 async function packageMac(arch=process.argv.includes('--intel')?'x64':'arm64'){
@@ -55,4 +70,4 @@ async function packageMac(arch=process.argv.includes('--intel')?'x64':'arm64'){
  return app;
 }
 if(require.main===module)(process.argv.includes('--mac')?packageMac():packageWindows()).catch(error=>{console.error(error);process.exitCode=1;});
-module.exports={createStage,packageWindows,packageMac};
+module.exports={createStage,trimLanguages,packageWindows,packageMac};

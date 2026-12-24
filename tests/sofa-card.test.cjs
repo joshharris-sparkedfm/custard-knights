@@ -109,5 +109,5 @@ test('in Horde everybody keeps the colour of their seat, and the helpers are sta
  const kit=require('./pantry-kit.cjs').page();Object.assign(kit.cfg,{players:2,mode:'teams',map:'courtyard',teamSplit:false,arenaSize:'classic',bots:'full',diff:'normal'});kit.newGame(false);
  for(const e of kit.G.ents)if(e.human)e.color=COLS[e.human-1];kit.world.CKWatch.reset(kit.G,5);const helpers=kit.G.ents.filter(e=>!e.human);
  assert.deepEqual([...kit.G.ents.filter(e=>e.human).map(e=>e.color)],COLS.slice(0,2),'the kitchen repaints nobody');assert.equal(helpers.length,2);
- for(const e of helpers)for(const c of [...COLS,'#FF8FB1','#9BE564','#FF9F43','#4DA8FF'])assert.ok(Seats.apart(e.color,c)>80,e.color+' near '+c);
+ for(const e of helpers)for(const c of [...COLS,'#FF8FB1','#9BE564','#FF9F43','#4DA8FF'])assert.ok(Seats.apart(e.color,c)>90,e.color+' near '+c);
 });

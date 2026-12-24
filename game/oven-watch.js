@@ -840,7 +840,7 @@ function install(api){
    }
    if(s.completed%5===0)s.oven.hp=Math.min(s.oven.max,s.oven.hp+4);
    if(api.saveBreak)s.saved=api.saveBreak(g);
-   api.sound('unlock');api.music('bakery');message(s,rules.recipes(s).length?'Mabel has the menu out. Swing at a card. One pick feeds everybody.':briefing(s),4);
+   api.sound('unlock');api.music('bakery');message(s,s.news||(rules.recipes(s).length?'Mabel has the menu out. Swing at a card. One pick feeds everybody.':briefing(s)),s.news?6:4,!!s.news);s.news='';
   }
   if(event==='won'||event==='lost')api.finish();
  }

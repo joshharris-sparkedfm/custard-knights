@@ -246,6 +246,31 @@ test('The Cold Shoulder opens at wave 5 from any kitchen, heat or crew, and says
  a.deepEqual(plain(Z.IDS.map(id=>Z.of(id).open)),[0,0,5]);
 });
 
+// An AI tester beat the wave 5 boss, left from the menu, and found the new kitchen still locked.
+const held=(store,o)=>{const r=R.hold(R.read(store),{players:1,wave:4,foes:50,spice:0,...o});if(r.applied)R.write(store,r.table);return r};
+test('a wave counts the moment it is held, so leaving after the boss still opens the next kitchen',()=>{
+ const st=shelf();for(const wave of [1,2,3,4])held(st,{id:'w',wave,kitchen:'hightea'});a.equal(R.furthest(R.read(st)),4);
+ const five=held(st,{id:'w',wave:5,kitchen:'hightea'});a.deepEqual([five.from,five.to],[4,5]);const m=menu(st.m);a.equal(m.M.opened(five),'shoulder');
+ m.deal();a.equal(m.card('shoulder').getAttribute('aria-disabled'),'false');a.match(m.card('hightea').querySelector('.kitchenMark').textContent,/wave 5$/);
+ a.equal(R.read(st).watches,0,'a watch still going is not a watch finished');a.equal(m.M.opened(held(st,{id:'w',wave:6,kitchen:'hightea'})),undefined,'and it is only news once');
+});
+test('the results still know what there was to beat when the watch began, even after a break',()=>{
+ const st=shelf();mark(st,{id:'old',wave:3});for(const wave of [1,2,3,4])held(st,{id:'w',wave});
+ const later=shelf(st.m);for(const wave of [5,6])held(later,{id:'w',wave});const r=mark(later,{id:'w',wave:6,foes:90});
+ a.deepEqual([r.before,r.beaten,r.from,r.to],[3,true,3,6]);a.equal(menu().M.opened(r),'shoulder');const t=R.read(later);a.equal(t.run,undefined);a.equal(t.watches,2);a.deepEqual(R.rows(t,0)[0],{wave:6,foes:90});
+ const next=mark(later,{id:'x',wave:5});a.deepEqual([next.before,next.beaten],[6,false]);
+ // Lost on the very first wave: nothing was ever held.
+ const none=mark(shelf(),{id:'n',wave:0});a.deepEqual([none.before,none.beaten],[0,false]);
+ a.equal(held(later,{id:'x',wave:9}).applied,false,'a watch already on the page is never raised afterwards');
+});
+test('the page writes the wave down at the break, before it saves, and says which kitchen opened',()=>{
+ const page=read('index.html');a.match(page,/saveBreak:g=>\{findsUI\.held\(g\);watchHeld\(g\);return CKWatch\.remember\(g\);\}/);
+ const st=shelf(),{M}=menu(),code=page.slice(page.indexOf('function watchHeld('),page.indexOf('const watchMark=')),run=new Function('localStorage','CKWatchRecords','CKKitchenMenu','CKKitchens',code+'return watchHeld;')(st,R,M,Z);
+ const g=n=>({roundId:'w',ents:[{human:1},{human:0}],horde:{completed:n,kills:9,spice:1,kitchen:'hightea'}}),at=n=>{const x=g(n);run(x);return x.horde.news};
+ a.equal(at(4),'');a.match(at(5),/^The Cold Shoulder is open!/);a.equal(at(6),'');a.equal(R.rows(R.read(st),1,'hightea')[0].wave,6);
+ a.match(read('game/oven-watch.js'),/message\(s,s\.news\|\|/);
+});
+
 // ---------- the chooser ----------
 class Node{
  constructor(tag){Object.assign(this,{tag,kids:[],attrs:{},dataset:{},listeners:{},text:'',className:'',hidden:false});const set=()=>new Set(this.className.split(' ').filter(Boolean)),put=s=>this.className=[...s].join(' ');

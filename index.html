@@ -1918,7 +1918,7 @@ const watchGame=CKWatch.install({
  counter:counterStrike,riposteTime:COMBAT.riposteTime,
  cut:e=>COMBAT.landCut(e,G.clock),finishPush:COMBAT.finishPush,
  alive,angle:angDiff,sound:sfx,music:cueMusic,blocks:blockedFrom,block:clang,parry:parryOk,damage:hurt,finish:endMatch,
- spark:watchSpark,pluck:watchPluck,float:floater,felled:e=>heraldNote(null,e),picked:d=>CKCookbook.note(d),saveBreak:g=>{findsUI.held(g);return CKWatch.remember(g);},saveLessons:CKWatch.jot,note:logEv,
+ spark:watchSpark,pluck:watchPluck,float:floater,felled:e=>heraldNote(null,e),picked:d=>CKCookbook.note(d),saveBreak:g=>{findsUI.held(g);watchHeld(g);return CKWatch.remember(g);},saveLessons:CKWatch.jot,note:logEv,
  thud:(x,y,r)=>{G.shake=Math.max(G.shake,17);dust(x-r*.6,y,8);dust(x+r*.6,y,8);burst(x,y,20,['#7b3a16','#a75a24','#ffd59a'],330);},
  serve:(x,y)=>{G.shake=Math.max(G.shake,16);sfx('ko');burst(x,y-20,40,['#f28a26','#f7bf54','#7b3a16','#8fb04a'],430);fxRing(x,y,120,'#ffd59a',.5);},
  cheer:(b,line)=>{G.shake=Math.max(G.shake,17);sfx('ko');burst(b.x,b.y-24,46,[CUST,CREAM,TOM,'#8fd3ff'],480);fxRing(b.x,b.y,140,'#ffd59a',.6);if(SET.herald!==false)heraldSay(line);for(const e of G.ents)if(alive(e))say(e,pick(['Huzzah!','Get in!','Who is next?','Tea break!']),1.6);},
@@ -6053,6 +6053,8 @@ function sayHeat(){
  const [what,coins='']=HEAT_LINES[cfg.spice].split(' · ');
  for(const q of document.querySelectorAll('.heatSays')){q.textContent=what;if(coins){const more=document.createElement('small');more.textContent=coins;q.append(more);}}
 }
+// A wave is written down the moment it is held. A kitchen it opens is news there and then, not only on the results.
+function watchHeld(g){const s=g.horde,r=CKWatchRecords.hold(CKWatchRecords.read(localStorage),{id:g.roundId,players:g.ents.filter(e=>e.human).length,wave:s.completed,foes:s.kills,spice:s.spice,kitchen:s.kitchen});if(r.applied)CKWatchRecords.write(localStorage,r.table);const k=CKKitchenMenu.opened(r);s.news=k?CKKitchens.of(k).name+' is open! That’s a new kitchen for your next watch.':'';}
 const watchMark=(players,spice,kitchen)=>CKWatchRecords.rows(CKWatchRecords.read(localStorage),spice,kitchen)[Math.min(4,Math.max(1,players))-1].wave;
 function watchBest(players){
  const best=watchMark(players,cfg.spice,'every');

@@ -29,7 +29,7 @@ function watch({heat=1,seed=1,picks='random',skill='steady',players=1,night=fals
  world.__drive=(n,e)=>{const m=mind.get(e?.id);if(!m||e.dead)return {mx:0,my:0,atk:false,dash:false,block:false,faceTo:null};
   const out={mx:m.mx,my:m.my,atk:m.hold>f||m.atk>f,dash:m.dash,block:m.block>f,faceTo:null};m.dash=false;return out};
  const think=e=>{const m=mind.get(e.id);m.mx=m.my=0;if(e.dead)return;
-  const foes=[...(s.boss&&s.boss.hp>0?[s.boss]:[]),...s.hens.filter(b=>b.hp>0)];if(!foes.length)return;
+  const alive=[...(s.boss&&s.boss.hp>0?[s.boss]:[]),...s.hens.filter(b=>b.hp>0)],low=alive.filter(b=>!world.CKKitchens?.aloft(b)),foes=low.length?low:alive;if(!foes.length)return; // Nobody swings at a hen who is still up in the air.
   // Bosses mark the floor before they hurt. A steady player usually walks out of it and a sharp one nearly always.
   const mark=skill==='novice'?null:world.CKBossActs?.danger(s,e.x,e.y);
   if(mark&&rand()<(skill==='sharp'?.85:.55)){m.mx=Math.abs(mark.x)>.38?Math.sign(mark.x):0;m.my=Math.abs(mark.y)>.38?Math.sign(mark.y):0;if(mark.k>.6&&rand()<P.dash*2)m.dash=true;return}

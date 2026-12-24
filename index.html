@@ -1899,7 +1899,8 @@ const windUp=e=>e.human?1:bigLevel().slow,bigLevel=()=>CKBigSwing.levels[String(
 const bigReach=e=>reach(e)*SWINGS.heavy.reachM*COMBAT.reachBonus;
 const sinceFull=e=>G.clock-(e.fullAt??-9);
 // The patch of floor a big swing will land on. It is drawn from here and it hits from here, so off it is safe.
-const bigPatch=e=>({x:e.x,y:e.y,face:e.face,r:bigReach(e)+20});
+// Let go early and it lands on less of it.
+const bigPatch=(e,full=true)=>({x:e.x,y:e.y,face:e.face,r:bigReach(e)/(full?1:COMBAT.reachBonus)+20});
 // Your own is loud. A rival's is heard by whoever is near enough to be hit by it.
 function bigNoise(e,k){
  const near=e.human?1:G.ents.some(h=>h.human&&alive(h)&&!isAlly(e,h)&&Math.hypot(h.x-e.x,h.y-e.y)<230)?.6:0;
@@ -1910,7 +1911,7 @@ function bigSwing(e,what){
  else if(what==='ready')bigNoise(e,'bigReady');
  else if(what==='swing'){
   const blow=CKBigSwing.blow(e.charge);
-  e.bigSpot=bigPatch(e);e.heavyReach=e.charge>=COMBAT.fullDraw;startSwing(e,'heavy');
+  e.bigSpot=bigPatch(e,blow.full);e.heavyReach=e.charge>=COMBAT.fullDraw;startSwing(e,'heavy');
   e.vx+=Math.cos(e.face)*blow.push;e.vy+=Math.sin(e.face)*blow.push;
   if(blow.full){bigNoise(e,'bigSwing');if(G.practice&&e.human)practiceAction('big');}
  }

@@ -198,6 +198,10 @@ test('the glowing patch is exactly what it hits, whichever way you face and howe
  }
  assert.ok(hits>100&&misses>100,hits+' and '+misses);assert.match(cut('drawWindUps'),/CKBigSwing\.floor\(ctx,\{\.\.\.bigPatch\(e\),y:e\.y\+6,/,'and it is that patch that is drawn');
 });
+test('letting go early lands shorter than the whole patch',()=>{
+ const far=held=>{let last=0;for(let gap=60;gap<150;gap+=2){const s=pair({gap});s.keys.KeyF=true;let big=false;for(let i=0;i<100;i++){s.keys.KeyF=i*STEP<held;big||=s.a.swingKind==='heavy';s.b.x=big||s.a.charge>0?s.a.x+gap:s.a.x+300;s.b.y=s.a.y;s.b.vx=s.b.vy=0;arena.update(STEP);}if(s.b.hp<3)last=gap;}return last;};
+ const early=far(.55),full=far(1);assert.ok(early>=70,'early '+early);assert.ok(full-early>=12,early+' and then '+full);
+});
 const pen=()=>{const log=[],c=new Proxy({},{get:(t,k)=>k in t?t[k]:(...a)=>{log.push([k,...a.map(v=>typeof v==='number'?+v.toFixed(3):v)]);},set:(t,k,v)=>{log.push([k,typeof v==='number'?+v.toFixed(3):v]);return true;}});return {c,log};};
 test('it fills as it builds, changes when it is ready, and keeps still for calm settings',()=>{
  const floor=(fill,clock,calm)=>{const p=pen();Big.floor(p.c,{x:0,y:0,face:0,r:100,fill,clock,calm,col:'red'});return p.log;},arcs=log=>log.filter(r=>r[0]==='arc').map(r=>r[3]);

@@ -1,1 +1,57 @@
-/* The Big Book of Bonks. */
+/* The Big Book of Bonks: the card after a round, and two pages at the back of the King's Ledger. */
+.find-art{display:block;flex:none;max-width:none}
+.finds-card .sr,#ledger .sr{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+
+/* ---- The card ---- */
+.finds-card{display:flex;flex-direction:column;gap:8px;text-align:left;color:#f3dcc6;font:700 clamp(14px,1.9vh,18px)/1.3 Nunito,sans-serif}
+.finds-card[hidden]{display:none}
+.finds-card p{margin:0;font:inherit}
+.finds-new{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:6px 16px}
+.find,.find-look{display:flex;align-items:center;gap:12px;min-width:0}
+.find>div,.find-look>div:not(.wear){min-width:0;flex:1}
+.finds-card small{display:block;font:800 max(12px,.76em)/1.2 Nunito,sans-serif;color:#f1b773}
+.finds-card b{display:block;font:400 clamp(20px,2.9vh,29px)/1.08 "Lilita One",sans-serif;color:#ffebc4;overflow-wrap:anywhere}
+.finds-card .find p{color:#ffe7c8;text-wrap:pretty}
+.finds-card .by{color:#e7c9b0;margin-top:2px}
+.find .find-art{transform:rotate(-6deg)}
+.find.second .find-art{transform:rotate(6deg)}
+.lands .find .find-art{animation:find-lands .22s cubic-bezier(.3,.9,.5,1.2) backwards}
+.lands .find.second .find-art{--tilt:6deg;animation-delay:.14s}
+@keyframes find-lands{from{opacity:0;transform:rotate(var(--tilt,-6deg)) scale(1.4)}}
+@media(prefers-reduced-motion:reduce){.lands .find .find-art{animation:none}}
+.find-look{flex-wrap:wrap;padding:7px 10px;border-radius:6px;background:#0000003d;border:1px solid #b37b4766}
+.find-look b{font-size:clamp(17px,2.3vh,22px)}
+.find-look>div:not(.wear){flex:1 1 150px}
+.find-look .wear{display:grid;grid-template-columns:repeat(var(--n,1),minmax(0,1fr));gap:6px}
+.find-look .wear:has(:nth-child(2)){flex:1 1 100%}
+.find-look .wear:empty{display:none}
+.find-look .suits{font-weight:900;color:#ffd35a}
+.find-look .suits:empty,.find-look .waits{display:none}
+.find-look .waits:has(+.suits:not(:empty)){display:none!important}
+.finds-card .find-look .btn{font-size:clamp(14px,1.8vh,17px);line-height:1.1;padding:4px 14px;min-height:40px}
+.finds-card .find-look .btn:not(:only-child){padding:4px 6px;overflow-wrap:anywhere}
+.finds-card .nearly{color:#ecd7bc;font-size:14px}
+.finds-card .pay{font-weight:900;color:#ffd98a}
+/* One question at a time: the first costume has the buttons, so this one waits its turn. And never two "next" lines. */
+:is(#endPrizes,#cupPrizes,.campaign-panel):has(.collectionReward button) .find-look .wear{display:none}
+:is(#endPrizes,#cupPrizes,.campaign-panel):has(.collectionReward button) .find-look .waits{display:block}
+#endPrizes:has(#nextUnlock:not([hidden])) .nearly,#endPrizes:has(.collectionReward button) .nearly{display:none}
+#endPrizes{display:flex;flex-direction:column;gap:6px}
+.campaign-panel>.finds-card{padding:10px 0 2px;border-top:1px solid #bc8a535e}
+@media(max-height:540px) and (orientation:landscape){
+ .finds-card{gap:4px;font-size:13px;line-height:1.22}
+ .find,.find-look{gap:9px}
+ .find .find-art{width:52px!important;height:52px!important}
+ .finds-card b{font-size:18px}
+ .find-look{padding:3px 8px}
+ .find-look .find-art{width:32px!important;height:32px!important}
+ .find-look b{font-size:16px}
+ .finds-card .find-look .btn{font-size:13px;min-height:36px;padding:4px 10px}
+}
+@media(max-width:720px) and (orientation:portrait){
+ .find .find-art{width:68px!important;height:68px!important}
+ .find-look .wear:has(:nth-child(4)){grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+/* A short screen with a full sofa: the reasons behind the silly titles step back so the sticker can be seen. */
+@media(max-height:460px){#end:has(.finds-card .find) #board li .silly em{display:none}}
+

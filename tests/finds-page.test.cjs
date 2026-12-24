@@ -64,6 +64,17 @@ test('an oven that got very low is remembered for that watch only',()=>{
 test('a guest whose machine has no list of knockouts still gets a House Special',()=>{
  const w=load(),g=game('a',{mode:'ffa'});delete g.deeds;g.ents[0].score=9;a.deepEqual(sticker(play(w,g)),['Eight Is Plenty']);
 });
+test('the card never shows two next lines, and never takes the focus when it arrives',()=>{
+ const w=load({state:{got:{'went-floor':{n:1},'went-wall':{n:1}}}}),box=play(w,game('a'));a.match(box.textContent,/^Nearly there: 1 more sticker on How You Went: Beetroot$/);a.ok(box.querySelector('.nearly'));
+ a.match(css,/#endPrizes:has\(#nextUnlock:not\(\[hidden\]\)\) \.nearly,#endPrizes:has\(\.collectionReward button\) \.nearly\{display:none\}/);
+ const next=play(w,game('b',{deeds:[kd(1,0,'lava')]}));a.equal(next.querySelector('.nearly'),null,'a sticker needs no second line');
+ a.equal(w.document.activeElement,null);a.equal(w.focused,0);
+ a.match(part('function focusScreen(','\n'),/el\.id==='end'&&\(.*closest\('\.podiumActions'\)/,'the results still open on their own buttons');
+});
+test('the first costume asks its question alone, and the clothes wait',()=>{
+ a.match(css,/:has\(\.collectionReward button\) \.find-look \.wear\{display:none\}/);a.match(css,/:has\(\.collectionReward button\) \.find-look \.waits\{display:block\}/);
+ const w=load({state:{got:{'went-floor':{n:1},'went-wall':{n:1}}}});a.equal(play(w,game('a',{deeds:[kd(1,0,'lava')]})).querySelector('.waits').textContent,'It is in the Wardrobe.');
+});
 test('on a sofa it says who, and everybody gets a button of their own, four at most',()=>{
  const w=load({state:{got:{'went-floor':{n:1},'went-wall':{n:1}}}}),g=game('a',{deeds:[kd(5,1,'lava')]});g.ents=[1,2,3,4].map((h,i)=>knight(i,h)).concat([4,5,6,7].map(i=>knight(i)));
  const box=play(w,g);a.match(box.textContent,/Found by Priya/);a.deepEqual(box.querySelectorAll('button').map(b=>b.textContent),['Sam: wear it','Priya: wear it','Jo: wear it','Lee: wear it']);
@@ -75,6 +86,11 @@ test('one fanfare is enough when the coins have already played it',()=>{
 test('coins that only save at the second try still open the shelf on the same card',()=>{
  const w=load({coins:500}),g=game('h',{horde:{phase:'won',completed:4,oven:{hp:20},picks:{}}});play(w,g);w.prog.earned=640;w.ui.late();
  a.match(w.$('endFinds').textContent,/The Very Small Bow is yours\.And 2 more in the Wardrobe\./);a.deepEqual(sticker(w.$('endFinds')),['Pilot Light']);w.ui.late();a.deepEqual(w.state.kept.length,3);
+});
+test('a Cup shows the same card on its own screen, once however often it is drawn',()=>{
+ const w=load(),panel=w.document.createElement('div');play(w,game('a',{deeds:[kd(1,0,'pit')]}));w.ui.again(panel);w.ui.again(panel);a.equal(panel.querySelectorAll('.finds-card').length,1);a.deepEqual(sticker(panel),['The Floor Stopped']);
+ const quiet=w.document.createElement('div');play(w,game('b'));w.ui.again(quiet);a.equal(quiet.children.length,0);
+ a.match(part('function showCup(','\nfunction syncCup('),/findsUI\.again\(\$\('cupPrizes'\)\)/);
 });
 test('Story pays once, and its result shows one card, under the button that carries on',()=>{
  const w=load(),r={id:'banquet',receipt:'r1',won:true},save={results:{banquet:{spoons:[true,true,false],attempts:1}}};w.ui.story(r,save);a.equal(w.prog.earned,30);a.equal(w.prog.matches,0);

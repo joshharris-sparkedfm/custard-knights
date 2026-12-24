@@ -6502,7 +6502,7 @@ function drawHonours(){
   e.face=Math.PI*.5-.16+(400-spots[i].x)*.001+Math.PI*back+(quiet?0:(strut?.48:.16)*Math.sin(t*(strut?3.5:1.35)+i));
   if(e.sulk&&!e.trying){const s=CKPodium.sulk(t,i,spots[i].x>400?1:-1,quiet);e.bowRespect=s.bow;e.glance=s.glance;e.guardLock=.52;e.face=s.face+Math.PI*back;}
   // Putting a new pose on is the end of any sulk.
-  else if(e.honour||e.trying)CKCollectionArt.bend(e,t,quiet);
+  else if(e.honour||e.trying){CKCollectionArt.bend(e,t,quiet);e.lean=n>2?.65:0;}
  }
  const posed=liveCast()&&CKArmour.prepare(honoursCast,t,true,{mounted:()=>'',winner:e=>(e.honour||e.trying)&&!CKCollectionArt.calm(e),beat:combatBeat});
  px.clearRect(0,0,c.width,c.height);

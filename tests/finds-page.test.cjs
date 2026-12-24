@@ -180,7 +180,7 @@ test('when the old prizes run out the wardrobe names the next one on the shelf',
 test('every victory pose stays on its plinth, and holds one still moment when stillness is asked for',()=>{
  const root={Math};root.globalThis=root;vm.createContext(root);vm.runInContext(read('game/collection-art.js'),root);const A=root.CKCollectionArt,r=10,feet=.7;
  const run=(pose,t,still)=>{let m=[1,0,0,1,0,0];const mul=n=>{m=[m[0]*n[0]+m[2]*n[1],m[1]*n[0]+m[3]*n[1],m[0]*n[2]+m[2]*n[3],m[1]*n[2]+m[3]*n[3],m[0]*n[4]+m[2]*n[5]+m[4],m[1]*n[4]+m[3]*n[5]+m[5]]},keep=[];
-  const c=new Proxy({},{get:(o,k)=>({translate:(x,y)=>mul([1,0,0,1,x,y]),rotate:q=>mul([Math.cos(q),Math.sin(q),-Math.sin(q),Math.cos(q),0,0]),scale:(x,y)=>mul([x,0,0,y,0,0]),transform:(...n)=>mul(n),save:()=>keep.push(m),restore:()=>{m=keep.pop()}})[k]||(()=>{}),set:()=>true});
+  const c=new Proxy({},{get:(o,k)=>({translate:(x,y)=>mul([1,0,0,1,x,y]),rotate:q=>mul([Math.cos(q),Math.sin(q),-Math.sin(q),Math.cos(q),0,0]),scale:(x,y)=>mul([x,0,0,y,0,0]),transform:(...n)=>mul(n),save:()=>keep.push(m),restore:()=>{m=keep.pop()},createRadialGradient:()=>({addColorStop(){}})})[k]||(()=>{}),set:()=>true});
   a.equal(A.act(c,{pose,id:0},r,t,still,feet),true,pose);return [[0,0],[-1.2,-1.2],[1.2,-1.2],[0,-3.3]].map(([x,y])=>[m[0]*x*r+m[2]*(y+feet)*r+m[4],m[1]*x*r+m[3]*(y+feet)*r+m[5]-feet*r].map(v=>v/r))};
  for(const l of Object.values(F.LOOKS).filter(l=>l[0]==='pose')){
   let moved=0;for(let t=0;t<12;t+=.04)for(const [i,[x,y]] of run(l[1],t,false).entries()){a.ok(Math.abs(x)<2.3,l[1]+' reaches sideways to '+x);a.ok(y<.8,l[1]+' goes through the floor at '+t+': '+y);a.ok(y>-4.95,l[1]+' leaves the picture');if(i===3)moved=Math.max(moved,Math.hypot(x,y+3.3))}

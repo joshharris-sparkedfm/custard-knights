@@ -36,13 +36,15 @@ const swell=(k,a,b,c,d)=>soft((k-a)/(b-a))-soft((k-c)/(d-c));
 const POSE={
  // Tips over, pours, and stands back up, short and stout.
  teapot:[1.6,(c,r,p)=>{const k=p*.3%1;c.rotate(.4*swell(k,.12,.3,.62,.8)+.02*Math.sin(p*19)*swell(k,.3,.36,.58,.62));}],
- // Goes down flat and lands in the middle of its own spot, so nobody beside it is hit. Then a puff of flour.
- floursack:[2,(c,r,p)=>{const k=p*.2%1,u=Math.min(1,k/.12),d=k<.12?u*u:1-soft((k-.6)/.2),land=(k-.12)/.2;
+ // Goes down flat and lands in the middle of its own spot. With a full stage it lands a little to the left, where the room is.
+ floursack:[2,(c,r,p,e)=>{const k=p*.2%1,u=Math.min(1,k/.12),d=k<.12?u*u:1-soft((k-.6)/.2),land=(k-.12)/.2;
   c.save();c.fillStyle='#1d0d1a';c.globalAlpha=.3*d;c.beginPath();c.ellipse(0,-r*.05,r*1.6,r*.3,0,0,Math.PI*2);c.fill();
   // The cloud stands well above somebody lying down, or nobody would see it.
-  if(land>0&&land<1){c.fillStyle='#fff4dc';c.globalAlpha=.95*(1-land*land);for(const [x,s,h] of [[-1.75,.52,.3],[-1.15,.7,.9],[-.4,.8,1.25],[.4,.78,1.35],[1.15,.7,.95],[1.8,.5,.35]]){const q=r*s*(.45+.75*land);c.beginPath();c.arc(x*r*(.75+land*.4),-r*h*(.35+land),q,0,Math.PI*2);c.fill();}}
+  if(land>0&&land<1)for(const [x,s,h] of [[-1.75,.6,.3],[-1.15,.85,.9],[-.4,1,1.25],[.4,.98,1.35],[1.15,.85,.95],[1.8,.6,.35]]){
+   const q=r*s*(.75+.7*soft(land)),px=x*r*(.75+land*.4),py=-r*h*(.55+land),g=c.createRadialGradient(px,py,q*.25,px,py,q);g.addColorStop(0,'#fff6e2');g.addColorStop(1,'#fff6e200');
+   c.globalAlpha=1-land*land;c.fillStyle=g;c.beginPath();c.arc(px,py,q,0,Math.PI*2);c.fill();}
   c.restore();
-  c.translate(-r*TALL*.48*d,-r*.5*d);c.rotate(1.5*d);}],
+  c.translate(-r*(TALL*.48+(e.lean||0))*d,-r*.5*d);c.rotate(1.5*d);}],
  // Somebody put the plate down too hard.
  jelly:[.14,(c,r,p)=>{const k=p%3,w=.2*Math.sin(k*10)*Math.exp(-k*.8);c.transform(1+w,0,.2*Math.sin(k*7.5+.6)*Math.exp(-k*.7),1-w,0,0);}],
  // Up, over, and butter side down. Then the right way up again, as if nothing had happened.
@@ -58,7 +60,7 @@ const POSE={
 // feet: how far below the middle of the knight the boots are drawn, as a share of r. The stages differ a little.
 // Whoever has only just put it on starts at the beginning. Friends never move in step.
 const at=(e,t,still)=>still?POSE[e.pose][0]:e.poseFrom!==undefined?Math.max(0,t-e.poseFrom):t+(e.id||0)%4*.37;
-function act(c,e,r,t,still,feet=FEET){if(!Object.hasOwn(POSE,e.pose||''))return false;c.translate(0,r*feet);POSE[e.pose][1](c,r,at(e,t,still));c.translate(0,-r*feet);return true;}
+function act(c,e,r,t,still,feet=FEET){if(!Object.hasOwn(POSE,e.pose||''))return false;c.translate(0,r*feet);POSE[e.pose][1](c,r,at(e,t,still),e);c.translate(0,-r*feet);return true;}
 // A stage with a live cast can also bend a back, and can keep a sword arm down for the poses that want both hands free.
 const calm=e=>['bow','floursack','jelly','toaster'].includes(e.pose);
 function bend(e,t,still){if(e.pose==='bow')e.bowRespect=1.15*swell(at(e,t,still)%2.8,.3,.6,.95,1.4);else if(!e.sulk||e.trying)e.bowRespect=0;}

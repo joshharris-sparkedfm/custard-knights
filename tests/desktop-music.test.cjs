@@ -1,6 +1,6 @@
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),os=require('node:os');
-const {createAssetHandler,resolveAsset}=require('../desktop/assets.cjs'),{createStage}=require('../scripts/package.cjs'),{source}=require('../audio/stream.js'),root=path.join(__dirname,'..');
+const {createAssetHandler,resolveAsset}=require('../desktop/assets.cjs'),{createStage,FILES,CHECKS}=require('../scripts/package.cjs'),{source}=require('../audio/stream.js'),root=path.join(__dirname,'..');
 const text=fs.readFileSync(path.join(root,'audio/soundtrack.js'),'utf8'),catalogue=JSON.parse(text.split('window.CK_SOUNDTRACK=')[1].split(';')[0]);
 const tunes=[...new Set(Object.values(catalogue).filter(Boolean))].map(f=>source(f,{protocol:'custard:'}));
 const ask=(handler,file,range)=>handler({url:'custard://game/'+file,method:'GET',headers:new Headers(range?{range}:{})});
@@ -25,7 +25,7 @@ test('a tune that is missing is written down once, and nothing else is let throu
 });
 test('a tune without a compressed copy stops the build instead of shipping silence',t=>{
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'ck-stage-'));t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
- const list=fs.readFileSync(path.join(root,'scripts','package.cjs'),'utf8').match(/for\(const file of \[([^\]]+)\]/)[1].match(/'[^']+'/g).map(s=>s.slice(1,-1));
+ const list=[...FILES,...CHECKS];
  for(const file of [...list,'sprites/a.js','vendor/a.js','game/a.js','audio/song.wav']){const to=path.join(dir,file);fs.mkdirSync(path.dirname(to),{recursive:true});fs.writeFileSync(to,file==='package.json'?'{}':'x');}
  fs.writeFileSync(path.join(dir,'package.json'),'{"name":"x"}');assert.throws(()=>createStage(dir),/No compressed copy of audio\/song\.wav/);assert.deepEqual(fs.readdirSync(path.join(dir,'build')),[]);
  fs.mkdirSync(path.join(dir,'audio','stream'));fs.writeFileSync(path.join(dir,'audio','stream','song.m4a'),'x');const {stage}=createStage(dir);

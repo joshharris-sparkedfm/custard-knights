@@ -14,7 +14,7 @@
   return (days===0?'today':days===1?'yesterday':th(d.getDate())+' '+d.toLocaleDateString('en-GB',{month:'long'})+(d.getFullYear()===now.getFullYear()?'':' '+d.getFullYear()))+' at '+time;
  }
  const WORDS={
-  older:s=>['An older save stepped in',`Your newest save was damaged, so this is the one from ${when(s.savedAt)}. The damaged file is still in the save folder.`],
+  older:s=>['An older save stepped in',`Your newest save could not be read, so this is the one from ${when(s.savedAt)}. Nothing in the save folder has been thrown away.`],
   damaged:()=>['Your save cannot be read','Every copy of your progress on this PC is damaged, so this is a fresh start. The damaged files are still in the save folder. Keep them safe.'],
   newer:()=>['This save is from a newer game','Update Custard Knights to carry on with it. This version leaves that save alone, so what you win here will not be added to it.'],
   locked:()=>['Your save is busy','Another program has hold of your save file, so it could not be read. Quit, wait a minute and start the game again. The file has not been changed.'],
@@ -25,14 +25,14 @@
  const full=make('input',{type:'checkbox',id:'cFull'}),saved=make('p',{className:'note',id:'pcSaved'}),said=make('p',{className:'note',id:'pcSaid'});
  said.setAttribute('role','status');
  const button=(id,text,go)=>make('button',{id,type:'button',className:'btn',textContent:text,onclick:go});
- const open=which=>()=>shell.open(which).then(ok=>{said.textContent=ok?'':'Windows could not open that folder.';});
- const part=make('section',{id:'thisPC'},
-  make('h3',{textContent:'This PC'}),
-  make('label',{className:'check'},full,' Full screen (F11 does the same)'),
-  saved,
-  make('div',{className:'row'},button('pcCrashes','Open crash folder',open('crashes')),button('pcSaves','Open save folder',open('saves'))),
-  make('p',{className:'note',textContent:'If the game falls over, it writes down why in the crash folder. Nothing is sent to anyone.'}),
-  said);
+ const open=which=>shell.open(which).then(ok=>{said.textContent=ok?'':'Windows could not open that folder.';});
+ // One short row under the two columns, sharing their widths. One column on a narrow window.
+ const half='display:flex;flex-direction:column;gap:8px';
+ const part=make('section',{id:'thisPC',style:'grid-column:1/-1;display:grid;grid-template-columns:subgrid;gap:8px normal;margin-top:-22px'},
+  make('h3',{textContent:'This PC',style:'grid-column:1/-1'}),
+  make('div',{style:half},make('label',{className:'check'},full,' Full screen (F11 does the same)'),saved),
+  make('div',{style:half},make('div',{className:'row'},button('pcCrashes','Open crash folder',()=>open('crashes'))),
+   make('p',{className:'note',textContent:'If the game falls over, it writes down why in there. Nothing is sent to anyone.'}),said));
  $('settings')?.querySelector('.tuning')?.append(part);
 
  async function refresh(){

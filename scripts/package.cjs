@@ -4,13 +4,14 @@ const root=path.resolve(__dirname,'..');
 // Two flavours of the Windows app. The ordinary one keeps the self checks that
 // tests/desktop-acceptance.cjs drives. 'store' is what a shop would be given: the
 // same game without those files or switches. node scripts/package.cjs --store
+const FILES=['index.html','art/keyart/home.webp','art/app/icon-192.png','art/app/icon-180.png','app.webmanifest',
+ 'desktop/main.cjs','desktop/menu.cjs','desktop/save-folder.cjs','desktop/crashes.cjs','desktop/preload.cjs','desktop/bridge.cjs','desktop/savefile.cjs','desktop/window-place.cjs','desktop/platform.cjs','desktop/assets.cjs','desktop/recovery.cjs','desktop/icon.png'];
 const CHECKS=['desktop/checks.cjs','desktop/acceptance.cjs','desktop/online-smoke.cjs','desktop/faction-smoke.cjs'];
 function createStage(project=root,{store=false}={}){
  const build=path.join(project,'build');fs.mkdirSync(build,{recursive:true});
  const stage=fs.mkdtempSync(path.join(build,'stage-'));
  try{
-  for(const file of ['index.html','art/keyart/home.webp','art/app/icon-192.png','art/app/icon-180.png','app.webmanifest',
-   'desktop/main.cjs','desktop/menu.cjs','desktop/save-folder.cjs','desktop/crashes.cjs','desktop/preload.cjs','desktop/bridge.cjs','desktop/savefile.cjs','desktop/window-place.cjs','desktop/platform.cjs','desktop/assets.cjs','desktop/recovery.cjs','desktop/icon.png',...(store?[]:CHECKS)]){
+  for(const file of [...FILES,...(store?[]:CHECKS)]){
    const target=path.join(stage,file);fs.mkdirSync(path.dirname(target),{recursive:true});
    fs.copyFileSync(path.join(project,file),target);
   }
@@ -99,4 +100,4 @@ async function packageMac(arch=process.argv.includes('--intel')?'x64':'arm64'){
  return app;
 }
 if(require.main===module)(process.argv.includes('--mac')?packageMac():packageWindows()).catch(error=>{console.error(error);process.exitCode=1;});
-module.exports={createStage,trimLanguages,nameCrashHelper,seal,packageWindows,packageMac};
+module.exports={FILES,CHECKS,createStage,trimLanguages,nameCrashHelper,seal,packageWindows,packageMac};

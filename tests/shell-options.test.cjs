@@ -34,7 +34,7 @@ test('Settings gains a This PC part whose switch follows the window',async()=>{
  const box=a.id('cFull');assert.equal(box.type,'checkbox');assert.equal(box.checked,true);
  box.checked=false;await box.hear.change();assert.deepEqual(a.calls,[['fullscreen',false]]);
  a.state.fullscreen=true;a.hear.resize();await a.wait();assert.equal(box.checked,true,'F11 is noticed too');
- await a.id('pcCrashes').onclick();await a.id('pcSaves').onclick();assert.deepEqual(a.calls.slice(1),[['open','crashes'],['open','saves']]);
+ await a.id('pcCrashes').onclick();assert.deepEqual(a.calls.slice(1),[['open','crashes']]);
 });
 test('everything in it is a plain button or tick box, so a pad already knows how to reach it',()=>{
  for(const e of app().id('thisPC').all())assert.ok(['section','h3','label','input','p','div','button'].includes(e.tag),e.tag);

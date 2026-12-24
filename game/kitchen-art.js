@@ -110,8 +110,10 @@ function larderBack(c){
  }
  // Lamps and the oven, upside down in the shine.
  c.globalCompositeOperation='screen';
- for(const x of BARRELS){c.fillStyle=fade(c,0,160,0,300,[0,'rgba(255,176,88,.42)'],[1,'rgba(255,150,70,0)']);c.beginPath();c.ellipse(x,200,20,98,0,0,7);c.fill()}
- c.fillStyle=fade(c,0,470,0,640,[0,'rgba(255,146,70,.62)'],[1,'rgba(255,120,60,0)']);c.beginPath();c.ellipse(640,540,58,104,0,0,7);c.fill();
+ c.globalCompositeOperation='source-over';
+ const shine=(x,y,rx,ry,k)=>{c.save();c.translate(x,y);c.scale(rx,ry);c.fillStyle=glow(c,0,0,1,[0,'rgba(255,138,48,'+k+')'],[.45,'rgba(255,128,52,'+k*.55+')'],[1,'rgba(255,120,60,0)']);c.fillRect(-1,-1,2,2);c.restore()};
+ for(const x of BARRELS)shine(x,196,34,92,.5);
+ shine(640,500,250,120,.34);shine(640,520,74,118,.66);
  c.globalCompositeOperation='source-over';c.lineCap='round';
  for(let i=0;i<64;i++){
   const x=90+1100*hash(i),y=180+540*hash(i+50),r=40+150*hash(i+90),a=hash(i+20)*TAU,n=.25+.7*hash(i+70);
@@ -153,7 +155,8 @@ let past=null,pastKey='',mist=null;
 function puff(){
  if(mist)return mist;
  mist=document.createElement('canvas');mist.width=256;mist.height=96;const c=mist.getContext('2d');
- for(let i=0;i<9;i++){const x=50+156*hash(i+2),y=52+22*(hash(i+5)-.5),r=26+16*hash(i+8);c.fillStyle=glow(c,x,y,r,[0,'rgba(214,222,255,.42)'],[.6,'rgba(190,202,250,.20)'],[1,'rgba(180,194,250,0)']);c.fillRect(0,0,256,96)}
+ // Long and thin, or it looks like somebody with a torch.
+ for(let i=0;i<22;i++){const u=hash(i+2),r=30+22*hash(i+8);c.save();c.translate(44+168*u,50+20*(hash(i+5)-.5)*Math.sin(u*Math.PI));c.scale(1,.30);c.fillStyle=glow(c,0,0,r,[0,'rgba(196,206,250,.17)'],[1,'rgba(180,194,250,0)']);c.fillRect(-r,-r,r*2,r*2);c.restore()}
  return mist;
 }
 function beyondRoof(q,w,h,left,top,cw,ch){
@@ -236,9 +239,11 @@ function tick(g){
  }
  bits=bits.filter(p=>p.life>0&&p.x>-60&&p.x<1340&&p.y>40&&p.y<860);
  if(s.ham){const v=Math.hypot(s.ham.vx,s.ham.vy);if(v>34)skid(g,'ham',s.ham.x,s.ham.y+10,v,34,dt)}
+ // Nobody can stop, so everybody leaves a line behind them.
+ if(k.ice)for(const e of g.ents||[]){const v=Math.hypot(e.vx||0,e.vy||0);if(!e.dead&&v>120)skid(g,'k'+e.id,e.x,e.y+e.r*.5,v*.8,16,dt)}
  for(const a of s.sliders||[])skid(g,a.id,a.x,a.y+a.r*.4,Math.hypot(a.vx,a.vy),18,dt);
  for(const q of trail){if(q.hot<g.clock-.05)q.on=false;if(!q.on)q.left-=dt}
- trail=trail.filter(q=>q.left>0).slice(-24);
+ trail=trail.filter(q=>q.left>0).slice(-30);
  for(const h of ghosts){
   h.age+=dt;
   if(h.kind==='slide'){
@@ -262,6 +267,9 @@ art.leave=function(g,b){
 // The armour has to pose them before it can draw them.
 art.cast=g=>{if(!kit(g))return[];tick(g);return ghosts.map(h=>h.b)};
 // ---------- on the floor ----------
+// The weathercock and the ham are there from the first minute, at home until somebody needs them, and are cleared away while the
+// cards are on the table.
+const away=s=>!!root.CKHorde?.logs?.(s),joint=(s,k)=>s.ham||{x:k.ham.at[0],y:k.ham.at[1],vx:0,vy:0,spin:0};
 function disc(c,x,y,rx,ry,a){
  c.save();c.translate(x,y);c.scale(rx,ry);c.fillStyle=glow(c,0,0,1,[0,'rgba(10,4,22,'+a+')'],[.55,'rgba(12,5,24,'+a*.62+')'],[1,'rgba(12,5,24,0)']);c.fillRect(-1,-1,2,2);c.restore();
 }
@@ -283,32 +291,34 @@ function roofFloor(c,s,k,t){
  washing(c,434,566,96,t,0);washing(c,706,848,96,t,1);
  // Two sugars, a clean towel, and mind the hen.
  for(const q of k.gates){disc(c,q.x+4,q.y+10,82,44,.5);if(!cell(c,TOWEL,q.x,q.y,152)){c.fillStyle='#f3a3a0';c.fillRect(q.x-60,q.y-40,120,80)}}
- const [x,y]=k.wind.cock,ready=s.phase==='attack'&&s.wave>1&&!s.wind?.cd,rose=ready?'rgba(255,207,107,'+(.55+.25*Math.sin(t*4))+')':'rgba(214,224,255,.28)';
- disc(c,x+8,y+6,62,30,.62);ring(c,x,y+2,48,.55,rose,4);
- c.save();c.translate(x,y+2);c.scale(1,.55);c.strokeStyle=rose;c.lineWidth=3;for(let i=0;i<8;i++){const a=i*TAU/8,l=i%2?9:15;c.beginPath();c.moveTo(Math.cos(a)*48,Math.sin(a)*48);c.lineTo(Math.cos(a)*(48+l),Math.sin(a)*(48+l));c.stroke()}c.restore();
+ const [x,y]=k.wind.cock,ready=s.phase==='attack'&&!s.wind?.cd,rose=ready?'rgba(255,207,107,'+(.55+.25*Math.sin(t*4))+')':'rgba(214,224,255,.28)';
+ if(!away(s)){
+  disc(c,x+8,y+6,62,30,.62);ring(c,x,y+2,48,.55,rose,4);
+  c.save();c.translate(x,y+2);c.scale(1,.55);c.strokeStyle=rose;c.lineWidth=3;for(let i=0;i<8;i++){const a=i*TAU/8,l=i%2?9:15;c.beginPath();c.moveTo(Math.cos(a)*48,Math.sin(a)*48);c.lineTo(Math.cos(a)*(48+l),Math.sin(a)*(48+l));c.stroke()}c.restore();
+ }
  // Her shadow is the honest part. It says where she is going to be, and how soon.
  for(const b of flock(s))if(b.chute>0){
   const most=k.chute[b===s.boss?'boss':b.type]||3,near=1-b.chute/most,r=b.r*(1.5+.5*near);disc(c,b.x,b.y+b.r*.5,r*1.5,r*.72,.42+.5*near);
   if(b.chute<=k.chute.reach)ring(c,b.x,b.y+b.r*.5,r*1.25,.5,'rgba(255,221,140,.9)',3.4);
  }
 }
-function iceFloor(c,s,t){
+function iceFloor(c,s,k,t){
  c.save();c.lineCap='round';c.lineJoin='round';
  for(const q of trail){
   if(q.pts.length<2)continue;const a=Math.min(1,q.left/1.6);
   for(const [o,w,tone] of q.wide>20?[[-9,3.2,.62],[9,3.2,.62],[0,16,.15]]:[[-4,2,.55],[4,2,.55]]){c.strokeStyle='rgba(240,251,255,'+a*tone+')';c.lineWidth=w;c.beginPath();for(const [x,y] of q.pts)c.lineTo(x,y+o*.6);c.stroke()}
  }
  c.restore();
- const h=s.ham;
- if(h){disc(c,h.x+5,h.y+13,58,25,.62);if(s.phase==='attack'&&Math.hypot(h.vx,h.vy)<20){c.setLineDash([16,11]);c.lineDashOffset=-t*24;ring(c,h.x,h.y+8,58,.52,'rgba(255,221,140,'+(.42+.22*Math.sin(t*4))+')',4);c.setLineDash([])}}
+ const h=joint(s,k);
+ if(!away(s)){disc(c,h.x+5,h.y+13,58,25,.62);if(s.phase==='attack'&&Math.hypot(h.vx,h.vy)<20){c.setLineDash([16,11]);c.lineDashOffset=-t*24;ring(c,h.x,h.y+8,58,.52,'rgba(255,221,140,'+(.42+.22*Math.sin(t*4))+')',4);c.setLineDash([])}}
  for(const a of ghosts)if(a.kind==='slide')disc(c,a.b.x+3,a.b.y+a.b.r*.6,a.b.r*1.5,a.b.r*.62,.6);
 }
-art.floor=function(c,g,t){const s=g.horde,k=kit(g);if(!k)return;still=!t;if(k.trick==='wind')roofFloor(c,s,k,t);else if(k.trick==='ice')iceFloor(c,s,t)};
+art.floor=function(c,g,t){const s=g.horde,k=kit(g);if(!k)return;still=!t;if(k.trick==='wind')roofFloor(c,s,k,t);else if(k.trick==='ice')iceFloor(c,s,k,t)};
 // ---------- standing on it ----------
 art.props=function(g){
- const k=kit(g),s=g.horde;if(!k)return[];
- if(k.trick==='wind'&&s.wind)return[{own:true,kind:'cock',hp:1,x:k.wind.cock[0],y:k.wind.cock[1]}];
- if(k.trick==='ice'&&s.ham)return[{own:true,kind:'ham',hp:1,x:s.ham.x,y:s.ham.y}];
+ const k=kit(g),s=g.horde;if(!k||away(s))return[];
+ if(k.trick==='wind')return[{own:true,kind:'cock',hp:1,x:k.wind.cock[0],y:k.wind.cock[1]}];
+ if(k.trick==='ice'){const h=joint(s,k);return[{own:true,kind:'ham',hp:1,x:h.x,y:h.y}]}
  return[];
 };
 // Five ways round are modelled. The other three are those in a mirror.
@@ -320,7 +330,7 @@ art.prop=function(c,g,p){
   c.restore();return;
  }
  if(p.kind==='ham'){
-  const h=g.horde.ham,v=Math.hypot(h.vx,h.vy),[i,f]=eight(h.spin*1.1),D=136,hop=still?0:Math.min(5,v*.012)*Math.abs(Math.sin(h.spin*2.4));
+  const h=joint(g.horde,kit(g)),v=Math.hypot(h.vx,h.vy),[i,f]=eight(h.spin*1.1),D=136,hop=still?0:Math.min(5,v*.012)*Math.abs(Math.sin(h.spin*2.4));
   if(!cell(c,9+i,p.x,p.y-.162*D-hop+8,D,f)){c.fillStyle='#e07c70';c.beginPath();c.ellipse(p.x,p.y-16,46,28,0,0,7);c.fill()}
  }
 };

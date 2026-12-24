@@ -9,7 +9,7 @@ from mathutils import Matrix
 out=root/'build/chapel/kitchens'
 out.mkdir(parents=True,exist_ok=True)
 only=[int(a) for a in sys.argv[sys.argv.index('--')+1:] if a.isdigit()] if '--' in sys.argv else []
-sc.cycles.samples=40;sc.cycles.max_bounces=7;sc.cycles.transparent_max_bounces=8;sc.render.threads=8
+sc.cycles.samples=40;sc.cycles.max_bounces=7;sc.cycles.transparent_max_bounces=8;sc.render.threads_mode='FIXED';sc.render.threads=6
 sc.render.film_transparent=True;sc.render.image_settings.color_mode='RGBA'
 sc.render.resolution_x=sc.render.resolution_y=320;sc.render.resolution_percentage=100
 sc.world.color=(.16,.17,.27)
@@ -21,6 +21,7 @@ copper=mat('Weathered copper','d9803a',.62,.3);leafgold=mat('Gold leaf','ffc04a'
 fat=mat('Ham fat','ffe2cf',0,.4);bone=mat('Bone','fff4dc',0,.45);clove=mat('Clove','4a1c14',0,.5);paper=mat('Butcher paper','ffffff',0,.75)
 rope=mat('String','e9cf9c',0,.8);sausage=mat('Sausage','c04a36',0,.3);rind=mat('Rind','e8932c',0,.42);curd=mat('Cheese','ffcf55',0,.4)
 snow=mat('Snow','eef8ff',0,.75);frost=mat('Frost','bfe6f7',0,.3)
+q=frost.node_tree.nodes.get('Principled BSDF').inputs;q['Emission Color'].default_value=(.30,.68,.92,1);q['Emission Strength'].default_value=.42 # Light goes through an icicle, right down to the point.
 pan=mat('Copper pan','c9682f',.7,.26)
 def clear():
  for o in list(sc.objects):bpy.data.objects.remove(o,do_unlink=True)
@@ -270,16 +271,18 @@ def cheese():
  for i in range(6):a=i*.62+3.35;snowcap(.86*cos(a),.86*sin(a),.86,.17,.12,.07,i)
 def iceblock():
  a=bpy.data.materials.new('Ice');a.use_nodes=True;s=a.node_tree.nodes.get('Principled BSDF').inputs
- s['Base Color'].default_value=(.42,.80,1,1);s['Roughness'].default_value=.12;s['Alpha'].default_value=.40;s['Emission Color'].default_value=(.35,.75,1,1);s['Emission Strength'].default_value=.16
- # One of last year's hens. She will be fine.
- ball(0,.05,.62,.46,.40,.44,linen);ball(.08,-.08,1.1,.30,.27,.29,linen)
+ s['Base Color'].default_value=(.22,.66,1,1);s['Roughness'].default_value=.08;s['Alpha'].default_value=.34;s['Emission Color'].default_value=(.10,.50,1,1);s['Emission Strength'].default_value=.30
+ # One of last year's hens. She will be fine. Orange, or nobody would ever see her in there.
+ ball(0,.05,.58,.50,.40,.44,coral);ball(.08,-.08,1.02,.33,.27,.29,coral);ball(0,-.24,.50,.33,.18,.28,linen)
  for d in (-1,1):
-  ball(.08+d*.12,-.33,1.16,.065,.04,.075,lace);ball(.08+d*.11,-.365,1.15,.034,.02,.038,ink);ball(d*.44,-.03,.66,.13,.2,.24,stripe)
- mesh('Beak',[(.08,-.52,1.02),(-.02,-.3,1.08),(.18,-.3,1.08),(.08,-.3,.94)],[(0,2,1),(0,3,2),(0,1,3),(1,2,3)],[honey],soft=False)
- for i in range(3):ball(.0+.09*i,-.02,1.42+.04*(i==1),.075,.06,.11,red)
+  ball(.08+d*.14,-.35,1.09,.105,.05,.125,lace);ball(.08+d*.12,-.40,1.08,.05,.024,.06,ink)
+  if d<0:ball(-.55,-.10,.96,.13,.12,.28,coral) # She got as far as knocking.
+  else:ball(.48,-.03,.60,.14,.2,.25,coral)
+ mesh('Beak',[(.08,-.55,.91),(-.05,-.3,.98),(.21,-.3,.98),(.08,-.3,.82)],[(0,2,1),(0,3,2),(0,1,3),(1,2,3)],[honey],soft=False)
+ for i in range(3):ball(-.01+.09*i,-.16,1.31+.05*(i==1),.08,.06,.11,red)
  bpy.ops.mesh.primitive_cube_add(size=1,location=(0,0,.86));o=finish(a);o.scale=(1.62,1.3,1.66)
  bpy.ops.object.transform_apply(location=False,scale=True);b=o.modifiers.new('Bevel','BEVEL');b.width=.09;b.segments=4
- snowcap(0,0,1.66,.84,.70,.20,2.1)
+ snowcap(0,.14,1.68,.80,.46,.11,2.1)
  for x,l in [(-.7,.42),(-.45,.25),(.36,.34),(.68,.5)]:
   bpy.ops.mesh.primitive_cone_add(vertices=14,radius1=0,radius2=.09,depth=l,location=(x,-.66,1.68-l/2));smooth(finish(frost))
  for i in range(9):snowcap(-.86+.215*i,-.66+.06*(i%2),.0,.17,.13,.10+.05*(i%3),i)

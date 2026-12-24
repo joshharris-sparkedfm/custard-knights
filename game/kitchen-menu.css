@@ -4,6 +4,7 @@
 #kitchens .kitchenHead{display:flex;align-items:center;justify-content:space-between;gap:16px}
 #kitchens h2{margin:0;font:400 clamp(28px,4.6vw,60px)/1 "Lilita One",sans-serif;color:#fff0d4;letter-spacing:-.01em;-webkit-text-stroke:0;text-shadow:0 3px 8px #170919}
 #kitchens .btn{font:400 clamp(17px,1.5vw,22px)/1.2 "Lilita One",sans-serif;min-height:44px;min-width:88px;border:1px solid #c79259;color:#fff3d6;background:linear-gradient(#563135,#311a25);border-radius:9px;padding:.5em 1.1em;box-shadow:0 3px #170d13;text-shadow:none}
+#kitchens .kitchenHead .btn{flex:none;width:auto;margin:0}
 #kitchens .kitchenRow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(10px,1.9vw,26px)}
 #kitchens .kitchenCard{position:relative;display:flex;flex-direction:column;min-height:44px;padding:0;text-align:left;cursor:pointer;color:#fff3dc;font:inherit;background:linear-gradient(#4a2934,#2c1622);border:2px solid #b27a45;border-radius:16px;box-shadow:0 5px #150a12,0 16px 34px #0c040c99;overflow:hidden;transition:transform .16s cubic-bezier(.2,1.4,.4,1),border-color .16s,box-shadow .16s}
 #kitchens .kitchenView{display:block;aspect-ratio:16/10;width:100%;background:#1a1024 0 0/300% 100% no-repeat;box-shadow:inset 0 -1px #0e0610;transition:filter .2s}

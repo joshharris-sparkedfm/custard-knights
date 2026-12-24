@@ -32,7 +32,7 @@ const LIST={
  },
  shoulder:{
   id:'shoulder',name:'The Cold Shoulder',line:'Nobody can stop. Including the ham.',cooks:[[520,196],[760,196],[1130,690]],open:5,trick:'ice',floor:'ice',music:'frost',
-  oven:[640,440],bell:[740,300],
+  oven:[640,440],bell:[800,290],
   sites:[{kind:'wall',x:430,y:440,face:[-1,0]},{kind:'wall',x:850,y:440,face:[1,0]},{kind:'cannon',x:640,y:300},{kind:'trap',x:300,y:337},{kind:'trap',x:1010,y:440},{kind:'trap',x:300,y:543}],
   gates:[
    {name:'top left',x:79,y:270,board:[262,196],side:122,way:[1,0],spread:[0,12],legs:[],post:[470,372],step:[-14,0],rest:[[470,340],[470,340],[470,340],[470,340]],ward:[0,150,560,430]},

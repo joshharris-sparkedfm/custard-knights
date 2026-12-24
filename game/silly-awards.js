@@ -47,11 +47,18 @@
   }
   if(last)last.last=true;return rows;
  }
- // Every knight gets a different title. People choose before bots.
- function award(knights,deeds){
+ // Every knight gets a different title. People choose before bots. A title somebody has had waits behind one they have not:
+ // had is how often each has been won on this PC. Only the order changes. Every title still has to be earned.
+ function award(knights,deeds,had){
+  const seen=id=>Number.isInteger(had?.[id])&&had[id]>0?had[id]:0;
   const rows=profile(knights,deeds),max=k=>Math.max(0,...rows.map(r=>r[k])),marks={bonks:max('bonks'),deaths:max('deaths'),walk:max('walk'),still:Math.min(...rows.map(r=>r.walk))};
   const claims=[];
-  for(const r of rows)for(const t of TITLES){const hit=t.when(r,marks);if(hit)claims.push({r,t,size:hit[0],why:hit[1],order:t.rank+Math.min(9,hit[0])+(r.human?30:0)})}
+  for(const r of rows){
+   const earned=[];for(const t of TITLES){const hit=t.when(r,marks);if(hit)earned.push([t,hit])}
+   // Counted from the one they have had least today, or after fifty brawls every title would be as old as the next.
+   const real=earned.filter(([t])=>t.id!=='hat').map(([t])=>seen(t.id)),least=real.length?Math.min(...real):0;
+   for(const [t,hit] of earned)claims.push({r,t,size:hit[0],why:hit[1],order:t.rank+Math.min(9,hit[0])+(r.human?30-Math.min(80,Math.max(0,seen(t.id)-least)*28):0)});
+  }
   claims.sort((a,b)=>b.order-a.order||b.size-a.size||a.r.id-b.r.id);
   const out=new Map(),used=new Set();
   for(const c of claims)if(!out.has(c.r.id)&&!used.has(c.t.id)){out.set(c.r.id,{id:c.t.id,name:c.t.name,why:c.why});used.add(c.t.id)}

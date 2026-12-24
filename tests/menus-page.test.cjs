@@ -73,12 +73,15 @@ test('one of anything in the results table is one, in every mode',()=>{
 test('your own row says why you got the silly title, and nobody else is explained',()=>{
  const d=desk(),ents=[{id:0,name:'You',human:1,score:4,walk:200},{id:1,name:'Sir Loin',score:2,walk:90},{id:2,name:'Earl Grey',score:0,walk:20}],saved={};
  for(const e of ents){const li=d.$('board').appendChild(new Node('li'));li.innerHTML='<span>1</span><span></span><span></span><span></span><span></span>';li.children[2].textContent=e.name}
- const c={...d,G:{ents,mode:'ffa',mapKey:'courtyard',map:{name:'Castle Courtyard'},winners:[ents[0]],roundId:'r1',deeds:[{t:1,byId:1,victimId:0,src:'sword'}]},isMine:e=>!!e.human,cfg:{length:180},NAMES:['Sir Loin','Earl Grey'],CKLedger:L,CKAwards:A,localStorage:{getItem:k=>saved[k]??null,setItem:(k,v)=>{saved[k]=v}}};
+ const c={...d,G:{ents,mode:'ffa',mapKey:'courtyard',map:{name:'Castle Courtyard'},winners:[ents[0]],roundId:'r1',deeds:[{t:1,byId:1,victimId:0,src:'sword'}]},isMine:e=>!!e.human,cfg:{length:180},NAMES:['Sir Loin','Earl Grey'],NET:{role:null},CKLedger:L,CKAwards:A,localStorage:{getItem:k=>saved[k]??null,setItem:(k,v)=>{saved[k]=v}}};
  vm.createContext(c);const before=new Set(Object.keys(c));vm.runInContext(between('function writeLedger(','\n// A court portrait'),c);c.writeLedger(ents);
  const rows=d.$('board').children,won=A.award(ents,c.G.deeds);
  for(const [i,li] of rows.entries()){const t=won.get(ents[i].id);a.equal(li.all('i')[0].textContent,t.name);a.deepEqual(li.all('em').map(n=>n.textContent),i?[]:[t.why],ents[i].name)}
  a.ok(won.get(0).why);a.equal(d.$('ledgerLine').textContent.startsWith('First mark in the ledger: 4 KOs'),true);
  a.deepEqual(Object.keys(c).filter(k=>!before.has(k)),['writeLedger'],'nothing may leak out of the function');
+ // The next round is just the same, so it hands out something new. In a room everybody gets what the host would give.
+ const again=id=>{for(const li of rows)li.children[2].textContent='x';c.G.roundId=id;c.writeLedger(ents);return rows[0].all('i')[0].textContent};
+ a.notEqual(again('r2'),won.get(0).name);c.NET.role='client';a.equal(again('r3'),won.get(0).name);
 });
 test('the ledger seals won titles in wax with their names, and paints every rival',()=>{
  const d=desk(),won=[A.TITLES[1],A.TITLES[9]],table=L.normalize({v:1,rounds:1,wins:{ffa:1},titles:{[won[0].id]:1,[won[1].id]:3},rivals:{'Earl Grey':{you:1,them:4},'Sir Loin':{you:3,them:1}}}),faces=[];

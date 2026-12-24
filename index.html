@@ -6977,7 +6977,7 @@ function tallySofa(){
 function writeLedger(roster){
  $('ledgerLine').hidden=true;
  if(G.horde||G.campaign||G.practice)return;
- const deeds=G.deeds||[],titles=G.finalWord?.titles||CKAwards.award(G.ents.map(e=>({id:e.id,name:e.name,human:!!e.human,score:e.score,parries:e.parries,walk:e.walk})),deeds);
+ const deeds=G.deeds||[],titles=G.finalWord?.titles||CKAwards.award(G.ents.map(e=>({id:e.id,name:e.name,human:!!e.human,score:e.score,parries:e.parries,walk:e.walk})),deeds,NET.role?null:CKLedger.read(localStorage).titles);
  [...$('board').children].forEach((li,i)=>{const t=titles.get(roster[i].id),s=document.createElement('small'),n=document.createElement('i');s.className='silly';n.textContent=t.name;n.title=t.why;s.append(n);li.children[2].append(s);if(isMine(roster[i])){const why=document.createElement('em');why.textContent=t.why;s.append(why);}});
  const mine=G.ents.filter(isMine);if(!mine.length)return;
  const bot=id=>{const e=G.ents[id];return e&&!e.human&&NAMES.includes(e.name)?e.name:null;},met=[];

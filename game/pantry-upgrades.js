@@ -8,61 +8,61 @@
 const dish=(id,name,kind,say,o={})=>Object.freeze({id,name,kind,say:Object.freeze([].concat(say)),max:[].concat(say).length,bonus:[].concat(say)[0],rare:0,good:'',...o});
 const LIST=Object.freeze([
  // The first thirteen keep their places. Saves and pictures from before Beta 149 count on the order.
- dish('crust','Iron crust','oven',['Barricades take 6 more pecks.','6 more pecks again.','And another 6 pecks.'],{part:'wall',extra:6,good:'wood'}),
- dish('cream','Double cream','oven',['Cannons hold 5 more buns.','5 more buns again.'],{part:'cannon',extra:5,good:'crowd'}),
- dish('jam','Bramble pie','oven',['Pie traps go off 3 more times.','3 more times again.'],{part:'trap',extra:3,good:'crowd'}),
+ dish('crust','Iron crust','oven',['Barricades take 6 more pecks.','Barricades take another 6 pecks.','And another 6. They are mostly iron now.'],{part:'wall',extra:6,good:'wood'}),
+ dish('cream','Double cream','oven',['Cannons hold 5 more buns.','Cannons hold another 5 buns.'],{part:'cannon',extra:5,good:'crowd'}),
+ dish('jam','Bramble pie','oven',['Pie traps go off 3 more times.','Pie traps go off another 3 times.'],{part:'trap',extra:3,good:'crowd'}),
  dish('brew','Quick brew','luck','Knocked out? You are back 2s sooner.',{good:'life'}),
- dish('bricks','Baked bricks','oven',['The oven takes 12 more pecks.','12 more pecks again.'],{good:'oven'}),
+ dish('bricks','Baked bricks','oven',['The oven takes 12 more pecks.','The oven takes another 12 pecks.'],{good:'oven'}),
  dish('toffee','Sticky toffee','oven','Every pie trap leaves hens slow and sticky.'),
- dish('pepper','Cracked pepper','oven',['Cannons fire faster and hold 4 more.','Faster still, and 4 more again.'],{part:'cannon',extra:4,good:'crowd'}),
+ dish('pepper','Cracked pepper','oven',['Cannons fire faster and hold 4 more.','Cannons fire faster still and hold 4 more.'],{part:'cannon',extra:4,good:'crowd'}),
  dish('apron','Spare aprons','luck','Knocked out? You are back 1s sooner.',{good:'life'}),
  dish('pin','Rolling pin','knight','Block, then Swing, sends hens flying.'),
- dish('crumbs','Crumb trail','luck',['3 more wood after every wave.','3 more wood again.'],{good:'wood'}),
+ dish('crumbs','Crumb trail','luck',['3 more wood after every wave.','Another 3 wood after every wave.'],{good:'wood'}),
  dish('glaze','Hot glaze','oven','Barricades burn any hen that pecks them.'),
- dish('leftovers','Leftovers','oven',['The oven mends by 3 after every wave.','3 more again.'],{good:'oven'}),
- dish('mustard','Hot mustard','knight',['You hit bosses harder.','Harder still.'],{good:'boss'}),
+ dish('leftovers','Leftovers','oven',['The oven mends by 4 after every wave.','It mends by another 4.'],{good:'oven'}),
+ dish('mustard','Hot mustard','knight',['You hit bosses harder.','You hit bosses harder still.'],{good:'boss'}),
  // Knights.
  dish('slick','Buttered heels','knight',['Dash to leave a custard slick. Hens skid.','Longer slicks. They last longer too.','Skidding hens take a bonk.'],{show:true,dash:true,good:'crowd'}),
- dish('spoon','The big spoon','knight',['Every third swing throws a giant spoon.','It flies further and hits harder.','The spoon comes back.'],{show:true,good:'crowd'}),
+ dish('spoon','The big spoon','knight',['Every third swing throws a giant spoon.','The spoon flies further and hits harder.','The spoon comes back.'],{show:true,good:'crowd'}),
  dish('pud','Rolling pudding','knight',['Hold Swing to bowl a pudding at hens.','A much bigger pudding.','Two puddings.'],{show:true,good:'crowd'}),
- dish('peas','Pea shield','knight',['Block to spit peas at hens.','Twice the peas.'],{show:true}),
- dish('crois','Loyal croissant','knight',['A croissant circles you and bonks hens.','Two croissants.','Three croissants.'],{show:true}),
+ dish('peas','Pea shield','knight',['Block to spit peas at hens.','You spit twice the peas.'],{show:true}),
+ dish('crois','Loyal croissant','knight',['A croissant circles you and bonks hens.','Two croissants circle you.','Three croissants. You are a café now.'],{show:true}),
  dish('oops','Jam surprise','knight',['Knocked-out knights go off like doughnuts.','A bigger bang, and you are back 1s sooner.'],{show:true,good:'life'}),
  dish('buns','Hot buns','knight',['Dash through hens to set their tails alight.','The fire spreads to their friends.'],{show:true,dash:true,good:'crowd'}),
  dish('cake','Pancake day','knight',['Block just in time to flatten hens near you.','Pancakes for the whole street.'],{show:true,good:'boss'}),
  dish('ginger','Biscuit double','knight',['Dash to leave a biscuit you. Hens peck that.','Two biscuits, and they last longer.'],{show:true,dash:true,good:'life'}),
  dish('onion','Onion breath','knight',['Hens near you well up and slow down.','They smell it from further off.'],{show:true,good:'life'}),
- dish('burp','Pardon me','knight',['Getting hurt makes you burp. Hens go flying.','So does a clumsy block.'],{show:true,good:'life'}),
- dish('cherry','Cherry on top','knight',['Every 18 bonks, a giant cherry drops on hens.','Every 12 bonks.'],{show:true,good:'boss'}),
+ dish('burp','Pardon me','knight',['Getting hurt makes you burp. Hens go flying.','A clumsy block makes you burp too.'],{show:true,good:'life'}),
+ dish('cherry','Cherry on top','knight',['Every 18 bonks, a giant cherry drops on hens.','A cherry drops every 12 bonks instead.'],{show:true,good:'boss'}),
  dish('twice','Twice baked','knight','Knocked out? Pop straight up, once a wave.',{show:true,rare:2,good:'life'}),
  dish('sherb','Sherbet rush','knight',['Bonk 4 in a hurry to fizz: fast feet, harder hits.','You fizz for much longer.'],{show:true,lock:'dishes'}),
  // The kitchen.
  dish('twin','Double barrel','oven','Cannons fire two buns at once.',{show:true,rare:1,good:'crowd'}),
  dish('corn','Popcorn shells','oven',['Cannon buns burst into popcorn.','Twice the popcorn.'],{show:true,good:'crowd'}),
- dish('gas','Oven trouble','oven',['The oven burps fire at hens on its doorstep.','It burps further, more often.'],{show:true,good:'oven'}),
+ dish('gas','Oven trouble','oven',['The oven burps fire at hens on its doorstep.','The oven burps further, and more often.'],{show:true,good:'oven'}),
  dish('boing','Springy pies','oven','Traps boing nearby hens back to the gate.',{show:true,good:'oven'}),
- dish('rise','Self-raising flour','oven',['One broken barricade rises again each wave.','Every broken one does.'],{show:true,good:'wood'}),
+ dish('rise','Self-raising flour','oven',['One broken barricade rises again each wave.','Every broken barricade rises again.'],{show:true,good:'wood'}),
  dish('honey','Honey floor','oven',['A sticky patch in every lane slows hens.','Bigger, stickier patches.'],{show:true,good:'oven'}),
- dish('kettle','Angry kettle','oven',['The kettle shrieks every 15s. Hens freeze.','Every 10s.'],{show:true,rare:1,good:'oven',lock:'ten'}),
+ dish('kettle','Angry kettle','oven',['The kettle shrieks every 15s. Hens freeze.','The kettle shrieks every 10s instead.'],{show:true,rare:1,good:'oven',lock:'ten'}),
  // Helpers.
  dish('cook','Auntie Dough','help',['An extra cook. Mends walls, whacks hens.','Auntie works twice as fast.'],{show:true,rare:1,good:'wood'}),
  dish('brenda','Brenda','help',['A trained hen. She pecks for our side now.','Brenda brings her sister.','The whole book club.'],{show:true}),
- dish('steve','Steve’s shift','help',['Once a wave, Steve flattens the busiest lane.','Twice a wave.'],{show:true,rare:2,good:'oven'}),
- dish('staff','Staff training','help','Your helpers can do all your tricks too.',{show:true,rare:1,needs:'helpers'}),
+ dish('steve','Steve’s shift','help',['Once a wave, Steve flattens the busiest lane.','Steve comes through twice a wave.'],{show:true,rare:2,good:'oven'}),
+ dish('staff','Staff training','help','Your helpers can do all your tricks too.',{show:true,rare:2,needs:'helpers'}),
  // Luck and money.
  dish('coupon','Coupons','luck','Everything costs 1 less wood.',{good:'wood'}),
  dish('golden','Golden hen','luck','One gold hen a wave. Bonk her for 4 wood.',{show:true,good:'wood',lock:'two'}),
- dish('tart','Jam tarts','luck',['Bonked hens may drop a tart. Eat it for a heart.','A lot more tarts.'],{show:true,good:'life'}),
+ dish('tart','Jam tarts','luck',['Bonked hens may drop a tart. Eat it for a heart.','Bonked hens drop a lot more tarts.'],{show:true,good:'life'}),
  dish('tips','Tip jar','luck','8 bonks without a scratch earns 1 wood. Up to 4 a wave.',{good:'wood'}),
  dish('nose','Chef’s nose','luck','Rare dishes turn up more often.',{rare:1}),
- dish('bank','Savings bun','luck','Every 4 wood you save earns 1 more. Up to 5.',{good:'wood'}),
+ dish('bank','Savings bun','luck','Every 3 wood you save earns 1 more. Up to 5.',{good:'wood'}),
  // Bargains. The bad half is always written on the card.
  dish('chilli','Ghost chilli','dare','Every swing hits twice as hard.',{bad:'You have one heart less.',good:'boss'}),
- dish('flock','All you can eat','dare','5 more wood every wave.',{bad:'A quarter more hens.'}),
+ dish('flock','All you can eat','dare','7 more wood after every wave.',{bad:'A quarter more hens.'}),
  dish('big','Third helpings','dare','You grow. Huge reach, heavy hits.',{bad:'Too big to dash.',show:true,rare:1,good:'boss'}),
- dish('cheap','Cheap bricks','dare','15 wood, right now.',{bad:'The oven takes 10 fewer pecks.'}),
+ dish('cheap','Cheap bricks','dare','20 wood, right now.',{bad:'The oven takes 10 fewer pecks.'}),
  dish('lucky','Pot luck','dare','A surprise rare dish.',{bad:'It costs the oven 8 pecks now.',lock:'special'}),
- dish('bite','Big appetite','dare','Every 7 bonks mends a heart.',{bad:'Knocked out? Back 1s later.',good:'life'})
+ dish('bite','Big appetite','dare','Every 5 bonks mends a heart.',{bad:'Knocked out? Back 1s later.',good:'life'})
 ]);
 const byId=Object.freeze(Object.fromEntries(LIST.map((d,i)=>[d.id,Object.freeze({...d,index:i})])));
 // Two or three dishes that make something of their own. The cards say so before you commit.
@@ -192,7 +192,7 @@ function take(s,id,free=false){
  const before=made(s).length;
  if(s.offer?.wave===s.wave)s.passed=s.offer.ids.filter(x=>x!==id);
  s.picks[s.wave]=got.id;settle(s,got.id);
- if(id==='cheap')s.wood=Math.min(1000,s.wood+15);
+ if(id==='cheap')s.wood=Math.min(1000,s.wood+20);
  return {...got,took:id,level:level(s,got.id),made:made(s).length>before?made(s).filter(c=>c.of.includes(got.id)).at(-1):null};
 }
 // Nothing taken. A crew that has finished every dish there is still has the break written down.
@@ -203,7 +203,7 @@ function refuse(s){
 // For tests and the balance runs: hand a crew a dish without a break to do it in.
 function grant(s,id){
  if(!byId[id]||level(s,id)>=byId[id].max)return false;
- let w=-1;while(s.picks[w])w--;s.picks[w]=id;settle(s,id);if(id==='cheap')s.wood+=15;return true;
+ let w=-1;while(s.picks[w])w--;s.picks[w]=id;settle(s,id);if(id==='cheap')s.wood+=20;return true;
 }
 // Every pick from wave 2 up to the break being saved, in order: slick,,wood,crois. An empty place is a break with nothing taken.
 const write=s=>Array.from({length:s.wave-2},(_,i)=>s.picks[i+2]||'').join();

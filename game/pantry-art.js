@@ -114,14 +114,14 @@ function lines(c,text,most){
 }
 
 /* ---- The menu cards ---- */
-const cards=new Map(),TAIL=30;
+const cards=new Map(),TOP=30; // Room above a card for its ribbon.
 function card(s,r,sharp,least=0){ // least: the smallest type anybody should be asked to read, in court pixels.
  const type=Math.min(28,Math.max(24.5,least));
  const d=P.byId[r.id],p=P.promise(s,r.id),key=[r.id,p.level,p.makes.map(q=>q.id),p.pairs.map(q=>q.id),r.w,r.h,sharp,type.toFixed(1),root.document.fonts?.check?.('20px "Lilita One"')].join('/');
  if(cards.has(key))return cards.get(key);
  if(cards.size>24)cards.clear();
- const w=r.w,h=r.h,v=canvas(Math.ceil((w+24)*sharp),Math.ceil((h+TAIL+24)*sharp)),c=v.getContext('2d'),k=KINDS[d.kind],rare=d.rare===2,bad=d.kind==='dare';
- c.scale(sharp,sharp);c.translate(w/2+12,h/2+12);c.lineJoin=c.lineCap='round';
+ const w=r.w,h=r.h,v=canvas(Math.ceil((w+24)*sharp),Math.ceil((h+TOP+24)*sharp)),c=v.getContext('2d'),k=KINDS[d.kind],rare=d.rare===2,bad=d.kind==='dare';
+ c.scale(sharp,sharp);c.translate(w/2+12,h/2+12+TOP);c.lineJoin=c.lineCap='round';
  const x=-w/2,y=-h/2;
  c.fillStyle='#12060e70';c.beginPath();c.roundRect(x+3,y+7,w,h,15);c.fill();
  const paper=c.createLinearGradient(0,y,0,y+h);paper.addColorStop(0,rare?'#fff3bd':'#fff4df');paper.addColorStop(1,rare?'#ffd977':bad?'#f3cdbd':'#f2d9b4');
@@ -144,10 +144,10 @@ function card(s,r,sharp,least=0){ // least: the smallest type anybody should be 
  words(c,d.name+(p.level>1?' '+p.level:''),0,y+106,29,bad?'#8a1230':'#3a1424',0,w-18);
  font(c,type);
  let rows=lines(c,d.say[p.level-1],w-20).map(t=>[t,'#4a2432']);if(d.bad)rows=[...rows,...lines(c,d.bad,w-20).map(t=>[t,'#c0143a'])];
- const step=Math.min(type*1.1,(h-126)/rows.length),top=y+121+(h-126-step*rows.length)/2+step/2;
+ const step=Math.min(type*1.1,(h-126)/rows.length),top=y+121+(h-126-step*rows.length)*.3+step/2; // High on the card: knights stand on the bottom of it.
  rows.forEach(([t,fill],i)=>words(c,t,0,top+i*step,Math.min(type,step*.99),fill,0,w-16));
- if(p.makes.length){ // A ribbon off the bottom edge.
-  const yy=h/2+10;c.fillStyle='#ffd23f';c.strokeStyle=ink;c.lineWidth=3.4;c.beginPath();c.moveTo(-w/2-7,yy-17);c.lineTo(w/2+7,yy-17);c.lineTo(w/2-3,yy);c.lineTo(w/2+7,yy+17);c.lineTo(-w/2-7,yy+17);c.lineTo(-w/2+3,yy);c.closePath();c.fill();c.stroke();
+ if(p.makes.length){ // A ribbon over the top edge, where nobody's helmet can hide the good news.
+  const yy=-h/2-9;c.fillStyle='#ffd23f';c.strokeStyle=ink;c.lineWidth=3.4;c.beginPath();c.moveTo(-w/2-7,yy-17);c.lineTo(w/2+7,yy-17);c.lineTo(w/2-3,yy);c.lineTo(w/2+7,yy+17);c.lineTo(-w/2-7,yy+17);c.lineTo(-w/2+3,yy);c.closePath();c.fill();c.stroke();
   words(c,'Makes '+p.makes[0].name+'!',0,yy+1,22,'#4a1424',0,w-14);
  }
  cards.set(key,v);return v;
@@ -169,7 +169,7 @@ function menu(c,g,t,least=0){
   const on=hot.has(r.id),v=card(s,r,sharp,least),k=(on?1.045:1)*(1+(t?.1*Math.sin(Math.PI*u):0));
   c.save();c.translate(r.x,r.y-(on?6:0)-(1-u)*60);if(t)c.rotate((1-u)*(i-1||.6)*.5);c.scale(k*Math.max(.05,u),k);
   if(on){c.fillStyle='#ffe58a';c.globalAlpha=t?.6+.25*Math.sin(t*7):.75;c.beginPath();c.roundRect(-r.w/2-7,-r.h/2-7,r.w+14,r.h+14,20);c.fill();c.globalAlpha=1}
-  c.drawImage(v,-r.w/2-12,-r.h/2-12,v.width/sharp,v.height/sharp);
+  c.drawImage(v,-r.w/2-12,-r.h/2-12-TOP,v.width/sharp,v.height/sharp);
   if(P.byId[r.id].rare===2&&t)for(let j=0;j<4;j++){const q=(t*.7+j/4)%1,[a,b]=spot(j*1.9+Math.floor(t*.7+j/4)*2.1,112);spark(c,a*.95,b*1.02,8*Math.sin(q*Math.PI),'#fff8d8')}
   c.restore();
  });
@@ -215,8 +215,9 @@ function pastry(c,s,k,e,t,back){
  for(let i=0;i<k.crois;i++){const a=s.time*N.turn+i/k.crois*TAU+e.id;if(Math.sin(a)<0!==back)continue;
   c.save();c.translate(e.x+Math.cos(a)*r,e.y+Math.sin(a)*r*.8-14);c.save();c.globalAlpha=.35;c.fillStyle=ink;c.beginPath();c.ellipse(0,25,15,5,0,0,TAU);c.fill();c.restore();c.rotate(t?a*2.2:0);c.scale(.66,.66);c.lineJoin=c.lineCap='round';ICONS.crois(kit(c));c.restore()}
 }
-function floor(c,g,t,least=0){
- menu(c,g,t,least);
+// The menu goes over the honey and under the knights.
+function floor(c,g,t,least=0){ground(c,g,t);menu(c,g,t,least)}
+function ground(c,g,t){
  const s=g.horde,f=s.larder;if(!f)return;const k=W.look(s),N=W.N;
  if(k.honey)for(const [i,y] of W.lanes.entries())puddle(c,'honey',N.honey.x,y+4,W.at(N.honey.r,k.honey),i,'#ffb526','#a85f0c','#fff0b0');
  for(const q of f.floor){
@@ -326,7 +327,10 @@ function dress(c,b,g,motion){
    c.restore();
   }
   if(b.pal==='gold'&&t)for(let i=0;i<4;i++){const q=(t*1.3+i/4)%1,[a,d]=spot(i*2.2+t*2,r*1.7);spark(c,a,-r*.6+d*.7,7*Math.sin(q*Math.PI),'#fff8c8')}
-  if(b.wed){c.save();c.translate(-r*.2,-r*2.5);c.scale(1.5,1.5);k.p('M-16 12C-12 -6 12 -6 16 12Z','#ffffffcc',2);k.o(0,-2,4,4,'#ff9ac0',2);c.restore()}
+  if(b.wed){ // Top hat, and tin cans on strings.
+   for(let i=0;i<3;i++){const x=-r*(1.6+i*.62),y=r*(.72+(i%2)*.2)-(t?Math.abs(Math.sin(t*17+i*2.1))*r*.4:0);k.p(`M${-r} ${-r*.5}Q${(x-r)/2} ${y-r*.05} ${x} ${y}`,null,3,'#fff3d2');c.save();c.translate(x,y);c.rotate(t?Math.sin(t*13+i*1.7)*.7:0);k.r(-9,-11,18,22,3,'#c9d2e4',3);k.r(-9,-5,18,10,0,['#e0304e','#4f8fd0','#ffb526'][i],0);c.restore()}
+   c.save();c.translate(r*.42,-r*1.42);c.rotate(-.14);c.scale(1.2,1.2);k.p('M-13 0L-15 -29H15L13 0Z','#3b2547');k.r(-13.6,-9,27.2,7,0,'#e0304e',0);k.o(0,0,22,5.4,'#3b2547');c.restore();
+  }
   if(b.pal==='steve'&&motion){c.globalAlpha=.5;c.strokeStyle='#fff3d2';c.lineWidth=6;for(let i=0;i<5;i++){const y=-r*1.7+i*r*.5;c.beginPath();c.moveTo(-r*1.3-i%2*24,y);c.lineTo(-r*2.6-i%3*30,y);c.stroke()}}
   c.restore();return;
  }

@@ -15,26 +15,26 @@ const N=Object.freeze({
  pud:{speed:345,life:[1.25,1.5,1.5],r:[30,46,46],hurt:[2,3,3],push:760,burst:3},
  peas:{every:[.42,.21],speed:560,far:360,hurt:1,mush:3},
  crois:{r:76,turn:3.3,hurt:1,again:.6,push:260},
- oops:{r:[135,190],hurt:[3,5],push:900},
+ oops:{r:[135,190],hurt:[3,4],push:900},
  buns:{life:3.3,every:.8,hurt:1,r:44,catch:92},
  cake:{r:[185,300],hurt:[1,2],stun:1.5},
  ginger:{hp:7,life:[3,5],lure:215,most:4,burst:3},
  onion:{r:[122,182],every:1.1,hurt:1},
- burp:{r:[180,225],push:1250,stun:.8,rest:1.1},
+ burp:{r:[180,225],push:1250,stun:1,rest:1.1,hurt:1},
  cherry:{every:[18,12],r:122,hurt:4,boss:3,fall:.72,cream:5},
  sherb:{need:4,within:3.2,life:[5,9]},
  corn:{r:112,most:[3,6],hurt:1},
- gas:{every:[7.5,5],r:[205,265],hurt:2,push:900,far:1010,wide:74},
+ gas:{every:[8,5.5],r:[205,265],hurt:2,push:900,far:1010,wide:74},
  boing:{r:116,push:1500},
  rise:{wait:2.2,share:.5},
  honey:{r:[50,68],x:640},
  kettle:{every:[15,10],stun:1.35},
- cook:{mend:[3,1.5],whack:[1.7,.85],speed:[150,235],hurt:1},
- brenda:{speed:195,hurt:1,every:.8,pie:5.5,blast:78,bang:2},
+ cook:{mend:[4,2],whack:[2.1,1.1],speed:[150,235],hurt:1},
+ brenda:{speed:195,hurt:1,every:.92,pie:5.5,blast:78,bang:2},
  steve:{speed:780,hurt:5,r:66,push:1100},
  golden:{wood:4,stay:12,speed:222},
  tart:{every:[11,5],life:9},
- tips:{every:8,most:4},bite:{every:7},bank:{per:4,most:5},
+ tips:{every:8,most:4},bite:{every:5},bank:{per:3,most:5},
  blow:{chilli:2,big:1},salute:21
 });
 const at=(list,n)=>Array.isArray(list)?list[Math.min(n,list.length)-1]:list;
@@ -96,7 +96,7 @@ function install(kit){
   const all=k.made.has('tummy'),r=all?1400:at(N.burp.r,k.burp);
   sound('bash');sound('slip');show(s,'burp',e.x,e.y,all?.9:.5,{r:all?760:r});used(s,'burp');
   float(e.x,e.y-72,all?'BUUURP!':['Pardon me!','Better out than in.','Excuse me!'][(e.score||0)%3],mint);
-  blast(s,e,r,0,e,N.burp.push,N.burp.stun);
+  blast(s,e,r,N.burp.hurt,e,N.burp.push,N.burp.stun);
  }
  function pancakes(g,s,k,e){
   const r=at(N.cake.r,k.cake);sound('blob');used(s,'cake');show(s,'ring',e.x,e.y,.4,{r,tint:'#ffd98a'});

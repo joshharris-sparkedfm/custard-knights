@@ -33,7 +33,7 @@ const HOUSE=Object.freeze([
  {id:'pin',name:'Rolling pin',bonus:'Bashes send hens far',night:true},
  {id:'crumbs',name:'Crumb trail',bonus:'+3 wood every wave',night:true},
  {id:'glaze',name:'Hot glaze',bonus:'Walls burn attackers',night:true},
- {id:'leftovers',name:'Leftovers',bonus:'Oven mends 3 a wave',night:true},
+ {id:'leftovers',name:'Leftovers',bonus:'Oven mends 4 a wave',night:true},
  {id:'mustard',name:'Hot mustard',bonus:'Hit bosses harder',night:true}
 ]);
 const RECIPES=pantry?pantry.LIST:HOUSE;
@@ -407,8 +407,8 @@ function tick(s,dt){
  s.completed=s.wave;s.shots.length=0;
  for(const p of s.sites)p.fuel=0;
  if(s.wave===(s.night?NIGHT_LAST:LAST)){s.phase='won';return 'won'}
- pay(s,(s.wave%5===0?10:lean(s)?lean(s).break:5)-(s.kindling?1:0));pay(s,3*level(s,'crumbs')+5*level(s,'flock'),true);s.kindling=null;s.wave++;
- if(has(s,'leftovers'))s.oven.hp=Math.min(s.oven.max,s.oven.hp+3*level(s,'leftovers'));
+ pay(s,(s.wave%5===0?10:lean(s)?lean(s).break:5)-(s.kindling?1:0));pay(s,3*level(s,'crumbs')+7*level(s,'flock'),true);s.kindling=null;s.wave++;
+ if(has(s,'leftovers'))s.oven.hp=Math.min(s.oven.max,s.oven.hp+4*level(s,'leftovers'));
  s.phase='build';s.time=recipes(s).length?30:20;
  return 'build';
 }

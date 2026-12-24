@@ -152,6 +152,11 @@ function warnings(s){
   if(b.state!=='air')body(b);
   if(b.mark&&b.state!=='rush')out.push([b.mark.x,b.mark.y,LANDS+12,LANDS*.66+12]);
  }
+ // A lane is a row of round patches. A ring is one.
+ for(const m of globalThis.CKBossActs?.marks(s)||[]){
+  if(m.kind==='ring'){if(!m.shade)out.push([m.x,m.y,m.r,m.r]);continue}
+  for(let d=0;d<m.len;d+=m.w*1.4)out.push([m.x+cos(m.a)*d,m.y+sin(m.a)*d,m.w,m.w]);
+ }
  return out;
 }
 function covers(zones,x,y){
@@ -233,7 +238,7 @@ function dizzy(c,x,y,r,t,weight,still){
  c.restore();
 }
 /* ---------- a hen going home ---------- */
-const FIELDS=['type','chickSkin','broodQueen','broodBoss','color','kit','r','face'];
+const FIELDS=['type','chickSkin','bare','broodQueen','broodBoss','color','kit','r','face'];
 // Only the plain facts of the bird travel, so every screen can throw the same one.
 function parcel(b){const o={};for(const k of FIELDS)if(b[k]!=null)o[k]=b[k];return o}
 // She turns to the room on her way past, because the face is the best part.

@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs'),vm=require('node:vm');
 const rules=require('../game/horde.js');
 const ctx={CKHorde:rules,Image:class{}};
-vm.runInNewContext(fs.readFileSync(require.resolve('../game/oven-watch.js'),'utf8'),ctx);
+for(const f of ['boss-acts','oven-watch'])vm.runInNewContext(fs.readFileSync(require.resolve('../game/'+f+'.js'),'utf8'),ctx);
 function rehearsal(kind,options={}){
  const g={ents:Array.from({length:4},(_,id)=>({id,human:id===0?1:0,hitSet:[]})),grid:[]};
  ctx.CKWatch.reset(g,136);
@@ -167,13 +167,13 @@ test('last scrap of durability still delivers both paid trap or cannon charges',
  }
 });
 
-test('a last hit by hot iron ends the charge without a false stun prompt',()=>{
+test('hot iron stops a charge and opens the boss up, but leaves the last crumb for a person',()=>{
  const {s,p,advance}=rehearsal('wall');
  p.hp=3;
- s.boss={...rules.BOSSES[5],hp:2,x:p.x+34,y:p.y,r:45,face:Math.PI,walk:0,state:'rush',timer:.4,rushed:[]};
+ const b=s.boss={...rules.BOSSES[5],hp:2,max:44,x:p.x+34,y:p.y,r:45,face:Math.PI,walk:0,state:'rush',timer:.4,rushed:[]};
  advance(1);
- assert.equal(s.boss,null);assert.equal(s.kills,1);
- assert.equal(s.message,'Sergeant Peck retreats!');assert.equal(p.fuel,0);
+ assert.equal(s.boss,b);assert.equal(b.hp,1);assert.equal(s.kills,0);
+ assert.equal(s.message,'Beak stuck! Strike now.');assert.ok(b.stun>2);assert.equal(p.fuel,0);
 });
 
 test('a simultaneous oven hit does not hide a live boss warning',()=>{
@@ -181,7 +181,7 @@ test('a simultaneous oven hit does not hide a live boss warning',()=>{
  const b=hen(0);b.x=s.oven.x+12;b.y=s.oven.y;
  s.boss={...rules.BOSSES[15],x:884,y:410,r:55,state:'tell',timer:1,walk:0,special:7};
  s.show=1;s.message='Dodge Motherclukka!';
- advance(1);assert.ok(s.heat>0);assert.equal(s.oven.hp,34);
+ advance(1);assert.ok(s.heat>0);assert.equal(s.oven.hp,35,'on Mild a hen only nibbles while a boss is up');
  assert.equal(s.message,'Dodge Motherclukka!');
  s.boss=null;b.cd=0;advance(1);assert.equal(s.message,'Hens at the oven!');
 });
@@ -304,7 +304,8 @@ test('a committed ram warns before hitting timber or the oven and cannot smash a
   advance(23);assert.equal(fixture.hp,fixture.max);
   if(kind==='broken')fixture.hp=0;
   advance(1);assert.equal(b.windTarget,null);
-  assert.equal(fixture.hp,kind==='broken'?0:fixture.max-4);
+  // One peck at the oven costs less on Mild. Timber is timber.
+  assert.equal(fixture.hp,kind==='broken'?0:fixture.max-(kind==='oven'?2:4));
   if(kind==='broken')assert.equal(s.oven.hp,36);
  }
 });

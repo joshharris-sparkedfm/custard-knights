@@ -3,7 +3,7 @@
 // for qa/bot-levels.cjs. The rules, the bots and the arenas are the page's own
 // source. Only drawing, sound and menus are left out.
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
-const games=['mass-battle','weapons','chaos','send-off','warnings','controls','input-aim','preferences','difficulty','bot-wits','team-marks','roster','seats','flock-fx','horde','hen-attacks','oven-watch'];
+const games=['mass-battle','weapons','chaos','send-off','warnings','controls','input-aim','preferences','difficulty','bot-wits','team-marks','roster','seats','flock-fx','horde','hen-attacks','boss-acts','oven-watch'];
 const seeded=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 // Stands in for the page, the canvas and the sound desk.
 const nothing=new Proxy(function(){},{get:(t,k)=>k===Symbol.toPrimitive?()=>0:k===Symbol.iterator?function*(){}:k==='length'?0:k==='then'?undefined:nothing,apply:()=>nothing,construct:()=>nothing,set:()=>true});

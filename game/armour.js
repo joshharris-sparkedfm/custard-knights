@@ -481,8 +481,8 @@ function outfit(e,mount,inspect,flock){
   if(mount==='bird')arr.length=0;
   else arr.push('rooster_saddle');
   const k=mount==='steve'?'steve':e.chickSkin,cock=k==='rooster'||k==='steve';
-  arr.push('bird_base',...(e.broodQueen?[]:[cock?'bird_rtail':'bird_tail']),k==='knight'?'bird_helm':cock?'bird_crest':'bird_comb');
-  if(mount==='bird'&&k==='knight')arr.push('bird_plate');
+  arr.push('bird_base',...(e.broodQueen?[]:[cock?'bird_rtail':'bird_tail']),k==='knight'&&!e.bare?'bird_helm':cock?'bird_crest':'bird_comb');
+  if(mount==='bird'&&k==='knight'&&!(e.bare>1))arr.push('bird_plate');
   if(mount==='bird'&&e.kit&&k!=='steve')arr.push('bird_scarf');
   if(k==='custard')arr.push('bird_custard');
   if(e.broodQueen)arr.push('bird_mother');
@@ -1326,7 +1326,9 @@ function incident(e,world){
 function coopPose(e,t,motion){
  // The floor projects local +Y up the screen, opposite to simulation Y.
  const face=e.face||0,heading=Math.atan2(-Math.sin(face)/.42,Math.cos(face))+PI/2;
- const root=pose(0,0,0,0,0,heading);
+ // Over it goes, wheels and all. It turns on its bottom edge, so slide it back under its own name as it falls.
+ const over=ease(e.tip||0)*1.45,side=sin(heading)<0?-1:1; // Always with its wheels towards the camera.
+ const root=over?times(pose(0,0,0,0,0,heading),pose(-side*1.5*sin(over),0,1.1*sin(over),0,side*over,0)):pose(0,0,0,0,0,heading);
  const stalled=e.stun>0,wind=stalled?0:ease(e.peckWind||0),strike=stalled?0:ease(e.peckStrike||0);
  const alarm=stalled||e.windTarget!=null||strike?0:clamp(e.signal||0);
  const dist=(e.walk||0)/.072;
@@ -1343,7 +1345,7 @@ function coopPose(e,t,motion){
  const head=pivot(ram,0,-.98,1.22,.59*sag-.23*wind+.17*strike,0,0);
  joints.set(head,80);
  joints.set(pivot(head,0,-1.48,1.179,.79*wind+.18*sag,0,0),112);
- const call=alarm?motion?sin(PI*alarm):1:0;
+ const call=Math.max(alarm?motion?sin(PI*alarm):1:0,e.agape||0);
  for(const sign of [-1,1]){
   const lift=call*1.18+.09*wind+.18*strike;
   joints.set(pivot(body,0,0,2.06,0,-sign*lift,0),sign<0?160:176);

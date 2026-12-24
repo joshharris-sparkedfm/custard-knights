@@ -455,8 +455,8 @@ function install(kit){
      if(o){b.skid.hit=true;o.stun=.55;o.nose=b.nose;o.skid={x:b.skid.x*.6,y:b.skid.y*.6,t:.3,hit:true};api.sound('bawk')}
     }
    }
-   // Some of them got out of bed cross.
-   if(p.born&&!b.woke&&!b.act&&!b.eggs&&root.CKKitchens.gone(root.CKKitchens.of(s.kitchen),b)>root.CKKitchens.of(s.kitchen).born&&!(b.chute>0)&&!(b.stun>0)){
+   // Some of them got out of bed cross. A big egg waits until she has hatched.
+   if(p.born&&!b.foe&&!b.woke&&!b.act&&!b.eggs&&root.CKKitchens.gone(root.CKKitchens.of(s.kitchen),b)>root.CKKitchens.of(s.kitchen).born&&!(b.chute>0)&&!(b.stun>0)){
     b.woke=1;const e=b.id%p.born===1&&mark(g,b,900);
     if(e)anger(s,b,e,true);
    }

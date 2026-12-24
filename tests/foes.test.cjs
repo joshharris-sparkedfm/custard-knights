@@ -443,6 +443,11 @@ test('they never turn cross, never bundle a knight and never take offence at bei
   o.run(9,(i,k)=>{top();if(how==='barge'){me.vx=k%120<60?330:-330;me.stun=0}me.hp=3;me.inv=0;for(const b of s.hens)if(b.act)did.add(b.act.kind)});return [...did]};
  for(const how of ['pile','barge','born']){a.ok(tricks('hen',how).length,'the old hens: '+how);for(const foe of ['piper','thief','overbaked','goose'])a.deepEqual(tricks(foe,how),[],foe+' '+how)}
 });
+test('on Extra hot a hen can get up cross, and one fresh out of a big egg has not used up her turn',()=>{
+ const cross=foe=>{const o=kitchen({heat:2,wave:12,seed:5}),{s,me}=o;s.menu=null;o.put(500,440);s.nextId+=(4-s.nextId%3)%3;const b=o.hen(foe,900,440,{lane:1,speed:0,cd:9,...(foe==='egg'?{fo:{step:1,t:.6,n:0}}:null)});a.equal(b.id%3,1);let got=0;
+  o.run(3,()=>{me.hp=3;if(foe==='egg'&&b.foe)a.ok(!b.woke,'still in her shell');got||=!b.foe&&b.act?.kind==='cross'});return got};
+ a.ok(cross('hen'));a.ok(cross('egg'));
+});
 test('barge into a crowd with a new hen at the front and the old hen behind her still takes offence',()=>{
  const o=kitchen({heat:1,wave:12,seed:5}),{me}=o;o.put(700,440);const p=o.hen('piper',716,440,{speed:0,cd:9}),h=o.hen('hen',716,446,{speed:0,cd:9});let oi=0;
  o.run(.3,()=>{me.vx=330;me.stun=0;oi||=h.act?.kind==='cross'});a.ok(oi,'Oi!');a.ok(!p.act);

@@ -226,6 +226,7 @@ test('each kitchen keeps its own best, under a key of its own that leaves the ol
  const first=JSON.parse(st.m[R.KEY]),more=JSON.parse(st.m[R.MORE]);a.deepEqual({...first,watches:1,seen:['a']},JSON.parse(old),'only the count of watches moved');
  a.deepEqual(Object.keys(more),['v','hightea','shoulder']);a.equal(more.v,1);a.deepEqual(Object.keys(more.hightea),['best','hot','extra']);a.deepEqual(more.hightea.extra[2],{wave:9,foes:50});a.equal(more.shoulder.best[0].wave,0);
  const t=R.read(st);a.equal(R.rows(t,2,'hightea')[2].wave,9);a.equal(R.rows(t,0)[0].wave,7);a.equal(R.rows(t,0,'bakehouse')[0].wave,7);a.equal(R.rows(t,0,'shoulder')[0].wave,0);a.equal(t.watches,2);
+ a.deepEqual(R.rows(t,2,'every').map(r=>r.wave),[0,0,9,0]);a.deepEqual(R.rows(t,0,'every').map(r=>r.wave),[7,0,0,0]);
  // The same watch never counts twice, whichever kitchen it says it was in.
  a.equal(mark(st,{id:'b',wave:12,kitchen:'shoulder'}).applied,false);a.equal(R.rows(R.read(st),0,'shoulder')[0].wave,0);
  // A Bakehouse watch afterwards leaves the second page alone.

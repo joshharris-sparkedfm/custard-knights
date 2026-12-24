@@ -7,7 +7,8 @@
  const HEATS=['best','hot','extra'];
  // The other kitchens keep a page of their own under a second key, so an older copy of the game never meets one.
  const MORE='ck-oven-records-2',KITCHENS=['hightea','shoulder'];
- const rows=(table,spice,kitchen)=>(!kitchen||kitchen==='bakehouse'?table:(table.more||others())[kitchen]||pages())[HEATS[spice]||'best'];
+ // Ask for 'every' and each size of crew gets its best from whichever kitchen that was in.
+ const rows=(table,spice,kitchen)=>kitchen==='every'?[0,1,2,3].map(i=>[undefined,...KITCHENS].map(k=>rows(table,spice,k)[i]).reduce((a,b)=>b.wave>a.wave||b.wave===a.wave&&b.foes>a.foes?b:a)):(!kitchen||kitchen==='bakehouse'?table:(table.more||others())[kitchen]||pages())[HEATS[spice]||'best'];
  const whole=(v,hi)=>Number.isInteger(v)&&v>=0&&v<=hi?v:0;
  const pages=raw=>Object.fromEntries(HEATS.map(k=>[k,[0,0,0,0].map((_,i)=>{const r=raw?.[k]?.[i];return {wave:whole(r?.wave,TOP),foes:whole(r?.foes,1e6)};})]));
  const others=raw=>Object.fromEntries(KITCHENS.map(k=>[k,pages(raw?.[k])]));

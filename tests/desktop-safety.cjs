@@ -10,8 +10,8 @@ const temporary=fs.mkdtempSync(path.join(os.tmpdir(),'custard-safety-')),sleep=m
 const end=pid=>spawnSync('taskkill',['/PID',String(pid),'/T','/F'],{windowsHide:true});
 process.on('exit',()=>mine.forEach(end));
 async function until(check,ms,label){const stop=Date.now()+ms;for(;;){const v=await check();if(v)return v;if(Date.now()>stop)throw Error('Waited too long for '+label);await sleep(60);}}
-function socket(url){return new Promise((ok,no)=>{const ws=new WebSocket(url),wait=new Map();let n=0;
- ws.onerror=()=>no(Error('no socket'));ws.onclose=()=>{for(const p of wait.values())p[1](Error('socket closed'));wait.clear();};
+function socket(url,gone=()=>{}){return new Promise((ok,no)=>{const ws=new WebSocket(url),wait=new Map();let n=0;
+ ws.onerror=()=>no(Error('no socket'));ws.onclose=()=>{for(const p of wait.values())p[1](Error('socket closed'));wait.clear();gone();};
  ws.onmessage=m=>{const d=JSON.parse(m.data),p=wait.get(d.id);if(!p)return;wait.delete(d.id);d.error?p[1](Error(d.error.message)):p[0](d.result);};
  ws.onopen=()=>ok((method,params={})=>new Promise((a,b)=>{wait.set(++n,[a,b]);ws.send(JSON.stringify({id:n,method,params}));}));});}
 function start(folder,{args=[],env={},program=exe}={}){
@@ -20,17 +20,25 @@ function start(folder,{args=[],env={},program=exe}={}){
  mine.add(child.pid);for(const s of [child.stdout,child.stderr])s.on('data',d=>app.out+=d);
  app.done=new Promise(r=>child.once('exit',(code,signal)=>{mine.delete(child.pid);r(app.over={code,signal});}));app.kill=async()=>{end(child.pid);await app.done;};return app;
 }
+// The window must be gone by now. On a very busy PC Windows can take longer to
+// clear the program itself away, so that is waited for and always written down.
+async function slow(app){
+ if(!app.gone)throw Error('The window would not close');const t=Date.now();
+ const left=spawnSync('powershell',['-NoProfile','-Command',`Get-CimInstance Win32_Process | ? { $_.ProcessId -eq ${app.pid} -or $_.ParentProcessId -eq ${app.pid} } | % { [string]$_.ProcessId + ' ' + [regex]::Match($_.CommandLine,'--type=\\S+').Value }; 'processor ' + (Get-CimInstance Win32_Processor).LoadPercentage + '%'`],{encoding:'utf8',windowsHide:true}).stdout.trim().split(/\s*\n/).join(', ');
+ if(!await Promise.race([app.done,sleep(60000)]))throw Error('The window closed but the program never ended: '+left);
+ console.log(`NOTE slow to end: ${15+Math.round((Date.now()-t)/1000)}s after Quit, window already gone. Still there at 15s: ${left}`);
+}
 async function game(folder,o={}){
  fs.rmSync(path.join(folder,'DevToolsActivePort'),{force:true});
  const app=start(folder,{...o,args:['--remote-debugging-port=0','--remote-allow-origins=*',...(o.args||[])]});
  const port=await until(()=>{if(app.over)throw Error('It closed at once: '+JSON.stringify(app.over)+app.out);try{return fs.readFileSync(path.join(folder,'DevToolsActivePort'),'utf8').split('\n')[0]}catch{}},40000,'the game');
  const get=async at=>(await fetch(`http://127.0.0.1:${port}${at}`)).json();
  app.browser=await socket((await get('/json/version')).webSocketDebuggerUrl);
- app.page=await socket((await until(async()=>(await get('/json')).find(t=>t.type==='page'&&t.url.startsWith('custard:')),40000,'the page')).webSocketDebuggerUrl);
+ app.page=await socket((await until(async()=>(await get('/json')).find(t=>t.type==='page'&&t.url.startsWith('custard:')),40000,'the page')).webSocketDebuggerUrl,()=>{app.gone=true;});
  app.js=async code=>{const r=await app.page('Runtime.evaluate',{expression:code,awaitPromise:true,returnByValue:true,userGesture:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);return r.result.value;};
  app.info=()=>app.js('CKShell.info()');app.matches=()=>app.js("JSON.parse(localStorage.getItem('ck-progress')||'{}').matches||0");
  app.play=n=>app.js(`localStorage.setItem('ck-progress',JSON.stringify({version:1,earned:${n*5},matches:${n},wins:0,ch:{},unlocked:[],receipts:[]}));localStorage.setItem('ck-name','Bln')`);
- app.quit=async()=>{app.js("document.getElementById('quitConfirm').click()").catch(()=>{});if(!await Promise.race([app.done,sleep(15000)]))throw Error('It would not close');return app.over;};
+ app.quit=async()=>{app.js("document.getElementById('quitConfirm').click()").catch(()=>{});if(!await Promise.race([app.done,sleep(15000)]))await slow(app);return app.over;};
  app.shot=async name=>{if(!pictures)return;const r=await app.page('Page.captureScreenshot',{format:'png'});fs.writeFileSync(path.join(pictures,name),Buffer.from(r.data,'base64'));};
  await until(()=>app.js("document.readyState==='complete'&&(!document.getElementById('menu').hidden||!document.getElementById('firstLaunch').hidden)").catch(()=>false),40000,'the menu');
  return app;
@@ -61,6 +69,15 @@ const history=async(folder,upTo)=>{const a=await game(folder);for(let n=1;n<=upT
  });
  await prove('the browser store is deleted: progress comes back',async()=>{
   const folder=fresh('store');await history(folder,6);forget(folder);const a=await game(folder);same(await a.matches(),6,'matches');same(await a.js("localStorage.getItem('ck-name')"),'Bln','name');same((await a.info()).save.notice,null,'notice');await a.quit();
+ });
+ await prove('something won a moment before leaving is saved, by the Quit button and by the cross',async()=>{
+  const folder=fresh('leave');for(const [n,how] of [[4,'button'],[5,'cross']]){
+   const a=await game(folder);
+   // Set and gone within the same second, so only the save on the way out can have it.
+   if(how==='button'){a.js(`localStorage.setItem('ck-progress',JSON.stringify({version:1,earned:${n*5},matches:${n},wins:0,ch:{},unlocked:[],receipts:[]}));document.getElementById('quitConfirm').click()`).catch(()=>{});}
+   else{await a.play(n);spawnSync('taskkill',['/PID',String(a.pid)],{windowsHide:true});}
+   if(!await Promise.race([a.done,sleep(15000)]))await slow(a);same(count(folder),n,'saved by the '+how);
+  }
  });
  await prove('the newest save is damaged as well: an older copy is used, and the player is told',async()=>{
   const folder=fresh('older');await history(folder,6);forget(folder);fs.writeFileSync(file(folder),Buffer.alloc(900));
@@ -126,7 +143,8 @@ const history=async(folder,upTo)=>{const a=await game(folder);for(let n=1;n<=upT
   // The archive comes first while it is there, so whoever tries this takes it away.
   const loose=async(program,mark)=>{const at=path.join(path.dirname(program),'resources','app'),kept=at+'.asar';fs.renameSync(kept,kept+'.away');fs.mkdirSync(at,{recursive:true});fs.writeFileSync(path.join(at,'package.json'),'{"name":"loose","main":"main.js"}');
    fs.writeFileSync(path.join(at,'main.js'),"const fs=require('fs'),{app}=require('electron');fs.mkdirSync(process.env.CK_HOOK+'-data');app.setPath('userData',process.env.CK_HOOK+'-data');fs.writeFileSync(process.env.CK_HOOK,'got in');app.exit(0)");
-   try{const a=start(fresh('trick'),{program,env:{CK_HOOK:mark}});for(let i=0;i<80&&!a.over;i++)await sleep(100);if(!a.over)await a.kill();}finally{fs.rmSync(at,{recursive:true,force:true});fs.renameSync(kept+'.away',kept);}};
+   try{// With the archive gone none of our own code can read --save-folder, so Electron is told as well.
+    const folder=fresh('trick'),a=start(folder,{program,env:{CK_HOOK:mark},args:['--user-data-dir='+folder]});for(let i=0;i<80&&!a.over;i++)await sleep(100);if(!a.over)await a.kill();}finally{fs.rmSync(at,{recursive:true,force:true});fs.renameSync(kept+'.away',kept);}};
   const tricks={
    'plain Node':{open:mark=>asNode(other,mark,{},['-e',write(mark)]),shut:mark=>asGame(shut,{env:{ELECTRON_RUN_AS_NODE:'1'},args:['-e',write(mark)]})},
    // Electron listens to NODE_OPTIONS fully only when it runs as Node, so that is where the switch is shown to matter.

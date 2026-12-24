@@ -194,7 +194,7 @@ test('a real program killed in the middle of saving, again and again, never lose
   if(fs.existsSync(path.join(dir,'progress.json.new'))||fs.existsSync(path.join(dir,'progress.json.spare')))mid++;
   const back=matches(refill(dir).restore);assert.ok(back>=said,`kill ${i}: said ${said}, found ${back}`);assert.ok(back<=said+1);said=back;
  }
- t.diagnostic(`${kills} kills, ${said} saves, ${mid} of the kills left a half-finished step behind`);assert.ok(said>100);
+ t.diagnostic(`${kills} kills, ${said} saves, ${mid} of the kills left a half-finished step behind`);assert.ok(mid>0,'no kill landed inside a save, so this run proves nothing');
 });
 test('somebody who only ever plays Horde is looked after like everybody else',t=>{
  const dir=folder(t),horde=w=>({'ck-oven-records-1':JSON.stringify({v:1,best:[{wave:w,foes:9}],watches:1,nights:0})});

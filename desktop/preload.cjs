@@ -60,7 +60,7 @@ if(home){
  begin();
  setInterval(tick,EVERY);
  // Closing the window does not wait for pagehide, so both are used.
- for(const last of ['beforeunload','pagehide'])addEventListener(last,()=>{now();});
+ for(const last of ['beforeunload','pagehide'])addEventListener(last,()=>{now();ipcRenderer.sendSync('ck:leaving');});
  document.addEventListener('visibilitychange',()=>{if(document.hidden)tick();});
 }
 contextBridge.exposeInMainWorld('CKShell',{

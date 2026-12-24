@@ -1,4 +1,4 @@
-const {app,BrowserWindow,Menu,crashReporter,dialog,ipcMain,protocol,net,session,shell}=require('electron');
+const {app,BrowserWindow,Menu,crashReporter,dialog,ipcMain,protocol,net,screen,session,shell}=require('electron');
 const path=require('node:path'),fs=require('node:fs');
 const acceptance=require('./acceptance.cjs').options(process.argv,app.getPath('temp'));
 const onlineSmoke=process.argv.includes('--online-smoke');
@@ -36,16 +36,21 @@ app.whenReady().then(async()=>{
  session.defaultSession.setPermissionRequestHandler((_wc,_permission,callback)=>callback(false));
  session.defaultSession.setPermissionCheckHandler(()=>false);
  if(smoke&&!onlineSmoke&&!factionSmoke)session.defaultSession.webRequest.onBeforeRequest({urls:['http://*/*','https://*/*','ws://*/*','wss://*/*']},(_details,callback)=>callback({cancel:true}));
- win=new BrowserWindow({title:`Custard Knights — ${app.getVersion()}`,width:1280,height:800,minWidth:800,minHeight:600,backgroundColor:'#201b2b',show:!smoke,autoHideMenuBar:true,icon:path.join(root,'desktop','icon.png'),
+ const windows=require('./window-place.cjs'),file=path.join(userData,'window.json'),kept=smoke?null:windows.read(file),forced=!smoke&&windows.wantsFull(process.env);
+ const spot=smoke?windows.SIZE:windows.place(kept,screen.getAllDisplays(),screen.getPrimaryDisplay()),{maximized,...size}=spot;
+ if(forced)size.fullscreen=true;
+ win=new BrowserWindow({title:`Custard Knights ${app.getVersion()}`,...size,minWidth:800,minHeight:600,backgroundColor:'#201b2b',show:!smoke,autoHideMenuBar:true,icon:path.join(root,'desktop','icon.png'),
   webPreferences:{preload:path.join(__dirname,'preload.cjs'),contextIsolation:true,nodeIntegration:false,sandbox:true,webSecurity:true,backgroundThrottling:false}});
+ if(maximized&&!size.fullscreen)win.maximize();
+ const place=windows.remember({win,file,screen,forced,saved:kept});
  const saves=require('./savefile.cjs').store(path.join(userData,'saves','local'),{game:app.getVersion(),log:crashes.log});
- require('./bridge.cjs').attach({ipcMain,win,shell,saves,crashes,version:app.getVersion()});
+ require('./bridge.cjs').attach({ipcMain,win,shell,saves,crashes,place,version:app.getVersion()});
  const recovery=!smoke&&require('./recovery.cjs').attach({win,app,dialog,directory:crashes.folder});
  win.webContents.setWindowOpenHandler(()=>({action:'deny'}));
  win.on('page-title-updated',event=>event.preventDefault());
  win.webContents.on('will-navigate',event=>event.preventDefault());
  win.webContents.on('will-redirect',event=>event.preventDefault());
- win.webContents.on('before-input-event',(event,input)=>{if(input.type==='keyDown'&&input.key==='F11'&&!input.isAutoRepeat){win.setFullScreen(!win.isFullScreen());event.preventDefault();}});
+ win.webContents.on('before-input-event',(event,input)=>{if(input.type==='keyDown'&&input.key==='F11'&&!input.isAutoRepeat){place.choose(!win.isFullScreen());event.preventDefault();}});
  win.on('close',()=>win.webContents.session.flushStorageData());
  win.on('session-end',crashes.end);
  opened=true;

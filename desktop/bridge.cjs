@@ -1,7 +1,7 @@
 'use strict';
 // Answers the few calls in preload.cjs, and only when the game's own page asks.
 const fs=require('node:fs'),{HERE}=require('./savefile.cjs');
-function attach({ipcMain,win,shell,saves,crashes,version}){
+function attach({ipcMain,win,shell,saves,crashes,place,version}){
  const page=win.webContents;
  const own=event=>!win.isDestroyed()&&event.sender===page&&event.senderFrame===page.mainFrame&&String(event.senderFrame?.url).startsWith('custard://game/');
  const safe=(name,work)=>(event,arg)=>{
@@ -13,10 +13,13 @@ function attach({ipcMain,win,shell,saves,crashes,version}){
  const ask=(name,work)=>ipcMain.handle('ck:'+name,safe(name,work));
  sync('begin',arg=>({...saves.begin(arg||{}),skip:HERE.source}));
  sync('save-now',arg=>saves.save(arg||{}));
+ // The Quit button closes the page, and the window then goes without a 'close'
+ // event. This is the only word of it, so the last few things are done here.
+ sync('leaving',()=>{place.keep();page.session.flushStorageData();return true;});
  sync('wipe',()=>saves.wipe());
  ask('save',arg=>saves.save(arg||{}));
  ask('info',()=>({version,fullscreen:win.isFullScreen(),crashes:crashes.count(),save:saves.status()}));
- ask('fullscreen',on=>{win.setFullScreen(on===true);return win.isFullScreen();});
+ ask('fullscreen',on=>place.choose(on===true));
  ask('open',async which=>{const folder=which==='saves'?saves.dir:crashes.folder;fs.mkdirSync(folder,{recursive:true});return !await shell.openPath(folder);});
  ask('unlock',()=>false);
 }

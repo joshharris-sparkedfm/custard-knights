@@ -7,11 +7,11 @@ const won=n=>JSON.stringify({matches:n,earned:n*5,wins:0,unlocked:[]});
 class Shelf{constructor(o={}){this.m=new Map(Object.entries(o))}get length(){return this.m.size}key(i){return [...this.m.keys()][i]??null}getItem(k){return this.m.get(k)??null}setItem(k,v){if(this.full)throw Error('quota');this.m.set(k,String(v))}removeItem(k){this.m.delete(k)}clear(){this.m.clear()}}
 function program(t,{dir=path.join(fs.mkdtempSync(path.join(os.tmpdir(),'ck-door-')),'saves'),game='149'}={}){
  t.after(()=>fs.rmSync(path.dirname(dir),{recursive:true,force:true}));
- const on={},handle={},opened=[],mainFrame={url:HOME},sender={mainFrame},win={webContents:sender,full:false,isDestroyed:()=>false,isFullScreen(){return this.full},setFullScreen(v){this.full=v}};
+ const on={},handle={},opened=[],mainFrame={url:HOME},flushed=[],sender={mainFrame,session:{flushStorageData(){flushed.push(1)}}},win={webContents:sender,full:false,isDestroyed:()=>false,isFullScreen(){return this.full}};
  const saves=store(dir,{game}),crashes={folder:path.join(dir,'..','crashes'),count:()=>3,log(){}};
- bridge.attach({ipcMain:{on:(k,f)=>on[k]=f,handle:(k,f)=>handle[k]=f},win,shell:{openPath:async f=>{opened.push(f);return ''}},saves,crashes,version:game});
+ bridge.attach({ipcMain:{on:(k,f)=>on[k]=f,handle:(k,f)=>handle[k]=f},win,shell:{openPath:async f=>{opened.push(f);return ''}},saves,crashes,place:{choose(on){win.full=on;return on},keep(){flushed.push('place')}},version:game});
  const event={sender,senderFrame:mainFrame};
- return {dir,saves,win,on,handle,event,opened,crashes,row:()=>{try{return JSON.parse(fs.readFileSync(path.join(dir,'progress.json'),'utf8'))}catch{return null}},
+ return {dir,saves,win,flushed,on,handle,event,opened,crashes,row:()=>{try{return JSON.parse(fs.readFileSync(path.join(dir,'progress.json'),'utf8'))}catch{return null}},
   page(shelf,url=HOME){
    const hear={},timers=[],u=new URL(url);let shell;mainFrame.url=url;
    const ipcRenderer={sendSync:(k,a)=>{const e={...event,returnValue:undefined};on[k](e,structuredClone(a));assert.notEqual(e.returnValue,undefined,k+' must always answer');return structuredClone(e.returnValue)},invoke:async(k,a)=>structuredClone(await handle[k](event,structuredClone(a)))};
@@ -58,6 +58,9 @@ test('Wipe the slate: every copy is gone when the call returns, and nothing writ
  await a.tick();a.leave();assert.deepEqual(fs.readdirSync(p.dir),[],'not even with the store still full');
  a.shelf.clear();a.leave();const b=p.page(a.shelf);await b.tick();assert.equal(b.shelf.length,0);assert.deepEqual(fs.readdirSync(p.dir),[]);
  b.shelf.setItem('ck-progress',won(1));await b.tick();assert.equal(p.row().data['ck-progress'],won(1));
+});
+test('leaving by any road keeps the window place and pushes the browser store to the disk, even with nothing new to save',t=>{
+ const p=program(t),a=p.page(new Shelf());a.leave();assert.deepEqual(p.flushed,['place',1]);
 });
 test('only the game’s own page is answered, and a refused page neither freezes nor saves',async t=>{
  const p=program(t),a=p.page(new Shelf());a.shelf.setItem('ck-progress',won(2));a.leave();

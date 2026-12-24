@@ -105,7 +105,7 @@ test('a rival who is mended in the same moment was still hit',()=>{
  }
 });
 test('two fall at once and one is yours: one is told, and a knockout out of sight is told too',()=>{
- const d=duel({hp:20}),c=d.s.players.find(p=>p.team===d.b.team&&p!==d.b);Object.assign(c,{alive:true,bot:false,humanId:'c',x:1040,y:930,angle:0,protection:9,hp:20});
+ const d=duel({hp:20}),c=d.s.players.find(p=>p.team===d.b.team&&p!==d.b);Object.assign(c,{alive:true,bot:false,humanId:'c',x:1040,y:870,angle:0,protection:9,hp:20});
  d.meanwhile=()=>Object.assign(c,{alive:false,hp:0,deaths:1,respawn:9});BLOWS[0][2](d);
  assert.equal(d.a.kills,1);const told=d.only('land').flatMap(m=>m.targets);assert.deepEqual(told.map(t=>[t.id,t.ko]),[[d.b.id,true]]);
  const far=duel({gap:700});far.go(5);Object.assign(far.b,{alive:false,hp:0,deaths:1,respawn:9});far.a.kills++;far.go(3);assert.deepEqual(far.out.map(m=>[m.type,m.how,m.targets[0].ko]),[['land','other',true]]);

@@ -98,11 +98,32 @@ test('Story pays once, and its result shows one card, under the button that carr
  a.equal(panel.querySelectorAll('.finds-card').length,1);a.equal(panel.children[2].className.split(' ')[0],'finds-card');a.match(panel.textContent,/\+30 Custard Coins · Unlocked cape stripes.*Out the Back Way/);
  w.ui.story(r,save);a.equal(w.prog.earned,30,'the same receipt pays nothing');w.ui.storyCard(panel);a.equal(panel.querySelectorAll('.finds-card').length,0,'and says nothing');
 });
+test('a sticker says it only counts if you host exactly when a guest could never earn it',()=>{
+ const F=require('../game/finds.js'),page=require('node:fs').readFileSync(require('node:path').join(__dirname,'../index.html'),'utf8').replaceAll('\r','');
+ // What a guest's page writes down when a knockout arrives, by the page's own words.
+ const got=page.match(/if\(a\[33\]\) e\.lastKO=[^\n]*?;( if\(a\[6\]&&!wasDead&&!G\.replay&&e\.lastKO\)noteBonk\([^\n]*?\}\);)/),from=page.indexOf('function noteBonk(');a.ok(got);
+ const note=page.slice(from,page.indexOf(' if(!BONK)return;',from))+'}',G={clock:0,ents:Array.from({length:8},(_,id)=>({id,name:'K'+id}))};
+ const guest=new Function('G',note+'return(e,a,wasDead)=>{'+got[0]+'}')(G);
+ const srcs=['pit','lava','chickens','peck','bees','meteor','sword','bow','bomb','pie','spike'],roll=(n=>()=>(n=n*48271%2147483647)/2147483647)(77),pick=n=>Math.floor(roll()*n),host=new Set(),away=new Set();
+ for(let i=0;i<4000;i++){
+  const few=1+pick(3),deeds=Array.from({length:2+pick(26)},(_,k)=>{const self=roll()<.1,victimId=pick(2)?0:pick(8),by=self?victimId:pick(few+1)?0:pick(8);return {t:k*(roll()<.3?.1:1.5),byId:self||by===victimId?-1:by,victimId,self:self||by===victimId,src:srcs[pick(srcs.length)],sky:roll()<.4}});
+  G.deeds=[];for(const d of deeds){G.clock=d.t;const row=[];row[6]=1;row[33]=[d.self?'bonked themselves':'was bonked',d.src,d.byId<0?null:'K'+d.byId];guest(G.ents[d.victimId],row,false);}
+  a.equal(G.deeds.length,deeds.length);
+  const earn=(l,out)=>{let s=null;for(let n=0;n<22;n++){const r=F.round(s,{id:'r'+n,kind:'arena',mode:'ffa',others:7,deeds:l,mine:[{id:0,name:'You',score:0}]});s=r.state;if(!r.stickers.length)break}for(const id of Object.keys(s.got))if(/^(went|did)-/.test(id))out.add(id)};
+  earn(deeds,host);earn(G.deeds,away);
+ }
+ const all=F.STICKERS.filter(x=>x.page==='went'||x.page==='did').map(x=>x.id).filter(id=>host.has(id));a.ok(all.length>=14,'tried '+all.length);
+ const never=all.filter(id=>!away.has(id)).sort();a.deepEqual(never,['did-traffic','went-wall']);
+ const w=load({state:{got:{},fresh:[],kept:[]},coins:0});w.ui.page();const book=w.$('findsBook'),said=[];
+ book.querySelectorAll('.finds-tabs button').forEach(b=>{b.click();for(const li of book.querySelectorAll('.finds-grid li'))if(/only counts if you host/.test(li.textContent))said.push(li.textContent)});
+ a.equal(said.length,never.length);for(const id of never)a.ok(said.some(t=>t.includes(F.STICKERS.find(x=>x.id===id).nudge)),id);
+ a.doesNotMatch(book.textContent,/\bPC\b/);
+});
 test('the ledger: found ones with their joke, the rest a nudge and no name, prizes, and what is next',()=>{
  const w=load({state:{got:{'went-floor':{n:3},'went-wall':{n:1},'went-stung':{n:1}},fresh:['went-stung'],kept:['beetroot']},coins:100});w.ui.page();
  const book=w.$('findsBook'),text=book.textContent;a.match(text,/3 of 44/);a.match(text,/The Floor StoppedThere was a floor[^×]*×3/);a.match(text,/Warm\. Warmer\./);a.doesNotMatch(text,/Slightly Overdone|Crisp outside/);
  a.equal(book.querySelectorAll('.finds-tabs button').length,5);a.equal(book.querySelectorAll('.new').length,1);a.equal(book.querySelector('.finds-tabs [aria-pressed=true]').dataset.page,'went');
- a.match(text,/Online, only matches you host count here\./);a.match(text,/Any 6: The Dropped Scone/);
+ a.doesNotMatch(text,/\bPC\b/);a.match(text,/Any 6: The Dropped Scone/);
  book.querySelectorAll('.finds-prizes button')[0].click();a.deepEqual(w.worn,[[1,'beetroot']]);a.match(book.textContent,/Wearing it/);
  a.match(w.$('findsNext').textContent,/Coming up.*The shelf.*It opens at 450 Custard Coins, or sooner\. 350 to go\./);
  a.deepEqual(w.state.fresh,[]);w.ui.page();a.equal(book.querySelectorAll('.new').length,0,'read once, no dot next time');

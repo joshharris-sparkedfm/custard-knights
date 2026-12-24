@@ -31,7 +31,7 @@ app.whenReady().then(async()=>{
  if(!primary)return;
  require('./menu.cjs').install(Menu);
  const root=path.resolve(__dirname,'..');
- const serve=require('./assets.cjs').createAssetHandler(root,net);
+ const serve=require('./assets.cjs').createAssetHandler(root,net,crashes.log);
  protocol.handle('custard',serve);
  session.defaultSession.setPermissionRequestHandler((_wc,_permission,callback)=>callback(false));
  session.defaultSession.setPermissionCheckHandler(()=>false);

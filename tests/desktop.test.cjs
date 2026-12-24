@@ -37,8 +37,8 @@ test('release staging includes future game modules and licenses, excludes scratc
   'game/cups.js','audio/new-song.mp3','audio/new-song.wav','audio/.secret.json','audio/draft.psd','desktop/developer-tool.cjs'])write(root,name);
  write(root,'package.json',JSON.stringify({name:'test',productName:'Custard Knights',version:'0.2.0',main:'desktop/main.cjs',devDependencies:{electron:'44.7.0'}}));
  const {stage}=createStage(root);
- for(const file of ['game/campaign.js','game/cups.js','audio/new-song.mp3','audio/new-song.wav','vendor/peerjs-LICENSE.txt','desktop/faction-smoke.cjs'])assert.ok(fs.existsSync(path.join(stage,file)),file);
- for(const file of ['audio/.secret.json','audio/draft.psd','audio/stream','desktop/developer-tool.cjs'])assert.ok(!fs.existsSync(path.join(stage,file)),file);
+ for(const file of ['game/campaign.js','game/cups.js','audio/new-song.mp3','audio/stream/new-song.m4a','vendor/peerjs-LICENSE.txt','desktop/faction-smoke.cjs'])assert.ok(fs.existsSync(path.join(stage,file)),file);
+ for(const file of ['audio/.secret.json','audio/draft.psd','audio/new-song.wav','audio/stream/new-song.wav','menu-theme.mp3','desktop/developer-tool.cjs'])assert.ok(!fs.existsSync(path.join(stage,file)),file);
  assert.equal(JSON.parse(fs.readFileSync(path.join(stage,'package.json'))).devDependencies,undefined);
 });
 test('every file the main program needs is on the list that gets packed',()=>{

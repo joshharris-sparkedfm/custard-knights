@@ -46,6 +46,29 @@ function trimLanguages(folder){
  return extra.length;
 }
 
+// Newer Electrons bring a helper that catches the hardest crashes. Windows and
+// Electron look for it by the name of the program, and the packager leaves it as it was.
+function nameCrashHelper(folder,name='Custard Knights'){
+ const from=path.join(folder,'electron_wer.dll');if(!fs.existsSync(from))return false;
+ fs.renameSync(from,path.join(folder,name+'_wer.dll'));return true;
+}
+
+// Four switches inside the program itself, set for good. With them off it cannot be
+// borrowed as plain Node, told what to load through NODE_OPTIONS, opened with
+// --inspect, or made to run a loose 'app' folder instead of its archive.
+async function seal(exe){
+ const {flipFuses,getCurrentFuseWire,FuseState,FuseVersion,FuseV1Options:F}=await import('@electron/fuses');
+ const want={[F.RunAsNode]:false,[F.EnableNodeOptionsEnvironmentVariable]:false,[F.EnableNodeCliInspectArguments]:false,[F.OnlyLoadAppFromAsar]:true};
+ // The tool will write over a switch this Electron no longer listens to, and it
+ // would then read back as set. So look before as well as after.
+ const before=await getCurrentFuseWire(exe);
+ for(const fuse of Object.keys(want))if(![FuseState.ENABLE,FuseState.DISABLE].includes(before[fuse]))throw Error('This Electron no longer has the safety switch '+F[fuse]);
+ await flipFuses(exe,{version:FuseVersion.V1,...want});
+ const wire=await getCurrentFuseWire(exe);
+ for(const [fuse,on] of Object.entries(want))if(wire[fuse]!==(on?FuseState.ENABLE:FuseState.DISABLE))throw Error('A safety switch did not take: '+F[fuse]);
+ return Object.keys(want).map(fuse=>F[fuse]);
+}
+
 async function packageApp(target,{store=false}={}){
  require('./vendor.cjs');require('./music.cjs').writeCatalog();
  const {stage,pkg}=createStage(root,{store});
@@ -61,6 +84,8 @@ async function packageWindows({store=process.argv.includes('--store')}={}){
  const [folder]=await packageApp({platform:'win32',arch:'x64',icon:path.join(root,'art','store','exports','app.ico'),
  win32metadata:{ProductName:'Custard Knights',FileDescription:'Custard Knights',CompanyName:'Sparked FM Ltd'}},{store});
  console.log('Language files left out: '+trimLanguages(folder));
+ console.log(nameCrashHelper(folder)?'Crash helper named after the game':'This Electron has no crash helper to name');
+ console.log('Sealed: '+(await seal(path.join(folder,'Custard Knights.exe'))).join(', '));
  return folder;
 }
 // Apple silicon by default. The bundle is only signed for this Mac: giving it to
@@ -74,4 +99,4 @@ async function packageMac(arch=process.argv.includes('--intel')?'x64':'arm64'){
  return app;
 }
 if(require.main===module)(process.argv.includes('--mac')?packageMac():packageWindows()).catch(error=>{console.error(error);process.exitCode=1;});
-module.exports={createStage,trimLanguages,packageWindows,packageMac};
+module.exports={createStage,trimLanguages,nameCrashHelper,seal,packageWindows,packageMac};

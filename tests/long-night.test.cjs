@@ -22,7 +22,7 @@ function night(seed=136){
 test('the night can only be entered once, from a finished watch, with the kitchen intact',()=>{
  const g=game(),s=g.horde;assert.equal(H.stay(s),false);
  const n=night().horde;assert.equal(n.wave,16);assert.equal(n.phase,'build');assert.equal(n.completed,15);
- assert.deepEqual(Object.keys(n.picks),['6','11']);assert.equal(H.stay(n),false);
+ assert.deepEqual(Object.keys(n.picks),['3','5','6','7','8','9','10','11','12','13','14','15']);assert.equal(H.stay(n),false);
 });
 test('waves 1 to 15 keep their numbers and the plain rules still refuse a wave past the end of the night',()=>{
  assert.deepEqual([1,4,5,10,15].map(n=>[H.wave(n).total,H.wave(n).boss?.hp||0]),[[6,0],[12,0],[14,H.BOSSES[5].hp],[24,23],[34,H.BOSSES[15].hp]]);
@@ -66,24 +66,22 @@ test('the gate boards stay truthful in every mood, and each mood changes what tu
  assert.ok(mix.stampede.runner/mix.stampede.n>.38);assert.ok(mix.iron.heavy/mix.iron.n>.35);
  assert.ok(mix.feathers.heavy/mix.feathers.n<.12);assert.ok(mix.march.top/mix.march.n>.65);
 });
-test('drafts offer two different unowned night recipes and vary from run to run',()=>{
+test('the night serves three different dishes on every break without a boss, and varies from run to run',()=>{
  const offers=new Set();
  for(let seed=1;seed<40;seed++){
-  const s=night(seed*7919).horde,owned=[];
+  const s=night(seed*7919).horde;
   while(s.wave<45){
-   const row=H.recipes(s);
+   const row=H.recipes(s);assert.equal(row.length,s.wave%5?3:0,'wave '+s.wave);
    if(row.length){
-    const ids=row.map(r=>H.RECIPES[r.index].id);assert.equal(new Set(ids).size,ids.length);
-    assert.ok(ids.every(id=>!owned.includes(id)));assert.ok(row.every(r=>H.RECIPES[r.index].night));
+    const ids=row.map(r=>r.id);assert.equal(new Set(ids).size,3);
+    for(const id of ids)assert.ok(H.level(s,id)<H.RECIPES.find(r=>r.id===id).max,id+' is already finished');
     if(s.wave===16)offers.add(ids.join());
-    H.choose(s,row[0].index);owned.push(ids[0]);assert.equal(H.recipes(s).length,0);
+    assert.ok(H.choose(s,row[0].index));assert.equal(H.recipes(s).length,0);
    }
    clear(s);
   }
-  assert.equal(owned.length,9);
  }
  assert.ok(offers.size>12);
- assert.equal(H.RECIPES.filter(r=>r.night).length,9);
 });
 test('the night pays only for waves past 15',()=>{
  const s=night().horde;assert.equal(H.earnings(s),0);
@@ -99,7 +97,7 @@ test('a night resumes exactly from its save and refuses an edited one',()=>{
  assert.equal(H.mood(back.state),H.mood(s));assert.deepEqual(H.forecast(back.state),H.forecast(s));
  const edit=f=>{const d=JSON.parse(raw);f(d);return W.unpack(JSON.stringify(d))};
  assert.equal(edit(d=>delete d.night),null);assert.equal(edit(d=>d.wave=100),null);assert.equal(edit(d=>d.oven=s.oven.max+1),null);
- assert.equal(edit(d=>d.night[1][1]='crust'),null);assert.equal(edit(d=>d.night.push([23,'pin'])),null);assert.equal(edit(d=>d.wave=12),null);
+ assert.equal(edit(d=>d.picks=d.picks.replace(/,[a-z]+$/,',nonsense')),null);assert.equal(edit(d=>d.picks+=',pin'),null);assert.equal(edit(d=>d.night=undefined),null);assert.equal(edit(d=>d.wave=12),null);
  assert.equal(edit(d=>d.night='x'),null);
 });
 test('only so many beaks fit round the oven at night',()=>{

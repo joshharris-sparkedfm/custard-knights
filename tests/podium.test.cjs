@@ -49,7 +49,7 @@ test('the sulk keeps still when motion is off, and looks up now and then when it
 function stage({ents,winners,horde=null,result=true,me=null}){
  const nodes={},node=id=>nodes[id]??={hidden:false,textContent:'',classes:new Set(),attr:{},children:[],classList:{toggle(k,on){on?nodes[id].classes.add(k):nodes[id].classes.delete(k)},remove(k){nodes[id].classes.delete(k)}},setAttribute(k,v){this.attr[k]=v},querySelector:()=>null};
  const c={$:node,G:{ents,winners,horde,mode:'ffa',map:{name:'Castle Courtyard'}},isMine:e=>me===null?!!e.human:e.id===me,youLabel:e=>me===null&&ents.filter(x=>x.human).length>1?'P'+e.human:'YOU',
-  MODES:{ffa:{name:'Free-for-all',desc:''}},LIVES_MODES:new Set(),CKHorde:{RECIPES:[],spice:()=>({name:'Hot'})},watchMark:()=>0,standings(){},practice:null,performance:{now:()=>0},drawHonours(){},CKPodium:P,mkKnight:o=>o,honoursCast:[],honoursStart:0,honoursFrame:0};
+  MODES:{ffa:{name:'Free-for-all',desc:''}},LIVES_MODES:new Set(),CKCookbook:{list(){}},CKHorde:{RECIPES:[],spice:()=>({name:'Hot'})},watchMark:()=>0,standings(){},practice:null,performance:{now:()=>0},drawHonours(){},CKPodium:P,mkKnight:o=>o,honoursCast:[],honoursStart:0,honoursFrame:0};
  vm.createContext(c);vm.runInContext(slice('function prepareHonours(','\nfunction drawBakehouse'),c);c.prepareHonours(result);
  return {cast:c.honoursCast,lit:nodes[result?'end':'pause'].classes.has('lit'),label:nodes[result?'endCast':'pauseCast'].attr['aria-label']};
 }

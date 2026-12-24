@@ -3,10 +3,12 @@ const {test}=require('node:test'),a=require('node:assert/strict'),H=require('../
 const oven={x:206,y:440},sites=['wall','wall','cannon','trap','trap','trap'].map((kind,i)=>({kind,x:400+i,y:240}));
 const run=seed=>{const s=H.create(oven,sites,seed);H.menu(s,seed);return s};
 const at=(s,wave)=>Object.assign(s,{wave,phase:'build'});
-test('the first watch keeps the taught waves and recipes',()=>{
+test('the first watch keeps the taught waves and eases into the menu',()=>{
  const s=H.create(oven,sites,136);
  for(let n=1;n<=15;n++)a.equal(H.mood(s,n),null);
- a.deepEqual(H.recipes(at(s,6)).map(r=>r.index),[0,1]);a.deepEqual(H.recipes(at(s,11)).map(r=>r.index),[2,3]);
+ // Build first. Then two easy ones to choose from, and three from wave 6.
+ a.deepEqual([1,2,3,4,5,6,7,15].map(n=>H.recipes(at(s,n)).length),[0,0,2,0,2,3,3,3]);
+ for(const n of [3,5])a.ok(H.recipes(at(s,n)).every(r=>H.pantry.EASY.includes(r.id)));
 });
 test('later watches have two different themed waves, never early and never on a boss',()=>{
  const plans=new Set();
@@ -16,15 +18,19 @@ test('later watches have two different themed waves, never early and never on a 
  }
  a.ok(plans.size>100,plans.size+' plans');
 });
-test('recipe pairs differ between runs and never repeat a choice',()=>{
- const pairs=new Set();
+test('every break after wave 1 has three different dishes, and no two runs are dealt alike',()=>{
+ const runs=new Set();
  for(let seed=0;seed<200;seed++){
-  const s=run(seed*104729),first=H.recipes(at(s,6)).map(r=>r.index);a.equal(new Set(first).size,2);a.ok(first.every(i=>i<4));
-  H.choose(s,first[seed%2]);const second=H.recipes(at(s,11)).map(r=>r.index);
-  a.equal(new Set(second).size,2);a.ok(second[0]<4&&!first.includes(second[0]));a.ok(H.RECIPES[second[1]].night);
-  a.ok(H.choose(s,second[1]));pairs.add([first,second].join('|'));
+  const s=run(seed*104729),dealt=[];
+  for(let n=2;n<=15;n++){
+   const ids=H.recipes(at(s,n)).map(r=>r.id);a.equal(new Set(ids).size,3);dealt.push(ids.join());
+   a.deepEqual(H.recipes(s).map(r=>r.id),ids,'looking twice changes nothing');
+   for(const id of ids)a.ok(H.level(s,id)<H.pantry.byId[id].max);
+   a.ok(H.choose(s,H.RECIPES.findIndex(r=>r.id===ids[seed%3])));a.equal(H.recipes(s).length,0);
+  }
+  runs.add(dealt.join('|'));
  }
- a.ok(pairs.size>40,pairs.size+' menus');
+ a.equal(runs.size,200);
 });
 test('the gate boards still count every hen on a themed wave',()=>{
  for(let seed=0;seed<60;seed++){
@@ -32,9 +38,10 @@ test('the gate boards still count every hen on a themed wave',()=>{
    a.equal(rows.reduce((t,r)=>t+r.total,0),H.now(s).total);s.picks[n]='wood';}
  }
 });
-test('a guest recipe is not offered again in the Long Night',()=>{
+test('a finished dish is never offered again, even in the Long Night',()=>{
  for(let seed=0;seed<80;seed++){
-  const s=run(seed*31337);at(s,11);const guest=H.recipes(s)[1].index;H.choose(s,guest);s.phase='won';s.wave=15;H.stay(s);
-  a.ok(!H.recipes(s).some(r=>r.index===guest));
+  const s=run(seed*31337),D=H.pantry;for(const id of ['spoon','crois','twin'])while(D.grant(s,id));
+  s.phase='won';s.wave=15;H.stay(s);
+  for(let n=16;n<60;n++)a.ok(!H.recipes(at(s,n)).some(r=>['spoon','crois','twin'].includes(r.id)));
  }
 });

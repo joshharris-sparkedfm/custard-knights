@@ -2,6 +2,9 @@
 (function(root){
 'use strict';
 const LAST=15;
+// Mabel's pantry: what can be picked between waves, and which three turn up. Without it the watch plays the way
+// Beta 148 did, with the thirteen recipes below.
+const pantry=typeof module!=='undefined'&&module.exports?require('./pantry-upgrades.js'):root.CKPantry||null;
 const BOSSES=Object.freeze({
  5:{id:'peck',name:'Sergeant Peck',hp:15,warning:'Dodge his rush. Make him hit a barricade.'},
  10:{id:'coop',name:'The Siege Coop',hp:23,warning:'Parry the ram. Its bell calls hens through both side gates.'},
@@ -16,7 +19,7 @@ const TYPES=Object.freeze({
  trap:{name:'Pie trap',cost:4,max:6},
  cannon:{name:'Custard cannon',cost:6,max:11}
 });
-const RECIPES=Object.freeze([
+const HOUSE=Object.freeze([
  {id:'crust',name:'Iron crust',bonus:'+6 wall strength',kind:'wall',extra:6},
  {id:'cream',name:'Double cream',bonus:'+5 cannon shots',kind:'cannon',extra:5},
  {id:'jam',name:'Bramble pie',bonus:'+3 uses per trap',kind:'trap',extra:3},
@@ -33,7 +36,9 @@ const RECIPES=Object.freeze([
  {id:'leftovers',name:'Leftovers',bonus:'Oven mends 3 a wave',night:true},
  {id:'mustard',name:'Hot mustard',bonus:'Hit bosses harder',night:true}
 ]);
+const RECIPES=pantry?pantry.LIST:HOUSE;
 const has=(s,id)=>Object.values(s.picks).includes(id);
+const level=(s,id)=>pantry?pantry.level(s,id):has(s,id)?1:0;
 // How hot the crew asked for it. Mild is the watch everybody played before there was a choice, so older
 // saves and records keep their meaning. Hotter sends more hens sooner. Nobody hits harder or lives longer.
 // Extra hot never has more than twelve out at once: every one of them is trouble, and small phones have to keep up.
@@ -109,22 +114,47 @@ function specials(s,n){
  const order=list=>list.map(i=>[deal(s.menu.seed^0x51ed270b,i),i]).sort((a,b)=>a[0]-b[0]).map(r=>r[1]);
  const house=order([0,1,2,3]);
  if(n===6)return house.slice(0,2);
- return [house.slice(2).find(i=>!has(s,RECIPES[i].id)),order(RECIPES.map((r,i)=>r.night&&r.id!=='apron'?i:-1).filter(i=>i>=0))[0]];
+ return [house.slice(2).find(i=>!has(s,HOUSE[i].id)),order(HOUSE.map((r,i)=>r.night&&r.id!=='apron'?i:-1).filter(i=>i>=0))[0]];
 }
 const nightPick=n=>n>LAST&&[0,2].includes((n-LAST-1)%5);
-function recipes(s){
+// How recipes were dealt up to Beta 148. Saves from then are still checked against it.
+function oldRecipes(s){
  if(s.phase!=='build'||s.picks[s.wave])return [];
  let offer=s.wave===6?[0,1]:s.wave===11?[2,3]:[];
  if(s.menu&&offer.length)offer=specials(s,s.wave);
  if(s.night&&nightPick(s.wave)){
-  offer=RECIPES.map((r,i)=>[deal(s.night.seed^0x5ca1ab1e,i),i,r]).filter(([,,r])=>r.night&&!has(s,r.id))
+  offer=HOUSE.map((r,i)=>[deal(s.night.seed^0x5ca1ab1e,i),i,r]).filter(([,,r])=>r.night&&!has(s,r.id))
    .sort((a,b)=>a[0]-b[0]).slice(0,2).map(r=>r[1]);
  }
  return offer.map((index,i)=>({kind:'recipe',index,x:904,y:348+200*i}));
 }
+// Where Mabel puts the cards down: the back of the court, clear of the oven, the bell and every thumb on a small
+// phone. A kitchen laid out another way can say where its own shelf is with s.shelf.
+const SHELF=Object.freeze({x:652,y:244,gap:234,w:222,h:236,logs:Object.freeze({x:206,y:226})});
+function recipes(s){
+ if(!pantry)return oldRecipes(s);
+ const ids=pantry.table(s),at=s.shelf||SHELF;
+ return ids.map((id,i)=>({kind:'recipe',id,index:pantry.byId[id].index,x:at.x+(i-(ids.length-1)/2)*at.gap,y:at.y,w:at.w,h:at.h}));
+}
+// The wood you can have instead. It goes away with the cards.
+const logs=s=>pantry&&recipes(s).length?{kind:'logs',...(s.shelf||SHELF).logs}:null;
+// Anything under a card waits until the card has gone.
+const covered=(s,p)=>recipes(s).some(r=>r.w&&Math.abs(r.x-p.x)<r.w/2+26&&Math.abs(r.y-p.y)<r.h/2+26);
 function choose(s,index){
- if(!recipes(s).some(p=>p.index===index))return null;
- const r=RECIPES[index];
+ if(!pantry)return oldChoose(s,index);
+ const got=pantry.take(s,RECIPES[index]?.id);
+ if(got)lastOrders(s);
+ return got;
+}
+function refuse(s){
+ const had=recipes(s).length>0;
+ if(pantry)pantry.refuse(s);else if(had)s.picks[s.wave]='wood';
+ if(had)pay(s,3);return had;
+}
+// A pick out of an older save, taken only if that version really offered it.
+function oldChoose(s,index){
+ if(!oldRecipes(s).some(p=>p.index===index))return null;
+ const r=HOUSE[index];
  s.picks[s.wave]=r.id;
  if(r.id==='brew')s.respawn=2.5;
  else if(r.id==='apron')s.respawn=Math.max(1.5,s.respawn-1);
@@ -176,21 +206,25 @@ function create(oven,sockets,seed=136){
 }
 function quote(s,site){
  if(s.phase!=='build'||!site||site.hp>=site.max)return null;
- if(site===s.oven)return {verb:'Repair',name:'Oven',cost:3,amount:8};
+ const off=level(s,'coupon');
+ if(site===s.oven)return {verb:'Repair',name:'Oven',cost:3-off,amount:8};
  if(!s.sites.includes(site))return null;
  const type=TYPES[site.kind];
- return {verb:site.hp?'Repair':'Build',name:type.name,cost:site.hp?2:type.cost,amount:site.max};
+ return {verb:site.hp?'Repair':'Build',name:type.name,cost:(site.hp?2:type.cost)-off,amount:site.max};
 }
 const LAST_ORDERS=8;
+// Nothing left that anybody can buy: ring in eight seconds. A crew that saves its wood keeps the whole break.
+function lastOrders(s){
+ const can=p=>{const n=quote(s,p);return n&&n.cost<=s.wood};
+ if(s.time>LAST_ORDERS&&!recipes(s).length&&![s.oven,...s.sites].some(can))s.time=LAST_ORDERS;
+}
 function build(s,site){
  const q=quote(s,site);
  if(!q||s.wood<q.cost)return false;
  s.wood-=q.cost;
  if(site.hp)s.repairs++;else s.builds++;
  site.hp=Math.min(site.max,site.hp+q.amount);
- // Nothing left that anybody can buy: ring in eight seconds. A crew that saves its wood keeps the whole break.
- const can=p=>{const n=quote(s,p);return n&&n.cost<=s.wood};
- if(s.time>LAST_ORDERS&&!recipes(s).length&&![s.oven,...s.sites].some(can))s.time=LAST_ORDERS;
+ lastOrders(s);
  return true;
 }
 // Each site can take one deliberate shield bash per wave. Nearby enemies
@@ -234,13 +268,31 @@ function stay(s,seed=s.seed){
  pay(s,10);
  return true;
 }
-const now=s=>wave(s.wave,mood(s),spice(s),guest(s));
+// Word gets round. Every time Mabel puts the menu out, a few more hens hear about it: a bigger flock over the same
+// time, never more on the floor at once, so nobody's phone has more to draw. Mild never grows: it stays the watch
+// everybody already knows. It counts menus, not dishes, so eating is always better than not
+// eating, and a kitchen saved in Beta 148 with its two books stays as gentle as it was. The boards at the gates count
+// them all, so nobody is surprised.
+const GREED=Object.freeze([0,.08,.12]),NIGHT_GREED=.035,FULL=14;
+// The menu on the table counts from the moment it comes out, or the boards would change their minds when you picked.
+const served=s=>pantry?Object.keys(s.picks).length+(!s.picks[s.wave]&&pantry.plates(s)?1:0):0,menus=s=>Math.min(FULL,served(s));
+const appetite=s=>1+(s.wave>LAST?NIGHT_GREED:GREED[s.spice]||0)*menus(s);
+// At Extra hot they have also been eating well. One more hit for every so many menus, for the ones in armour and the ones that run.
+const HEARTS=Object.freeze([null,null,Object.freeze({heavy:3,runner:8})]);
+// By night they all do, whatever the heat, or a crew with forty dishes would still be there at breakfast.
+const FEAST=Object.freeze({heavy:2,runner:3,hen:5}),SUPPER=13;
+const hearty=(s,type)=>{
+ if(s.wave>LAST){const k=Math.max(0,served(s)-SUPPER);return Math.floor(k/FEAST[type]*(1+k/20))}
+ const every=HEARTS[s.spice]?.[type];return every?Math.floor(menus(s)/every):0;
+};
+function now(s){
+ const w=wave(s.wave,mood(s),spice(s),guest(s)),k=appetite(s),flock=has(s,'flock')?1.25:1;if(k===1&&flock===1)return w;
+ return {...w,total:Math.round(w.total*k*flock),interval:w.interval/k};
+}
 function start(s){
  if(s.phase!=='build')return false;
  const w=now(s);
- if(recipes(s).length){
-  s.picks[s.wave]='wood';pay(s,3);
- }
+ refuse(s);
  s.phase='attack';s.kindling=null;s.time=0;s.spawnIn=0;s.pending=w.total;s.hatched=0;
  for(const p of s.sites)p.fuel=0;
  if(w.boss)s.boss={...w.boss,max:w.boss.hp,cd:2,state:'approach',timer:0};
@@ -331,7 +383,7 @@ function bird(s,lane,type){
  // After 15 the flock gets tougher every five waves, but only a little faster.
  const late=Math.max(0,s.wave-LAST),tough=Math.floor((late-1)/5);
  const extra=late?type==='heavy'?1+tough:type==='runner'?Math.ceil(tough/2):Math.floor(tough/2):0;
- const hp=(type==='heavy'?3:type==='runner'?2:1)+extra;
+ const fed=hearty(s,type),hp=(type==='heavy'?3:type==='runner'?2:1)+extra+fed;
  return {id:s.nextId++,lane,type,hp,max:hp,speed:(type==='heavy'?66:type==='runner'?202:80)+Math.min(s.wave,LAST)*2.6+late*1.1};
 }
 function tick(s,dt){
@@ -352,12 +404,12 @@ function tick(s,dt){
  s.completed=s.wave;s.shots.length=0;
  for(const p of s.sites)p.fuel=0;
  if(s.wave===(s.night?NIGHT_LAST:LAST)){s.phase='won';return 'won'}
- const payout=(s.wave%5===0?10:lean(s)?lean(s).break:5)+(has(s,'crumbs')?3:0);
+ const payout=(s.wave%5===0?10:lean(s)?lean(s).break:5)+3*level(s,'crumbs')+5*level(s,'flock');
  pay(s,payout-(s.kindling?1:0));s.kindling=null;s.wave++;
- if(has(s,'leftovers'))s.oven.hp=Math.min(s.oven.max,s.oven.hp+3);
+ if(has(s,'leftovers'))s.oven.hp=Math.min(s.oven.max,s.oven.hp+3*level(s,'leftovers'));
  s.phase='build';s.time=recipes(s).length?30:20;
  return 'build';
 }
-const api={SPICES,spice,lean,chew,nerve,TRICKS,trick,LAST,NIGHT_LAST,MOODS,ROAST,guest,mood,menu,stay,now,has,LAST_ORDERS,WOOD_LIMIT,intercept,BOSSES,TYPES,RECIPES,recipes,choose,earnings,wave,create,quote,build,stokeTarget,stoke,start,peek,forecast,hatch,rally,firstPair,holdCall,callHold,sideHatch,tick};
+const api={SPICES,spice,lean,chew,nerve,TRICKS,trick,LAST,NIGHT_LAST,MOODS,ROAST,guest,mood,menu,stay,now,appetite,has,level,pantry,logs,covered,refuse,oldChoose,oldRecipes,HOUSE,LAST_ORDERS,WOOD_LIMIT,intercept,BOSSES,TYPES,RECIPES,recipes,choose,earnings,wave,create,quote,build,stokeTarget,stoke,start,peek,forecast,hatch,rally,firstPair,holdCall,callHold,sideHatch,tick};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.CKHorde=api;
 })(globalThis);

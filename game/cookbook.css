@@ -1,0 +1,30 @@
+/* Mabel's dishes: the list on the pause screen and the results, and two pages at the back of the King's Ledger. */
+.dish-icon{display:block;width:44px;height:44px;flex:none}
+.dishes{list-style:none;margin:8px 0 4px;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,235px),1fr));gap:7px 14px;text-align:left}
+.dishes[hidden]{display:none}
+.dishes li{display:flex;align-items:center;gap:9px;min-width:0}
+.dishes li>div{min-width:0}
+.dishes b{display:flex;align-items:center;gap:7px;font:400 clamp(15px,2vh,18px)/1.12 "Lilita One",sans-serif;color:#ffe9c9}
+.dishes span{display:block;font:700 max(13px,min(1.7vh,15px))/1.22 Nunito,sans-serif;color:#e9cfb8;text-wrap:pretty}
+.dishes i{display:inline-flex;gap:3px}
+.dishes u{width:8px;height:8px;border-radius:50%;box-sizing:border-box;border:2px solid #ffd35c;text-decoration:none}
+.dishes u.on{background:#ffd35c}
+.dishes .special b,.dishes .fresh b{color:#ffd35c}
+.dishes .dare b{color:#ffa48f}
+@media(max-height:460px){.dishes{gap:4px 10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,205px),1fr))}.dishes .dish-icon{width:34px;height:34px}}
+#warmBooks .dish-icon{display:inline-block;width:34px;height:34px;margin:4px 4px 0 0;vertical-align:top}
+@media(max-height:444px) and (min-aspect-ratio:6/5){#warmBooks .dish-icon{width:25px;height:25px;margin:2px 2px 0 0}}
+#ledger #cookTried{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:8px 4px;margin:6px 0}
+#ledger #cookTried:empty{display:none}
+#cookTried li{display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center;font:800 13px/1.08 Nunito,sans-serif}
+#cookTried b{font-weight:800}
+#ledger #cookBare{display:grid;grid-template-columns:repeat(auto-fill,minmax(38px,1fr));gap:4px 3px;margin-top:6px}
+#cookBare .dish-icon{width:36px;height:36px;opacity:.42}
+#ledger #cookSpecials{display:grid;gap:4px;margin:4px 0 14px}
+#cookSpecials li,#cookLocked li{display:flex;align-items:center;gap:10px;padding:3px 0;border-bottom:1px solid #a0703f59;font:700 15px/1.2 Nunito,sans-serif}
+#cookSpecials .pair{display:flex;align-items:center;gap:3px;flex:0 0 112px;font-weight:900;color:var(--faint)}
+#cookSpecials .dish-icon,#cookLocked .dish-icon{width:30px;height:30px}
+#cookSpecials b,#cookLocked b{font-weight:800}
+#cookSpecials small,#cookLocked small{display:block;font-size:14px;color:var(--faint)}
+#cookSpecials .empty b{color:var(--faint);font-weight:700}
+#cookLocked small{margin-left:auto;font-weight:900;color:var(--red)}

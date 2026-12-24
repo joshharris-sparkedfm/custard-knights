@@ -1,6 +1,8 @@
 /* Which kitchen? The same warm dark as the screen that offers you a saved watch. */
 #kitchens{background:radial-gradient(ellipse at 50% 108%,#a4461fb0 0,#5b2430a8 34%,transparent 66%),linear-gradient(#150d1cf2,#1d0f1cf2 60%,#2a1420f2);padding:max(12px,2.4vh) clamp(14px,4vw,64px)}
 #kitchens section{width:min(100%,1120px);display:grid;gap:clamp(10px,2.6vh,26px);animation:kitchenIn .3s cubic-bezier(.2,1.1,.4,1)}
+/* Back is in the corner here, where the sound button lives everywhere else. */
+#stage:has(#kitchens:not([hidden])) #muteBtn{display:none}
 #kitchens .kitchenHead{display:flex;align-items:center;justify-content:space-between;gap:16px}
 #kitchens h2{margin:0;font:400 clamp(28px,4.6vw,60px)/1 "Lilita One",sans-serif;color:#fff0d4;letter-spacing:-.01em;-webkit-text-stroke:0;text-shadow:0 3px 8px #170919}
 #kitchens .btn{font:400 clamp(17px,1.5vw,22px)/1.2 "Lilita One",sans-serif;min-height:44px;min-width:88px;border:1px solid #c79259;color:#fff3d6;background:linear-gradient(#563135,#311a25);border-radius:9px;padding:.5em 1.1em;box-shadow:0 3px #170d13;text-shadow:none}

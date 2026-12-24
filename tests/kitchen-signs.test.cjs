@@ -70,5 +70,5 @@ test('a sign keeps clear of the first key card, and goes back when the card has 
  const g=moment(ctx,'bakehouse'),least=11/scale([844,390]),low=room=>{const c=pen();W.paintOffers(c,g,least,0,room);return Math.max(...c.said.map(r=>r.y+r.size*.5))};
  a.ok(low([154,740])>670);a.ok(low([154,664])<=679,'the signs go above their plots');a.ok(low([154,740])>670);
  const page=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
- a.match(page,/CKWatch\.paintOffers\(ctx,G,[^;]*,signRoom\(\)\)/);
+ a.match(page,/CKWatch\.paintOffers\(ctx,G,[^;]*,signRoom\(\),bigText\(\)\)/);
 });

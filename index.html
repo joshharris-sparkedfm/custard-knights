@@ -4820,7 +4820,7 @@ function drawHUD(){
   ctx.save();ctx.fillStyle=lgrad(ctx,0,4,0,57,['#502823','#170f19']);
   rr(ctx,x-74,5,148,50,8);ctx.fill();ctx.strokeStyle='#dfa064';ctx.lineWidth=2;ctx.stroke();ctx.restore();
   otext(CKMatchRibbon.clock(G.time),x,30,30,G.time<15?'#ff9782':CREAM);
- }else if(G.horde){CKWatch.hud(ctx,G,{taps:tapsCards(),view:{k:scale/hudS,y0:(offY-hudY)/hudS,high:HUD_H,bars:G.clock-(G.helpBar?.[2]??-9)<.2?[G.helpBar]:[]}})}else if(!G.demo){
+ }else if(G.horde){CKWatch.hud(ctx,G,{taps:tapsCards(),big:bigText(),view:{k:scale/hudS,y0:(offY-hudY)/hudS,high:HUD_H,bars:G.clock-(G.helpBar?.[2]??-9)<.2?[G.helpBar]:[]}})}else if(!G.demo){
   const target=CKMatchRibbon.paint(ctx,G,{mine:isMine,raceRank,name:(CUP?.status==='playing'?'Cup '+(CUP.round+1)+'/3 · ':'')+MODES[G.mode].name});
   if(cam.on&&target)edgeGuide(target);
  }else{
@@ -4865,6 +4865,7 @@ function drawHUD(){
 // bottom-centre cards: the control card at the start, the death card while you wait, and one-off tips
 const hudPx=n=>INPUT==='touch'?Math.max(18,n):n;
 const BIG_TEXT=1.2; // The same step as --big in game/gallery.css.
+const bigText=()=>SET.text==='large'?BIG_TEXT:1;
 function enlarge(x,y,k=SET.text==='large'?BIG_TEXT:1){if(k!==1){ctx.translate(x,y);ctx.scale(k,k);ctx.translate(-x,-y);}return k;}
 // Tips at the foot of the screen sit between the stick and Dash, however small the phone. In a big window they sit in the middle.
 function footTip(wide){
@@ -5235,7 +5236,7 @@ function draw(){
  // walls, crates and knights row by row so things stand behind walls properly
  const benches=G.horde?CKWatch.props(G):[];
  // A pie press is a floor hazard. Keep hen feet and defenders above it.
- if(G.horde)CKWatch.paintFloor(ctx,G,SET.flash&&SET.shake?G.clock:0,11/scale);
+ if(G.horde)CKWatch.paintFloor(ctx,G,SET.flash&&SET.shake?G.clock:0,11/scale*bigText(),bigText());
  for(const p of benches)if(p.kind==='trap')CKWatch.paintProp(ctx,G,p,SET.flash&&SET.shake?G.clock:0);
  const cast=G.ents.filter(e=>!e.dead);
  const kitchen=G.horde?CKWatch.kitchen(G,SET.flash&&SET.shake?G.clock:0):[];
@@ -5270,7 +5271,7 @@ function draw(){
  dusk=1;grounded=false;
  if(showDepth)CKArmour.endFight();
  drawGlints(inShot);
- if(G.horde){CKWatch.paintShots(ctx,G,!!SET.flash&&!!SET.shake);CKWatch.paintOffers(ctx,G,11/scale,SET.flash&&SET.shake?G.clock:0,signRoom());}
+ if(G.horde){CKWatch.paintShots(ctx,G,!!SET.flash&&!!SET.shake);CKWatch.paintOffers(ctx,G,11/scale*bigText(),SET.flash&&SET.shake?G.clock:0,signRoom(),bigText());}
  if(G.campaign&&ADVENTURE)ADVENTURE.drawForeground(ctx);
  for(const b of G.bees) drawBees(b); for(const c of G.flock) drawFlockChicken(c);
  for(const raw of G.proj){

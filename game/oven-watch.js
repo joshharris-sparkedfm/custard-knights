@@ -1174,7 +1174,7 @@ watch.makeRoom=function(s,{w,h,pads,W=1280,H=800,least=.86}){
 // Where every price goes. A sign is always nearer its own plot than any other, and no two ever touch. They stay put while
 // people walk about. If they cannot all fit, the plot somebody is nearest to keeps its sign and the others give way.
 const signed=new WeakMap();
-watch.signs=function(c,g,least=0,room=[154,740]){
+watch.signs=function(c,g,least=0,room=[154,740],big=1){
  const s=g.horde;if(s.phase!=='build')return [];
  const all=watch.fixtures(g),books=rules.recipes(s).length,logs=all.some(f=>f.kind==='logs'),people=g.ents.filter(e=>e.human&&!e.dead);
  const away=p=>Math.min(1e9,...people.map(e=>Math.hypot(p.x-e.x,p.y-e.y))),rows=[];
@@ -1182,8 +1182,8 @@ watch.signs=function(c,g,least=0,room=[154,740]){
   const {p}=f;if(!p||f.under)continue;
   const bell=p===s.bell,wood=f.kind==='logs',q=rules.quote(s,p);if(!q&&!bell&&!wood&&p!==s.oven)continue;
   const text=wood?'3 wood instead':bell?(logs?'Swing to start':books?'Start · Skip for 3 wood':'Swing to start'):!q?'Mabel’s oven':(q.verb==='Repair'?'Fix ':'')+q.name+' · '+q.cost;
-  const near=away(p)<78,size=Math.max(near?20:17,least),big=Math.max(20,least);c.font=big+'px "Lilita One",sans-serif';
-  rows.push({id:f.kind+p.x+'/'+p.y,p,f,text,size,near,half:c.measureText(text).width/2+3,h:big*.54,col:bell||wood?gold:q&&q.cost>s.wood?rose:near?gold:cream});
+  const near=away(p)<78,size=Math.max((near?20:17)*big,least),tall=Math.max(20*big,least);c.font=tall+'px "Lilita One",sans-serif';
+  rows.push({id:f.kind+p.x+'/'+p.y,p,f,text,size,near,half:c.measureText(text).width/2+3,h:tall*.54,col:bell||wood?gold:q&&q.cost>s.wood?rose:near?gold:cream});
  }
  let known=signed.get(s);if(!known)signed.set(s,known={});
  // Whoever is nearest only changes hands when somebody is clearly nearer another one.
@@ -1229,9 +1229,9 @@ function settle(rows,first,all,room){
  return {spots:out,whole:false};
 }
 // Draw prices after the cast.
-watch.paintOffers=function(c,g,least=0,t=g.clock,room){
+watch.paintOffers=function(c,g,least=0,t=g.clock,room,big=1){
  pantry()?.strip(c,g,least,t);
- c.save();for(const r of watch.signs(c,g,least,room))label(c,r.x,r.y,r.text,r.col,r.size);c.restore();
+ c.save();for(const r of watch.signs(c,g,least,room,big))label(c,r.x,r.y,r.text,r.col,r.size);c.restore();
 };
 // Height of the Sunday Roast above the floor, in court pixels.
 const LEAP=watch.LEAP;
@@ -1315,10 +1315,10 @@ function trimmings(c,b,t,front,motion){
  }
  c.restore();
 }
-watch.paintFloor=function(c,g,t,least=0){
+watch.paintFloor=function(c,g,t,least=0,big=1){
  const s=g.horde,b=s.boss;
  root.CKKitchenArt?.floor(c,g,t);
- pantry()?.floor(c,g,t,least);
+ pantry()?.floor(c,g,t,least,big);
  for(const p of s.gravy||[]){
   const grow=Math.min(1,(9-p.life)*5+.35),fade=Math.min(1,p.life/1.2);
   c.save();c.globalAlpha=fade*.94;
@@ -1489,7 +1489,9 @@ watch.hud=function(c,g,{taps,view,big=1}={}){
  const warning=watch.warning(g);
  const action=counter?'Strike now · '+(Math.ceil(s.boss.stun*10)/10).toFixed(1)+'s':
   warning|| (offer?'Pick a dish':callLesson?'On the call, bash the boss':build?'Build or repair':s.boss?s.boss.id==='roast'?'Too crispy! Wait for the flop':root.CKBossActs?.hint(s.boss)||'Protect the oven':candidate?'Stoke a defence':s.fallen?'Take a bow':'Keep the flock out');
- const centre=(x,y,t,px,w,tint=cream)=>jobs.push([root.CKMatchRibbon.words,t,x,y,px,tint,'center',w]);
+ // Large text fills the ribbon as far as each space allows, and never comes out smaller than Normal.
+ const fit=(t,px,w)=>{if(big===1)return px;c.font=px*big+'px "Lilita One",sans-serif';return Math.max(px,px*big*Math.min(1,w/(c.measureText(t).width||1)))};
+ const centre=(x,y,t,px,w,tint=cream)=>jobs.push([root.CKMatchRibbon.words,t,x,big===1?y:y===25?24:53,+fit(t,px,w).toFixed(1),tint,'center',w]);
  const gauge=(...a)=>jobs.push([meter,...a]);
  centre(186,25,s.night?'Long Night   /   Wave '+s.wave+(s.best>rules.LAST?'   ·   Best '+s.best:''):(s.spice?rules.spice(s).name:'Oven')+' Watch   /   Wave '+s.wave+' of '+rules.LAST,23,322,gold);
  centre(186,51,action,19,322,counter?gold:cream);
@@ -1519,7 +1521,7 @@ watch.hud=function(c,g,{taps,view,big=1}={}){
  centre(1008,25,build?Math.ceil(s.time)+'s to prepare':hens===1?'1 hen':!hens&&s.boss?'Boss only':hens+' hens',22,227);
  const canCover=warning&&s.boss.id!=='roast'&&!s.boss.move&&!s.boss.rollers?.length&&(typeof s.boss.windTarget==='string'||g.ents.filter(e=>e.human&&!e.dead).length>1);
  centre(1008,51,canCover?'Time Block to cover':s.wood+' wood',canCover?18:20,227,gold);
- c.save();board(c,'watch',jobs,band);root.CKBossActs?.card(c,g);
+ c.save();board(c,'watch',jobs,band);if(root.CKBossActs){c.save();c.translate(640,226);c.scale(big,big);c.translate(-640,-226);root.CKBossActs.card(c,g);c.restore()}
  if(s.show>0){
   c.font=19*big+'px "Lilita One",sans-serif';
   const width=watch.words=Math.min(1230,c.measureText(s.message).width+34*big),at=watch.lane(s,{view,big}); // How wide they are, so a life bar can keep out from under them.

@@ -115,8 +115,8 @@ function lines(c,text,most){
 
 /* ---- The menu cards ---- */
 const cards=new Map(),TOP=30; // Room above a card for its ribbon.
-function card(s,r,sharp,least=0){ // least: the smallest type anybody should be asked to read, in court pixels.
- const type=Math.min(28,Math.max(24.5,least));
+function card(s,r,sharp,least=0,big=1){ // least: the smallest type anybody should be asked to read, in court pixels.
+ const type=Math.min(28*big,Math.max(24.5*big,least));
  const d=P.byId[r.id],p=P.promise(s,r.id),key=[r.id,p.level,p.makes.map(q=>q.id),p.pairs.map(q=>q.id),r.w,r.h,sharp,type.toFixed(1),root.document.fonts?.check?.('20px "Lilita One"')].join('/');
  if(cards.has(key))return cards.get(key);
  if(cards.size>24)cards.clear();
@@ -133,7 +133,7 @@ function card(s,r,sharp,least=0){ // least: the smallest type anybody should be 
  c.lineWidth=rare?5:3.6;c.strokeStyle=rare?'#ffb21f':bad?'#a3243f':ink;c.beginPath();c.roundRect(x,y,w,h,15);c.stroke();
  icon(c,r.id,x+47,y+44,80);
  const right=x+92,room=w-102,owned=q=>P.has(s,q),partner=(p.makes[0]||p.pairs[0])?.of.filter(q=>q!==r.id)||[];
- words(c,rare?'Rare!':k.name,right,y+23,type-1.5,rare?'#fff':cream,4,room,'left');
+ words(c,rare?'Rare!':k.name,right,y+23,Math.min(29,type-1.5),rare?'#fff':cream,4,room,'left');
  let row=right;
  if(d.max>1)for(let i=0;i<d.max;i++,row+=20){c.beginPath();c.arc(row+9,y+58,7.2,0,TAU);c.fillStyle=i<p.level?'#ffe14a':'#00000055';c.fill();c.lineWidth=3;c.strokeStyle=ink;c.stroke()}
  // The dish it would go with, as a picture. It never says what they make until you hold the rest of it.
@@ -141,7 +141,7 @@ function card(s,r,sharp,least=0){ // least: the smallest type anybody should be 
   const size=d.max>2?26:31;if(d.max<2)row-=2;words(c,'+',row+10,y+58,24,p.makes.length?'#ffe14a':'#fff',4);
   partner.slice(0,2).forEach((q,i)=>{c.globalAlpha=owned(q)?1:.62;icon(c,q,Math.min(row+33+i*(size+2),w/2-size*.62),y+58,size)});c.globalAlpha=1;
  }
- words(c,d.name+(p.level>1?' '+p.level:''),0,y+106,29,bad?'#8a1230':'#3a1424',0,w-18);
+ words(c,d.name+(p.level>1?' '+p.level:''),0,y+106,29*big,bad?'#8a1230':'#3a1424',0,w-18);
  font(c,type);
  let rows=lines(c,d.say[p.level-1],w-20).map(t=>[t,'#4a2432']);if(d.bad)rows=[...rows,...lines(c,d.bad,w-20).map(t=>[t,'#c0143a'])];
  const step=Math.min(type*1.1,(h-126)/rows.length),top=y+121+(h-126-step*rows.length)*.3+step/2; // High on the card: knights stand on the bottom of it.
@@ -160,13 +160,13 @@ function pointed(g){
 }
 function spark(c,x,y,r,fill){if(r<=.3)return;c.beginPath();for(let i=0;i<8;i++){const [a,b]=spot(i*TAU/8,i%2?r*.34:r);c[i?'lineTo':'moveTo'](x+a,y+b)}c.closePath();c.fillStyle=fill;c.fill()}
 const dealt=new WeakMap();
-function menu(c,g,t,least=0){
+function menu(c,g,t,least=0,big=1){
  const s=g.horde,list=rules.recipes(s);if(!list.length||!list[0].w)return;
  if(!dealt.has(s.offer))dealt.set(s.offer,g.clock);
  const age=t?g.clock-dealt.get(s.offer):9,hot=pointed(g),sharp=Math.min(2.5,Math.max(1,Math.ceil((c.getTransform?.().a||1)*4)/4));
  list.forEach((r,i)=>{
   const u=ease(cap((age-i*.11)/.26,0,1));if(!u)return;
-  const on=hot.has(r.id),v=card(s,r,sharp,least),k=(on?1.045:1)*(1+(t?.1*Math.sin(Math.PI*u):0));
+  const on=hot.has(r.id),v=card(s,r,sharp,least,big),k=(on?1.045:1)*(1+(t?.1*Math.sin(Math.PI*u):0));
   c.save();c.translate(r.x,r.y-(on?6:0)-(1-u)*60);if(t)c.rotate((1-u)*(i-1||.6)*.5);c.scale(k*Math.max(.05,u),k);
   if(on){c.fillStyle='#ffe58a';c.globalAlpha=t?.6+.25*Math.sin(t*7):.75;c.beginPath();c.roundRect(-r.w/2-7,-r.h/2-7,r.w+14,r.h+14,20);c.fill();c.globalAlpha=1}
   c.drawImage(v,-r.w/2-12,-r.h/2-12-TOP,v.width/sharp,v.height/sharp);
@@ -220,7 +220,7 @@ function pastry(c,s,k,e,t,back){
   c.save();c.translate(e.x+Math.cos(a)*r,e.y+Math.sin(a)*r*.8-14);c.save();c.globalAlpha=.35;c.fillStyle=ink;c.beginPath();c.ellipse(0,25,15,5,0,0,TAU);c.fill();c.restore();c.rotate(t?a*2.2:0);c.scale(.66,.66);c.lineJoin=c.lineCap='round';ICONS.crois(kit(c));c.restore()}
 }
 // The menu goes over the honey and under the knights.
-function floor(c,g,t,least=0){ground(c,g,t);menu(c,g,t,least)}
+function floor(c,g,t,least=0,big=1){ground(c,g,t);menu(c,g,t,least,big)}
 function ground(c,g,t){
  const s=g.horde,f=s.larder;if(!f)return;const k=W.look(s),N=W.N;
  if(k.honey)for(const [i,[x,y]] of root.CKKitchens.of(s.kitchen).honey.entries())puddle(c,'honey',x,y+4,W.at(N.honey.r,k.honey),i,'#ffb526','#a85f0c','#fff0b0');

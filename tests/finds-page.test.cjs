@@ -40,10 +40,76 @@ const game=(id,o={})=>({roundId:id,mode:'none',ents:[knight(0,1),...[1,2,3,4,5,6
 const play=(w,g)=>{w.g=g;w.ui.round();return w.$('endFinds')};
 const sticker=l=>l.querySelectorAll('.find').map(n=>n.querySelector('b').textContent);
 
+test('a sticker lands on the results with its joke, and one press puts the clothes on',()=>{
+ const w=load({state:{got:{'went-floor':{n:1},'went-wall':{n:1}}}}),box=play(w,game('a',{deeds:[kd(1,0,'lava')]}));
+ a.equal(box.hidden,false);a.deepEqual(sticker(box),['Slightly Overdone']);a.match(box.textContent,/New in the book.*Crisp outside\. Cross inside\./);a.match(box.textContent,/New plume colourBeetroot is yours\./);a.deepEqual(w.heard,['unlock']);
+ const wear=box.querySelectorAll('button');a.deepEqual(wear.map(b=>b.textContent),['Wear it']);wear[0].click();
+ a.deepEqual(w.worn,[[1,'beetroot']]);a.match(box.textContent,/Suits you\./);a.equal(box.querySelectorAll('button').length,0);a.equal(w.focused,1,'the focus goes home');
+});
+test('nothing happens after practice, Story, a demo, the first fight, or a night nobody held, and never twice for one round',()=>{
+ for(const odd of [{practice:{}},{campaign:{}},{demo:true},{firstFight:{}},{horde:{night:true,completed:15,oven:{hp:9},picks:{}}}]){
+  const w=load(),box=play(w,game('a',{deeds:[kd(1,0,'pit')],...odd}));a.equal(box.hidden,true,Object.keys(odd)[0]);a.deepEqual(w.state.got,{});
+ }
+ const w=load();play(w,game('a',{deeds:[kd(1,0,'pit')]}));const again=play(w,game('a',{deeds:[kd(1,0,'lava')]}));a.equal(again.hidden,true);a.deepEqual(Object.keys(w.state.got),['went-floor']);
+});
+test('the Long Night carries on under a new number and counts only the new hens',()=>{
+ const w=load(),g=game('h1',{horde:{phase:'won',completed:15,oven:{hp:20},picks:{}}});g.ents[0].score=80;play(w,g);a.equal(w.state.hens,80);
+ g.roundId='h2';g.horde.night=true;g.horde.completed=17;g.ents[0].score=95;play(w,g);a.equal(w.state.hens,95);
+});
+test('an oven that got very low is remembered for that watch only',()=>{
+ const w=load({state:{got:{'oven-pilot':{n:1}}}}),h=(id,hp)=>({roundId:id,horde:{phase:'lost',completed:4,oven:{hp},picks:{}}});
+ w.ui.held(h('old',2));play(w,game('new',h('new',0)));a.ok(!w.state.got['oven-fine']);
+ w.ui.held(h('h2',5));play(w,game('h2',h('h2',0)));a.ok(w.state.got['oven-fine']);
+});
+test('a guest whose machine has no list of knockouts still gets a House Special',()=>{
+ const w=load(),g=game('a',{mode:'ffa'});delete g.deeds;g.ents[0].score=9;a.deepEqual(sticker(play(w,g)),['Eight Is Plenty']);
+});
+test('on a sofa it says who, and everybody gets a button of their own, four at most',()=>{
+ const w=load({state:{got:{'went-floor':{n:1},'went-wall':{n:1}}}}),g=game('a',{deeds:[kd(5,1,'lava')]});g.ents=[1,2,3,4].map((h,i)=>knight(i,h)).concat([4,5,6,7].map(i=>knight(i)));
+ const box=play(w,g);a.match(box.textContent,/Found by Priya/);a.deepEqual(box.querySelectorAll('button').map(b=>b.textContent),['Sam: wear it','Priya: wear it','Jo: wear it','Lee: wear it']);
+ box.querySelectorAll('button')[2].click();a.deepEqual(w.worn,[[3,'beetroot']]);a.equal(box.querySelectorAll('button').length,3);a.match(box.textContent,/Suits you, Jo\./);
+});
+test('one fanfare is enough when the coins have already played it',()=>{
+ const w=load();w.$('endReward').hidden=false;w.$('endReward').textContent='+9 Custard Coins · Tier 1 of 18 · Unlocked Stripes cape';play(w,game('a',{deeds:[kd(1,0,'pit')]}));a.deepEqual(w.heard,[]);
+});
+test('coins that only save at the second try still open the shelf on the same card',()=>{
+ const w=load({coins:500}),g=game('h',{horde:{phase:'won',completed:4,oven:{hp:20},picks:{}}});play(w,g);w.prog.earned=640;w.ui.late();
+ a.match(w.$('endFinds').textContent,/The Very Small Bow is yours\.And 2 more in the Wardrobe\./);a.deepEqual(sticker(w.$('endFinds')),['Pilot Light']);w.ui.late();a.deepEqual(w.state.kept.length,3);
+});
+test('Story pays once, and its result shows one card, under the button that carries on',()=>{
+ const w=load(),r={id:'banquet',receipt:'r1',won:true},save={results:{banquet:{spoons:[true,true,false],attempts:1}}};w.ui.story(r,save);a.equal(w.prog.earned,30);a.equal(w.prog.matches,0);
+ const panel=w.document.createElement('div'),go=w.document.createElement('button');panel.append(w.document.createElement('p'),go);w.ui.storyCard(panel);w.ui.storyCard(panel);
+ a.equal(panel.querySelectorAll('.finds-card').length,1);a.equal(panel.children[2].className.split(' ')[0],'finds-card');a.match(panel.textContent,/\+30 Custard Coins · Unlocked cape stripes.*Out the Back Way/);
+ w.ui.story(r,save);a.equal(w.prog.earned,30,'the same receipt pays nothing');w.ui.storyCard(panel);a.equal(panel.querySelectorAll('.finds-card').length,0,'and says nothing');
+});
+test('with storage that is full, a round still ends and the card still shows',()=>{
+ const w=load({full:true}),box=play(w,game('a',{deeds:[kd(1,0,'pit')]}));a.deepEqual(sticker(box),['The Floor Stopped']);w.ui.page();w.ui.catchUp({results:{}});a.deepEqual(sticker(play(w,game('b',{deeds:[kd(1,0,'lava')]}))),['Slightly Overdone']);
+});
+
+// The shipped wardrobe rules, run on their own.
+function wardrobe(kept=[]){
+ const c={CKFinds:F,FINDS:F.normalize({kept}),CKCollection:C,COLLECTION:C.normalize(),PROG:P.normalize(),CKProgress:P,isTeams:m=>['teams','heist','flags'].includes(m),CUST:'#FFD23F',PINK:'#FF8FB1'};vm.createContext(c);
+ vm.runInContext([...['const HELMS=','const FFA_COLS=','const CAPES=','const EXTRA_COLS=','const METALS=','const EMBLEMS=','const TIER_COST=','const DEFAULT_PROFILE=','const tierOf='].map(s=>part(s,'\n')),part('function owned(','\nfunction lockText('),part('function cleanKit(','\n// null: not read yet'),part('function applyKit(',' }\n')+' }'].join('\n').replace(/^const /gm,'var '),c);return c;
+}
+test('backups: one from before still loads, one with the book joins it and never shrinks it, and a plume travels',()=>{
+ const store=o=>({box:o,getItem:k=>o[k]??null,setItem(k,v){o[k]=v}}),outfit={house:'custardia',helm:'great',plume:'feather',metal:'steel',emblem:'star',color:'#7A3F73',cape:'plain',blade:'steel',chick:'hen',pose:'teapot',visor:'closed',tuft:'#8E2A5B'};
+ const before=store({'ck-progress':JSON.stringify(P.normalize({earned:90}))}),file=C.exportBackup(before),now=store({[F.KEY]:JSON.stringify(F.normalize({got:{'went-floor':{n:4}},kept:['bow'],hens:9}))});
+ C.importBackup(now,file);a.equal(F.read(now).got['went-floor'].n,4);
+ const other=store({[F.KEY]:JSON.stringify(F.normalize({got:{'went-floor':{n:1},'did-step':{n:1}},kept:['teapot','beetroot']})),'ck-profile':JSON.stringify(outfit)});
+ C.importBackup(now,C.exportBackup(other));const s=F.read(now);a.equal(s.got['went-floor'].n,4);a.ok(s.got['did-step']);a.deepEqual(s.kept,['bow','teapot','beetroot']);a.equal(s.hens,9);a.equal(JSON.parse(now.box['ck-profile']).tuft,'#8E2A5B');
+ a.throws(()=>C.importBackup(now,JSON.stringify({format:'custard-knights-wardrobe',version:1,saves:{[F.KEY]:{v:9}}})),/sticker book/);
+});
 test('every sticker has a picture, none is blank, no two are alike, and every look has one too',()=>{
  const w=load(),A=w.root.CKFindsArt,seen=new Map();a.deepEqual(Object.keys(A.PICTURES).sort(),F.STICKERS.map(s=>s.id).sort());
  const drawn=make=>{w.document.canvases=[];make();const art=w.document.canvases.find(v=>v.log.some(l=>l[0]==='fill'||l[0]==='stroke'));return art?art.log:[]};
  for(const s of F.STICKERS){const log=drawn(()=>A.sticker(s.id,84)),ink=log.filter(l=>l[0]==='fill'||l[0]==='stroke').length,key=JSON.stringify(log);a.ok(ink>=10,s.id+' is nearly blank');a.ok(!seen.has(key),s.id+' looks like '+seen.get(key));seen.set(key,s.id)}
  for(const [id,[kind,value]] of Object.entries(F.LOOKS)){const key=JSON.stringify(drawn(()=>A.look(kind,value,44)));a.ok(key.length>200&&!seen.has(key),id);seen.set(key,id)}
  const one=A.sticker('went-floor',56),two=A.sticker('went-floor',56);a.notEqual(one,two,'two places can show the same sticker');a.equal(one.width,112);a.ok(A.sticker('went-floor',56,{bare:true}).width);a.ok(A.bun(26).width);
+});
+test('the page loads the book in order and calls it where it should',()=>{
+ const at=s=>{const i=page.indexOf(s);a.ok(i>0,s);return i};a.ok(at('game/pantry-art.js')<at('game/finds-art.js'));a.ok(at('game/finds.js')<at('game/finds-ui.js'));a.ok(at('game/finds.css'));
+ a.match(part('function endMatch(','\n// Wave 15 is a full win'),/writeLedger\(roster\);findsUI\.round\(\);/);
+ a.match(part('function openLedger(','\n}'),/CKCookbook\.page\(\);findsUI\.page\(\);/);
+ // Nothing may ask for the book before it is made: the page would stop loading.
+ const made=at('const findsUI=');for(const m of page.slice(0,made).matchAll(/^(?:refreshHome|refreshPlate|openLedger)\(/gm))a.fail('called too early: '+m[0]);
 });

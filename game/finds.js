@@ -209,7 +209,7 @@
   const rows=[];
   for(const p of PAGES){const n=count(s,p.id),prize=p.prizes.find(x=>n<x[0]);if(prize){const left=prize[0]-n;rows.push({page:p.id,now:n,need:prize[0],look:look(prize[1]),say:plural(left,'more sticker')+' on '+p.name+': '+LOOKS[prize[1]][2]})}}
   const step=next(coins,dry);if(step)rows.push({now:step.now,need:step.need,look:look(step.id),say:plural(step.left,'more coin')+': '+step.name});
-  for(const [id,need] of [['oven-pillow',150],['oven-duvet',1000]])if(s.hens&&!s.got[id]){rows.push({page:'oven',now:Math.min(s.hens,need),need,say:byId[id].name+': '+s.hens.toLocaleString('en-GB')+' of '+need.toLocaleString('en-GB')+' hens'});break}
+  for(const [id,need] of [['oven-pillow',150],['oven-duvet',1000]])if(s.hens&&!s.got[id]){rows.push({page:'oven',id,now:Math.min(s.hens,need),need,say:byId[id].name+': '+s.hens.toLocaleString('en-GB')+' of '+need.toLocaleString('en-GB')+' hens'});break}
   return rows.sort((a,b)=>b.now/b.need-a.now/a.need).slice(0,most);
  }
  const looked=raw=>{const s=normalize(raw);s.fresh=[];s.found=[0,0];return s};

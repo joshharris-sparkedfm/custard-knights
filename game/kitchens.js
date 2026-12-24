@@ -31,7 +31,7 @@ const LIST={
   chute:{hen:3,runner:2.4,heavy:2,boss:3.4,high:95,reach:.55}
  },
  shoulder:{
-  id:'shoulder',name:'The Cold Shoulder',line:'Nobody can stop. Including the ham.',cooks:[[520,196],[760,196],[1130,690]],open:5,trick:'ice',floor:'ice',music:'frost',
+  id:'shoulder',name:'The Cold Shoulder',line:'Nobody can stop. Including the ham.',cooks:[[520,196],[760,196],[1130,690]],open:5,trick:'ice',floor:'ice',music:'frost',keysUp:true,
   oven:[640,440],bell:[800,290],
   sites:[{kind:'wall',x:430,y:440,face:[-1,0]},{kind:'wall',x:850,y:440,face:[1,0]},{kind:'cannon',x:640,y:300},{kind:'trap',x:300,y:337},{kind:'trap',x:1010,y:440},{kind:'trap',x:300,y:543}],
   gates:[

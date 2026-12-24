@@ -42,7 +42,7 @@ test('the Bakehouse table is the Bakehouse people already know, to the pixel',()
  a.deepEqual(plain(k.gates.map(g=>[g.name,g.x,g.y,g.side])),[['top',1201,240,1158],['middle',1201,440,1158],['bottom',1201,640,1158]]);
  a.deepEqual(plain(k.starts),[[584,360],[742,360],[584,554],[742,554]]);a.deepEqual(plain(k.respawn),[[300,320],[300,395],[300,470],[300,545]]);
  a.deepEqual([k.burst,k.throwAt,k.born,k.stride,k.open],[271,301,111,1,0]);
- for(const key of ['trick','wind','ice','ham','chute','shelf','aside','once','floor','music','pace','dash'])a.equal(k[key],undefined,'the Bakehouse has no '+key);
+ for(const key of ['trick','wind','ice','ham','chute','shelf','aside','once','floor','music','pace','dash','keysUp'])a.equal(k[key],undefined,'the Bakehouse has no '+key);
 });
 test('the menu cards cover nothing anybody needs, and keep clear of both thumbs',()=>{
  for(const id of NEW){
@@ -417,6 +417,14 @@ whole('a rolling hen house beside the oven does three points, not nine',()=>{
 });
 whole('Bakehouse helpers stand where they stood, and the rest guard their own gates',()=>{
  for(const id of Z.IDS){const f=watch(id,{wave:2});for(let e=0;e<4;e++){const go=f.play.bot(f.g,{...f.g.ents[e],dead:false,human:0,x:f.K.starts[e][0],y:f.K.starts[e][1]});a.ok(Number.isFinite(go.mx)&&Number.isFinite(go.my),id)}}
+});
+whole('the first card with the keys on it is one row under the scoreboard in The Cold Shoulder, and stays put everywhere else',()=>{
+ const page=read('index.html'),from=page.indexOf('function drawKeyBar('),code=page.slice(from,page.indexOf('\n}',from)+2),me={x:640,y:300,human:1};
+ const top=kitchen=>{const G={horde:{kitchen},ents:[me],clock:1},ctx=new Proxy({},{get:(_,k)=>k==='measureText'?()=>({width:40}):()=>{},set:()=>true}),nil=()=>{};
+  vm.runInNewContext(code+';drawKeyBar([me],"",0)',{G,ctx,me,CKKitchens:Z,NET:{},INPUT:'touch',HUD_H:560,hudS:1,hudX:0,hudY:0,offX:0,offY:0,scale:1,NUN:'',CUST:'',CREAM:'',Math,quickKeys:()=>[['A','Move'],['B','Swing']],footTip:()=>({x:640,k:1}),headTop:e=>e.y-60,isMine:()=>true,clamp:(v,l,h)=>Math.min(h,Math.max(l,v)),lgrad:nil,rr:nil,hudPx:n=>n,enlarge:nil});return G.helpY};
+ const y=top('shoulder');a.ok(y-23>=78,'clear of the scoreboard');a.ok(y+23<=134,'clear of the price on the cannon, on a phone');
+ a.ok(top('hightea')>280);a.equal(top('hightea'),top(undefined));
+ a.match(page,/drawKeyBar\(mine,G\.horde\?\.kitchen&&CKKitchens\.of\(G\.horde\.kitchen\)\.keysUp\?'':hint,promptY\)/);
 });
 whole('the page opens the chooser before a new watch, and carries the kitchen everywhere it has to go',()=>{
  const page=read('index.html'),once=s=>a.equal(page.split(s).length-1,1,s);

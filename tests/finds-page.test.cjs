@@ -188,6 +188,17 @@ test('every victory pose stays on its plinth, and holds one still moment when st
  }
  a.equal(A.act({},{pose:'plain'},r,1,false),false);a.equal(A.act({},{pose:'constructor'},r,1,false),false);
 });
+test('with a full stage the sack of flour falls clear of the neighbour in front, and stays in the middle when there is room',()=>{
+ const root={Math};root.globalThis=root;vm.createContext(root);vm.runInContext(read('game/collection-art.js'),root);const real=root.CKCollectionArt;
+ const down=people=>{ // How far left the winner lies, two seconds in, on the page's own stage.
+  const moves=[],c=new Proxy({},{get:(o,k)=>k==='translate'?(...v)=>moves.push(v):k==='createRadialGradient'?()=>({addColorStop(){}}):()=>{},set:()=>true}),none=()=>{};let x=null;
+  const cast=Array.from({length:people},(_,i)=>({id:i,r:10,honour:i===0,sulk:i>0,pose:i?'plain':'floursack',name:'P'+i}));
+  const box={Math,$:id=>({hidden:id!=='end',getContext:()=>c,width:800,height:520}),CUP:null,honoursCast:cast,honoursStart:0,honoursFrame:-1,performance:{now:()=>2000},quietHall:()=>false,G:{},CKPodium:require('../game/podium.js'),sulkCloud:{src:'x'},liveCast:()=>true,combatBeat:none,carpetShadow:none,stageNames:none,ctx:c,KV:1,drawKnight:none,CKTournamentArt:{marker:none},
+   CKArmour:{prepare:()=>true,has:()=>true,draw:none},CKCollectionArt:{...real,act:(px,e,r,...rest)=>{moves.length=0;const did=real.act(px,e,r,...rest);if(e.id===0)x=Math.min(...moves.map(m=>m[0]))/r;return did}}};
+  vm.createContext(box);vm.runInContext(part('function drawHonours(){','function drawCollectionPodiums(')+';drawHonours()',box);return x};
+ const alone=down(1),pair=down(2),four=down(4);a.ok(alone<-1.5&&alone>-1.7,'lies across its own middle: '+alone);a.equal(pair,alone);
+ a.ok(alone-four>.6,'leaves room for the one in front: '+four);a.equal(down(3),four);
+});
 test('Wear it dresses the knight on the stage, only in the new piece, and a pose starts from its beginning',()=>{
  const me={seat:2,color:'#f00',tuft:null,pose:'plain'},saved=[],c={honoursCast:[{seat:1,localWinner:true},me],honoursStart:1000,honoursFrame:5,performance:{now:()=>6000},productEquip:(n,p)=>saved.push([n,p]),loadProfile:()=>saved.at(-1)?.[1]||{color:'#0f0'},knightAppearance:p=>({color:p.color,tuft:p.tuft,plume:'p'})};
  vm.createContext(c);vm.runInContext('var w={'+part(' wear:(n,look)','\n // Your own book')+'}.wear',c);

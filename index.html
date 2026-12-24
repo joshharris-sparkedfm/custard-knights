@@ -1753,6 +1753,10 @@ function swapAll(){ const al=G.ents.filter(alive); if(al.length<2)return; const 
  al.forEach((e,i)=>{ burst(e.x,e.y,10,[CREAM,PINK],180,'puff'); e.x=pos[i].x; e.y=pos[i].y; e.vx=e.vy=0; e.inv=Math.max(e.inv,.25); if(Math.random()<.3) say(e,pick(['Wait, what?','Where am I?!','Not again','Oi, that was my spot']),1.2); });
  sfx('pickup'); G.shake=Math.max(G.shake,6); }
 /* ---------- arena mayhem: the arena itself does something every half a minute or so ---------- */
+// The first brawl of a sitting has its first prank at eight seconds, not half a minute in. It is one you can see coming and
+// run from, and it waits for anybody still reading the keys. Every brawl after that keeps its own time.
+const OPENERS=['catapult','stampede','gust','supply'];let openedEarly=false;
+function openEarly(){if(openedEarly||NET.role||G.firstFight)return;openedEarly=true;G.opener=true;G.mayhemAt=8;}
 function startMayhem(kind){
  if(G.chaosPolicy&&!G.chaosPolicy.mayhem||G.rareEvent)return;
  const M=MAYHEM[kind]; G.mayhem={kind,t:M.dur,max:M.dur,who:null,dx:0,dy:0,next:0,n:0,side:1}; let sub=M.sub;
@@ -1771,7 +1775,7 @@ function endMayhem(){ const m=G.mayhem; if(!m)return;clearBanner('mayhem:'+m.kin
  G.mayhem=null; G.mayhemAt=G.clock+rand(26,42); }
 function updateMayhem(dt){
  if(G.demo||G.chaosPolicy&&!G.chaosPolicy.mayhem||G.rareEvent) return;
- if(!G.mayhem){ if(G.clock>=G.mayhemAt&&G.time>14&&G.time<172) startMayhem(pick(Object.keys(MAYHEM))); return; }
+ if(!G.mayhem){ if(G.clock>=G.mayhemAt&&G.time>14&&!(G.opener&&(keysShown()||G.ents.some(e=>isMine(e)&&reading(e))))){ startMayhem(pick(G.opener?OPENERS:Object.keys(MAYHEM))); G.opener=false; } return; }
  const m=G.mayhem; m.t-=dt; if(m.t<=0){ endMayhem(); return; }
  if(m.kind==='trapdoor'){ for(const h of G.holes){ if(h.open)continue; h.t-=dt; if(h.t<=0){ h.open=1; if(G.grid[h.r][h.c]==='.'){ G.grid[h.r][h.c]='o'; G.flows.clear(); const p=centerOf(h.c,h.r); dust(p.x,p.y,8,'rgba(40,25,60,.7)'); sfx('crate'); } } } }
  else if(m.kind==='catapult'){ m.next-=dt; if(m.next<=0&&m.n>0){ m.n--; m.next=.55; const al=G.ents.filter(alive).sort((a,b)=>b.score-a.score), tg=al[Math.floor(Math.random()*Math.min(3,al.length))];
@@ -6926,7 +6930,7 @@ function start(watch=false,checkpoint=null,replaceId=null,spice=cfg.spice){ cons
   const saved={mode:cfg.mode,bots:cfg.bots,diff:cfg.diff};
   try{Object.assign(cfg,DUEL,!lent&&quickRules().first?{diff:'easy'}:null);newGame(false);}finally{Object.assign(cfg,saved);}
   G.duel=true;matchMusic();
- }else{newGame(false);G.loan=loan();matchMusic();}
+ }else{newGame(false);G.loan=loan();openEarly();matchMusic();}
  showScreen(null); paused=false; $('pauseBtn').hidden=false; showTouch(true); try{ if(!G.firstFight)localStorage.setItem('ck-played',String((+localStorage.getItem('ck-played')||0)+1)); }catch(e){}
  if(!G.horde)initArenaChaos();firstFightAccepted();productArenaStart();
  if(!G.horde){const {text:title,hold:t}=heraldOpening();showBanner({title,sub:(CUP?'Cup round '+(CUP.round+1)+' of 3. ':'')+G.map.name+'. '+(MODES[G.mode]?MODES[G.mode].name:'')+(G.mode==='ffa'&&!CUP&&G.ents.length>2?'. Every knight for themselves.':'.'),col:CUST,t,max:t},'objective','match:start','event');}

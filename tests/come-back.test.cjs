@@ -1,5 +1,5 @@
 'use strict';
-// The tenth evening should not look like the first: silly titles you have not had.
+// The tenth evening should not look like the first: silly titles you have not had, and a joke in the first ten seconds.
 const {test}=require('node:test'),a=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const A=require('../game/silly-awards.js'),sim=require('./arena-sim.cjs'),page=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8').replaceAll('\r','');
 // Rounds with the same mix of ways to go as 120 real ones: mostly swords, some pudding, some holes, the odd accident.
@@ -37,4 +37,25 @@ test('online the host hands them out for everybody, so nobody’s own ledger cha
  const body=page.slice(page.indexOf('function writeLedger(roster){'),page.indexOf('function writeLedger(roster){')+900);
  a.match(body,/G\.finalWord\?\.titles\|\|CKAwards\.award\([^;]*,deeds,NET\.role\?null:CKLedger\.read\(localStorage\)\.titles\)/);
  const word=page.slice(page.indexOf('function finalWord(sorted){'),page.indexOf('function finalWord(sorted){')+400);a.doesNotMatch(word,/CKLedger/);
+});
+// The first prank of a sitting. The rounds are the page's own, played by its own knights.
+const arena=()=>{const g=sim.open(path.join(__dirname,'..'),code=>code+'\n;globalThis.__t={get early(){return openEarly},keysShown,set NET(v){NET.role=v}};');return Object.assign(g,{t:g.world.__t})};
+function until(g,o={}){ // Plays one brawl up to its first prank.
+ Object.assign(g.cfg,{players:0,map:'courtyard',mode:'ffa',diff:'easy',length:180,chaosSpeed:'normal',teamSplit:false,...o.cfg});g.random(sim.seeded(o.seed||1));g.newGame(false);g.initArenaChaos();if(o.early!==false)g.t.early();
+ const G=g.G;let n=0;while(!G.mayhem&&n++<9000){o.each?.(G);g.update(1/60)}return {at:G.clock,kind:G.mayhem?.kind,G};
+}
+test('the first brawl of a sitting is pranked at about eight seconds, with one you can see coming, and the next ones keep their old time',()=>{
+ const kinds=new Set();for(let i=0;i<14;i++){const g=arena(),first=until(g,{seed:i+1});a.ok(first.at>=8&&first.at<8.2,first.at+'');a.ok(['catapult','stampede','gust','supply'].includes(first.kind),first.kind);kinds.add(first.kind);if(i<3){const next=until(g,{seed:i+50});a.ok(next.at>=22&&next.at<32.2,'second brawl '+next.at)}}
+ a.ok(kinds.size>=3,[...kinds]+'');
+});
+test('a five minute brawl does not wait two minutes for its first prank',()=>{
+ for(const length of [90,180,300]){const r=until(arena(),{early:false,cfg:{length}});a.ok(r.at>=22&&r.at<32.2,length+' seconds: '+r.at)}
+});
+test('somebody still reading the keys is not pranked over the top of them',()=>{
+ const g=arena();let shown=0;const r=until(g,{cfg:{players:1},each:G=>{if(g.t.keysShown())shown=G.clock}});a.ok(shown>8,'the card was up at eight seconds: '+shown);a.ok(r.at>shown&&r.at<shown+1,r.at+' after '+shown);
+});
+test('Horde, Story, practice, a duel, the test round and rooms with friends online keep their own time',()=>{
+ const body=page.slice(page.indexOf('function start(watch=false'),page.indexOf('function toMenu(){'));a.equal(body.split('openEarly()').length,2);a.match(body,/\}else\{newGame\(false\);G\.loan=loan\(\);openEarly\(\);/);a.equal(page.split('openEarly()').length,3,'called from nowhere else');
+ let g=arena();g.t.NET='host';let r=until(g);a.ok(r.at>=22,'online '+r.at);g.t.NET=null;r=until(g);a.ok(r.at<8.2,'the room did not use it up');
+ g=arena();g.newGame(false);g.G.firstFight=true;g.t.early();a.ok(g.G.mayhemAt>=22);
 });

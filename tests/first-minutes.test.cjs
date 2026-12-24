@@ -148,3 +148,18 @@ test('it opens the same doors as the Horde button in Quick Brawl, and Back goes 
  // Coming straight from the front page, showScreen itself remembers it.
  assert.match(line('function showScreen('),/\['menu','quickRoute','friendsRoute','lobby'\]\.includes\(from\.id\)&&id!=='menu'\)screenReturn\.set\(id,from\.id\)/);
 });
+
+/* ---------- 6. the first watch anybody ever has ---------- */
+test('a first watch shows the keys and the aim, even to somebody who knows a brawl, and the next one does not',()=>{
+ const said=[],c={G:{},NET:{},HUD_H:800,T:64,OY:80,hitsLanded:9,TAUGHT:new Set(['pit']),KEYS_UP:15,ADVENTURE:null,CKKitchens:{of:()=>({})},isMine:e=>!!e.human,controlLine:()=>'',drawKeyBar:(mine,hint)=>said.push(hint)};
+ vm.createContext(c);vm.runInContext(block('function keysLeft(')+line('const keysShown=')+'\n'+block('function drawCards('),c);
+ const card=(over,...people)=>{said.length=0;c.G={mode:'teams',horde:{},clock:1,ents:people,grid:[],...over};c.drawCards();return said[0]??null;},you={human:1,x:300,y:300,wpn:null},pal={...you,human:2};
+ assert.equal(card({firstWatch:true},you),'Keep the hens off the oven.');assert.equal(card({firstWatch:true},you,pal),'Keep the hens off the oven.');assert.equal(card({firstWatch:true,clock:14.9},you),'Keep the hens off the oven.');assert.equal(card({firstWatch:true,clock:15.1},you),null);
+ assert.equal(card({},you),null,'a second watch is left alone');c.hitsLanded=0;assert.match(card({},you),/^Share wood/);c.hitsLanded=9;
+ // Off and swinging in a second? There is still time to read what it is all for.
+ const quick={...you,keysAt:1};assert.ok(card({firstWatch:true,clock:4.8},quick));assert.equal(card({firstWatch:true,clock:5.1},quick),null);
+ // What counts as a first: no finished watch on this device, and not one picked up from a save.
+ const rule=page.split('\n').find(l=>l.includes('G.firstWatch=true')).trim();
+ for(const watches of [0,1]){const G={horde:{}},dealt=[];vm.runInNewContext('if(0);'+rule,{G,spice:1,localStorage:null,CKWatchRecords:{read:()=>({watches})},CKHorde:{menu:()=>dealt.push(1)}});assert.equal(!!G.firstWatch,!watches);assert.equal(dealt.length,watches);}
+ assert.match(page,/if\(checkpoint\)\{CKWatch\.resume\(G,checkpoint\);G\.horde\.saved=true;\}\n[^\n]*\n  else\{G\.horde\.spice=spice;/);
+});

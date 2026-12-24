@@ -196,13 +196,15 @@ test('on a phone the story panel is one strip beside the clock and drops the cou
 });
 test('a long tip along the bottom never covers who bonked whom, and a short one leaves the news where it was',()=>{
  const at=page.indexOf(' if(!G.campaign&&G.feed.length){'),code=page.slice(at,page.indexOf('\n drawCards();',at));assert.ok(at>0);
- const rows=(tip,ev=null)=>{
-  const out=[],G={feed:[{text:'You bonked Duchess Dumpling',t:3,mine:true},{text:'You flattened Sir Cumference',t:3,mine:true}],ents:[{x:300,y:300}],clock:20,tip,tipT:tip?2:0,tipY:560-52,ev};
-  vm.runInNewContext(page.split('\n').find(l=>l.startsWith('const bottomBars='))+code,{G,W,H:560,HUD_H:560,hudX:0,hudY:0,hudS:1,scale:.7,offX:0,offY:0,INPUT:'kbm',NUN:'x',CUST:'',CREAM:'',isMine:()=>true,hudPx:n=>n,
+ const rows=(tip,ev=null,keys=false,helpY=520)=>{
+  const out=[],G={helpY,feed:[{text:'You bonked Duchess Dumpling',t:3,mine:true},{text:'You flattened Sir Cumference',t:3,mine:true}],ents:[{x:300,y:300}],clock:20,tip,tipT:tip?2:0,tipY:560-52,ev};
+  vm.runInNewContext(page.split('\n').find(l=>l.startsWith('const bottomBars='))+code,{keysShown:()=>keys,G,W,H:560,HUD_H:560,hudX:0,hudY:0,hudS:1,scale:.7,offX:0,offY:0,INPUT:'kbm',NUN:'x',CUST:'',CREAM:'',isMine:()=>true,hudPx:n=>n,
    ctx:{save(){},restore(){},fill(){},measureText:t=>({width:t.length*8.6}),fillText:(t,x,y)=>out.push(y)},rr(){}});return out;
  };
  const long='Crossbow: one fast bolt pierces a line of knights. Aim carefully: the reload is slower than a bow. Blocks reflect it.';
  assert.deepEqual(rows(null),[530,504]);assert.deepEqual(rows('Dash to hop over it.'),[530,504]);
+ // The key card is as wide as a long tip, and now it can stay up while people are being bonked. Not when it has moved out of the way.
+ for(const y of rows(null,null,true))assert.ok(y+12<=560-17-66,'the news at '+y+' clears the keys');assert.deepEqual(rows(null,null,true,150),[530,504]);
  for(const [ev,lift] of [[null,0],[{kind:'x'},30]])for(const y of rows(long,ev))assert.ok(y+12<=560-52-lift-20,'the news at '+y+' clears the tip');
 });
 // Horde shows the whole room, so on a phone the words under the ribbon hang right over the top lane.

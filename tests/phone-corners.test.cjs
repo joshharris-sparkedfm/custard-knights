@@ -12,7 +12,7 @@ const buttons=(w,h)=>[[w-61,h-67,47],[w-152,h-46,34],[w-137,h-125,33],[w-53,h-15
 function view({w,h,me,text='normal',SET={},extra={}}){
  const stW=w-32,stH=h-16,fitS=Math.min(stW/W,stH/H),hudS=Math.min(stW/1280,stH/560),news=[];let font=16;
  const c={W,H,stW,stH,fitS,fitX:(stW-W*fitS)/2,fitY:(stH-H*fitS)/2,scale:fitS,offX:0,offY:0,CAM_S:.8,INPUT:'touch',cam:{},practice:null,ADVENTURE:null,NET:{role:null},SEATS:null,touchWanted:true,touchSeat:()=>1,
-  SET:{shake:1,text,...SET},isMine:e=>e===me,clamp:(v,a,b)=>Math.max(a,Math.min(b,v)),CKMatchRibbon:Ribbon,HUD_H:stH/hudS,hudS,hudX:(stW-1280*hudS)/2,hudY:0,headTop:e=>e.y-74,hudPx:n=>Math.max(18,n),NUN:'x',CUST:'',CREAM:'',bottomBars:()=>0,
+  SET:{shake:1,text,...SET},isMine:e=>e===me,clamp:(v,a,b)=>Math.max(a,Math.min(b,v)),CKMatchRibbon:Ribbon,HUD_H:stH/hudS,hudS,hudX:(stW-1280*hudS)/2,hudY:0,headTop:e=>e.y-74,hudPx:n=>Math.max(18,n),NUN:'x',CUST:'',CREAM:'',bottomBars:()=>0,keysShown:()=>false,
   rr:(k,x,y,rw,rh)=>news.push({left:x,right:x+rw,top:y,bottom:y+rh}),ctx:{save(){},restore(){},fill(){},fillText(){},measureText:s=>({width:String(s).length*9.6})},
   G:{ents:[me],mode:'ffa',clock:9,roundId:'r',feed:[],...extra}};
  Object.assign(me,{laps:0,cp:0,dead:false,human:1});c.sided??=()=>false;c.markFoot??=()=>0;vm.createContext(c);

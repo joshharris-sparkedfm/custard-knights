@@ -30,6 +30,7 @@
 .find-look .waits:has(+.suits:not(:empty)){display:none!important}
 .finds-card .find-look .btn{font-size:clamp(14px,1.8vh,17px);line-height:1.1;padding:4px 14px;min-height:40px}
 .finds-card .find-look .btn:not(:only-child){padding:4px 6px;overflow-wrap:anywhere}
+.finds-card .find-look .wear:has(:nth-child(4)) .btn{font-size:clamp(13px,1.7vh,16px);letter-spacing:0;padding:4px 2px}
 .finds-card .nearly{color:#ecd7bc;font-size:14px}
 .finds-card .pay{font-weight:900;color:#ffd98a}
 /* One question at a time: the first costume has the buttons, so this one waits its turn. And never two "next" lines. */

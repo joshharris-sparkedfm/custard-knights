@@ -175,6 +175,7 @@ test('a clean slate leaves nothing, and nothing comes back',t=>{
 test('how far the player has come only counts things that go up',()=>{
  assert.equal(worth({}),0);assert.equal(worth({'ck-name':'x','ck-progress':'not json'}),0);
  const more=(k,v)=>assert.ok(worth({...progress(3),[k]:JSON.stringify(v)})>worth(progress(3)),k);
+ more('ck-cookbook-1',{v:1,used:{slick:1},made:{}});more('ck-cookbook-1',{v:1,used:{},made:{brulee:1}});
  more('ck-collection',{completed:2,owned:['a']});more('ck-campaign-v1',{results:{banquet:{spoons:[true,false,false]}}});more('ck-ledger-1',{rounds:4});more('ck.front.honours.1',{xp:75,games:1});more('ck-oven-records-1',{watches:1});more('ck-oven-records-1',{hot:[{wave:0},{wave:6}]});more('ck-played',3);
  assert.deepEqual(pick({'ck-a':5,'other':'x','ck-b':'y'}),{'ck-b':'y'});
 });

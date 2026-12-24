@@ -419,6 +419,14 @@ whole('a rolling hen house beside the oven does three points, not nine',()=>{
 whole('Bakehouse helpers stand where they stood, and the rest guard their own gates',()=>{
  for(const id of Z.IDS){const f=watch(id,{wave:2});for(let e=0;e<4;e++){const go=f.play.bot(f.g,{...f.g.ents[e],dead:false,human:0,x:f.K.starts[e][0],y:f.K.starts[e][1]});a.ok(Number.isFinite(go.mx)&&Number.isFinite(go.my),id)}}
 });
+test('every number that makes a kitchen harder is in the one block at the top, and the Bakehouse has none',()=>{
+ const src=read('game/kitchens.js'),from=src.indexOf('const KNOBS={'),to=src.indexOf('const LIST={');a.ok(from>0&&to>from);
+ const knobs=vm.runInNewContext(src.slice(from,to)+';KNOBS'),rest=src.slice(to);a.deepEqual(Object.keys(knobs),NEW);
+ for(const id of NEW)for(const [k,v] of Object.entries(knobs[id]))a.equal(JSON.stringify(Z.of(id)[k]),JSON.stringify(v),id+' '+k);
+ // The Bakehouse line keeps its own two. Nothing else may set one of these further down, where nobody would look for it.
+ for(const k of ['pace','dash','once','wind','chute','ice','ham'])a.ok(!new RegExp('[{,\\s]'+k+':').test(rest),k+' is only in the block');
+ for(const k of ['stride','burst'])a.equal(rest.split(new RegExp('[{,\\s]'+k+':')).length,2,k+' is in the block and the Bakehouse');
+});
 whole('the first card with the keys on it is one row under the scoreboard in The Cold Shoulder, and stays put everywhere else',()=>{
  const page=read('index.html'),from=page.indexOf('function drawKeyBar('),code=page.slice(from,page.indexOf('\n}',from)+2),me={x:640,y:300,human:1};
  const top=kitchen=>{const G={horde:{kitchen},ents:[me],clock:1},ctx=new Proxy({},{get:(_,k)=>k==='measureText'?()=>({width:40}):()=>{},set:()=>true}),nil=()=>{};

@@ -66,7 +66,7 @@ test('the key card waits until they have moved and swung, or fifteen seconds',()
 });
 test('the key card moves out from over the person it is for, and stays put for everybody else',()=>{
  const G={clock:0,ents:[]},me={x:640,y:300,human:1},pal={x:640,y:300,human:0},nil=()=>{},ctx=new Proxy({},{get:(t,k)=>k==='measureText'?()=>({width:40}):t[k]??nil,set:()=>true});
- const c={G,ctx,NET:{},INPUT:'keys',HUD_H:720,hudS:1,hudX:0,hudY:0,offX:0,offY:0,scale:1,NUN:'',CUST:'',CREAM:'',Math,quickKeys:()=>[['A','Move'],['B','Swing']],footTip:()=>({x:640,k:1}),headTop:e=>e.y-60,isMine:e=>!!e.human,clamp:(v,l,h)=>Math.min(h,Math.max(l,v)),lgrad:nil,rr:nil,hudPx:n=>n,enlarge:nil,keysLeft:()=>5,me,pal};
+ const c={G,ctx,NET:{},INPUT:'keys',HUD_H:720,hudS:1,hudX:0,hudY:0,offX:0,offY:0,scale:1,NUN:'',CUST:'',CREAM:'',Math,quickKeys:()=>[['A','Move'],['B','Swing']],footTip:()=>({x:640,k:1}),ownBox:e=>({left:e.x-36,right:e.x+36,top:e.y-85,bottom:e.y+28}),isMine:e=>!!e.human,clamp:(v,l,h)=>Math.min(h,Math.max(l,v)),lgrad:nil,rr:nil,hudPx:n=>n,enlarge:nil,keysLeft:()=>5,me,pal};
  vm.createContext(c);vm.runInContext(block('function drawKeyBar('),c);const draw=who=>{vm.runInContext('drawKeyBar(['+who+'],"",0)',c);return G.helpY;};
  const low=draw('me');assert.ok(low>600,'along the bottom');me.y=200;assert.equal(draw('me'),low,'it does not wander');
  me.y=low+20;const up=draw('me');assert.ok(Math.abs(up-me.y)>90,'out from over them');me.y=300;pal.y=up;assert.equal(draw('pal'),up,'a passing bot moves nothing');

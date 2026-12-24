@@ -34,12 +34,8 @@ function reset(g,seed=Math.floor(Math.random()*4294967296),id){
  s.doors=k.gates.map(()=>({lift:0,hold:0}));
  s.bell={kind:'bell',x:k.bell[0],y:k.bell[1]};s.message='';s.show=0;
  g.ents.length=4;
- const colours=['#ff6044','#54c9ff','#89f6aa','#ffbc36'];
- const party=g.ents.filter(e=>e.human).length>1;
- for(const [i,e] of g.ents.entries()){
-  Object.assign(e,{x:k.starts[i][0],y:k.starts[i][1],face:0,protect:0,inv:0});
-  if(e.human&&party)e.color=e.plume=colours[(e.human-1)%4];
- }
+ // The helpers are kitchen staff, in cream. No seat wears it, so nobody takes a helper for a friend.
+ for(const [i,e] of g.ents.entries())Object.assign(e,{x:k.starts[i][0],y:k.starts[i][1],face:0,protect:0,inv:0},e.human?{}:{color:'#EFE0C2',plume:'#FFF6E0'});
  for(let r=1;r<g.grid.length-1;r++)for(let c=1;c<g.grid[r].length-1;c++)g.grid[r][c]='.';
  g.pads=[];g.crateHp={};g.pickups=[];g.chaos=0;g.chaosPolicy=null;g.time=3600;g.tips=[];
 }

@@ -7,9 +7,9 @@ const SCREENS=['menu','settings','controls','pause','end'];
 // The page's own card and its own Pause, with everything around them pretend.
 function phone(role=null){
  const els={},$=id=>els[id]??={hidden:true,textContent:'',focus(){}},c={$,SCREENS,touchWanted:true,INPUT:'touch',innerWidth:844,innerHeight:390,G:{},NET:{role,menuOpen:false},paused:false,practice:null,ADVENTURE:null,menuFocus:new Map(),
-  missingDevices:()=>[],localMatch:()=>true,clearArenaInput(){},matchMusic(){},cueMusic(){},syncRareMusic(){}};
+  missingDevices:()=>[],localMatch:()=>true,clearArenaInput(){},calmCard(){},matchMusic(){},cueMusic(){},syncRareMusic(){}};
  c.showScreen=id=>{for(const k of SCREENS)$(k).hidden=k!==id;};vm.createContext(c);
- vm.runInContext('let rotPaused=false;'+cut('function checkRotate(){',"setPause(true);\n")+line('function setPause('),c);
+ vm.runInContext('let rotPaused=false;'+cut('function checkRotate(){',"setPause(true,'keys');\n")+line('function setPause('),c);
  c.showTouch=on=>{c.touchWanted=on;c.checkRotate();};
  return {c,$,turn(upright){[c.innerWidth,c.innerHeight]=upright?[390,844]:[844,390];c.checkRotate();},get card(){return !$('rotate').hidden},get menu(){return !$('pause').hidden}};
 }

@@ -1474,7 +1474,7 @@ function notePress(e,i){
 // How many more seconds the key card stays: until everybody on it has moved and swung, or fifteen seconds have gone.
 function keysLeft(){
  if(G.practice)return 4-G.clock;
- const known=Math.max(...G.ents.filter(isMine).slice(0,2).map(e=>e.keysAt??KEYS_UP));
+ const known=Math.max(...G.ents.filter(isMine).map(e=>e.keysAt??KEYS_UP));
  return Math.min(KEYS_UP,Math.max(G.firstWatch?5:G.pitLine?4:1.4,known+.7))-G.clock;
 }
 // Three hits landed, on any day, and you know your keys. A first watch asks for more than a brawl did, so it shows them again.
@@ -1498,6 +1498,7 @@ function feed(text,mine){ G.feed.unshift({text,t:5,mine:!!mine}); G.feed.length=
 // Two on a sofa are both "you", so it says which of them has it.
 // Said once, for the device in your hands: after your first three hits, or at the start of the next Quick Brawl for
 // anybody who had those before big swings came. Until Beta 149 RB was a Block, so a pad is told where Block went.
+// People on a sofa all read the same tip, so it names everybody's button.
 function teachBig(){
  if(G.clock<1)G.back=hitsLanded>=3;
  if(TAUGHT.has('big')||hitsLanded<3||G.clock<3||G.practice||G.demo||G.quietStory)return; // Not over the herald.
@@ -1507,7 +1508,7 @@ function teachBig(){
  if((G.campaign||G.horde)&&!(rb&&G.back)||G.horde&&NET.role)return;
  const line=bigTip(e,G.back);if(G.horde){taught('big');feed(line,true);}else tip('big',G.keepTip=line);
 }
-function bigTip(e,before=false){const n=NET.role==='client'?1:e.human,k=bigKey(n);return before&&k==='RB'?'RB is your big swing now. Block is on '+blockHint(n,true)+'.':k?'Press '+k+' for a big swing. Two hearts, and off they go.':'Hold Swing for a big one. Let go when it glows.';}
+function bigTip(e,before=false){const n=NET.role==='client'?1:e.human,k=bigKey(n),all=NET.role==='client'?[k]:[...new Set(G.ents.filter(m=>m.human&&!m.netId).map(m=>bigKey(m.human)).filter(Boolean))];return before&&k==='RB'?'RB is your big swing now. Block is on '+blockHint(n,true)+'.':k?'Press '+all.join(', ').replace(/, ([^,]*)$/,' or $1')+' for a big swing. Two hearts, and off they go.':'Hold Swing for a big one. Let go when it glows.';}
 // Something the Horde only needs to say once. It counts as said when it was really shown.
 function sayOnce(key,say){if(G.demo||TAUGHT.has(key)||!say())return false;taught(key);return true;}
 function pieTip(e){tip('hotpie',(G.ents.filter(isMine).length>1?e.name+' has':'You have')+' the hot pie. Whack anyone to pass it before it blows.');}
@@ -4930,7 +4931,7 @@ function drawHUD(){
    const thumbs=INPUT==='touch',under=thumbs&&G.banner?SET.text==='large'?175:163:112;
    ctx.save();ctx.font=`900 ${hudPx(17)}px `+NUN;
    // A long tip reaches this corner, so the news sits on top of it.
-   const wide=!thumbs&&G.tip&&G.tipT>0&&G.tipY>H/2&&640+ctx.measureText(G.tip).width/2+22>W-51-limit,foot=wide?H-60-[0,30,68][bottomBars()]-26:keysShown()&&G.helpY>H/2?H-98:H-30; // Or on top of the keys.
+   const wide=!thumbs&&G.tip&&G.tipT>0&&G.tipY>H/2&&640+ctx.measureText(G.tip).width/2+22>W-51-limit,foot=wide?H-60-[0,30,68][bottomBars()]-26:keysShown()&&G.helpY>H/2?Math.min(H-98,(G.helpBar?.[0]??H)-15):H-30; // Or on top of the keys, however many lines they take.
    ctx.font=`900 ${thumbs?18:16}px `+NUN;ctx.textAlign='right';ctx.textBaseline='middle';
    // It gives way while you are up there yourself, label and life bar included.
    const reach=Math.max(...selected.map(f=>Math.min(limit,ctx.measureText(f.text).width))),behind=o=>o.right>W-41-reach&&o.top<under+31*selected.length-16&&o.bottom>under-15;
@@ -4981,8 +4982,14 @@ function knockoutRibbon(dead,first,second,multi){
  const touch=INPUT==='touch',at=footTip(464);
  // In Horde the dishes sit along the bottom. The card goes above them, never on top.
  const low=HUD_H-(G.horde&&CKHorde.upgrades(G.horde)?52:0);
- ctx.save();enlarge(touch?at.x:24,low-9,at.k);
- CKTournamentArt.knockout(ctx,touch?at.x-224:24,low-65-(INPUT==='touch'?[0,42,80][bottomBars()]:0),448,(multi?'P'+dead.human+'  \u00b7  ':'')+first,
+ // On a sofa the others play on, and people come back in this corner, so the card steps to the middle when somebody is there.
+ if(multi&&!touch){
+  const under=x=>G.ents.some(e=>{const X=(offX+scale*e.x-hudX)/hudS,Y=(offY+scale*e.y-hudY)/hudS;return !e.dead&&isMine(e)&&X>x-30&&X<x+448*at.k+30&&Y>low-14-56*at.k;});
+  if(G.koX===undefined||under(G.koX))G.koX=[24,416].find(x=>!under(x))??24;
+ }
+ const middle=!touch&&multi&&G.koX>24,left=touch?at.x-224:middle?416:24;
+ ctx.save();enlarge(touch?at.x:middle?640:24,low-9,at.k);
+ CKTournamentArt.knockout(ctx,left,low-65-(touch||middle?[0,42,80][bottomBars()]:0),448,(multi?'P'+dead.human+'  \u00b7  ':'')+first,
   dead.chick?'Back as a chicken. Swing to peck.':second,progress,hudPx(16));
  ctx.restore();
 }
@@ -5016,32 +5023,45 @@ function quickKeys(n,e,multi){
  return [[direction,'Move'],...(pad?[['R stick','Aim']]:[]),[key('atk'),attack],...(attack==='Swing'&&p.heavy?.length?[[key('heavy'),'Big swing']]:[]),...(!isChicken(e)?[[key('dash'),'Dash'],[key('block'),'Block']]:[])];
 }
 function drawKeyBar(mine,tip,y){
- const rows=mine.slice(0,2).map(e=>quickKeys(NET.role==='client'?1:e.human,e,mine.length>1));
+ // One card for everybody. People with the same buttons share a line, so four controllers need one line, not four.
+ const rows=[],multi=mine.length>1;
+ for(const e of mine){
+  const n=NET.role==='client'?1:e.human,keys=quickKeys(n,e,multi),plain=JSON.stringify(quickKeys(n,{},multi)),same=rows.find(r=>r.plain===plain);
+  if(!same)rows.push({keys,plain,who:[e]});
+  else{same.who.push(e);if(JSON.stringify(same.keys)!==JSON.stringify(keys))same.keys=JSON.parse(plain);}
+ }
  ctx.save();
- const wide=rows.some(r=>r.length>5)?770:rows.some(r=>r.length>4)?680:INPUT==='touch'&&rows.length===1?500:558,{x:mid,k}=footTip(wide),tall=rows.length*36+(tip?30:10),width=wide*k,height=tall*k;
+ const most=Math.max(...rows.map(r=>r.keys.length)),indent=multi?17+27*Math.max(...rows.map(r=>r.who.length)):10;
+ const wide=(most>5?770:most>4?680:INPUT==='touch'&&rows.length===1?500:558)+Math.max(0,indent-44),{x:mid,k}=footTip(wide),tall=rows.length*36+(tip?30:10),width=wide*k,height=tall*k;
  // Select a clear strip once, so moving actors don't chase the help bar. Only somebody it is for can move it, by walking under it.
- const over=(e,cy)=>{
-  const x=(offX+scale*e.x-hudX)/hudS,foot=(offY+scale*e.y-hudY)/hudS;
-  const head=(offY+scale*(headTop(e)-25)-hudY)/hudS;
-  return !(e.dead||Math.abs(x-mid)>width/2+48||foot+23<cy-height/2||head>cy+height/2);
- };
- if(G.helpY===undefined||mine.some(e=>isMine(e)&&over(e,G.helpY))){
+ const over=(e,cx,cy)=>{const o=ownBox(e);return !(e.dead||o.right<cx-width/2-12||o.left>cx+width/2+12||o.bottom<cy-height/2||o.top>cy+height/2);};
+ if(G.helpY===undefined||mine.some(e=>isMine(e)&&over(e,G.helpX,G.helpY))){
   const low=HUD_H-height/2-17;
   const lanes=G.horde?.kitchen&&CKKitchens.of(G.horde.kitchen).keysUp?[82+height/2]:G.campaign?[y,HUD_H*.78,Math.max(HUD_H*.31,182+height/2)]:[low,HUD_H*.79,Math.max(HUD_H*.27,148+height/2)];
-  const cost=cy=>mine.reduce((total,e)=>over(e,cy)?total+(isMine(e)?20:e.human?5:1):total,0);
-  G.helpY=lanes.reduce((best,cy)=>cost(cy)<cost(best)?cy:best);
+  const spots=lanes.map(y=>[mid,y,0]);
+  // With a friend at each end it slides along to one side. The middle of the room is the last resort.
+  if(multi&&INPUT!=='touch'&&!G.campaign){const side=HUD_W/2-width/2-17;for(const y of lanes)spots.push([mid+side,y,3],[mid-side,y,3]);if(!G.horde)spots.push([mid,HUD_H*.5,9]);}
+  // It keeps off the holes it is telling you about, too.
+  const holes=(cx,cy)=>(G.grid||[]).reduce((n,row,r)=>{
+   if(Math.abs((offY+scale*(OY+(r+.5)*T)-hudY)/hudS-cy)>height/2+8)return n;
+   for(let c=0;c<row.length;c++)if(row[c]==='o'&&Math.abs((offX+scale*(c+.5)*T-hudX)/hudS-cx)<width/2)n++;
+   return n;
+  },0);
+  const cost=([cx,cy,far])=>mine.reduce((total,e)=>over(e,cx,cy)?total+(isMine(e)?20:e.human?5:1):total,far+holes(cx,cy));
+  [G.helpX,G.helpY]=spots.reduce((best,at)=>cost(at)<cost(best)?at:best);
  }
- enlarge(mid,G.helpY,k);
- const left=mid-wide/2,top=G.helpY-tall/2;
- ctx.globalAlpha=clamp(keysLeft()*3,0,1);
+ enlarge(G.helpX,G.helpY,k);
+ const left=G.helpX-wide/2,top=G.helpY-tall/2;
+ // Nowhere free, so you can see them through it.
+ ctx.globalAlpha=clamp(keysLeft()*3,0,1)*(mine.some(e=>isMine(e)&&over(e,G.helpX,G.helpY))?.45:1);
  if(ctx.globalAlpha<=0){ctx.restore();return;}
  G.helpBar=[G.helpY-height/2,G.helpY+height/2,G.clock];
  ctx.fillStyle=lgrad(ctx,0,top,0,top+tall,['#321b20fa','#180f1afa']);
  rr(ctx,left,top,wide,tall,8);ctx.fill();ctx.strokeStyle='#c79456';ctx.lineWidth=1.5;ctx.stroke();
  ctx.textAlign='center';ctx.textBaseline='middle';
- rows.forEach((row,i)=>{
-  const cy=top+21+36*i,indent=mine.length>1?44:10,cell=(wide-indent-12)/row.length;
-  if(mine.length>1){ctx.font='900 15px '+NUN;ctx.fillStyle=CUST;ctx.fillText('P'+mine[i].human,left+23,cy);}
+ rows.forEach(({keys:row,who},i)=>{
+  const cy=top+21+36*i,cell=(wide-indent-12)/row.length;
+  if(multi){ctx.font='900 15px '+NUN;who.forEach((e,j)=>{ctx.fillStyle=seatInk(e);ctx.fillText('P'+e.human,left+23+27*j,cy);});}
   row.forEach(([key,verb],j)=>{
    ctx.font='900 '+hudPx(15)+'px '+NUN;
    const w=Math.min(cell-61,Math.max(25,ctx.measureText(key).width+18));
@@ -5052,7 +5072,7 @@ function drawKeyBar(mine,tip,y){
    ctx.fillStyle=CREAM;ctx.fillText(verb,x+w+9+v/2,cy+1);
   });
  });
- if(tip){ctx.font='800 '+hudPx(16)+'px '+NUN;ctx.fillStyle='#ffe5c3';ctx.fillText(tip,mid,top+tall-14,wide-20);}
+ if(tip){ctx.font='800 '+hudPx(16)+'px '+NUN;ctx.fillStyle='#ffe5c3';ctx.fillText(tip,G.helpX,top+tall-14,wide-20);}
  ctx.restore();
 }
 // The prices in a Horde kitchen keep clear of the thumbs, and of the first key card whichever end of the screen it is at.
@@ -6208,11 +6228,11 @@ function pickKitchen(couch,from){ // from: where Back leads. Never the continue 
  showScreen('kitchens');cueMusic('bakery');
 }
 function startKitchen(couch,id,replaceId=null){watchKitchen=id==='bakehouse'?undefined:id;launchWatch(couch,null,replaceId);}
-function watchChoice(asking,wave,here){
- $('warmNew').textContent=asking?'Keep save':here?'Start again':'New watch';
+function watchChoice(asking,wave,here,kept=''){ // kept: the runs saved in other kitchens.
+ $('warmNew').textContent=asking?'Keep save':here?'Start again':kept?'Other kitchens':'New watch';
  $('warmBack').hidden=asking;
  $('warmReplace').hidden=!asking;
- $('warmWarning').textContent=asking?'Erase wave '+wave+' and restart at wave 1?':here?'Starting again replaces this save. Next watch: '+CKHorde.SPICES[cfg.spice].name+'.':'Each kitchen keeps its own save.';
+ $('warmWarning').textContent=asking?'Erase wave '+wave+' and restart at wave 1?':here?'Starting again replaces this save. Next watch: '+CKHorde.SPICES[cfg.spice].name+'.':kept?'Also saved: '+kept+'.':'Each kitchen keeps its own save.';
 }
 function cancelReplacement(){
  if($('ovenReturn').hidden||$('warmReplace').hidden)return false;
@@ -6241,8 +6261,9 @@ function warmWatch(couch,checkpoint,from){
  $('warmBooks').hidden=!$('warmBooks').childNodes.length;
  $('warmResume').textContent='Return to wave '+s.wave+(s.spice?' · '+CKHorde.spice(s).name:'');$('warmWhere').textContent=CKWatch.K(s).name;
  $('warmResume').onclick=()=>launchWatch(couch,checkpoint);
+ const kept=Object.values(CKWatch.saved(PROG.receipts)).filter(r=>CKWatch.K(r.state)!==CKWatch.K(s)).map(r=>CKWatch.K(r.state).name+', wave '+r.state.wave).join(' and ');
  // Never turn the button under a finger into a destructive action.
- watchChoice(false,0,here);
+ watchChoice(false,0,here,kept);
  $('warmNew').onclick=()=>{
   if(cancelReplacement())return;
   if(!here){pickKitchen(couch,from);return;}
@@ -6553,7 +6574,7 @@ function drawCollectionPreview(canvas,p,{gameplay=false,time=0,pose=false,face}=
  x.translate(canvas.width/2,y);x.scale(sc,sc);drawKnight(e);}finally{ctx=old;G=oldG;}}
 function awardCollection(roundId,milestones=[],required=false){const r=CKCollection.apply(CKCollection.aim(COLLECTION),{roundId,participated:true,milestones});if(r.applied){if(!saveCollection(r.state,required))return null;collectionUnlocks=r.unlocked;for(const id of r.unlocked){const item=CKCollection.items.find(i=>i.id===id);productEvent('challenge_completed',{roundId:G.roundId,rewardType:productRewardType(item?.kind)});}}return r;}
 function campaignCollectionReward(result,save){if(!result.won)return;const milestones=[];if(result.id==='steve')milestones.push('steve-rescue');if(CKCampaign.nodes.filter(n=>!n.optional).every(n=>save.results[n.id]&&save.results[n.id].spoons[0]))milestones.push('rice-chapter');awardCollection((result.roundId||G.roundId)+':encounter',milestones);}
-function showCollectionReward(panel,unlocks=collectionUnlocks){if(!panel)return;let box=panel.querySelector('.collectionReward');if(!box){box=document.createElement('div');box.className='collectionReward';panel.append(box);}const adapters={...collectionAdapters(),getProfile:()=>loadProfile(1),saveProfile:p=>productEquip(1,p)};if(panel.id==='cupPrizes')adapters.onChange=()=>{
+function showCollectionReward(panel,unlocks=collectionUnlocks){if(!panel)return;let box=panel.querySelector('.collectionReward');if(!box){box=document.createElement('div');box.className='collectionReward';panel.append(box);}const adapters={...collectionAdapters(),getProfile:()=>loadProfile(1),saveProfile:p=>productEquip(1,p),seat:sofa()?'Player 1':''};if(panel.id==='cupPrizes')adapters.onChange=()=>{
   const local=honoursCast.find(e=>e.localWinner);
   if(local){const kit=loadProfile(1);local.showCape=local.cape!==kit.cape;Object.assign(local,knightAppearance(kit),{pose:kit.pose});honoursStart=performance.now();honoursFrame=-1}
  };
@@ -6947,8 +6968,8 @@ function start(watch=false,checkpoint=null,replaceId=null,spice=cfg.spice){ cons
   // The first watch is dealt the same for everybody. After that each one is different.
   else{G.horde.cast=1;G.horde.spice=spice;if(CKWatchRecords.read(localStorage).watches)CKHorde.menu(G.horde);else G.firstWatch=true;}
   G.horde.shut=CKCookbook.shut();
-  // Nobody takes sides in the kitchen, so a plume may be any colour it likes.
-  for(const e of G.ents)if(isMine(e)){const k=seatLook(e.human-1);e.tuft=k.tuft&&k.tuft!=='match'?k.tuft:null;}
+  // Nobody takes sides in the kitchen, so everybody keeps the colour of their own seat, and a plume may be any colour it likes.
+  for(const e of G.ents)if(isMine(e)){const k=seatLook(e.human-1);if(k.color){e.color=k.color;e.plume=k.color===CUST?PINK:CUST;}e.tuft=k.tuft&&k.tuft!=='match'?k.tuft:null;}
   G.horde.best=watchMark(cfg.players,G.horde.spice,G.horde.kitchen);
   if(!checkpoint&&replaceId)CKWatch.clear(replaceId);
   drawBg();cueMusic('bakery');

@@ -57,6 +57,15 @@ test('cards saved by a smaller crew are dealt again if a bigger one cannot use t
  const four=back(1,4,ids);a.equal(four.ids.length,3);a.ok(!four.ids.includes('staff'));for(const id of four.ids)a.ok(P.allowed(four.t,P.byId[id]),id);
  a.deepEqual(back(1,4,['crois','peas','boing']).ids,['crois','peas','boing'],'cards that work are never swapped');
 });
+test('a card saved by an older copy that nobody can use any more is dealt again for the same crew',()=>{
+ // Codex found this one: Spare aprons was still dealt once nobody could be back any sooner, and pressing it did nothing.
+ const open=()=>kitchen({players:1,helpers:3,build:true,seed:80}),K=open(),picks=Object.fromEntries(Array.from({length:12},(_,i)=>[i+2,'wood']));Object.assign(picks,{8:'oops',9:'brew',10:'oops'});
+ K.G.roundId='8c6c637a-130a-4d73-b79b-fa1cee3df19a';
+ for(const [ids,same] of [[['gas','spoon','apron'],false],[['gas','spoon','crois'],true]]){
+  Object.assign(K.s,{wave:14,completed:13,helpers:3,picks,offer:{wave:14,ids}});const next=open().G,run=W.unpack(W.pack(K.G));a.ok(run);W.resume(next,run);const s=next.horde,table=plain(P.table(s));
+  a.ok(!s.changedCrew);a.equal(table.length,3);for(const id of table)a.ok(P.allowed(s,P.byId[id]),id);if(same)a.deepEqual(table,ids);else a.ok(!table.includes('apron'));a.ok(P.take(s,table[0]));
+ }
+});
 test('Buttered heels says what its second level does',()=>{
  const lasts=n=>{const K=kitchen({ids:Array(n).fill('slick')}).at(500,440).run(.05);K.dash(1);const q=K.s.larder.floor.filter(q=>q.kind==='slick');return {n:q.length,r:q[0].r,max:q[0].max}},one=lasts(1),two=lasts(2);
  a.equal(two.n,one.n);a.equal(two.r,one.r);a.ok(two.max>one.max*1.4);a.doesNotMatch(P.byId.slick.say[1],/[Ll]onger slicks/);a.match(P.byId.slick.say[1],/last/);

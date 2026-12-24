@@ -44,7 +44,8 @@
  }
  function unlocked(save,id){const n=byId[id];return !!n&&n.requires.every(p=>save.results[p]&&save.results[p].spoons[0]);}
  function next(save){return nodes.find(n=>!n.optional&&unlocked(save,n.id)&&!(save.results[n.id]&&save.results[n.id].spoons[0]))||null;}
- function merge(rawA,rawB){const a=normalize(rawA),b=normalize(rawB),save=normalize(a);for(const n of nodes){const x=a.results[n.id],y=b.results[n.id];if(!y)continue;if(!x){save.results[n.id]=y;continue;}save.results[n.id]={spoons:x.spoons.map((s,i)=>s||y.spoons[i]),attempts:Math.max(x.attempts,y.attempts),best:x.best===null?y.best:y.best===null?x.best:Math.min(x.best,y.best),assisted:x.assisted||y.assisted};}if(b.sharedBun)save.sharedBun=true;if(b.whisk&&(!save.whisk||b.whisk==='joined'))save.whisk=b.whisk;if(b.bran&&(!save.bran||b.bran==='staged'))save.bran=b.bran;if(!save.ovenMemory&&b.ovenMemory)save.ovenMemory=b.ovenMemory;if(!save.promise&&b.promise)save.promise=b.promise;save.receipts=[...new Set([...a.receipts,...b.receipts])].slice(-128);save.checkpoint=[a.checkpoint,b.checkpoint].find(cp=>cp&&unlocked(save,cp.id)&&!(save.results[cp.id]&&save.results[cp.id].spoons[0]))||null;save.selected=(next(save)||byId[a.selected]).id;return save;}
+ const both=(x,y)=>({spoons:x.spoons.map((s,i)=>s||y.spoons[i]),attempts:Math.max(x.attempts,y.attempts),best:x.best===null?y.best:y.best===null?x.best:Math.min(x.best,y.best),assisted:x.assisted||y.assisted});
+ function merge(rawA,rawB){const a=normalize(rawA),b=normalize(rawB),save=normalize(a);for(const n of nodes){const x=a.results[n.id],y=b.results[n.id];if(!y)continue;save.results[n.id]=x?both(x,y):y;}if(b.sharedBun)save.sharedBun=true;if(b.whisk&&(!save.whisk||b.whisk==='joined'))save.whisk=b.whisk;if(b.bran&&(!save.bran||b.bran==='staged'))save.bran=b.bran;if(!save.ovenMemory&&b.ovenMemory)save.ovenMemory=b.ovenMemory;if(!save.promise&&b.promise)save.promise=b.promise;save.receipts=[...new Set([...a.receipts,...b.receipts])].slice(-128);save.checkpoint=[a.checkpoint,b.checkpoint].find(cp=>cp&&unlocked(save,cp.id)&&!(save.results[cp.id]&&save.results[cp.id].spoons[0]))||null;save.selected=(next(save)||byId[a.selected]).id;return save;}
  function award(raw,id,run){const save=normalize(raw),n=byId[id];if(!n||!unlocked(save,id)||!run||typeof run.receipt!=='string'||!run.receipt||save.receipts.includes(run.receipt))return {save,added:[],applied:false};
   const prior=save.results[id]||{spoons:[false,false,false],attempts:0,best:null,assisted:false};const earned=Array.isArray(run.spoons)?run.spoons.map(x=>x===true):[];const added=[];
   const spoons=prior.spoons.map((s,i)=>{if(!s&&earned[i])added.push(i);return s||earned[i];});const won=earned[0]===true;
@@ -82,11 +83,24 @@
  const noInput=()=>({mx:0,my:0,atk:false,dash:false,block:false,faceTo:null});
  function create(options={}){
   const storage=options.storage===undefined?(typeof localStorage!=='undefined'?localStorage:null):options.storage;
-  let save;try{save=normalize(JSON.parse(storage&&storage.getItem(KEY)||'{}'));}catch{save=normalize({});}
+  let left=null; // What the store held when this copy of the game last read it or wrote it.
+  const stored=()=>{try{return storage?storage.getItem(KEY):null;}catch{return left;}};
+  const read=text=>{try{return normalize(JSON.parse(text||'{}'));}catch{return normalize({});}};
+  let save=read(left=stored());
   let run=null,engine=null,serial=0,saveError=false;
-  function persist(){try{if(storage)storage.setItem(KEY,JSON.stringify(save));saveError=!storage;}catch{saveError=true;}options.onSave&&options.onSave(save,saveError);}
-  function select(id){if(unlocked(save,id)){save.selected=id;persist();return true;}return false;}
-  function assist(value){save.assist=!!value;persist();}
+  function persist(){try{if(storage){storage.setItem(KEY,JSON.stringify(save));left=stored();}saveError=!storage;}catch{saveError=true;}options.onSave&&options.onSave(save,saveError);}
+  // Story may be open in another window too. Whatever that one has won goes in before this one adds to it, so a loss here
+  // never wipes out a win there. The fight on this screen keeps its own checkpoint and settings. A wipe is a wipe.
+  function others(){
+   const now=stored();if(now===left)return;left=now;
+   if(now===null){save=normalize({});if(run)run.banked=null;return;}
+   const mine=save,here=run?.status==='playing';save=saveError?merge(read(now),mine):read(now);
+   if(!here)return;
+   save.assist=mine.assist;save.difficulty=mine.difficulty;
+   if(mine.checkpoint?.id===run.node.id)save.checkpoint=mine.checkpoint;
+  }
+  function select(id){others();if(unlocked(save,id)){save.selected=id;persist();return true;}return false;}
+  function assist(value){others();save.assist=!!value;persist();}
   // Assistance guards what the Last Oven puts at risk: its puddings. It grows
   // a step with each lost try, to four at most, and is nothing when it is off.
   // Until the first win the save already counts the tries.
@@ -102,7 +116,7 @@
    first();const wait=[0,4,8][run.help]??Infinity;
    if(wait)run.reserve={at:run.elapsed+wait,send:second};else second();
   }
-  function difficulty(value){save.difficulty=Object.hasOwn(difficulties,value)?value:'medium';persist();}
+  function difficulty(value){others();save.difficulty=Object.hasOwn(difficulties,value)?value:'medium';persist();}
   function pace(){return difficulties[run.difficulty].pace;}
   // On a touch screen one thumb swings, blocks and dashes. It cannot block a guard and dash away from
   // Rind in the same moment. So by touch his guards take turns, they wait while he lifts the big
@@ -113,7 +127,7 @@
    return b.step==='warn'||b.step==='stalk'&&b.timer<windup+.05||
     run.g.ents.some(o=>o!==e&&o.campaignRole==='shield'&&living(o)&&(o.campaignTell||run.elapsed-o.windRelease<.6));
   }
-  function checkpoint(phase){save.checkpoint={id:run.node.id,phase};
+  function checkpoint(phase){others();save.checkpoint={id:run.node.id,phase};
    if(run.node.id==='stirling'&&phase===2&&run.persuaded)save.checkpoint.persuaded=true;
    persist();}
   // A beginner needs the key as well as the word: "Dash (Shift) over the water".
@@ -445,7 +459,7 @@
    }
    // The same spot and the same distance as the INTERACT sign.
    if(!Road.inReach(r,Road.interactAt(r)))return;
-   if(r.quietKind==='aftermath'&&r.phase===0){save.promise=p.x>620?'pip':'alf';r.promise=save.promise;persist();}
+   if(r.quietKind==='aftermath'&&r.phase===0){others();save.promise=p.x>620?'pip':'alf';r.promise=save.promise;persist();}
    if(r.quietKind==='opening'){
     if(r.phase===0){r.phase=1;r.phaseT=0;r.speech='Recruit: Mum, I’m guarding the Golden Spoon tonight. I get my spurs at dawn.';}
     else if(r.phase===1){r.phase=2;r.phaseT=0;r.tray.state='carried';p.carry='bakery-tray';r.speech='Mabel: Someone eats under that table. Take him a plate. Tell the king I can’t count.';}
@@ -454,7 +468,7 @@
    }else if(r.phase===0){r.phase=1;r.phaseT=0;r.tray.state='supplied';r.speech=r.promise==='pip'?'Pip: I’ll rig the bucket over the boards. First one through gets a bath.':'Alf: Tie the sack to the boards. They’ll be sneezing flour till Christmas.';}
    else{r.status='quiet-complete';r.g.over=true;options.onAftermath?.();}
   }
-  function begin(id,g,api,resume=false,finaleReplay=false){if(biscuitWon())stop();if(finaleReplay&&(id!=='rind'||!save.results.rind?.spoons[0]))throw Error('Complete Rind before replaying the finale.');if(!unlocked(save,id))throw Error('Campaign encounter is locked: '+id);engine=api;const n=byId[id];freshArena(g,n);g.quietStory=false;grid(g);
+  function begin(id,g,api,resume=false,finaleReplay=false){if(biscuitWon())stop();others();if(finaleReplay&&(id!=='rind'||!save.results.rind?.spoons[0]))throw Error('Complete Rind before replaying the finale.');if(!unlocked(save,id))throw Error('Campaign encounter is locked: '+id);engine=api;const n=byId[id];freshArena(g,n);g.quietStory=false;grid(g);
    const receipt=(g.roundId||'campaign')+':'+id+':'+(++serial);run={node:n,g,difficulty:save.difficulty,player:g.ents[0],receipt,elapsed:0,phase:0,phaseT:0,status:'playing',hits:0,falls:0,blocks:0,parries:0,reflects:0,heavies:0,dashes:0,hold:0,route:0,checkpoint:{x:180,y:440},wave:1,guardsHit:0,bonus:[false,false],warnings:[],effects:[],result:null};
    save.selected=id;const cp=finaleReplay?3:resume&&save.checkpoint&&save.checkpoint.id===id?save.checkpoint.phase:0;run.resumed=cp>0;if(!resume&&save.checkpoint&&save.checkpoint.id===id)save.checkpoint=null;persist();
    if(id==='banquet')banquet();
@@ -485,11 +499,14 @@
   // Three arrows back is a win, saved there and then so a closed tab keeps it.
   // The end of the run settles the same win again: it takes the early one back first, so it counts once.
   function settle(id,spoons){
-   if(run.banked){if(run.banked.before)save.results[id]=run.banked.before;else delete save.results[id];save.receipts=save.receipts.filter(r=>r!==run.receipt);run.banked=null;}
-   return award(save,id,{receipt:run.receipt,spoons,elapsed:run.elapsed,assisted:save.assist});
+   let also=null; // The other window has played this chapter since. What it added stays.
+   if(run.banked){if(JSON.stringify(save.results[id])!==run.banked.as)also=save.results[id];if(run.banked.before)save.results[id]=run.banked.before;else delete save.results[id];save.receipts=save.receipts.filter(r=>r!==run.receipt);run.banked=null;}
+   const got=award(save,id,{receipt:run.receipt,spoons,elapsed:run.elapsed,assisted:save.assist});
+   if(also&&got.applied)got.save.results[id]=both(got.save.results[id],also);
+   return got;
   }
-  function bank(id,spoons){const before=save.results[id];save=settle(id,spoons).save;run.banked={before};persist();}
-  function finish(won,reason){won=won||biscuitWon();if(!run||run.status!=='playing'||run.prelude||won&&run.node.id==='rind'&&!(run.phase===3&&run.finale?.bowlProgress>=1))return null;const completed=run;completed.status=won?'won':'failed';completed.g.campaignRescuePaused=false;completed.g.over=true;if(engine.clearBanner)engine.clearBanner();else completed.g.banner=null;const id=completed.node.id;let bonus;
+  function bank(id,spoons){others();const before=save.results[id];save=settle(id,spoons).save;run.banked={before,as:JSON.stringify(save.results[id])};persist();}
+  function finish(won,reason){won=won||biscuitWon();if(!run||run.status!=='playing'||run.prelude||won&&run.node.id==='rind'&&!(run.phase===3&&run.finale?.bowlProgress>=1))return null;others();const completed=run;completed.status=won?'won':'failed';completed.g.campaignRescuePaused=false;completed.g.over=true;if(engine.clearBanner)engine.clearBanner();else completed.g.banner=null;const id=completed.node.id;let bonus;
    if(id==='banquet')bonus=[completed.hits===0&&completed.falls===0,completed.elapsed<=90];
    if(id==='puddings')bonus=[completed.stands.every(s=>s.hp===s.max),completed.blocks>=3];
    if(id==='guard')bonus=[completed.staged||completed.heavies>0,completed.hits===0&&completed.falls===0];
@@ -991,9 +1008,9 @@
     default:return null;
    }
   }
-  function stop(){if(biscuitWon()){save=settle('biscuit',[true,run.reflects>=5,false]).save;persist();}if(run){run.g.campaignInterlude=false;run.g.campaignRescuePaused=false;if(engine.clearBanner)engine.clearBanner();else run.g.banner=null;}run=null;}
+  function stop(){if(biscuitWon()){others();save=settle('biscuit',[true,run.reflects>=5,false]).save;persist();}if(run){run.g.campaignInterlude=false;run.g.campaignRescuePaused=false;if(engine.clearBanner)engine.clearBanner();else run.g.banner=null;}run=null;others();}
   // quiet: only read what another tab saved. Writing it back could undo a wipe.
-  function restore(raw,quiet){save=normalize(raw);ovenLosses=0;if(!quiet)persist();return save;}
+  function restore(raw,quiet){save=normalize(raw);ovenLosses=0;if(quiet)left=stored();else persist();return save;}
   return {begin,beginFinale:(g,api)=>begin('rind',g,api,false,true),beginHomecoming,beginPrelude,beginAftermath,playerInput,drawScenery,drawForeground,tick,input,event,draw,finish,stop,select,assist,difficulty,restore,objective,goal,named,get save(){return save;},get run(){return run;},get saveError(){return saveError;},
    // The one thing in this scene that only a swing can open.
    target(){const q=run&&(run.cage||run.finale?.jam);return q&&run.g.grid[q.r][q.c]==='x'?q:null;},unlocked:id=>unlocked(save,id),next:()=>next(save)};

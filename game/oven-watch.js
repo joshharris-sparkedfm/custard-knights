@@ -155,9 +155,11 @@ function resume(g,checkpoint){
  }else{
   // Everybody starts a fresh score, so the hens go easy: as many falls as the worst of the last lot had.
   s.changedCrew=true;s.falls=Math.max(1,...checkpoint.crew.filter(row=>row[0]).map(row=>row[3]));
-  // Four people have no helpers left to train. Deal again rather than leave a card on the table that nobody can take.
-  s.helpers=g.ents.filter(e=>!e.human).length;const menu=root.CKPantry;if(s.offer?.ids.some(id=>!menu.allowed(s,menu.byId[id])))s.offer=null;
+  s.helpers=g.ents.filter(e=>!e.human).length;
  }
+ // Four people have no helpers left to train, and an older copy dealt cards this one refuses. Deal again rather than leave
+ // a card on the table that nobody can take. A hand that works is never swapped.
+ const menu=rules.pantry;if(s.offer?.ids.some(id=>!menu.allowed(s,menu.byId[id])))s.offer=null;
  // Come back facing the menu, not stood on it.
  if(rules.logs(s))for(const e of g.ents)if(e.human&&e.y<470)e.y=470;
 }

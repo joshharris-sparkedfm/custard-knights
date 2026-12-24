@@ -102,3 +102,42 @@ test('a wipe in one tab is a wipe in all of them',()=>{
  const about=read('game/about.js');a.ok(about.indexOf("setItem('ck-wiped'")>about.indexOf('removeItem(key)'));a.match(about,/if\(e\.key==='ck-wiped'&&e\.newValue\)leave\(\)/);
 });
 test('Faction Front reads its purse again before it adds a battle',()=>{a.match(read('game/mass-battle-ui.js'),/function earnHonours\(me\)\{\n   if\(career&&stored\)loadHonours\(\);/)});
+// Codex found the first of these on 24th December: Story open in two windows, won in one, lost in the other, and the spoons were gone.
+const Tale=require('../game/campaign.js');
+function windows(first={}){
+ const store={text:Object.keys(first).length?JSON.stringify(first):null,full:false},storage={getItem:()=>store.text,setItem:(k,v)=>{if(store.full)throw Error('full');store.text=v}};
+ const open=()=>{const c=Tale.create({storage}),api={makeKnight:p=>({r:22,fx:{},...p}),redraw(){},steer(){},hurt(){}};
+  return {c,play(chapter,name,resume=false){c.begin(chapter,{roundId:name,ents:[api.makeKnight({id:0,human:1,hp:3})],flows:new Map()},api,resume);return c}}};
+ return {store,open,at:()=>normal(store.text)};
+}
+const normal=text=>Tale.normalize(JSON.parse(text||'{}')),won=(...ids)=>Object.fromEntries(ids.map(k=>[k,{spoons:[true,false,false],attempts:1,best:50,assisted:false}]));
+const before=k=>{const out=[];const walk=x=>{for(const r of Tale.byId[x].requires)if(!out.includes(r)){walk(r);out.push(r)}};walk(k);return won(...out)};
+test('Story in two windows: a loss in one never wipes out a win in the other',()=>{
+ const w=windows(),one=w.open(),two=w.open();one.play('banquet','one');two.play('banquet','two');one.c.finish(true);a.deepEqual(w.at().results.banquet.spoons,[true,true,true]);
+ two.c.finish(false,'out of time');const r=w.at().results.banquet;a.deepEqual([r.spoons,r.attempts],[[true,true,true],2]);
+ // And the other way round, in another chapter altogether.
+ one.play('banquet','three');two.play('puddings','four');two.c.stop();const next=Tale.nodes.find(n=>n.id!=='banquet'&&Tale.unlocked(w.at(),n.id)).id;two.play(next,'five');one.c.finish(false,'out of time');a.equal(w.at().results.banquet.attempts,3);two.c.finish(false,'out of time');a.equal(w.at().results.banquet.attempts,3);a.equal(w.at().results[next].attempts,1);
+});
+test('Story in two windows: each fight keeps its own checkpoint, and an idle window never loses a newer one',()=>{
+ const w=windows({results:before('rind')}),one=w.open(),two=w.open();two.play('banquet','two');one.play('rind','one');one.c.save.checkpoint={id:'rind',phase:1};one.c.assist(false);a.deepEqual(w.at().checkpoint,{id:'rind',phase:1});
+ two.c.finish(false,'out of time');a.deepEqual(w.at().checkpoint,{id:'rind',phase:1},'a loss somewhere else leaves it alone');
+ two.play('rind','three');a.equal(w.at().checkpoint,null,'started again from the top');const r=one.c.finish(false,'fell');a.deepEqual(r.checkpoint,{id:'rind',phase:1},'the fight that reached it can go back to it');
+});
+test('Story in two windows: a wipe stays wiped',()=>{
+ const w=windows({results:before('rind')}),one=w.open();one.play('rind','one');w.store.text=null;one.c.finish(false,'fell');a.deepEqual(plain(w.at().results),{});a.equal(w.at().checkpoint,null);
+ const x=windows({results:won('banquet','puddings','guard')}),two=x.open();two.play('banquet','two');x.store.text=null;two.c.finish(true);a.deepEqual(Object.keys(x.at().results),['banquet'],'only what was won since');
+});
+test('Story in two windows: a win saved early counts once, whatever the other window did with that chapter',()=>{
+ const w=windows({results:before('biscuit')}),one=w.open(),two=w.open();const early=(o,name,n)=>{o.play('biscuit',name);o.c.run.reflects=n;o.c.run.elapsed=20;o.c.tick(1/60)};
+ early(one,'one',3);a.deepEqual([w.at().results.biscuit.spoons,w.at().results.biscuit.attempts],[[true,false,false],1]);
+ two.c.assist(true);one.c.run.reflects=5;let r=one.c.finish(true);a.deepEqual([w.at().results.biscuit.spoons,w.at().results.biscuit.attempts,r.added],[[true,true,true],1,[0,1,2]],'a setting changed next door takes nothing away');a.equal(w.at().assist,false,'the fight kept its own settings');
+ const y=windows({results:before('biscuit')}),p=y.open(),q=y.open();early(p,'one',3);q.play('biscuit','two');q.c.run.reflects=5;q.c.run.elapsed=9;q.c.run.hits=1;q.c.finish(true);p.c.run.hits=1;r=p.c.finish(true);
+ a.deepEqual([y.at().results.biscuit.spoons,y.at().results.biscuit.attempts,y.at().results.biscuit.best],[[true,true,false],2,9]);a.deepEqual(r.added,[0]);
+});
+test('Story in two windows: what a full disk refused is kept and written later, on top of what the other won',()=>{
+ const w=windows(),one=w.open(),two=w.open();one.play('banquet','one');w.store.full=true;one.c.finish(true);a.ok(one.c.saveError);a.equal(normal(w.store.text).results.banquet,undefined);
+ w.store.full=false;two.play('banquet','two');two.c.finish(false,'out of time');one.c.assist(false);a.ok(!one.c.saveError);a.deepEqual(w.at().results.banquet.spoons,[true,true,true]);
+});
+test('Story in two windows: leaving a chapter shows what the other has won',()=>{
+ const w=windows(),one=w.open(),two=w.open();two.play('banquet','two');one.play('banquet','one');one.c.finish(true);two.c.stop();a.equal(two.c.save.results.banquet?.spoons[0],true);
+});

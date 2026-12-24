@@ -315,7 +315,7 @@ function install(api){
     // Standing on a pie that needs nothing, right under a card? You meant the card.
     .sort((a,b)=>spare(s,a[0])-spare(s,b[0])||a[1]-b[1])[0]?.[0];
    // Still swinging at the last hen? The cards are not for that. Give them a moment to land.
-   if(!site||site.w&&s.time>MENU_REST)return;
+   if(!site||site.w&&s.time>MENU_REST){if(!logs)trick(s)?.poke?.(s,K(s),e,range);return}
    e.hitSet.push('bench');e.hitLanded=true;
    if(site===s.bell){if(rules.start(s))spawn(s);return}
    if(site.kind==='logs'){
@@ -802,6 +802,8 @@ function install(api){
    }
   }
   if(s.phase!=='attack')trick(s)?.rest?.(s,K(s),dt);
+  // The first cards with dots on them, once Mabel has said her piece.
+  if(s.phase==='build'&&!s.show&&rules.recipes(s).some(r=>r.w&&root.CKPantry?.byId[r.id]?.max>1))api.once?.('dots',()=>message(s,'Dots are levels. Pick the same dish again and it gets better.',6));
   const ready=s.phase==='attack'&&s.spawnIn<=.38&&s.pending>0&&!rules.held(s)&&s.hens.length<rules.now(s).cap;
   const next=ready?rules.peek(s).lane:-1;
   for(let i=0;i<3;i++){

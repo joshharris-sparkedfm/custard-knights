@@ -722,7 +722,7 @@ select{font:inherit;font-weight:800;border:3px solid var(--ink);border-radius:12
       <label class="slider">Sounds <input type="range" id="onboardingSfx" min="0" max="100"><output id="onboardingSfxValue"></output></label>
       <label class="slider">Screen shake <input type="range" id="onboardingShake" min="0" max="100"><output id="onboardingShakeValue"></output></label>
       <label class="check"><input type="checkbox" id="onboardingFlash"> Reduce flashing</label>
-      <details><summary><span class="byKeys">Keyboard and controller guide</span><span class="byThumb">Which thumb does what</span></summary><p id="onboardingInput" class="byKeys"></p><p class="byThumb">Left thumb moves. Right thumb swings, blocks and dashes. Hold Swing for a big one and let go when it glows.</p></details>
+      <details><summary><span class="byKeys">Keyboard and controller guide</span><span class="byThumb">Which thumb does what</span></summary><p id="onboardingInput" class="byKeys"></p><p class="byThumb">Left thumb moves. Right thumb swings, blocks and dashes. Hold Swing for a big one.</p></details>
       <p class="note" id="onboardingStatus" role="status"></p>
       </div>
       <div class="row podiumActions"><span class="note byKeys">Enter or A to select · Esc or B to skip setup</span><button class="btn big" id="onboardingJump" type="button" data-back>Enter the hall</button><button class="btn" id="onboardingLearn" type="button">Learn by playing</button></div>
@@ -5345,7 +5345,7 @@ function draw(){
   }else if(!covers?.has(e))drawOverhead(e);
  }
  for(const f of G.floaters){ if(!(f.t>0))continue;ctx.globalAlpha=Math.min(1,f.t*2); if(f.small){ ctx.font=`900 13px ${NUN}`; ctx.textAlign='center'; ctx.textBaseline='middle'; const w=ctx.measureText(f.text).width+18; ctx.fillStyle=INK; rr(ctx,f.x-w/2,f.y-11,w,22,11); ctx.fill(); ctx.fillStyle=f.col; ctx.fillText(f.text,f.x,f.y+1); } else {
-   ctx.save();ctx.font=(f.big?'900 18px ':'800 15px ')+NUN;ctx.textAlign='center';ctx.textBaseline='middle';
+   ctx.save();ctx.font=(f.big?'900 ':'800 ')+Math.max(f.big?18:15,G.horde?11/scale*bigText():0)+'px '+NUN; // In the Horde a phone shows the whole floor, so its words need a floor of their own.ctx.textAlign='center';ctx.textBaseline='middle';
    let x=clamp(f.x,60,W-60),y=Math.max(OY+18,f.y);
    if(Number.isInteger(f.itemId)){
     const who=G.ents.find(e=>e.id===f.itemId);

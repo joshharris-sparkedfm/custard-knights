@@ -9,6 +9,7 @@ const dice=(seed,n)=>{let x=(seed^Math.imul(n+1,0x9e3779b1))>>>0;x=Math.imul(x^x
 const plan=s=>(s.menu?.seed??136)+s.wave*977;
 const WAYS=[[1,0],[-1,0],[0,-1],[0,1]],EDGE={left:66,right:1214,top:130,bottom:748};
 const OFF=['Off to the seaside!','Mind the washing!','Wheeee!'];
+const HAM=['Not until the bell.','The ham says nothing.','Save it for the hens.','Rude.'];
 // The only way a trick stuns a boss. The three with rounds decide for themselves how long they are dazed for.
 function daze(b,t){
  const B=root.CKBossActs;
@@ -81,6 +82,7 @@ function make(api,{hit,message}){
   // Between waves somebody rolls it back to its hook.
   rest(s,k,dt){
    s.tricked=false;s.sliders=[];const h=s.ham;if(!h)return;
+   if(h.poke){const slow=Math.exp(-9*dt);h.x+=h.poke[0]*dt;h.y+=h.poke[1]*dt;h.poke=Math.hypot(...h.poke)<9?null:h.poke.map(v=>v*slow)}
    const f=1-Math.exp(-5*dt),[x,y]=k.ham.at;h.vx=h.vy=0;h.owner=null;h.spin+=Math.hypot(x-h.x,y-h.y)*f*.02;h.x+=(x-h.x)*f;h.y+=(y-h.y)*f;
   },
   before(s){for(const b of all(s)){b.px=b.x;b.py=b.y}},
@@ -137,6 +139,13 @@ function make(api,{hit,message}){
    const q=k.ice,by=player?{way:Math.atan2(b.y-player.y,b.x-player.x),v:q.speed,n:0,owner:player.id}:shove;
    if(!by||b===s.boss||by.n>=q.links||(s.sliders||=[]).length>=q.most)return;
    s.sliders.push({id:b.id,x:b.x,y:b.y,vx:Math.cos(by.way)*by.v,vy:Math.sin(by.way)*by.v,life:q.glide,left:q.knocks,met:[b.id],owner:by.owner,n:by.n,type:b.type,r:b.r});
+  },
+  // Between waves it gives a wobble and a word, and rolls straight back. The next wave puts it on its hook, so nothing is gained.
+  poke(s,k,e,range){
+   const h=s.ham||{x:k.ham.at[0],y:k.ham.at[1],vx:0,vy:0,cd:0,owner:null,at:-9,spin:0};if(!e.human||e.hitSet.includes('ham')||far(e,h)>range+k.ham.r)return;
+   const a=far(e,h)>4?Math.atan2(h.y-e.y,h.x-e.x):e.face,off=Math.atan2(Math.sin(a-e.face),Math.cos(a-e.face));if(Math.abs(off)>1.4)return;
+   s.ham=h;e.hitSet.push('ham');e.hitLanded=true;const way=e.face+off/2;h.poke=[Math.cos(way)*700,Math.sin(way)*700];h.said=(h.said??-1)+1;
+   api.sound('crate');api.spark(h.x,h.y);api.float(h.x+20,h.y+66,HAM[h.said%HAM.length],cream);
   },
   swing(s,k,e,range){
    const h=s.ham;if(!h||h.cd>0||s.phase!=='attack'||!e.human||e.hitSet.includes('ham')||far(e,h)>range+k.ham.r)return;

@@ -103,7 +103,7 @@ function mount(a){
   const s=a.get(),p=F.PAGES.find(x=>x.id===open),box=$('findsBook');
   for(const b of box.querySelectorAll('.finds-tabs button'))b.setAttribute('aria-pressed',String(b.dataset.page===open));
   const all=F.STICKERS.filter(x=>x.page===open),here=box.querySelector('.finds-sheet');here.replaceChildren();
-  here.append(make('p','note',p.note+(open==='went'||open==='did'?' Counts when the match is on your PC.':'')));
+  here.append(make('p','note',p.note+(open==='went'||open==='did'?' Online, only matches you host count here.':'')));
   const list=make('ul','finds-grid');
   for(const x of all){
    const got=s.got[x.id],li=make('li',got?said[x.id]?'fresh':'':'bare'),words=make('div');li.append(picture('sticker',x.id,56,{bare:!got}),words);

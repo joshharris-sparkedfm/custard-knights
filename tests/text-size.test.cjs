@@ -68,7 +68,7 @@ test('How to Play lists one action to a row, for keys, a controller and touch',(
  assert.deepEqual(s.kbm['Keyboard: just you'][0],['Move','W','A','S','D','Arrow keys']);
  assert.deepEqual(s.kbm['Keyboard: Player 2 of 2'].slice(0,2),[['Move','Arrow keys'],['Swing','J']]);
  assert.deepEqual(s.touch.Touch.map(r=>r[1]),['Stick','Swing','Hold Swing, then let go','Dash','Block','OI!','Pause']);
- for(const kind of ['kbm','pad','touch'])assert.match(page,new RegExp('<div class="ctlrow" data-in="'+kind+'"></div>'));
+ for(const kind of ['kbm','pad','touch'])assert.match(page,new RegExp('<div class="ctlrow[^"]*" data-in="'+kind+'"></div>'));
 });
 test('the rows follow changed keys, and a pad with its own buttons gets its own list',()=>{
  const s=sheets(c=>{c.keyboard.solo.atk=['KeyQ'];c.keyboard.kb2.dash=['KeyU'];c.pads[1].atk=[11];});

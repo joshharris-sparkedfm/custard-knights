@@ -194,6 +194,8 @@ kbd{font-family:Nunito,sans-serif;font-weight:900;font-size:11px;background:var(
 .ctl{display:flex;flex-direction:column;gap:8px}
 .ctlrow{border:3px solid transparent;border-radius:12px;padding:8px 10px;background:rgba(0,0,0,.12)}
 body[data-input=kbm] .ctlrow[data-in=kbm],body[data-input=pad] .ctlrow[data-in=pad],body[data-input=touch] .ctlrow[data-in=touch]{order:-1;border-color:var(--custard);background:rgba(255,210,63,.1)}
+/* Nobody with only thumbs is told about keys. A keyboard or a controller that turns up brings its words back. */
+body[data-hands=thumbs] .byKeys,body:not([data-hands=thumbs]) .byThumb{display:none!important}
 body[data-input=pad] :is(button,.card,.tile,input,select):focus{outline:4px solid var(--custard);outline-offset:3px}
 .tile:hover,.tile:focus-visible{background:#6A4F90} .tile:active{transform:translateY(3px);box-shadow:0 2px 0 var(--ink)}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:8px}
@@ -720,10 +722,10 @@ select{font:inherit;font-weight:800;border:3px solid var(--ink);border-radius:12
       <label class="slider">Sounds <input type="range" id="onboardingSfx" min="0" max="100"><output id="onboardingSfxValue"></output></label>
       <label class="slider">Screen shake <input type="range" id="onboardingShake" min="0" max="100"><output id="onboardingShakeValue"></output></label>
       <label class="check"><input type="checkbox" id="onboardingFlash"> Reduce flashing</label>
-      <details><summary>Keyboard and controller guide</summary><p id="onboardingInput"></p></details>
+      <details><summary><span class="byKeys">Keyboard and controller guide</span><span class="byThumb">Which thumb does what</span></summary><p id="onboardingInput" class="byKeys"></p><p class="byThumb">Left thumb moves. Right thumb swings, blocks and dashes. Hold Swing for a big one and let go when it glows.</p></details>
       <p class="note" id="onboardingStatus" role="status"></p>
       </div>
-      <div class="row podiumActions"><span class="note">Enter or A to select · Esc or B to skip setup</span><button class="btn big" id="onboardingJump" type="button" data-back>Enter the hall</button><button class="btn" id="onboardingLearn" type="button">Learn by playing</button></div>
+      <div class="row podiumActions"><span class="note byKeys">Enter or A to select · Esc or B to skip setup</span><button class="btn big" id="onboardingJump" type="button" data-back>Enter the hall</button><button class="btn" id="onboardingLearn" type="button">Learn by playing</button></div>
     </div>
   </div>
   <div id="practiceHud" hidden>
@@ -759,10 +761,10 @@ select{font:inherit;font-weight:800;border:3px solid var(--ink);border-radius:12
       <p class="note" id="practiceStatus" role="status">Try the controls, turn a bolt or bash a bomb back. Practice keeps your seats and arena rules and gives no rewards.</p>
       <div class="howcards">
         <div class="how"><b>Sword and shield</b>
-          <p>Tap <strong>Swing</strong> to cut. <strong>Hold it</strong>, or press <strong>Big swing</strong>, and let go when it glows. Two hearts, and off they go.</p>
+          <p>Tap <strong>Swing</strong> to cut. <strong>Hold it</strong>,<span class="byKeys"> or press <strong>Big swing</strong>,</span> and let go when it glows. Two hearts, and off they go.</p>
           <p><strong>Block</strong> just before impact to stun your attacker. Swing while blocking to bash.</p>
           <p><strong>Dash</strong> over pits or past a sword, then swing for a quick stab.</p>
-          <details><summary>Combat details</summary>With a sword, <strong>press Swing</strong> for a light swing. Land three quick swings to launch a foe with the <strong>third cut</strong>. Tap again within 0.8 seconds of each hit. A miss or a block breaks the chain. For a <strong>big swing</strong>, keep holding Swing or press its own button, and <strong>let go when it glows</strong>. It takes two hearts, or one and the shield. Let go early for one. Get hit and you lose it. Miss and your own shield is down for half a second. Stay off anybody else’s glowing patch of floor. With a pickup weapon, Swing fires it. <strong>Block</strong> stops swords and bounces arrows back; block <em>just</em> as they swing to <strong>parry</strong> and stun them. Holding block drains your guard. <strong>Swing while blocking</strong> to shield-bash. <strong>Dash</strong> hops pits and dodges; tap Swing during the dash or just as you land to stab. Even with a ranged weapon, the stab spends no ammo. Release Swing before firing again. Knights get flung further the more hurt they are. Three hearts and you're out for a couple of seconds.</details></div>
+          <details><summary>Combat details</summary>With a sword, <strong>press Swing</strong> for a light swing. Land three quick swings to launch a foe with the <strong>third cut</strong>. Tap again within 0.8 seconds of each hit. A miss or a block breaks the chain. For a <strong>big swing</strong>, keep holding Swing<span class="byKeys"> or press its own button</span>, and <strong>let go when it glows</strong>. It takes two hearts, or one and the shield. Let go early for one. Get hit and you lose it. Miss and your own shield is down for half a second. Stay off anybody else’s glowing patch of floor. With a pickup weapon, Swing fires it. <strong>Block</strong> stops swords and bounces arrows back; block <em>just</em> as they swing to <strong>parry</strong> and stun them. Holding block drains your guard. <strong>Swing while blocking</strong> to shield-bash. <strong>Dash</strong> hops pits and dodges; tap Swing during the dash or just as you land to stab. Even with a ranged weapon, the stab spends no ammo. Release Swing before firing again. Knights get flung further the more hurt they are. Three hearts and you're out for a couple of seconds.</details></div>
         <div class="how"><b>Weapons</b>
           <p><strong>Swing</strong> fires your pickup. Hold Block and tap Swing to bash without spending ammo.</p>
           <p>Grab the same weapon to improve it up to level III. You keep its level until you fall.</p>
@@ -775,10 +777,10 @@ select{font:inherit;font-weight:800;border:3px solid var(--ink);border-radius:12
           <details><summary>Power-ups and events</summary>The Chaos Meter fills with time and knockouts and unlocks sillier power-ups: <strong>Sensible</strong> (Zoomy Boots, Bubble Shield, Long Sword, Pork Pie, Magnet Mitts, Prickly Armour), <strong>Silly</strong> (Giant Head, Bouncy Arms, Swap-o-matic, Banana Trail, Ghost, Bee Swarm, Pie Traps) and <strong>Unhinged</strong> (Chicken Party, Custard Flood, Boss Mode, Disco Fever, Tiny Town, Meteor Shower, Lights Out, Jelly Arena). Every half a minute the arena itself kicks off: trapdoors, a pie catapult, a chicken stampede, gales, slow-mo, bounties, supply drops. Once a match Steve's golden egg drops. Now and then a shepherd's pie appears: eat it and feel the power of Norr.</details></div>
       </div>
       <div class="ctl">
-        <div class="ctlrow" data-in="kbm"></div>
-        <div class="ctlrow" data-in="pad"></div>
+        <div class="ctlrow byKeys" data-in="kbm"></div>
+        <div class="ctlrow byKeys" data-in="pad"></div>
         <div class="ctlrow" data-in="touch"></div>
-        <p class="note">Keys and buttons can be changed in Options.</p>
+        <p class="note byKeys">Keys and buttons can be changed in Options.</p>
       </div>
     </div>
   </div>
@@ -799,15 +801,15 @@ select{font:inherit;font-weight:800;border:3px solid var(--ink);border-radius:12
       <p class="note">Adjust the shake and flashes during explosions and Disco Fever.</p>
       </section>
       <section><h3>Display</h3>
-      <label class="check"><input type="checkbox" id="cRide"> <span>Ride Bramble · <span id="rideHelp">R or left stick click</span></span></label>
+      <label class="check"><input type="checkbox" id="cRide"> <span>Ride Bramble<span class="byKeys"> · <span id="rideHelp">R or left stick click</span></span></span></label>
       <label class="check"><input type="checkbox" id="cSprites"> Use hand-drawn knights</label>
       <label class="check"><input type="checkbox" id="cReplay"> Show the Bonk of the Match replay</label>
       <label class="check"><input type="checkbox" id="cWhole"> Keep the whole arena in view</label>
       <label class="check"><input type="checkbox" id="cNames"> Show every knight’s name</label>
 
-      <h3>Gameplay controls</h3>
-      <p class="note">Set movement and combat for keyboard or controller. Faction Front uses your solo keys or first controller. Mouse aim and stick axes stay fixed.</p>
-      <div class="row"><button class="btn" id="controlsOpen" type="button">Remap gameplay controls</button></div>
+      <h3 class="byKeys">Gameplay controls</h3>
+      <p class="note byKeys">Set movement and combat for keyboard or controller. Faction Front uses your solo keys or first controller. Mouse aim and stick axes stay fixed.</p>
+      <div class="row byKeys"><button class="btn" id="controlsOpen" type="button">Remap gameplay controls</button></div>
       <p class="note" id="controlsSavedStatus" role="status"></p>
       <div class="row"><button class="btn" id="tipsReset" type="button">Show beginner tips again</button></div>
       </section></div>
@@ -2149,7 +2151,7 @@ function pollPads(){ try{ PADS=navigator.getGamepads?Array.from(navigator.getGam
  reconcileDevices();
  for(const i of padSeen.keys())if(!PADS.some(gp=>gp.index===i))padSeen.delete(i);
  if(PADS.filter(padUsed).length)setInput('pad');
- if(PADS.length!==pollPads.n){ pollPads.n=PADS.length; const el=document.getElementById('partyPads'); if(el) el.textContent=PADS.length>=2?PADS.length+' controllers ready':'2 to 4 players on one screen'; if(typeof partyOpen==='function'&&partyOpen()) renderParty(); if(!$('setup').hidden)refreshSetup(); } }
+ if(PADS.length!==pollPads.n){ pollPads.n=PADS.length; const el=document.getElementById('partyPads'); if(el) el.textContent=PADS.length>=2?PADS.length+' controllers ready':'2 to 4 players on one screen'; if(typeof partyOpen==='function'&&partyOpen()) renderParty(); if(!$('setup').hidden)refreshSetup(); handWords(); } }
 function padState(i){ const gp=PADS[i]; if(!gp) return null; const dz=v=>Math.abs(v)<.22?0:v, b=j=>!!(gp.buttons[j]&&gp.buttons[j].pressed), ax=dz(gp.axes[0]||0), ay=dz(gp.axes[1]||0), right=CKInputAim.stick(gp.axes[2],gp.axes[3]);
  return {buttons:gp.buttons.map(x=>!!x?.pressed),index:gp.index,mx:ax+(b(15)?1:0)-(b(14)?1:0),my:ay+(b(13)?1:0)-(b(12)?1:0),atk:b(0)||b(7),dash:b(1)||b(4),block:b(2)||b(5)||b(6),ride:rideBindings.button!==null&&b(rideBindings.button),shout:b(3),pause:b(9),up:b(12)||ay<-.5,down:b(13)||ay>.5,left:b(14)||ax<-.5,right:b(15)||ax>.5,a:b(0),back:b(1),aim:right?right.angle:null,aimX:gp.axes[2]||0,aimY:gp.axes[3]||0}; }
 const anyPad=()=>PADS.length>0;
@@ -5870,7 +5872,9 @@ function swingDial(){
 function showTouch(on){ $('bSwing').textContent=G?.quietStory?'Interact':'Swing';touchWanted=on; if(touchHeld())setInput('touch'); $('touch').hidden=!thumbsOn(); checkRotate(); }
 // Buttons that would move nobody are not drawn.
 function thumbsOn(){return touchWanted&&INPUT==='touch'&&touchSeat()>0;}
-function inputChanged(){ resize(); $('touch').hidden=!thumbsOn(); menuHintText(); checkRotate(); if(typeof refreshSetup==='function') refreshSetup(); ADVENTURE?.ui.controlsChanged(); }
+const onlyThumbs=()=>INPUT==='touch'&&!keyboardSeen&&!PADS.length;
+function handWords(){document.body.dataset.hands=onlyThumbs()?'thumbs':'';}
+function inputChanged(){ resize(); $('touch').hidden=!thumbsOn(); handWords(); menuHintText(); checkRotate(); if(typeof refreshSetup==='function') refreshSetup(); ADVENTURE?.ui.controlsChanged(); }
 function menuHintText(){ const h=$('menuHint'); if(!h) return;
  h.textContent=(INPUT==='touch'?'Turn sideways to play · Stick left, actions right':INPUT==='pad'?'D-pad to move · A to select · B to go back':'Tab to move · Enter to pick · Esc to go back')+'   ·   '+gameVersion.replace(/^.*-beta\./,'Beta '); }
 // phones in portrait: the arena needs the long side, so matches ask to turn the phone and wait until it is turned
@@ -7687,7 +7691,7 @@ $('lobbyCopy').onclick=()=>{ const u=inviteUrl(),label=webInvite()?'invite link'
  if(webInvite()&&canShare()){navigator.share({title:'Custard Knights',text:'Come and get bonked. Room '+NET.code,url:u}).then(()=>lobbyMsg('Invite sent. They will appear here when they join.'),()=>{});return;}
  (navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>lobbyMsg('Copied '+label+'. Send it to your friends.'),()=>lobbyMsg('Copy this '+label+': '+u)); };
 { const qj=new URLSearchParams(location.search).get('join'); if(qj){productEvent('invite_opened',{format:'arena',source:'invite',online:true}); const code=qj.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5); $('codeIn').value=code; $('inviteCode').textContent=code; $('inviteCard').hidden=false; $('inviteAlt').hidden=false; $('hostBlock').hidden=true; showScreen('online'); setTimeout(()=>$('nameIn').focus(),50); } }
-syncSegs(); menuHintText();
+syncSegs(); menuHintText(); handWords();
 (function waitChips(n){ if(sprReady||n>40) buildChips(); else setTimeout(()=>waitChips(n+1),100); })(0); // icons use the baked knights once they have decoded
 
 /* ---------- three-round Custard Cup ---------- */

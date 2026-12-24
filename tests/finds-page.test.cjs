@@ -102,7 +102,7 @@ test('the ledger: found ones with their joke, the rest a nudge and no name, priz
  const w=load({state:{got:{'went-floor':{n:3},'went-wall':{n:1},'went-stung':{n:1}},fresh:['went-stung'],kept:['beetroot']},coins:100});w.ui.page();
  const book=w.$('findsBook'),text=book.textContent;a.match(text,/3 of 44/);a.match(text,/The Floor StoppedThere was a floor[^×]*×3/);a.match(text,/Warm\. Warmer\./);a.doesNotMatch(text,/Slightly Overdone|Crisp outside/);
  a.equal(book.querySelectorAll('.finds-tabs button').length,5);a.equal(book.querySelectorAll('.new').length,1);a.equal(book.querySelector('.finds-tabs [aria-pressed=true]').dataset.page,'went');
- a.match(text,/Counts when the match is on your PC\./);a.match(text,/Any 6: The Dropped Scone/);
+ a.match(text,/Online, only matches you host count here\./);a.match(text,/Any 6: The Dropped Scone/);
  book.querySelectorAll('.finds-prizes button')[0].click();a.deepEqual(w.worn,[[1,'beetroot']]);a.match(book.textContent,/Wearing it/);
  a.match(w.$('findsNext').textContent,/Coming up.*The shelf.*It opens at 450 Custard Coins, or sooner\. 350 to go\./);
  a.deepEqual(w.state.fresh,[]);w.ui.page();a.equal(book.querySelectorAll('.new').length,0,'read once, no dot next time');

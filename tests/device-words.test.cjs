@@ -45,8 +45,21 @@ test('Set up the brawl tells a phone player about thumbs, in one short line, and
 test('with a keyboard the same screen still lists the keys',()=>{
  for(const input of ['kbm','pad']){const said=setup({input,keys:true,n:2});assert.match(said,/^P1: /);assert.match(said,/P1 controller · Swing: /);assert.match(said,/Mouse aims/);assert.match(said,/No pad connected yet/);}
 });
+test('with only thumbs nothing on the page talks about keys, and a keyboard or a controller brings its words back',()=>{
+ const body={dataset:{}},c={INPUT:'touch',keyboardSeen:false,PADS:[],document:{body}};vm.createContext(c);vm.runInContext(line('const onlyThumbs=')+'\n'+line('function handWords('),c);
+ const now=o=>{Object.assign(c,o);vm.runInContext('handWords()',c);return body.dataset.hands;};
+ assert.equal(now({}),'thumbs');assert.equal(now({INPUT:'pad',PADS:[{}]}),'');assert.equal(now({INPUT:'touch'}),'','it is still plugged in');assert.equal(now({PADS:[]}),'thumbs');assert.equal(now({INPUT:'kbm',keyboardSeen:true}),'');assert.equal(now({INPUT:'touch'}),'');
+ assert.match(line('function inputChanged('),/handWords\(\)/);assert.match(page,/pollPads\.n=PADS\.length;[^\n]*handWords\(\)/);assert.match(page,/menuHintText\(\); handWords\(\);/);
+ assert.match(page,/body\[data-hands=thumbs\] \.byKeys,body:not\(\[data-hands=thumbs\]\) \.byThumb\{display:none!important\}/);
+ // What is left of the screens a thumb can reach once the words for keys are taken out.
+ const part=id=>{const from=page.indexOf('<div id="'+id+'"');return page.slice(from,page.indexOf('\n  <div id=',from+9));};
+ const strip=html=>{const out=[],open=[];for(const t of html.match(/<[^>]*>|[^<]+/g)){const tag=t.match(/^<(\/?)(\w+)/);if(!tag){if(!open.some(o=>o[1]))out.push(t);continue;}if(tag[1]){while(open.length&&open.pop()[0]!==tag[2]);}else if(!/^(input|br|img|hr)$/.test(tag[2]))open.push([tag[2],/\bbyKeys\b/.test(t)]);}return out.join(' ').replace(/\s+/g,' ');};
+ const keys=/keyboard|controller|\bkeys?\b|stick click|\bPC\b|\bEsc\b|\bEnter or\b|mouse|own button/i;
+ for(const id of ['firstLaunch','settings','howto']){const all=part(id).replace(/<[^>]*>/g,' ');assert.match(all,keys,id);const left=strip(part(id)).replace('access keys','');assert.doesNotMatch(left,keys,id);assert.ok(left.length>200,id);}
+ assert.match(strip(part('firstLaunch')),/Which thumb does what.*Left thumb moves/);assert.match(strip(part('settings')),/Ride Bramble.*Show beginner tips again/);
+});
 test('Set up the brawl counts controllers again as they come and go',()=>{
- let told=0;const setupScreen={hidden:false},c={navigator:{getGamepads:()=>c.found},found:[],PADS:[],reconcileDevices(){},setInput(){},padSeen:new Map(),padUsed:()=>false,document:{getElementById:()=>null},partyOpen:()=>false,$:()=>setupScreen,refreshSetup(){told++;}};
+ let told=0;const setupScreen={hidden:false},c={navigator:{getGamepads:()=>c.found},found:[],PADS:[],reconcileDevices(){},setInput(){},padSeen:new Map(),padUsed:()=>false,document:{getElementById:()=>null},partyOpen:()=>false,$:()=>setupScreen,refreshSetup(){told++;},handWords(){}};
  vm.createContext(c);const from=page.indexOf('function pollPads('),to=page.indexOf('\nfunction padState(',from);vm.runInContext(page.slice(from,to),c);
  c.pollPads();told=0;const pad={buttons:[],axes:[]};c.found=[pad];c.pollPads();assert.equal(told,1);c.pollPads();assert.equal(told,1);c.found=[];c.pollPads();assert.equal(told,2);
  setupScreen.hidden=true;c.found=[pad];c.pollPads();assert.equal(told,2);

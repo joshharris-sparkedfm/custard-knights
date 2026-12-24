@@ -181,7 +181,7 @@
 #firstLaunch .ledger :is(.slider,.check){margin:0;min-height:40px}
 #firstLaunch details{margin:0;border:0;padding:1px 0}
 #firstLaunch summary{cursor:pointer;font-weight:800;color:#ffce86}
-#firstLaunch #onboardingInput{font:700 15px/1.35 Nunito,sans-serif;color:#f5d6bc;margin:8px 0 0}
+#firstLaunch details p{font:700 15px/1.35 Nunito,sans-serif;color:#f5d6bc;margin:8px 0 0}
 #firstLaunch .note{margin:0}
 #firstLaunch .podiumActions{display:flex;grid-column:1/-1;background:#160b14c9;border-top:1px solid #94663d;padding:14px 20px;gap:10px;align-items:center}
 #firstLaunch .podiumActions .note{flex:1}

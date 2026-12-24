@@ -565,7 +565,7 @@ select{font:inherit;font-weight:800;border:3px solid var(--ink);border-radius:12
   </div>
   <div id="ovenReturn" class="overlay" hidden>
     <section aria-labelledby="warmTitle">
-      <small>Oven Watch &nbsp; / &nbsp; Saved on this <em data-here>PC</em></small>
+      <small><span id="warmWhere">Oven Watch</span> &nbsp; / &nbsp; Saved on this <em data-here>PC</em></small>
       <h2 id="warmTitle">The fire’s still lit</h2>
       <p id="warmRecap"></p>
       <dl><div><dt>Oven</dt><dd id="warmOven"></dd></div><div><dt>Wood</dt><dd id="warmWood"></dd></div><div><dt>Defences</dt><dd id="warmWorks"></dd></div></dl>
@@ -6165,7 +6165,7 @@ function warmWatch(couch,checkpoint,from){
  $('warmBooks').textContent=offers?'Mabel has '+[0,'one dish','two dishes','three dishes'][offers]+' for you to choose from. ':'';
  CKCookbook.row($('warmBooks'),s);
  $('warmBooks').hidden=!$('warmBooks').childNodes.length;
- $('warmResume').textContent='Return to wave '+s.wave+(s.spice?' · '+CKHorde.spice(s).name:'')+(s.kitchen?' · '+CKWatch.K(s).name:'');
+ $('warmResume').textContent='Return to wave '+s.wave+(s.spice?' · '+CKHorde.spice(s).name:'');$('warmWhere').textContent=CKWatch.K(s).name;
  $('warmResume').onclick=()=>launchWatch(couch,checkpoint);
  // Never turn the button under a finger into a destructive action.
  watchChoice(false,0,here);

@@ -53,12 +53,12 @@ test('with nothing saved you go straight to the kitchens, and the first press st
  shop();const w=walk();w.open();a.equal(w.c.at,'kitchens');w.pick('hightea');a.deepEqual(plain(w.went),[{kitchen:'hightea',wave:1,replace:null,couch:false}]);
 });
 test('trying another kitchen wipes nothing and never asks',()=>{
- const m=shop();W.remember(run(undefined,6,1));const before=JSON.stringify(m),w=walk();w.open();a.equal(w.c.at,'ovenReturn');a.match(w.text('warmResume'),/^Return to wave 6/);a.equal(w.text('warmNew'),'New watch');a.equal(w.text('warmWarning'),'Each kitchen keeps its own save.');
+ const m=shop();W.remember(run(undefined,6,1));const before=JSON.stringify(m),w=walk();w.open();a.equal(w.c.at,'ovenReturn');a.match(w.text('warmResume'),/^Return to wave 6/);a.equal(w.text('warmWhere'),'The Bakehouse');a.equal(w.text('warmNew'),'New watch');a.equal(w.text('warmWarning'),'Each kitchen keeps its own save.');
  w.press('warmNew');a.equal(w.c.at,'kitchens');a.deepEqual(Object.keys(w.dealt().saves),['bakehouse']);w.pick('shoulder');a.deepEqual(plain(w.went),[{kitchen:'shoulder',wave:1,replace:null,couch:false}]);a.equal(JSON.stringify(m),before);
 });
 test('a kitchen with a run in it asks: carry on, or start again after a second press',()=>{
  shop();W.remember(run('hightea',3,2));W.remember(run(undefined,6,1));const w=walk('quickRoute');w.open();w.press('warmNew');w.pick('hightea');
- a.equal(w.c.at,'ovenReturn');a.match(w.text('warmResume'),/^Return to wave 3.*High Tea/);w.press('warmResume');a.deepEqual(plain(w.went.pop()),{kitchen:'hightea',wave:3,couch:false});
+ a.equal(w.c.at,'ovenReturn');a.match(w.text('warmResume'),/^Return to wave 3/);a.equal(w.text('warmWhere'),'High Tea');w.press('warmResume');a.deepEqual(plain(w.went.pop()),{kitchen:'hightea',wave:3,couch:false});
  a.equal(w.text('warmNew'),'Start again');w.press('warmNew');a.match(w.text('warmWarning'),/Erase wave 3/);a.equal(w.text('warmNew'),'Keep save');a.ok(w.shown('warmReplace'));a.deepEqual(w.went,[]);
  w.press('warmNew');a.equal(w.text('warmNew'),'Start again','keeping it puts the same words back');w.press('warmNew');w.press('warmReplace');a.deepEqual(plain(w.went),[{kitchen:'hightea',wave:1,replace:id(2),couch:false}]);
 });

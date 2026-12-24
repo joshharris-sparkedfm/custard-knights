@@ -2493,7 +2493,6 @@ function botInput(e,dt){
   const level=bigLevel(),at=o=>Math.atan2(o.y-e.y,o.x-e.x),gap=o=>Math.hypot(o.x-e.x,o.y-e.y),foe=Tg&&alive(Tg)&&!Tg.chick&&!Tg.fx.ghost?Tg:null;
   const mine=CKBigSwing.wind(e,{foe:foe&&(e.charge>0||los(e.x,e.y,foe.x,foe.y))?foe:null,d:foe?gap(foe):0,near:foe?bigReach(e)+foe.r*sizeMul(foe):0,dt,level,armed:!!e.wpn||isChicken(e)||!!e.carry,away:ai.flee>0});
   if(mine){
-   if(mine.heavy&&!(e.charge>0)&&D.tell>0&&!e.bigWas)say(e,'!',.9);
    heavy=mine.heavy;atk=dash=false;ai.blockT=ai.tellT=0;
    if(foe){faceTo=at(foe)+(ai.aimError||0);mx=my=0;if(mine.walk){const v=walk(foe.x,foe.y);mx=v.x;my=v.y;}}
   }else{
@@ -2503,7 +2502,7 @@ function botInput(e,dt){
    else if(does==='dodge'){const p=awayPoint(e,from.x,from.y,170),v=steer(e,p.x,p.y);mx=v.x;my=v.y;atk=false;ai.blockT=0;path=false;if(e.dashCd<=0&&CKBigSwing.fill(from)>.7&&passable(tcol(e.x+mx*118),trow(e.y+my*118)))dash=true;}
   }
  }
- if(D.tell>0&&!e.wpn){ if(ai.tellT>0){ ai.tellT-=dt; atk=ai.tellT<=0; } else if(atk){ ai.tellT=D.tell; atk=false; say(e,'!',D.tell+.1); } }
+ if(D.tell>0&&!e.wpn){ if(ai.tellT>0){ ai.tellT-=dt; atk=ai.tellT<=0; } else if(atk){ ai.tellT=D.tell; atk=false; } }
  // hazard sense: spikes about to pop, pits right ahead
  const ahead=tileAt(e.x+mx*50,e.y+my*50);
  if(ahead==='^'&&spikeState()!=='down'){ mx*=-.4; my*=-.4; path=false; }

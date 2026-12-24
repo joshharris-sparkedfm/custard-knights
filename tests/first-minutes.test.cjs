@@ -185,3 +185,10 @@ test('in a break every swing beside a plot either does the job or says why not, 
   assert.equal(at(29.9),'',id+' still swinging at the last hen');assert.equal(at(20),'STEP CLOSER',id);
  }
 });
+
+/* ---------- 8. nobody says "!" ---------- */
+test('nobody in a brawl says a lone exclamation mark',()=>{
+ let said=0;
+ for(const diff of ['easy','medium','hard'])for(let seed=1;seed<=4;seed++){const G=match(seed,{diff});run(20,()=>{for(const b of G.bubbles){said++;assert.match(b.text,/[A-Za-z]/,b.e.name+' said '+b.text);}});}
+ assert.ok(said>200,'and they do talk: '+said);
+});

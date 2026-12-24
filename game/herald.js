@@ -207,7 +207,8 @@
  // gets a little smaller for as long as it can still be read there, longest just after a hop.
  // Says whether it found room. A window too small for both of you shows only him.
  function settle(x,o){
-  const side=!o.you||x.y===undefined?0:x.y>(o.you.top+o.you.bottom)/2?1:-1,above=o.you?o.you.top-o.top:0,below=o.you?o.bottom-o.you.bottom:0;
+  // The biggest banners want more room than the top lane leaves. All the news starts where it likes to be, a little smaller if it has to, and not down in the fight.
+  const at=x.y??(NEWS[x.call]?o.like:undefined),side=!o.you||at===undefined?0:at>(o.you.top+o.you.bottom)/2?1:-1,above=o.you?o.you.top-o.top:0,below=o.you?o.bottom-o.you.bottom:0;
   const full=tall(x,o.scale)*2,here=side>0?below:above,stay=!!side&&here>=full*(x.hop<.8?.42:.6);
   const room=!o.you?o.bottom-o.top:stay?here:Math.max(above,below,1);
   // A phone on its side has little room. The second line goes first, then some size.

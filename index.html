@@ -1390,6 +1390,11 @@ function newGame(demo,setup){ heraldStage.clear();heraldHush();heraldRead='';
   small:setup?setup.ents.length<8:small,larder:CKRoster.larder(cast),log:[],stats:{swings:{h:0,b:0},swingHits:{h:0,b:0},shots:{h:0,b:0},shotHits:{h:0,b:0},blocks:0,dashes:0,frames:0,parries:0,guardBreaks:0,heavies:0,stabs:0,bashes:0,protectedHits:0},
   time:demo?1e9:(cfg.length||180),chaos:(!demo&&cfg.chaosSpeed==='unhinged')?.66:0,chaosRate:cfg.chaosSpeed==='fast'?45:115,tierShown:(!demo&&cfg.chaosSpeed==='unhinged')?2:0,chaosHold:0,tips:[],tipT:0,tipGap:0,ev:null,banner:null,spawnT:2,shake:0,clock:0,over:false,lastSpike:'down',steveAt:rand(70,130),steveDone:false,diff:DIFFS[demo?'medium':CKPreferences.difficulty(cfg.diff)]};
  const order=isTeams(mode)?[...shuffle(left),...shuffle(right)]:shuffle(spawns), kits=shuffle(KITS), embs=shuffle(EMBLEMS);
+ // Somebody on their own starts in a corner. Every mark has a rival eight tiles away, but there the next is nearly twice as far.
+ if(humans===1&&!setup&&!NET.role&&!isTeams(mode)){
+  const room=p=>spawns.map(q=>Math.hypot(q.x-p.x,q.y-p.y)).sort((a,b)=>a-b)[2],i=order.indexOf(order.reduce((a,p)=>room(p)>room(a)+1?p:a));
+  [order[cast.seats[0]],order[i]]=[order[i],order[cast.seats[0]]];
+ }
  // which slot each human takes: humans on opposite teams alternate sides when asked
  const slotHuman=new Array(8).fill(0); for(const [ordinal,h] of humanNumbers.entries())slotHuman[cast.seats[ordinal]]=h;
  // Knights are found by their place in the list, so an id always matches it.
@@ -1430,6 +1435,22 @@ const isAlly=(a,b)=>a===b||((isTeams(G.mode)||G.campaign)&&a.team===b.team);
 const maxHp=e=>e.campaignMaxHp||(isBoss(e)?8:3)-(e.frail&&G.horde?1:0);
 const inPlay=e=>!e.chick;
 const alive=e=>!e.dead&&e.falling<=0;
+// Nobody picks on a person who is still reading the keys, and nothing knocks them out. It ends at their first press or after
+// twelve seconds. Only at the start of a match, and never online, where the host would be favouring their own sofa.
+const READING=12,KEYS_UP=15;
+const reading=e=>!!e.human&&!e.woke&&!e.deaths&&G.clock<READING&&!NET.role&&!G.demo&&!G.horde&&!G.campaign&&!G.practice;
+function notePress(e,i){
+ if(Math.hypot(i.mx||0,i.my||0)>.18)e.moved=true;
+ if(i.atk||i.heavy)e.swung=true;
+ if(e.moved||e.swung||i.dash||i.block)e.woke=true;
+ if(e.moved&&e.swung)e.keysAt??=G.clock;
+}
+// How many more seconds the key card stays: until everybody on it has moved and swung, or fifteen seconds have gone.
+function keysLeft(){
+ if(G.practice)return 4-G.clock;
+ const known=Math.max(...G.ents.filter(isMine).slice(0,2).map(e=>e.keysAt??KEYS_UP));
+ return Math.min(KEYS_UP,Math.max(G.pitLine?4:1.4,known+.7))-G.clock;
+}
 function sizeMul(e){let s=1; if(e.fx.steve)s*=1.3; if(e.fx.norr)s*=1.3; if(e.fx.giant)s*=1.65; if(e.grown&&G.horde)s*=1.38; if(isBoss(e))s*=1.9; if(G.ev&&G.ev.kind==='tiny'&&G.ev.owner!==e)s*=.6; return s}
 const reach=e=>(COMBAT.reach+(e.fx.big?26*Math.max(1,(e.lvl&&e.lvl.big)||1):0))*sizeMul(e)*(e.fx.steve?1.3:1);
 function speedOf(e){let s=COMBAT.speed; if(!e.human)s*=G.diff.speed; if(e.fx.steve)s*=1.45; if(e.fx.norr)s*=1.15; if(e.hot)s*=1.18; if(e.fx.speed)s*=[1,1.4,1.6,1.8][Math.min(3,(e.lvl&&e.lvl.speed)||1)]; if(e.fx.giant)s*=.9; if(isBoss(e))s*=.85; if(isChicken(e))s*=1.15; if(G.ev&&G.ev.kind==='disco')s*=1.5; s*=COMBAT.pace(e.swing>0,e.blocking,e.charge>0); if(e.carry)s*=.8; return s}
@@ -2333,7 +2354,7 @@ function botInput(e,dt){
  ai.think-=dt; ai.flee-=dt; ai.blockT-=dt; if(ai.blockT<=0) ai.blockFace=null;
  if(ai.think<=0){
   ai.think=D.think*rand(.85,1.15); ai.aimError=rand(-D.aim,D.aim);
-  const foes=G.ents.filter(o=>alive(o)&&!isAlly(e,o)&&!o.fx.ghost&&(G.mode==='race'||!o.chick));
+  const foes=G.ents.filter(o=>alive(o)&&!isAlly(e,o)&&!o.fx.ghost&&!reading(o)&&(G.mode==='race'||!o.chick));
   const boss=G.ev&&G.ev.kind==='boss'&&!isAlly(e,G.ev.owner)&&alive(G.ev.owner)?G.ev.owner:null;
   let best=null,bd=1e9;
   for(const o of foes){ let d=Math.hypot(o.x-e.x,o.y-e.y)*rand(.8,1.25); if(!los(e.x,e.y,o.x,o.y))d*=1.4; if(isChicken(o))d*=.6; if(D.see)d*=CKWits.crowd(e,o,G.ents); if(d<bd){bd=d;best=o} }
@@ -2508,7 +2529,7 @@ function update(dt){
  if(!G.demo){ if(!G.quietStory&&!(G.campaign&&G.campaignRescuePaused))G.time-=dt; G.chaos=G.practice?0:G.chaosPolicy?CKChaos.progress(G.chaos,dt,G.chaosPolicy):Math.min(1,G.chaos+dt/G.chaosRate);
   const tier=G.chaos>=.66?2:G.chaos>=.33?1:0; if(tier>G.tierShown){ G.tierShown=tier; showBanner({title:tier===2?'CHAOS: UNHINGED':'CHAOS: SILLY',sub:tier===2?'Anything goes now. Chickens, meteors, the lot.':'The crates just got daft.',col:tier===2?CUST:PINK,t:2.2,max:2.2},'flavour','chaos:'+tier,'event'); }
   if(G.ents.some(e=>isMine(e)&&e.dead&&e.lastKO)){} // The knockout card has the screen. Nothing is read, so nothing is spent.
-  else if(G.tipT>0) G.tipT-=dt; else if(G.tips.length&&(G.clock>=4||hitsLanded>=3&&!G.pitLine)){ if(G.tipGap>0) G.tipGap-=dt; else { G.tip=G.tips.shift(); G.tipT=2.6; G.tipGap=6; } } if(G.tipT<=0) G.tip=null; }
+  else if(G.tipT>0) G.tipT-=dt; else if(G.tips.length&&(keysLeft()<=0||hitsLanded>=3&&!G.pitLine)){ if(G.tipGap>0) G.tipGap-=dt; else { G.tip=G.tips.shift(); G.tipT=2.6; G.tipGap=6; } } if(G.tipT<=0) G.tip=null; }
  else { G.chaos=Math.min(1,G.chaos+dt/38); if(G.chaos>=1){G.chaosHold+=dt; if(G.chaosHold>22){ newGame(true); return; }} }
  updateRareEvent();
  if(!G.demo&&!G.rareEvent&&(!G.chaosPolicy||G.chaosPolicy.specialPickups)&&!G.steveDone&&G.time<=G.steveAt){ G.steveDone=true; const near=G.floor.filter(f=>Math.hypot(f.x-W/2,f.y-(OY+(H-OY)/2))<280), p=near.length?pick(near):freeSpot();
@@ -2537,6 +2558,7 @@ function update(dt){
   if(e.hp>maxHp(e)) e.hp=maxHp(e);
   if(e.hp>=maxHp(e)) e.fullAt=G.clock;
   let inp=e.human&&!seatAway(e)?humanInput(e.human,e):G.horde?watchGame.bot(G,e):botInput(e,dt);if(e.human&&G.campaign&&ADVENTURE)inp=storyInput(inp);if(e.human&&isMine(e)&&!G.quietStory)productControls(e,inp);
+  if(e.human){notePress(e,inp);if(reading(e))e.protect=Math.max(e.protect,.05);}
   let {mx,my}=inp;
   if(mirror&&G.ev.owner!==e){mx=-mx;my=-my}
   // The big swing button fires a bow and pecks like any other.
@@ -2747,7 +2769,7 @@ function updateMode(dt){
  if(G.demo||G.over) return; const m=G.mode;
  if(LIVES_MODES.has(m)){ const left=G.ents.filter(inPlay); if(left.length<=1) endMatch(); }
  if(m==='hotpie'&&G.hot){ const h=G.hot;
-  if(!h.holder||!alive(h.holder)||h.holder.chick){ if(h.holder&&!alive(h.holder)) h.holder=null; h.wait-=dt; if(h.wait<=0){ const pool=G.ents.filter(e=>alive(e)&&inPlay(e)); if(pool.length>1){ const e=pick(pool); e.hot=true; h.holder=e; h.max=Math.max(5,12-h.round*1.5); h.t=h.max; h.passT=G.clock; showBanner({title:'HOT PIE',sub:`${e.name==='You'?'You have':e.name+' has'} it. ${Math.round(h.max)} seconds`,col:TOM,t:1.8,max:1.8},'hazard','hotpie:'+h.round,'alarm'); if(isMine(e)) pieTip(e); } } }
+  if(!h.holder||!alive(h.holder)||h.holder.chick){ if(h.holder&&!alive(h.holder)) h.holder=null; h.wait-=dt; if(h.wait<=0){ const pool=G.ents.filter(e=>alive(e)&&inPlay(e)&&!reading(e)); if(pool.length>1){ const e=pick(pool); e.hot=true; h.holder=e; h.max=Math.max(5,12-h.round*1.5); h.t=h.max; h.passT=G.clock; showBanner({title:'HOT PIE',sub:`${e.name==='You'?'You have':e.name+' has'} it. ${Math.round(h.max)} seconds`,col:TOM,t:1.8,max:1.8},'hazard','hotpie:'+h.round,'alarm'); if(isMine(e)) pieTip(e); } } }
   else { h.t-=dt; if(h.t<=2.5&&Math.floor(h.t*6)!==Math.floor((h.t+dt)*6)) sfx('spike');
    if(h.t<=0){ const e=h.holder; e.hot=false; h.holder=null; h.round++; h.wait=1.8; explode(e.x,e.y,130,null,{how:'was holding the hot pie',src:'hotpie'}); burst(e.x,e.y,50,[CUST,CREAM,TOM],420); G.decals.push({k:'splat',x:e.x,y:e.y+6,r:60,t:10});
     if(alive(e)){ e.hp=0; ko(e,null,'went up with the hot pie'); } } } }
@@ -4927,21 +4949,21 @@ function drawKeyBar(mine,tip,y){
  const rows=mine.slice(0,2).map(e=>quickKeys(NET.role==='client'?1:e.human,e,mine.length>1));
  ctx.save();
  const wide=rows.some(r=>r.length>5)?770:rows.some(r=>r.length>4)?680:INPUT==='touch'&&rows.length===1?500:558,{x:mid,k}=footTip(wide),tall=rows.length*36+(tip?30:10),width=wide*k,height=tall*k;
- // Select a clear strip once, so moving actors don't chase the help bar.
- if(G.helpY===undefined){
+ // Select a clear strip once, so moving actors don't chase the help bar. Only somebody it is for can move it, by walking under it.
+ const over=(e,cy)=>{
+  const x=(offX+scale*e.x-hudX)/hudS,foot=(offY+scale*e.y-hudY)/hudS;
+  const head=(offY+scale*(headTop(e)-25)-hudY)/hudS;
+  return !(e.dead||Math.abs(x-mid)>width/2+48||foot+23<cy-height/2||head>cy+height/2);
+ };
+ if(G.helpY===undefined||mine.some(e=>isMine(e)&&over(e,G.helpY))){
   const low=HUD_H-height/2-17;
   const lanes=G.horde?.kitchen&&CKKitchens.of(G.horde.kitchen).keysUp?[82+height/2]:G.campaign?[y,HUD_H*.78,Math.max(HUD_H*.31,182+height/2)]:[low,HUD_H*.79,Math.max(HUD_H*.27,148+height/2)];
-  const cost=cy=>mine.reduce((total,e)=>{
-   const x=(offX+scale*e.x-hudX)/hudS,foot=(offY+scale*e.y-hudY)/hudS;
-   const head=(offY+scale*(headTop(e)-25)-hudY)/hudS;
-   if(e.dead||Math.abs(x-mid)>width/2+48||foot+23<cy-height/2||head>cy+height/2)return total;
-   return total+(isMine(e)?20:e.human?5:1);
-  },0);
+  const cost=cy=>mine.reduce((total,e)=>over(e,cy)?total+(isMine(e)?20:e.human?5:1):total,0);
   G.helpY=lanes.reduce((best,cy)=>cost(cy)<cost(best)?cy:best);
  }
  enlarge(mid,G.helpY,k);
  const left=mid-wide/2,top=G.helpY-tall/2;
- ctx.globalAlpha=clamp(Math.min((4-G.clock)*3,G.controlsUsed===undefined||G.pitLine?1:(Math.max(1.4,G.controlsUsed+.7)-G.clock)*3),0,1);
+ ctx.globalAlpha=clamp(keysLeft()*3,0,1);
  if(ctx.globalAlpha<=0){ctx.restore();return;}
  ctx.fillStyle=lgrad(ctx,0,top,0,top+tall,['#321b20fa','#180f1afa']);
  rr(ctx,left,top,wide,tall,8);ctx.fill();ctx.strokeStyle='#c79456';ctx.lineWidth=1.5;ctx.stroke();
@@ -4970,7 +4992,7 @@ function drawCards(){
   const second=k.src==='pit'?'Dash hops over pits. Block to stop the knockback.':['bow','crossbow','croissant'].includes(k.src)?'Block bounces arrows, bolts and croissants back.':k.src==='sword'?`Parry with ${blockHint(NET.role==='client'?1:dead.human)} just as the sword lands.`:k.src==='heavy'?'Big swings break shields. Get off the glowing patch.':k.src==='lava'?'Lava shoves you back. Dash across it.':'Back in a moment.';
   knockoutRibbon(dead,first,second,mine.length>1); return; }
  if(G.pitLine===undefined)G.pitLine=!G.horde&&!G.campaign&&!G.practice&&!TAUGHT.has('pit')&&G.grid.some(row=>row.includes('o'));
- if(G.clock<4&&(hitsLanded<3||G.pitLine)){ const lines=mine.slice(0,2).map(e=>controlLine(NET.role==='client'?1:e.human)
+ if(keysLeft()>0&&(hitsLanded<3||G.pitLine)){ const lines=mine.slice(0,2).map(e=>controlLine(NET.role==='client'?1:e.human)
    .replace('W / Up arrow, A / Left arrow, S / Down arrow, D / Right arrow','WASD / arrows')
    .replace('Left Shift / Right Shift','Shift'));
   // Reserve the top centre for the campaign objective or opening banner.
@@ -5781,7 +5803,7 @@ function productEvent(name,raw={}){try{
 }catch(_){return false;}}
 function productArenaStart(){if(!G||G.demo||G.practice||G.campaign||!G.ents.some(isMine))return;const humanCount=G.ents.filter(e=>e.human).length;productEvent('round_started',{roundId:G.roundId,format:CUP?'cup':'arena',mode:G.mode,map:G.mapKey,difficulty:NET.role==='client'||G.horde?'unknown':CKPreferences.difficulty(cfg.diff),humanCount,botCount:G.ents.length-humanCount,botOnly:humanCount===0,online:!!NET.role,input:productInput(),...(firstFight&&G.firstFight?firstFightFields(firstFight):{})});}
 function productAction(e,action){if(!G||G.demo||G.practice||G.over||!e||!isMine(e))return;productEvent('first_meaningful_action',{roundId:G.roundId,action,input:productInput()});}
-function productControls(e,i){if(!e||!alive(e))return;const action=i.atk?'attack':i.dash?'dash':i.block?'block':Math.hypot(i.mx||0,i.my||0)>.18?'move':null;if(action){if(G.controlsUsed===undefined&&isMine(e))G.controlsUsed=G.clock;productAction(e,action);}}
+function productControls(e,i){if(!e||!alive(e))return;const action=i.atk?'attack':i.dash?'dash':i.block?'block':Math.hypot(i.mx||0,i.my||0)>.18?'move':null;if(action)productAction(e,action);}
 function productJoinEnd(name,reason){if(!productJoin)return;const attemptId=productJoin;productJoin=null;productEvent(name,{attemptId,format:'arena',online:true,...(reason?{reason}:{})});}
 function firstFightFields(trial){return {experiment:trial.assignment.experiment,variant:trial.assignment.variant,totalKnights:trial.assignment.totalKnights,trialId:trial.id};}
 function firstFightFinish(outcome){
@@ -7622,7 +7644,7 @@ function clientSend(now){
  if(!NET.conn||!NET.conn.open) return;
  const menu=NET.menuOpen||arenaInputSuspended||document.hidden;
  const i=humanInput(1); arenaTaps.clear(); if(i.atk&&!NET.pa) NET.an++; if(i.dash&&!NET.pd) NET.dn++; if(i.block&&!NET.pb) NET.bn++; NET.pb=i.block; NET.pa=i.atk; NET.pd=i.dash; const mv=[r1(clamp(i.mx,-1,1)),r1(clamp(i.my,-1,1)),i.heavy?2:i.atk?1:0,i.dash?1:0,i.block?1:0,NET.an,NET.dn,Number.isFinite(i.faceTo)?clamp(Math.round(i.faceTo*1000)/1000,-Math.PI,Math.PI):4], key=mv.join()+'|'+Number(menu);
- if(key!==NET.lastIn||now-NET.lastInT>250){ NET.lastIn=key; NET.lastInT=now; try{ NET.conn.send({t:'in',roundId:G.roundId,i:mv,seq:++NET.inputNumber,guardPress:NET.bn,menu});productControls(G.ents[NET.me],i); }catch(e){} }
+ if(key!==NET.lastIn||now-NET.lastInT>250){ NET.lastIn=key; NET.lastInT=now; try{ NET.conn.send({t:'in',roundId:G.roundId,i:mv,seq:++NET.inputNumber,guardPress:NET.bn,menu});notePress(G.ents[NET.me],i);productControls(G.ents[NET.me],i); }catch(e){} }
 }
 $('hostBtn').onclick=hostOnline;
 $('joinBtn').onclick=()=>joinOnline($('codeIn').value);

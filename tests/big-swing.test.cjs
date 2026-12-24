@@ -10,7 +10,7 @@ function pair({gap=64,face=Math.PI}={}){
  arena.SEATS=[{dev:'kb1'},{dev:'kb2'}];arena.newGame(false);arena.initArenaChaos();const G=arena.G,[a,b]=G.ents.filter(e=>e.human).sort((p,q)=>p.human-q.human);
  G.ents.length=0;G.ents.push(a,b);[a,b].forEach((e,i)=>e.id=i);G.spawnT=G.mayhemAt=G.norrAt=1e9;G.steveDone=true;for(const p of G.pads){p.item=null;p.cd=1e9}
  const spot=G.floor.filter(p=>[-120,-80,-40,40,80,120,160,200].every(x=>G.floor.some(f=>Math.abs(f.x-p.x-x)<4&&Math.abs(f.y-p.y)<4)))[0];
- const put=(e,x,f)=>Object.assign(e,{x:spot.x+x,y:spot.y,vx:0,vy:0,hp:3,face:f,protect:0,inv:0,hitLock:0,stun:0,wpn:null,fx:{},atkCd:0,charge:0,swing:0});
+ const put=(e,x,f)=>Object.assign(e,{x:spot.x+x,y:spot.y,vx:0,vy:0,hp:3,face:f,woke:true,protect:0,inv:0,hitLock:0,stun:0,wpn:null,fx:{},atkCd:0,charge:0,swing:0});
  put(a,0,0);put(b,gap,face);
  const run=(seconds,each)=>{for(let i=0;i<Math.round(seconds/STEP);i++){arena.update(STEP);each?.(i*STEP);}};
  return {G,a,b,keys:arena.keys,run};

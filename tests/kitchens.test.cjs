@@ -430,7 +430,7 @@ test('every number that makes a kitchen harder is in the one block at the top, a
 whole('the first card with the keys on it is one row under the scoreboard in The Cold Shoulder, and stays put everywhere else',()=>{
  const page=read('index.html'),from=page.indexOf('function drawKeyBar('),code=page.slice(from,page.indexOf('\n}',from)+2),me={x:640,y:300,human:1};
  const top=kitchen=>{const G={horde:{kitchen},ents:[me],clock:1},ctx=new Proxy({},{get:(_,k)=>k==='measureText'?()=>({width:40}):()=>{},set:()=>true}),nil=()=>{};
-  vm.runInNewContext(code+';drawKeyBar([me],"",0)',{G,ctx,me,CKKitchens:Z,NET:{},INPUT:'touch',HUD_H:560,hudS:1,hudX:0,hudY:0,offX:0,offY:0,scale:1,NUN:'',CUST:'',CREAM:'',Math,quickKeys:()=>[['A','Move'],['B','Swing']],footTip:()=>({x:640,k:1}),headTop:e=>e.y-60,isMine:()=>true,clamp:(v,l,h)=>Math.min(h,Math.max(l,v)),lgrad:nil,rr:nil,hudPx:n=>n,enlarge:nil});return G.helpY};
+  vm.runInNewContext(code+';drawKeyBar([me],"",0)',{G,ctx,me,CKKitchens:Z,NET:{},INPUT:'touch',HUD_H:560,hudS:1,hudX:0,hudY:0,offX:0,offY:0,scale:1,NUN:'',CUST:'',CREAM:'',Math,quickKeys:()=>[['A','Move'],['B','Swing']],footTip:()=>({x:640,k:1}),headTop:e=>e.y-60,isMine:()=>true,clamp:(v,l,h)=>Math.min(h,Math.max(l,v)),lgrad:nil,rr:nil,hudPx:n=>n,enlarge:nil,keysLeft:()=>1});return G.helpY};
  const y=top('shoulder');a.ok(y-23>=78,'clear of the scoreboard');a.ok(y+23<=134,'clear of the price on the cannon, on a phone');
  a.ok(top('hightea')>280);a.equal(top('hightea'),top(undefined));
  a.match(page,/drawKeyBar\(mine,G\.horde\?\.kitchen&&CKKitchens\.of\(G\.horde\.kitchen\)\.keysUp\?'':hint,promptY\)/);

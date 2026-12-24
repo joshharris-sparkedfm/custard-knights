@@ -1821,7 +1821,7 @@ function startSwing(e,kind){ if(G.practice&&e.human)practiceAction('swing');cons
  COMBAT.beginCut(e,kind,G.clock);
  e.strikeId=G.strikeId=(G.strikeId||0)+1;
  e.releaseCharge=kind==='heavy'?e.charge||0:0; e.charge=0; e.holdT=0; e.dashAtkT=0; e.landingBlade=false;
- if((kind==='light'||kind==='heavy')&&e.human&&!e.aiming) aimAssist(e);
+ if(kind==='light'&&e.human&&!e.aiming) aimAssist(e);
  e.prize=storyTarget(e,110);if(e.prize&&rivalNear(e))e.prize=null;
  if(e.prize)e.face=e.prizeFace=Math.atan2(e.prize.y-e.y,e.prize.x-e.x);
  e.vx+=Math.cos(e.face)*S.lunge; e.vy+=Math.sin(e.face)*S.lunge;
@@ -1898,6 +1898,8 @@ function storyInput(inp){
 const windUp=e=>e.human?1:bigLevel().slow,bigLevel=()=>CKBigSwing.levels[String(G.diff.label).toLowerCase()]||CKBigSwing.levels.medium;
 const bigReach=e=>reach(e)*SWINGS.heavy.reachM*COMBAT.reachBonus;
 const sinceFull=e=>G.clock-(e.fullAt??-9);
+// The patch of floor a big swing will land on. It is drawn from here and it hits from here, so off it is safe.
+const bigPatch=e=>({x:e.x,y:e.y,face:e.face,r:bigReach(e)+20});
 // Your own is loud. A rival's is heard by whoever is near enough to be hit by it.
 function bigNoise(e,k){
  const near=e.human?1:G.ents.some(h=>h.human&&alive(h)&&!isAlly(e,h)&&Math.hypot(h.x-e.x,h.y-e.y)<230)?.6:0;
@@ -1908,7 +1910,7 @@ function bigSwing(e,what){
  else if(what==='ready')bigNoise(e,'bigReady');
  else if(what==='swing'){
   const blow=CKBigSwing.blow(e.charge);
-  e.heavyReach=e.charge>=COMBAT.fullDraw;startSwing(e,'heavy');
+  e.bigSpot=bigPatch(e);e.heavyReach=e.charge>=COMBAT.fullDraw;startSwing(e,'heavy');
   e.vx+=Math.cos(e.face)*blow.push;e.vy+=Math.sin(e.face)*blow.push;
   if(blow.full){bigNoise(e,'bigSwing');if(G.practice&&e.human)practiceAction('big');}
  }
@@ -1942,14 +1944,14 @@ function doHit(a,el){
   if(b.meteor||!b.owner||isAlly(a,b.owner)||b.t<b.fl||b.t>=b.fl+b.fuse)continue;
   COMBAT.offerReturn(b,a,a.face,R,a0,a1-a0,bombWall);
  }
- const contacts=[];
- const wide=a.swingKind!=='stab'&&a.swingKind!=='bash';
+ const contacts=[],spot=big&&a.bigSpot;
+ const wide=!spot&&a.swingKind!=='stab'&&a.swingKind!=='bash';
  for(const b of G.ents){
   if(b===a||!alive(b)||isAlly(a,b)||a.hitSet.includes(b.id))continue;
   if(b.hitLock>0||b.protect>0||b.dashT>.06)continue;
   if(b.inv>0&&!(b.lastHit&&b.lastHit.by!==a&&G.clock-b.lastHit.t<.4))continue;
   const br=b.r*sizeMul(b);
-  const hit=COMBAT.contact(b.x-a.x,b.y-a.y,br,R,a0,a1-a0,wide?br+ar+6:0);
+  const hit=spot?CKBigSwing.on(spot,b.x,b.y,br,a1-a0):COMBAT.contact(b.x-a.x,b.y-a.y,br,R,a0,a1-a0,wide?br+ar+6:0);
   if(hit)contacts.push({...hit,target:b,guarded:blockedFrom(b,a.x,a.y)});
  }
  for(const {target:b,guarded} of contacts.sort(COMBAT.contactOrder)){
@@ -2516,6 +2518,7 @@ function update(dt){
   e.aiming=Number.isFinite(inp.faceTo);
   if(e.aiming){if(e.human)e.face=inp.faceTo;else e.face+=angDiff(inp.faceTo,e.face)*Math.min(1,dt*14);}
   else if(len>.2&&e.swing<=0) e.face=Math.atan2(my,mx);
+  if(e.swing>0&&e.swingKind==='heavy'&&e.bigSpot)e.face=e.bigSpot.face;
   if(e.swing>0&&e.prize)e.face=e.prizeFace;
   const tile=tileAt(e.x,e.y+4);
   let sp=speedOf(e); if(tile==='m'&&!e.fx.steve&&e.dashT<=0)sp*=.55; let k=COMBAT.acceleration;
@@ -5102,7 +5105,7 @@ function bladeSize(e){
 function drawWindUps(inShot){
  for(const e of G.ents)e.bigBlade=e.wpn?1:bladeSize(e);
  for(const e of G.ents)if(windingUp(e)&&inShot(e.x,e.y,130))
-  CKBigSwing.floor(ctx,{x:e.x,y:e.y+6,face:e.face,r:bigReach(e)+20,fill:CKBigSwing.fill(e),clock:G.clock,calm:stillNow(),col:isMine(e)?CUST:G.ents.some(m=>isMine(m)&&isAlly(m,e))?TEAL:TOM});
+  CKBigSwing.floor(ctx,{...bigPatch(e),y:e.y+6,fill:CKBigSwing.fill(e),clock:G.clock,calm:stillNow(),col:isMine(e)?CUST:G.ents.some(m=>isMine(m)&&isAlly(m,e))?TEAL:TOM});
 }
 // The word for a big swing goes over the names and hearts, or nobody can read it.
 function drawBigWords(){for(const p of G.parts)if(p.kind==='bonk'&&p.word>=CKFlockFx.BIG)CKFlockFx.drawStar(ctx,p,SET.flash,quietScenery.matches);}

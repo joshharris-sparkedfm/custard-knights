@@ -182,11 +182,21 @@ test('against one foe with any number of hearts, big swings are no faster than q
 });
 
 /* ---------- what you see ---------- */
-test('the glowing patch is exactly what it hits',()=>{
- let far=0,near=1e9;for(let gap=70;gap<150;gap+=2){const s=pair({gap});tapBig(s);const x=s.b.x-s.a.x;s.run(.3);const reach=arena.bigReach(s.a)+s.b.r;if(s.b.hp<3)far=Math.max(far,x-reach);else near=Math.min(near,x-reach);}
- // The swing carries you a step forward, and the patch is drawn that much bigger. Off it is safe. On it is not.
- const step=+/CKBigSwing\.floor\(ctx,\{x:e\.x,y:e\.y\+6,face:e\.face,r:bigReach\(e\)\+(\d+)/.exec(page)[1];
- assert.ok(far<=step,'the last hit is '+far.toFixed(0)+' past the reach and '+step+' are drawn');assert.ok(near>step-10,'the first miss is '+near.toFixed(0)+' past it');
+test('the glowing patch is exactly what it hits, whichever way you face and however you move',()=>{
+ // How much clear floor there is between somebody and the patch. Nought or less is standing on it.
+ const clear=(p,b)=>{const dx=b.x-p.x,dy=b.y-p.y,off=Math.atan2(dy,dx)-p.face,a=Math.abs(Math.atan2(Math.sin(off),Math.cos(off)));if(a<=1.4)return Math.hypot(dx,dy)-p.r-b.r;
+  return Math.min(...[-1.4,1.4].map(s=>{const x=Math.cos(p.face+s),y=Math.sin(p.face+s),t=Math.max(0,Math.min(p.r,dx*x+dy*y));return Math.hypot(dx-x*t,dy-y*t);}))-b.r;};
+ // Standing still, walking on at them, walking off sideways, and swinging the mouse round after letting go.
+ let hits=0,misses=0;for(const how of ['still','on','side','spin'])for(let deg=0;deg<360;deg+=15)for(const gap of [44,60,76,92,108,124]){
+  const s=pair({gap:200});s.G.grid=s.G.grid.map((row,y)=>y>0&&y<s.G.grid.length-1?row.map((t,x)=>x>0&&x<row.length-1?'.':t):row);
+  if(how==='on')s.keys.KeyD=true;if(how==='side')s.keys.KeyW=true;s.keys.KeyQ=true;s.run(.05);s.keys.KeyQ=false;let patch=null;
+  const hold=()=>{const p=patch||arena.bigPatch(s.a);if(!(s.a.swing>0))patch=arena.bigPatch(s.a);Object.assign(s.b,{x:p.x+Math.cos(p.face+deg*Math.PI/180)*gap,y:p.y+Math.sin(p.face+deg*Math.PI/180)*gap,vx:0,vy:0});};
+  hold();until(s,()=>{hold();return s.a.swing>0&&s.a.swingKind==='heavy';});assert.equal(s.a.face,patch.face,'letting go does not turn you');if(how==='spin')s.a.face+=1.6;
+  let hit=false,room=1e9;for(let i=0;i<20&&s.a.swing>0;i++){if(how==='spin')s.a.face+=.2;hold();room=clear(patch,s.b);arena.update(STEP);assert.equal(s.a.face,patch.face,'the sword goes where the patch was');if(s.b.hp<3){hit=true;break;}}
+  if(Math.abs(room)<1.5)continue; // Right on the line.
+  assert.equal(hit,room<0,`${how}, ${deg} degrees round, ${gap} away, ${room.toFixed(0)} clear`);hit?hits++:misses++;
+ }
+ assert.ok(hits>100&&misses>100,hits+' and '+misses);assert.match(cut('drawWindUps'),/CKBigSwing\.floor\(ctx,\{\.\.\.bigPatch\(e\),y:e\.y\+6,/,'and it is that patch that is drawn');
 });
 const pen=()=>{const log=[],c=new Proxy({},{get:(t,k)=>k in t?t[k]:(...a)=>{log.push([k,...a.map(v=>typeof v==='number'?+v.toFixed(3):v)]);},set:(t,k,v)=>{log.push([k,typeof v==='number'?+v.toFixed(3):v]);return true;}});return {c,log};};
 test('it fills as it builds, changes when it is ready, and keeps still for calm settings',()=>{

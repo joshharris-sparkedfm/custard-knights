@@ -48,6 +48,20 @@
  // How long they are left alone afterwards. Straight from full health, it is the rest of that second.
  const mercy=since=>Math.max(MERCY,FRESH-since);
 
+ // Is any of a body of size r standing on the patch p, and has the blade come round that far yet?
+ // Answers like the sword's own contact test, so whoever it meets first is hit first.
+ const WIDE=1.4;
+ function on(p,x,y,r,swept=2*WIDE){
+  const dx=x-p.x,dy=y-p.y,d=Math.hypot(dx,dy),off=Math.atan2(dy,dx)-p.face,a=Math.atan2(Math.sin(off),Math.cos(off));
+  if(Math.abs(a)<=WIDE){if(d>p.r+r)return null;}
+  else{
+   const edge=p.face+Math.sign(a)*WIDE,ex=Math.cos(edge),ey=Math.sin(edge),t=clamp(dx*ex+dy*ey,0,p.r);
+   if(Math.hypot(dx-ex*t,dy-ey*t)>r)return null;
+  }
+  const entry=clamp(a+WIDE-Math.asin(Math.min(1,r/Math.max(1,d))),0,2*WIDE);
+  return entry<=swept?{entry,d}:null;
+ }
+
  /* ---------- rivals ---------- */
  // go: how often one is tried, each time a rival thinks. slow: how long they take over it. wait: how long they
  // stand there with it ready. see: how long before they notice yours. poke, dodge: what they then do about it.
@@ -87,7 +101,7 @@
  const TAU=Math.PI*2,INK='#2b1230';
  // The patch of floor it will land on fills up from the knight's feet. It is the real reach, so stepping off it is safe.
  function floor(c,p){
-  const u=clamp(p.fill,0,1),full=u>=1,a0=p.face-1.4,a1=p.face+1.4,beat=p.calm||!full?0:.5+.5*Math.sin(p.clock*26);
+  const u=clamp(p.fill,0,1),full=u>=1,a0=p.face-WIDE,a1=p.face+WIDE,beat=p.calm||!full?0:.5+.5*Math.sin(p.clock*26);
   c.save();c.translate(p.x,p.y);c.lineJoin='round';c.lineCap='round';
   const slice=r=>{c.beginPath();c.moveTo(0,0);c.arc(0,0,r,a0,a1);c.closePath();};
   c.globalAlpha=.16+.1*u;c.fillStyle=p.col;slice(p.r);c.fill();
@@ -104,5 +118,5 @@
   c.lineJoin='round';star(r,.26);c.strokeStyle=INK;c.lineWidth=5;c.stroke();c.fillStyle='#ffd23c';c.fill();star(r*.62,.3);c.fillStyle='#fffdf0';c.fill();
   c.restore();
  }
- return Object.freeze({FULL,HALF,WIND,HOLD,EARLY,MERCY,OPEN,FRESH,levels,fill,ready,press,step,drop,blow,hearts,mercy,wind,spot,floor,glint});
+ return Object.freeze({FULL,HALF,WIND,HOLD,EARLY,MERCY,OPEN,FRESH,levels,fill,ready,press,step,drop,blow,hearts,mercy,on,wind,spot,floor,glint});
 });

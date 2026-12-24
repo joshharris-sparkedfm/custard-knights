@@ -1121,6 +1121,14 @@ function saveCollection(s,required=false){
 const PROG=CKProgress.normalize(null);
 try{ Object.assign(PROG,CKProgress.normalize(JSON.parse(localStorage.getItem('ck-progress')||'{}'))); }catch(e){}
 function saveProg(progress=PROG){ try{ localStorage.setItem('ck-progress',JSON.stringify(progress));return true; }catch(e){return false;} }
+// Another tab may be playing too. What it saves is read here at once, or the next round in this one would write over it.
+addEventListener('storage',e=>{
+ if(e.key&&!['ck-progress','ck-collection',CKFinds.KEY,CKCampaign.KEY].includes(e.key))return;
+ try{
+  Object.assign(PROG,CKProgress.normalize(JSON.parse(localStorage.getItem('ck-progress')||'null')));COLLECTION=CKCollection.normalize(JSON.parse(localStorage.getItem('ck-collection')||'null'));FINDS=CKFinds.read(localStorage);
+  if(ADVENTURE&&!G?.campaign&&(!e.key||e.key===CKCampaign.KEY))ADVENTURE.campaign.restore(JSON.parse(localStorage.getItem(CKCampaign.KEY)||'{}'));
+ }catch{}
+});
 const tierOf=()=>Math.min(TRACK.length,Math.floor(PROG.earned/TIER_COST));
 function owned(kind,v){ const found=CKFinds.owns(FINDS,kind,v);if(found!==null)return found;if(CKCollection.items.some(i=>i.kind===kind&&i.value===v))return CKCollection.owns(COLLECTION,kind,v); if(kind==='cape'&&v==='plain'||kind==='blade'&&v==='steel'||kind==='chick'&&v==='hen'||kind==='color'&&FFA_COLS.includes(v)) return true; if(!['cape','blade','chick','color'].includes(kind)) return true;
  const i=TRACK.findIndex(t=>t[0]===kind&&t[1]===v); if(i>=0&&i<tierOf()) return true; return PROG.unlocked.includes(kind+':'+v); }
@@ -6538,7 +6546,7 @@ function prepareHonours(result){
   $('ovenLine').hidden=!s||!win&&!s.record?.beaten;
   if(s?.night||s&&!win&&s.record?.beaten)$('ovenLine').textContent=s.record?.beaten?
     (s.record.before?'New best. The last one was wave '+s.record.before+'.':'First '+(s.spice?CKHorde.spice(s).name+' ':'')+'mark on Mabel’s door frame: wave '+s.completed+'.'):
-    'Best on this door frame: wave '+(watchMark(people.length,s.spice)||s.completed)+'.';
+    'Best on this door frame: wave '+(watchMark(people.length,s.spice,s.kitchen)||s.completed)+'.';
   else if(s&&win)$('ovenLine').textContent='“One saucer, Mabel?” Pip asked. Outside, fourteen more beaks tapped on the door.';
  }
  const mode=s?'Oven Watch'+(s.spice?' · '+CKHorde.spice(s).name:''):practice?'Practice':G.campaign?'Story':MODES[G.mode]?.name||'Quick Brawl';
@@ -7161,7 +7169,7 @@ function rematch(){
  if(G?.pendingWatch){
   if($('end').hidden)return;
   grantMatch(G.pendingWatch);
-  if(!G.pendingWatch){findsUI.late();showCollectionReward($('endPrizes'));$('againBtn').focus();}
+  if(!G.pendingWatch){if(G.horde.record?.applied)CKWatchRecords.write(localStorage,G.horde.record.table);findsUI.late();showCollectionReward($('endPrizes'));$('againBtn').focus();}
   return;
  }
  if(G&&!G.demo&&G.over&&NET.role!=='client')productEvent('rematch_selected',{roundId:G.roundId,source:'results'});partyGo=!!SEATS;

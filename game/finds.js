@@ -109,7 +109,7 @@
 
  /* ---- What counts. f is one finished round:
     {id,kind:'arena'|'horde',mode,mine:[{id,name,score,chick,laps,outlasted:how many were out before them,side:their team's score,work,hens,deaths}],others:how many rivals,level:bool,
-     deeds:[{t,byId,victimId,self,src,sky}],watch:{completed,near,wood}}
+     deeds:[{t,byId,victimId,self,src,sky}],watch:{completed,near,wood,roast:[waves the Sunday Roast took]}}
     A test hands back the name of whoever did it, or nothing. ---- */
  const fell=(...src)=>(f,p)=>f.deeds.some(d=>d.victimId===p.id&&src.includes(d.src)),hit=(...src)=>(f,p)=>out(f,p).some(d=>src.includes(d.src));
  const down=(f,p)=>f.deeds.filter(d=>d.victimId===p.id),out=(f,p)=>f.deeds.filter(d=>d.byId===p.id&&d.victimId!==p.id&&!d.self);
@@ -129,9 +129,9 @@
   'house-eight':mode('ffa',p=>p.score>=8),'house-bit':mode('teams',p=>p.score>=4),'house-poultry':mode('lks',p=>!!p.chick),'house-seat':mode('kotp',p=>p.score>=15),
   'house-crumbs':mode('heist',p=>p.side>=1),'house-technically':mode('race',p=>p.laps>=1),'house-borrow':mode('flags',p=>p.score>=1),'house-eyebrows':mode('hotpie',(p,f)=>p.outlasted>=f.others/2)
  };
- const held=n=>f=>f.watch.completed>=n;
+ const held=n=>f=>f.watch.completed>=n,beaten=n=>f=>held(n)(f)&&!list(f.watch.roast).includes(n); // Some nights the Sunday Roast has the sergeant's place, or the coop's.
  const HORDE={
-  'oven-pilot':held(3),'oven-peck':held(5),'oven-coop':held(10),'oven-mother':held(15),
+  'oven-pilot':held(3),'oven-peck':beaten(5),'oven-coop':beaten(10),'oven-mother':held(15),
   'oven-fine':f=>!!f.watch.near,'oven-wood':f=>f.watch.wood>=3,'oven-diy':(f,p)=>p.work>=10,'oven-fell':(f,p)=>p.deaths>=10&&f.watch.completed>=10,
   'oven-pillow':(f,p,s)=>s.hens>=150,'oven-duvet':(f,p,s)=>s.hens>=1000
  };

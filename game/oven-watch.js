@@ -52,7 +52,9 @@ function pack(g){
  return JSON.stringify({v:menu?2:1,...night,...(s.menu?{menu:s.menu.seed}:null),...(s.spice?{spice:s.spice}:null),...(s.cast?{cast:1}:null),...(s.kitchen?{kitchen:s.kitchen}:null),id:g.roundId,wave:s.wave,seed:s.seed,next:s.nextId,
   oven:s.oven.hp,wood:s.wood,earned:s.earned,kills:s.kills,builds:s.builds,repairs:s.repairs,stokes:s.stokes||0,
   sites:s.sites.map(b=>b.hp),...(menu?{picks:menu.write(s),...(rules.recipes(s).length?{offer:s.offer.ids}:null)}:{books:[s.picks[6]||null,s.picks[11]||null]}),
-  crew:g.ents.map(e=>[e.human||0,e.score||0,e.work||0,e.deaths||0]),...lessons(s)});
+  crew:g.ents.map(e=>[e.human||0,e.score||0,e.work||0,e.deaths||0]),...(s.near===g.roundId?{near:1}:null),
+  // Hens from the day already in the Big Book. The night carries the score on, and must not put them in again.
+  ...(g.ents.some(e=>e.hensCounted)?{counted:g.ents.map(e=>e.hensCounted||0)}:null),...lessons(s)});
 }
 // The hen lessons this crew has had. Left out until there is one, so older versions and older saves agree.
 function lessons(s){const had=root.CKHenAttacks?.learned(s);return had?{lessons:had}:null}
@@ -100,7 +102,8 @@ function unpack(raw,paid=[]){
   if(!menu&&(!Array.isArray(data.books)||data.books.length!==2)||!Array.isArray(data.sites)||data.sites.length!==6||
    !Array.isArray(data.crew)||data.crew.length!==4||
    !data.crew.every(row=>Array.isArray(row)&&row.length===4&&valid(row[0],4)&&row.every(x=>valid(x,count))))return null;
-  if(data.cast!==undefined&&data.cast!==1)return null;
+  if(data.cast!==undefined&&data.cast!==1||data.near!==undefined&&data.near!==1)return null;
+  if(data.counted!==undefined&&(!Array.isArray(data.counted)||data.counted.length!==4||!data.counted.every((x,i)=>valid(x,data.crew[i][1]))))return null;
   // Recompute max durability and recipe bonuses from the shipped rules.
   const game={grid:[],ents:[{},{},{},{}]};reset(game,data.seed,data.kitchen);
   const s=game.horde;if(data.menu!==undefined)s.menu={seed:data.menu};if(data.cast)s.cast=1;
@@ -140,14 +143,15 @@ function unpack(raw,paid=[]){
   if(data.lessons!==undefined)root.CKHenAttacks?.recall(s,data.lessons);
   s.time=rules.recipes(s).length?30:20;
   s.show=4;s.message=briefing(s);
-  return {id:data.id,crew:data.crew,state:s};
+  if(data.near)s.near=data.id;
+  return {id:data.id,crew:data.crew,...(data.counted?{counted:data.counted}:null),state:s};
  }catch{return null}
 }
 function resume(g,checkpoint){
  ownCapes(g);
  const s=g.horde=checkpoint.state;g.roundId=checkpoint.id;
  if(g.ents.every((e,i)=>(e.human||0)===checkpoint.crew[i][0])){
-  g.ents.forEach((e,i)=>{const [,score,work,deaths]=checkpoint.crew[i];Object.assign(e,{score,work,deaths})});
+  g.ents.forEach((e,i)=>{const [,score,work,deaths]=checkpoint.crew[i];Object.assign(e,{score,work,deaths});if(checkpoint.counted)e.hensCounted=checkpoint.counted[i]});
  }else{
   // Everybody starts a fresh score, so the hens go easy: as many falls as the worst of the last lot had.
   s.changedCrew=true;s.falls=Math.max(1,...checkpoint.crew.filter(row=>row[0]).map(row=>row[3]));

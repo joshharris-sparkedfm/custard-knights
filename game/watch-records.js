@@ -12,8 +12,11 @@
  const whole=(v,hi)=>Number.isInteger(v)&&v>=0&&v<=hi?v:0;
  const pages=raw=>Object.fromEntries(HEATS.map(k=>[k,[0,0,0,0].map((_,i)=>{const r=raw?.[k]?.[i];return {wave:whole(r?.wave,TOP),foes:whole(r?.foes,1e6)};})]));
  const others=raw=>Object.fromEntries(KITCHENS.map(k=>[k,pages(raw?.[k])]));
+ // What there was to beat when a watch began, for each size of crew that has had a go at it. Every kitchen can have a watch waiting,
+ // and a different number of people can come back to it, so the last few are kept.
+ const notes=raw=>(Array.isArray(raw)?raw:[]).filter(r=>typeof r?.id==='string'&&r.id&&r.id.length<=100).slice(-6).map(r=>({id:r.id,from:whole(r.from,TOP),before:[0,1,2,3].map(i=>Number.isInteger(r.before?.[i])?whole(r.before[i],TOP):null)}));
  function normalize(raw){
-  return {v:1,...pages(raw),...(raw?.more?{more:others(raw.more)}:{}),...(typeof raw?.run?.id==='string'&&raw.run.id.length<=100?{run:{id:raw.run.id,before:whole(raw.run.before,TOP),from:whole(raw.run.from,TOP)}}:{}),watches:whole(raw?.watches,1e6),nights:whole(raw?.nights,1e6),
+  return {v:1,...pages(raw),...(raw?.more?{more:others(raw.more)}:{}),runs:notes(raw?.runs),watches:whole(raw?.watches,1e6),nights:whole(raw?.nights,1e6),
    seen:(Array.isArray(raw?.seen)?raw.seen:[]).filter(x=>typeof x==='string'&&x.length<=100).slice(-40)};
  }
  function read(storage){
@@ -24,24 +27,25 @@
  // The furthest anybody has got here, in any kitchen, at any heat, with any crew.
  const furthest=table=>Math.max(...[undefined,...KITCHENS].flatMap(k=>HEATS.flatMap((_,i)=>rows(table,i,k).map(r=>r.wave))));
  const seatOf=players=>Math.min(4,Math.max(1,players|0))-1;
- // Every wave held goes on the page at once, so walking out after a boss still counts. "run" remembers what there was to beat
+ // Every wave held goes on the page at once, so walking out after a boss still counts. "runs" remembers what there was to beat
  // when this watch began, for the results. It outlives a break, because the same watch keeps its id.
  function hold(raw,{id,players,wave,foes,spice=0,kitchen}){
   const table=normalize(raw);if(KITCHENS.includes(kitchen))table.more??=others();
   const from=furthest(table),seat=seatOf(players),own=rows(table,spice,kitchen),was=own[seat],n=whole(wave,TOP);
   if(typeof id!=='string'||!id||!n||table.seen.includes(id))return {table,applied:false,from,to:from};
-  if(table.run?.id!==id)table.run={id,before:was.wave,from};
+  let run=table.runs.find(r=>r.id===id);if(!run)table.runs=[...table.runs,run={id,from,before:[null,null,null,null]}].slice(-6);
+  run.before[seat]??=was.wave;
   if(n>was.wave||n===was.wave&&foes>was.foes)own[seat]={wave:n,foes:whole(foes,1e6)};
   return {table,applied:true,from,to:furthest(table)};
  }
  // Returns the updated table, the mark to beat and whether this run beat it.
  function apply(raw,{id,players,wave,foes,night,spice=0,kitchen}){
   const table=normalize(raw);if(KITCHENS.includes(kitchen))table.more??=others();
-  const own=rows(table,spice,kitchen),seat=seatOf(players),held=own[seat],run=table.run?.id===id&&table.run,from=run?run.from:furthest(table),before=run?run.before:held.wave;
+  const own=rows(table,spice,kitchen),seat=seatOf(players),held=own[seat],run=table.runs.find(r=>r.id===id),from=run?run.from:furthest(table),before=run?.before[seat]??held.wave;
   if(typeof id!=='string'||!id||table.seen.includes(id))return {table,before,beaten:false,applied:false,from,to:from};
   table.seen=[...table.seen,id].slice(-40);
   if(night)table.nights++;else table.watches++;
-  delete table.run;
+  table.runs=table.runs.filter(r=>r.id!==id);
   const n=whole(wave,TOP),beaten=n>before;
   if(n>held.wave||wave===held.wave&&foes>held.foes)own[seat]={wave:whole(wave,TOP),foes:whole(foes,1e6)};
   return {table,before,beaten,applied:true,from,to:furthest(table)};

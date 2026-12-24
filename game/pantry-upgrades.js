@@ -237,9 +237,9 @@ function normalise(raw){
 const read=storage=>{try{return normalise(JSON.parse(storage.getItem(KEY)))}catch{return normalise(null)}};
 const keep=(storage,book)=>{try{storage.setItem(KEY,JSON.stringify(normalise(book)));return true}catch{return false}};
 function taste(book,id,combo){const b=normalise(book);if(byId[id])b.used[id]=whole(b.used[id])+1;if(combo&&COMBOS.some(c=>c.id===combo))b.made[combo]=whole(b.made[combo])+1;return b}
-// records: the oven watch marks. Somebody with a long night behind them has already earned the lot.
+// records: the oven watch marks, from whichever kitchen. Somebody with a long night behind them has already earned the lot.
 function shut(book,records){
- const b=normalise(book),wave=Math.max(0,...['best','hot','extra'].flatMap(k=>(records?.[k]||[]).map(r=>r?.wave||0))),c={...b,watches:records?.watches||0,wave};
+ const b=normalise(book),wave=Math.max(0,...[records,...Object.values(records?.more||{})].flatMap(page=>['best','hot','extra'].flatMap(k=>(page?.[k]||[]).map(r=>r?.wave||0)))),c={...b,watches:records?.watches||0,wave};
  return LIST.filter(d=>d.lock).map(d=>{const [now,need]=LOCKS[d.lock].at(c);return {id:d.id,say:LOCKS[d.lock].say,now:Math.min(now,need),need}}).filter(l=>l.now<l.need);
 }
 return {LIST,byId,COMBOS,LOCKS,EASY,SHED:99,has,level,combo,made,owned,dishes,promise,plates,allowed,weight,deal,table,surprise,settle,take,refuse,grant,write,replay,restock,

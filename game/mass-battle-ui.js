@@ -82,8 +82,10 @@
   const career=root.CKCareer,saveKey='ck.front.honours.1',record=el('div',null,'ck-battle-help');
   let honours,award,stored=true;
   if(career){
-   try{honours=career.read(JSON.parse(root.localStorage.getItem(saveKey)))}catch{honours=career.read();stored=false}
+   loadHonours();
   }
+  // Read again before a battle is added, because another tab may have won one.
+  function loadHonours(){try{honours=career.read(JSON.parse(root.localStorage.getItem(saveKey)))}catch{honours=career.read();stored=false}}
   function displayHonours(house=houseInput?.value){
    if(!honours)return;
    const badge=career.badge(honours),banner=career.banner(honours,house);
@@ -107,6 +109,7 @@
    }
   }
   function earnHonours(me){
+   if(career&&stored)loadHonours();
    award=career?.finish(honours,productRound,snap,me,TEAM[me.team]?.id);
    if(!award)return;
    honours=award.data;

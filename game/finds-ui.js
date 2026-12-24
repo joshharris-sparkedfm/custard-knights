@@ -11,7 +11,7 @@ function bar(row){const p=make('progress');p.max=row.need;p.value=row.now;p.setA
 const many=(n,one)=>n.toLocaleString('en-GB')+' '+one+(n===1?'':'s');
 function mount(a){
  const $=id=>doc.getElementById(id);
- let near='',card=null,tale=null,open='',said={};
+ let card=null,tale=null,open='',said={};
  const people=()=>{const l=a.sofa()?a.mine().slice(0,4).map(e=>({seat:a.seat(e),name:e.name})):[];return l.length>1?l:[{seat:1,name:''}]};
  const save=r=>{if(r.applied)a.set(r.state);return r};
 
@@ -53,7 +53,7 @@ function mount(a){
     outlasted:g.mode==='hotpie'?g.ents.filter(o=>o!==e&&o.chick&&(!e.chick||(o.outAt||0)<(e.outAt||0))).length:0,
     side:e.team?g.ents.filter(o=>o.team===e.team).reduce((n,o)=>n+o.score,0):0,
     hens:s?Math.max(0,e.score-(e.hensCounted||0)):0})),
-   watch:s&&{completed:s.completed,near:near===g.roundId||s.phase==='won'&&s.oven.hp<=5,wood:Object.values(s.picks||{}).filter(x=>x==='wood').length}};
+   watch:s&&{completed:s.completed,near:s.near===g.roundId||s.phase==='won'&&s.oven.hp<=5,roast:[5,10].filter(n=>root.CKHorde?.guest(s,n)),wood:Object.values(s.picks||{}).filter(x=>x==='wood').length}};
   // The Long Night carries the count on under a new round id.
   if(s)for(const e of mine)e.hensCounted=e.score;
   const r=save(F.round(a.get(),facts,a.coins()));if(!r.applied)return;
@@ -63,7 +63,8 @@ function mount(a){
  }
  // The coins of a Horde that would not save came in at the second try. What they buy joins the card already up.
  function late(){
-  const r=save(F.claim(a.get(),a.coins()));if(!r.applied)return;
+  // Whatever the first try could not write goes in now as well, prizes or no prizes.
+  const r=F.claim(a.get(),a.coins());a.set(r.state);if(!r.applied)return;
   if(!card)card=fresh(r,{line:''});else{card.looks=[...card.looks,...r.looks];card.line=''}
   draw($('endFinds'),card);
  }
@@ -72,7 +73,8 @@ function mount(a){
   if(!panel||!card||!card.stickers.length&&!card.looks.length)return;
   let box=panel.querySelector('.finds-card');if(!box){box=make('div');panel.prepend(box)}draw(box,card);
  }
- function held(g){if(g.horde?.oven.hp<=5)near=g.roundId}
+ // Kept with the watch, so a break does not lose it.
+ function held(g){if(g.horde?.oven.hp<=5)g.horde.near=g.roundId}
 
  /* ---- Story ---- */
  function story(r,saved){

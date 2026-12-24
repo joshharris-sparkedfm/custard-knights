@@ -58,8 +58,9 @@ test('the Long Night carries on under a new number and counts only the new hens'
 });
 test('an oven that got very low is remembered for that watch only',()=>{
  const w=load({state:{got:{'oven-pilot':{n:1}}}}),h=(id,hp)=>({roundId:id,horde:{phase:'lost',completed:4,oven:{hp},picks:{}}});
- w.ui.held(h('old',2));play(w,game('new',h('new',0)));a.ok(!w.state.got['oven-fine']);
- w.ui.held(h('h2',5));play(w,game('h2',h('h2',0)));a.ok(w.state.got['oven-fine']);
+ // The night goes on in the same kitchen under a new round, so the mark names the watch it belongs to.
+ const g=game('old',h('old',2));w.ui.held(g);Object.assign(g,{roundId:'new'});g.horde.oven.hp=0;play(w,g);a.ok(!w.state.got['oven-fine']);
+ const g2=game('h2',h('h2',5));w.ui.held(g2);g2.horde.oven.hp=0;play(w,g2);a.ok(w.state.got['oven-fine']);
 });
 test('a guest whose machine has no list of knockouts still gets a House Special',()=>{
  const w=load(),g=game('a',{mode:'ffa'});delete g.deeds;g.ents[0].score=9;a.deepEqual(sticker(play(w,g)),['Eight Is Plenty']);

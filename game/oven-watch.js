@@ -1206,6 +1206,7 @@ function settle(rows,first,all,room){
   for(const dy of [0,.5,-.5])out.push([l-half-3,(t+b)/2+dy*(b-t)],[b0+half+3,(t+b)/2+dy*(b-t)]);
   return out.filter(([a,q])=>{
    if(a-half<46||a+half>1234||q-h<room[0]-14||q+h>room[1]+14)return false;
+   if((room[2]||[]).some(([x,y,r])=>Math.hypot(Math.max(a-half-x,0,x-a-half),Math.max(q-h-y,0,y-q-h))<r))return false; // Not under a thumb.
    const at=[a-half,q-h,a+half,q+h],own=apart(at,mine.box),mid=f=>Math.hypot(a-(f.box[0]+f.box[2])/2,q-(f.box[1]+f.box[3])/2);
    for(const f of all){
     if(f===mine)continue;

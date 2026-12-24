@@ -72,3 +72,16 @@ test('a sign keeps clear of the first key card, and goes back when the card has 
  const page=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
  a.match(page,/CKWatch\.paintOffers\(ctx,G,[^;]*,signRoom\(\),bigText\(\)\)/);
 });
+test('no sign goes under a thumb, and every plot still has one',()=>{
+ const {pads}=require('./phone-pads.cjs'),page=fs.readFileSync(path.join(process.env.CK_SIM_ROOT||path.join(__dirname,'..'),'index.html'),'utf8').replaceAll('\r','');
+ const from=page.indexOf('function signRoom(){'),cut=page.slice(from,page.indexOf('\n}\n',from)+2),list=page.match(/const THUMB_PADS=[^\n]*/)[0];let near=0;
+ for(const id of IDS)for(const [w,h] of [[844,390],[667,375],[932,430]])for(const big of [1,1.2])for(const cards of [false,true])for(const hp of [0,.6]){
+  const g=moment(ctx,id,{wave:cards?2:1,cards,hp}),stW=w-32,stH=h-16,f=W.makeRoom(g.horde,{w:stW,h:stH,pads:pads(stW,stH)});
+  const room=new Function('G','stW','stH','floorFit','thumbsOn',list+cut+'return signRoom()')({clock:9},stW,stH,()=>f,()=>true),c=pen(),name=[id,w,big,cards,hp].join(' ');
+  const signs=W.signs(c,g,11/f.scale*big,room,big);a.equal(signs.length,things(g,cards).length,name+' lost a sign');
+  for(const r of signs)for(const [x,y,q] of pads(stW,stH)){
+   const X=f.x+f.scale*r.x,Y=f.y+f.scale*r.y,far=Math.hypot(Math.max(Math.abs(X-x)-r.half*f.scale,0),Math.max(Math.abs(Y-y)-r.h*f.scale,0));a.ok(far>=q-.5,`"${r.text}" is under a thumb: ${name}`);near+=far<q+30;
+  }
+ }
+ a.ok(near>0,'some of them come close');
+});

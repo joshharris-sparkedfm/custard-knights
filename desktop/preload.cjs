@@ -6,7 +6,7 @@ const MARK='ck.shell.seq',EVERY=1000;
 const home=location.protocol==='custard:'&&location.host==='game';
 // The number of the last save this browser store took part in.
 const seen=()=>Number(localStorage.getItem(MARK))||0;
-let skip=null,last=null,busy=false,blocked=!home,misses=0,wait=0;
+let skip=null,last=null,busy=false,blocked=!home,misses=0,wait=0,wiped=0;
 
 function snapshot(){
  const all={};
@@ -16,10 +16,13 @@ function snapshot(){
 // The new number goes into the store in the same breath as the reading of it.
 // A store that falls back in time then falls back to an older number as well.
 function next(){
- const data=snapshot(),text=JSON.stringify(data);if(text===last)return null;
+ const data=snapshot(),text=JSON.stringify(data);
+ // A slate that is still being wiped, key by key, is not progress to keep.
+ if(wiped){wiped=text==='{}'?0:wiped-1;last=text;return null;}
+ if(text===last)return null;
  const from=seen(),seq=from+1;
  if(text==='{}'&&!from){last=text;return null;} // An untouched store stays untouched.
-try{localStorage.setItem(MARK,String(seq));}catch{}
+ try{localStorage.setItem(MARK,String(seq));}catch{}
  return {text,ask:{seen:from,seq,data}};
 }
 function heard(reply,text,seq){
@@ -70,7 +73,7 @@ contextBridge.exposeInMainWorld('CKShell',{
  // Finished by the time it returns. The caller then empties the browser store.
  wipe(){
   const gone=ipcRenderer.sendSync('ck:wipe')===true;
-  last=JSON.stringify(snapshot());try{localStorage.removeItem(MARK);}catch{}
+  wiped=10;try{localStorage.removeItem(MARK);}catch{}
   return gone;
  },
  open:which=>ipcRenderer.invoke('ck:open',which==='saves'?'saves':'crashes'),

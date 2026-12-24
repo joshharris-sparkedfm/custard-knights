@@ -76,3 +76,14 @@ test('the page gets six small calls and no way round them',async t=>{
  for(const id of ['FIRST_FEAST','../x',{},'a'.repeat(99)])assert.equal(await shell.unlock(id),false);
  const main=fs.readFileSync(path.join(desk,'main.cjs'),'utf8');assert.match(main,/preload:path\.join\(__dirname,'preload\.cjs'\),contextIsolation:true,nodeIntegration:false,sandbox:true/);
 });
+test('a slate wiped a bit at a time is never written back half done',async t=>{
+ const p=program(t),a=p.page(new Shelf());for(const k of ['ck-progress','ck-ledger-1'])a.shelf.setItem(k,won(9));a.shelf.setItem('ck-name','Bln');await a.tick();
+ a.shell.wipe();for(const k of ['ck-ledger-1','ck-name','ck-progress']){a.shelf.removeItem(k);await a.tick();assert.deepEqual(fs.readdirSync(p.dir),[],k);}
+ a.leave();const b=p.page(a.shelf);assert.equal(b.shelf.getItem('ck-progress'),null);
+ b.shelf.setItem('ck-progress',won(1));await b.tick();assert.equal(p.row().data['ck-progress'],won(1),'and saving carries on afterwards');
+});
+test('a wipe that never empties the store does not switch saving off for good',async t=>{
+ const p=program(t),a=p.page(new Shelf());a.shelf.setItem('ck-progress',won(3));await a.tick();a.shell.wipe();
+ for(let i=0;i<20;i++){a.shelf.setItem('ck-progress',won(4+i));await a.tick();}
+ assert.ok(p.row(),'later progress is saved again');assert.equal(p.row().data['ck-progress'],won(23));
+});

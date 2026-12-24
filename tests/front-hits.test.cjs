@@ -5,7 +5,7 @@ const Core=require('../game/mass-battle.js'),Wire=require('../game/mass-battle-w
 const Hits=require(process.env.CK_HITS||'../game/front-hits.js');
 
 // Two people on an empty field. Everything they do goes through the real rules.
-function duel({role='vanguard',foe='vanguard',mode='brawl',gap=50,hp,online=false}={}){
+function duel({role='vanguard',foe='vanguard',mode='brawl',gap=50,hp,online=false,every=online?3:1}={}){
  const s=Core.create({mode,teamSize:4,seed:7,difficulty:'medium'});
  Core.join(s,{id:'a',name:'A',role,team:'custardia'});Core.join(s,{id:'b',name:'B',role:foe,team:'rice'});
  const a=s.players.find(p=>p.humanId==='a'),b=s.players.find(p=>p.humanId==='b');assert.notEqual(a.team,b.team);
@@ -14,7 +14,7 @@ function duel({role='vanguard',foe='vanguard',mode='brawl',gap=50,hp,online=fals
  const reader=Hits.reader(Core),out=[],enc=Wire.createEncoder(),dec=Wire.createDecoder();let n=0;
  const look=()=>{let shot=Core.snapshot(s);if(online)shot=dec.apply(JSON.parse(JSON.stringify(enc.encode(shot))));const me=shot.players.find(p=>p.id===a.id);out.push(...reader.read(shot,me));return [shot,me];};look();
  // What each of you is pressing, by the frame. Online you see one picture in three.
- const go=(frames,mine={},his={})=>{for(let i=0;i<frames;i++){Core.step(s,1/60,{a:{aimX:1,...mine},b:{aimX:-1,...his}});if(!online||++n%3===0)look();}return out;};
+ const go=(frames,mine={},his={})=>{for(let i=0;i<frames;i++){Core.step(s,1/60,{a:{aimX:1,...mine},b:{aimX:-1,...his}});if(++n%every===0)look();}return out;};
  const heavy=(his,full=true)=>{go(full?40:6,{charging:true},his);go(1,{heavy:true},his);return go(40,{},his);};
  return {s,a,b,go,out,look,heavy,reader,only:type=>out.filter(m=>m.type===type)};
 }
@@ -178,7 +178,9 @@ test('the picture stops for a blink and never twice running, however many you hi
 test('a blow that stops your wind-up says so once, and nothing you did yourself does',()=>{
  for(const online of [false,true]){
   const cut=duel({online});cut.go(14,{charging:true});cut.go(1,{charging:true},{attack:true});cut.go(24,{charging:true});
-  assert.ok(cut.a.hp<130,'he really was hit');const said=cut.only('putoff');assert.equal(said.length,1,online?'online':'practice');assert.deepEqual([said[0].id,said[0].how],[cut.a.id,'heavy']);
+  assert.ok(cut.a.hp<130,'he really was hit');
+  for(let k=0;k<8;k++){const slow=duel({online,every:8});slow.go(14+k,{charging:true});slow.go(1,{charging:true},{attack:true});slow.go(32,{charging:true});assert.equal(slow.only('putoff').length,1,'on a slow PC too, '+k);}
+const said=cut.only('putoff');assert.equal(said.length,1,online?'online':'practice');assert.deepEqual([said[0].id,said[0].how],[cut.a.id,'heavy']);
   // Let go, half wound up. Raised a shield. Threw your Bash. Dashed off.
   for(const mine of [{},{guard:true},{ability:true},{dash:true},{heavy:true}]){const d=duel({online,gap:400});d.go(14,{charging:true});d.go(4,mine);d.go(40);assert.deepEqual(d.only('putoff'),[],Object.keys(mine)[0]||'let go');}
   const calm=duel({online});calm.go(1,{},{attack:true});calm.go(24);assert.ok(calm.a.hp<130);assert.deepEqual(calm.only('putoff'),[],'nothing was winding up');
@@ -186,11 +188,17 @@ test('a blow that stops your wind-up says so once, and nothing you did yourself 
  }
  // Your sword was already on its way.
  const late=duel();late.go(40,{charging:true});late.go(1,{heavy:true});assert.equal(late.a.attack.phase,'windup');late.a.stun=.1;late.go(3);assert.equal(late.only('putoff').length,1);
+ const last=duel();last.a.hp=5;last.go(40,{charging:true},{});last.go(1,{heavy:true});assert.equal(last.a.attack.phase,'windup');Object.assign(last.a,{alive:false,hp:0,attack:null});last.look();assert.deepEqual(last.only('putoff'),[],'not over your own knockout');
 });
 test('PUT OFF! is small, sits by you, and gives way to anything bigger',()=>{
  const put={type:'putoff',how:'heavy',key:'o1',x:0,y:0,id:'me'},s=Hits.stage();s.add(put,me);assert.deepEqual([s.word.text,s.word.tone,s.word.id,s.held,!!s.kick],['PUT OFF!','pale','me',false,false]);
  assert.ok(s.word.size<24,'smaller than a miss');const hurt={type:'hurt',how:'heavy',key:'h',x:0,y:0,angle:0,took:36};
  s.add(hurt,me);assert.equal(s.word.kind,'byHeavy');s.add({...put,key:'o2'},me);assert.equal(s.word.kind,'byHeavy');
+ // It waits for the bigger word to go, then says its piece once.
+ const seen=t=>{const out=[];for(let i=0;i<t*60;i++){s.tick(1/60);if(s.word&&s.word.key!==out.at(-1))out.push(s.word.key);}return out;};assert.deepEqual(seen(3),['h','o2']);assert.equal(s.word,null);
+ // Not if there is so much to say that it is old news by then, and not over your own knockout.
+ s.add({...hurt,key:'h2'},me);s.add({...put,key:'o3'},me);seen(.6);s.add({...hurt,key:'h3'},me);assert.deepEqual(seen(3),['h3']);
+ s.add({...hurt,key:'h4'},me);s.add({...put,key:'o4'},me);s.add({...hurt,key:'h5',ko:true},me);assert.deepEqual(seen(3),['h4']);
  const ko=Hits.stage();ko.add(land('heavy',[foe('a',50,0,{ko:true,hp:0})],{key:'k'}),me);ko.add(put,me);assert.equal(ko.word.tone,'ko');
 });
 test('the words are short, ours and plain',()=>{

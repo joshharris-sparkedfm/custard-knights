@@ -224,8 +224,9 @@
    }
 
    // Somebody's blow stopped your big one before it came out. Letting go early or raising a shield is your own doing.
-   const winding=old.charge>.1&&!me.charge||old.attack?.kind==='heavy'&&old.attack.phase==='windup';
-   if(winding&&old.alive&&!a&&me.stun>0)out.push({type:'putoff',how:'heavy',key:'o'+ ++count,x:me.x,y:me.y,id:me.id});
+   // A stun is over in a tenth of a second and a slow PC can blink through it, so a lost heart counts as well.
+   const winding=old.charge>.1&&me.charge<old.charge||old.attack?.kind==='heavy'&&old.attack.phase==='windup';
+   if(winding&&old.alive&&!a&&(me.stun>0||old.stun>0||me.hp<old.hp))out.push({type:'putoff',how:'heavy',key:'o'+ ++count,x:me.x,y:me.y,id:me.id});
 
    /* enemy bombs in the air. The fuse is not sent, so time each from when it appeared */
    for(const b of flying.values())if(b.kind==='bomb'&&b.team!==mine&&!bombs.has(b.id))bombs.set(b.id,{born:s.elapsed});
@@ -281,7 +282,7 @@
  };
  const LAST={ko:1.05,land:.9,pale:.85,steel:.85,red:.95};
  function stage(ko=WORDS.ko){
-  const turn={};let hold=0,rested=9,settle=0,frozen=null,clock=0,loud=0,word=null,kick=null,hurt=null,lastShut=-9;
+  const turn={};let hold=0,rested=9,settle=0,frozen=null,clock=0,loud=0,word=null,kick=null,hurt=null,lastShut=-9,late=null;
   const reacts=new Map(),chips=new Map(),bursts=[],ghosts=[],pops=[];
   const say=(kind)=>{const list=kind==='ko'?ko:WORDS[kind],i=turn[kind]=(turn[kind]??-1)+1;return list[i%list.length];};
   function speak(kind,tone,rank,size,at,m){
@@ -341,9 +342,10 @@
    if(m.type==='sent'){speak('sent','steel',3.5,24,m,m);return [['parry',.8]];}
    if(m.type==='safe'||m.type==='dodge'){speak(m.type,m.type==='safe'?'steel':'pale',3,24,m,m);return m.type==='safe'?[['block',.6]]:[['whiff',1]];}
    if(m.type==='miss'){if(m.close)speak(m.how==='bomb'?'empty':'miss','pale',3,m.how==='bomb'?26:24,m,m);return [['whiff',m.how==='power'?.7:1]];}
-   if(m.type==='putoff'){speak('putoff','pale',2,22,m,m);return sound;}
+   // Whatever stopped you is the bigger news, so this waits for it to go.
+   if(m.type==='putoff'){late=speak('putoff','pale',2,22,m,m)?null:{m,by:clock+1.3};return sound;}
    if(m.type==='hurt'){
-    hurt={angle:m.angle,how:m.how,t:0,max:1,ko:m.ko};jolt(-Math.cos(m.angle),-Math.sin(m.angle),m.how==='bomb'?9:6);
+    hurt={angle:m.angle,how:m.how,t:0,max:1,ko:m.ko};if(m.ko)late=null;jolt(-Math.cos(m.angle),-Math.sin(m.angle),m.how==='bomb'?9:6);
     if(!m.ko)speak('by'+m.how[0].toUpperCase()+m.how.slice(1),'red',4,24,{x:me.x+Math.cos(m.angle)*74,y:me.y+Math.sin(m.angle)*74,near:true},m);
     return [['ouch',.9]];
    }
@@ -354,13 +356,14 @@
    if(hold>0){hold-=dt;if(hold<=0){frozen=null;settle=.22;}return;}
    clock+=dt;rested+=dt;settle=Math.max(0,settle-dt);loud=Math.max(0,loud-dt);
    if(word&&(word.t+=dt)>=word.max)word=null;
+   if(late&&!word){if(clock<late.by)speak('putoff','pale',2,22,late.m,late.m);late=null;}
    if(kick&&(kick.t+=dt)>=.22)kick=null;
    if(hurt&&(hurt.t+=dt)>=hurt.max)hurt=null;
    for(const map of [reacts,chips])for(const [id,x] of map)if((x.t+=dt)>=x.max)map.delete(id);
    for(const list of [bursts,ghosts,pops])for(let i=list.length-1;i>=0;i--)if((list[i].t+=dt)>=(list[i].max||.26))list.splice(i,1);
   }
   return {add,tick,reacts,chips,bursts,ghosts,pops,
-   clear(){hold=settle=loud=0;rested=9;frozen=word=kick=hurt=null;lastShut=-9;for(const x of [reacts,chips])x.clear();bursts.length=ghosts.length=pops.length=0;},
+   clear(){hold=settle=loud=0;rested=9;frozen=word=kick=hurt=late=null;lastShut=-9;for(const x of [reacts,chips])x.clear();bursts.length=ghosts.length=pops.length=0;},
    // The picture stops for a moment. The battle behind it never does.
    view(s){if(hold<=0||s?.status!=='playing')return s;return frozen||=s;},
    get held(){return hold>0;},get settling(){return settle>0;},get loud(){return loud>0;},get word(){return word;},get kick(){return kick;},get hurt(){return hurt;},get clock(){return clock;}};

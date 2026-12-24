@@ -85,6 +85,16 @@ test('a caption hops over your knight when he runs into the top lane, and never 
  }
  assert.equal(sides.size,2,'he really did push it to his other side');assert.ok(worst<=2,'it covered him by '+worst.toFixed(0));assert.ok(faded,'it fades in on the far side');
 });
+// "GET IN!" used to drop into the middle of the fight from the top lane, where a smaller banner sat under the score.
+test('every banner goes to the same place under the score, however big its words are',()=>{
+ for(const y of [320,340,360,460,900]){
+  const at={};for(const call of ['scored','mygoal','conceded','gravy','pinched','home']){
+   const h=stageUp();Object.assign(h.me,{x:900,y});h.run(.4);h.clear();h.stage.offer({call,by:'news',tint:'#ffd75a',note:'We lead 1 to 0'});h.run(.3);
+   const p=h.painted.at(-1),k=h.knight();at[call]=p.y;assert.ok(p.y+p.half<=k.top,`${call} is over his head with the knight at ${y}`);
+  }
+  assert.ok(Math.max(...Object.values(at))-Math.min(...Object.values(at))<16,y+' '+JSON.stringify(at));
+ }
+});
 // The biggest and the smallest of each kind of caption.
 test('on every screen, in every lane, no caption covers your knight, his YOU label or the score',()=>{
  for(const [width,height,score,task,foot] of SCREENS){

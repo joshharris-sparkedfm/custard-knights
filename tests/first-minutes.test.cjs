@@ -160,3 +160,32 @@ test('a first watch shows the keys and the aim, even to somebody who knows a bra
  for(const watches of [0,1]){const G={horde:{}},dealt=[];vm.runInNewContext('if(0);'+rule,{G,spice:1,localStorage:null,CKWatchRecords:{read:()=>({watches})},CKHorde:{menu:()=>dealt.push(1)}});assert.equal(!!G.firstWatch,!watches);assert.equal(dealt.length,watches);}
  assert.match(page,/if\(checkpoint\)\{CKWatch\.resume\(G,checkpoint\);G\.horde\.saved=true;\}\n[^\n]*\n  else\{G\.horde\.cast=1;G\.horde\.spice=spice;/);
 });
+
+/* ---------- 7. a swing beside a plot ---------- */
+test('in a break every swing beside a plot either does the job or says why not, whichever way you face',()=>{
+ for(const id of KITCHENS){
+  const K=lastHen(id,1,[[300,400],[300,440],[300,480],[300,520]]);K.G.ents.length=1;K.out();K.H.refuse(K.s);K.step(60);const {G,s}=K,me=G.ents[0];let far=0,did=0,said=0;
+  const swing=(x,y,face)=>{Object.assign(me,{x,y,vx:0,vy:0,atkCd:0,swing:0,charge:0,stun:0,face});s.time=20;s.wood=60;s.message='';G.floaters.length=0;K.hands[1]={atk:true,faceTo:face};K.step(2);K.hands[1]={faceTo:face};K.step(22);return Array.from(G.floaters,f=>f.text);};
+  for(const p of s.sites)for(let k=0;k<8;k++)for(const d of [50,75,90,100,230]){
+   const a=k*Math.PI/4,x=p.x+Math.cos(a)*d,y=p.y+Math.sin(a)*d;for(const q of s.sites)q.hp=0;
+   if(x<150||y<170||x>1130||y>720||[s.bell,s.oven,...s.sites].some(q=>q!==p&&Math.hypot(q.x-x,q.y-y)<Math.max(d,230)&&(d>100||Math.hypot(q.x-x,q.y-y)<130)))continue;
+   for(const face of [a,a+Math.PI]){if(id==='shoulder'&&face===a&&d===100)continue;/* On the ice that swing carries you off. */const words=swing(x,y,face),why=[id,p.kind,d,k].join(' ');
+    assert.ok(p.hp||d>50,why+' is right there');if(p.hp){did++;assert.ok(d<=100&&!words.includes('STEP CLOSER'),why);}else if(d<=100){said++;assert.ok(words.includes('STEP CLOSER'),why);}else{far++;assert.ok(!words.includes('STEP CLOSER'),why+' is only having a swing');}}
+  }
+  assert.ok(did>20&&said>20,id+' '+did+' '+said+' '+far);
+  // Short of wood is a different answer, and a plot at full strength asks for nothing.
+  const p=s.sites.find(p=>Math.hypot(s.bell.x-p.x,s.bell.y-p.y-95)>200);for(const q of s.sites)q.hp=q.max;s.oven.hp=s.oven.max;assert.deepEqual(swing(p.x,p.y+95,0),[],id);
+  p.hp=0;assert.deepEqual(swing(p.x,p.y+95,0),['STEP CLOSER'],id);assert.ok(K.H.start(s));for(const q of [p,s.bell])assert.ok(!swing(q.x,q.y+95,0).includes('STEP CLOSER'),'not in a fight');
+  // Mabel's cards are the same, once they have landed.
+  const M=lastHen(id,1,[[300,400],[300,440],[300,480],[300,520]]);M.G.ents.length=1;M.out();M.step(15);const you=M.G.ents[0],others=[M.s.bell,M.s.oven,M.H.logs(M.s),...M.s.sites],[x,y]=M.cards().flatMap(c=>[-1,0,1].flatMap(i=>[[c.x+i*c.w/2,c.y+c.h/2+88],[c.x-c.w/2-88,c.y+i*90],[c.x+c.w/2+88,c.y+i*90]])).find(([x,y])=>x>150&&x<1130&&y>170&&y<710&&others.every(o=>Math.hypot(o.x-x,o.y-y)>120)&&M.cards().every(c=>Math.abs(x-c.x)>c.w/2+86||Math.abs(y-c.y)>c.h/2+86));
+  const at=t=>{Object.assign(you,{x,y,vx:0,vy:0,atkCd:0,swing:0});M.s.time=t;M.G.floaters.length=0;const along=M.cards().some(c=>Math.abs(x-c.x)<=c.w/2)?0:Math.PI/2;M.hands[1]={atk:true,faceTo:along};M.step(2);M.hands[1]={faceTo:along};M.step(16);return Array.from(M.G.floaters,f=>f.text).join();};
+  assert.equal(at(29.9),'',id+' still swinging at the last hen');assert.equal(at(20),'STEP CLOSER',id);
+ }
+});
+
+/* ---------- 8. nobody says "!" ---------- */
+test('nobody in a brawl says a lone exclamation mark',()=>{
+ let said=0;
+ for(const diff of ['easy','medium','hard'])for(let seed=1;seed<=4;seed++){const G=match(seed,{diff});run(20,()=>{for(const b of G.bubbles){said++;assert.match(b.text,/[A-Za-z]/,b.e.name+' said '+b.text);}});}
+ assert.ok(said>200,'and they do talk: '+said);
+});

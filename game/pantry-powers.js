@@ -146,9 +146,11 @@ function install(kit){
   }
   const dashing=e.dashT>0,swung=(e.strikeId||0)!==m.strike&&e.swing>0,hurt=e.hp<m.hp,perfect=(e.riposte||0)>m.rip+.3,knocked=m.guard-(e.guard||0)>.2;
   if(swung)m.strike=e.strikeId;
+  if(dashing&&!m.dash)m.from={x:e.x,y:e.y}; // Whatever the clock says: a dash can begin in the break and end in the fight.
+  if(e.human&&(e.score||0)>m.score)f.last=e.id;
   if(s.phase==='attack'&&has){
    if(dashing){
-    if(!m.dash){m.from={x:e.x,y:e.y};if(k.ginger)biscuit(s,k,e,e.x,e.y)}
+    if(!m.dash&&k.ginger)biscuit(s,k,e,e.x,e.y);
     if(k.slick&&(!m.drop||!m.dash||distance(m.drop,e)>25)){
      m.drop={x:e.x,y:e.y};const life=at(N.slick.life,k.slick);
      f.floor.push({kind:'slick',id:++f.serial,x:e.x,y:e.y+6,r:N.slick.r,t:life,max:life,who:e.id,hot:k.made.has('brulee'),next:0});used(s,'slick');
@@ -186,7 +188,7 @@ function install(kit){
      if(m.quick.length>=N.sherb.need){m.quick=[];if(!(m.fizz>0)){float(e.x,e.y-74,'Fizzing!',mint);sound('potion')}m.fizz=at(N.sherb.life,k.sherb);used(s,'sherb')}}
    }
    if(m.fizz>0){m.fizz-=dt;e.fx.speed=Math.max(e.fx.speed||0,.1);if(!e.grown)e.dashCd=Math.min(e.dashCd,.22);if(Math.floor(m.fizz*9)!==Math.floor((m.fizz+dt)*9))show(s,'fizz',e.x+Math.sin(m.fizz*31)*13,e.y-14,.6,{})}
-  }else m.fizz=0;
+  }else{m.fizz=0;m.quick=[]}
   m.rest=Math.max(0,m.rest-dt);m.dash=dashing;m.hp=e.hp;m.score=e.score||0;m.guard=e.guard||0;m.rip=e.riposte||0;
  }
  function light(s,k,b,e,gen){
@@ -295,19 +297,22 @@ function install(kit){
    if(p.kind!=='wall')continue;const had=f.walls[p.id]||0;f.walls[p.id]=p.hp;
    if(had>0&&!p.hp&&f.rises>0){f.rises--;(f.proof??=[]).push({id:p.id,t:N.rise.wait});float(p.x,p.y-40,'Rising...',cream)}
   }
-  f.proof=(f.proof||[]).filter(q=>{
-   if((q.t-=dt)>0)return true;const p=s.sites.find(p=>p.id===q.id);if(!p||p.hp)return false;
-   const full=k.made.has('starter');p.hp=Math.max(1,Math.round(p.max*(full?1:N.rise.share)));f.walls[p.id]=p.hp;sound('spring');show(s,'ring',p.x,p.y,.5,{r:90,tint:'#ffe3b0'});used(s,'rise');
-   if(full)blast(s,p,130,0,null,1000);return false;
-  });
+  f.proof=(f.proof||[]).filter(q=>{if((q.t-=dt)>0)return true;stand(s,k,q);return false});
   if(f.salute>0&&(f.gun=(f.gun||0)-dt)<=0){
    const gun={x:o.x+22,y:o.y-88},b=nearest(s,o,590);
    if(b){f.gun=.11;f.salute--;s.shots.push({x:gun.x,y:gun.y,enemy:b.id,aim:{x:b.x,y:b.y},life:1.9,hot:false,free:true});sound('blob')}
   }
  }
- // A second bun out of the same barrel, at somebody else if there is anybody else.
+ function stand(s,k,q){
+  const f=own(s),p=s.sites.find(p=>p.id===q.id);if(!p||p.hp)return;
+  const full=k.made.has('starter');p.hp=Math.max(1,Math.round(p.max*(full?1:N.rise.share)));f.walls[p.id]=p.hp;sound('spring');show(s,'ring',p.x,p.y,.5,{r:90,tint:'#ffe3b0'});used(s,'rise');
+  if(full)blast(s,p,130,0,null,1000);
+ }
+ // The last hen has gone. Anything still rising gets up now, so the break and the save both have it.
+ function rested(s){const k=look(s),f=own(s);for(const q of f.proof||[])stand(s,k,q);f.proof=[]}
+ // A second bun out of the same barrel, at somebody else if there is anybody else. Only the first is ever stoked.
  function fired(s,p,shot,near){
-  const k=look(s);if(!k.twin||shot.hot)return;
+  const k=look(s);if(!k.twin)return;
   const b=near[1]||near[0];s.shots.push({x:p.x,y:p.y-34,enemy:b.id,aim:{x:b.x,y:b.y},life:1.7,hot:false});used(s,'twin');
  }
  function popped(s,shot,hitId){
@@ -408,7 +413,7 @@ function install(kit){
    burning(s,k,dt);kitchen(g,s,k,dt);
    if(k.cherry){
     f.cherry=(f.cherry||0)+s.kills-(f.kills??s.kills);
-    if(f.cherry>=at(N.cherry.every,k.cherry)){const b=crowd(s,N.cherry.r);if(b){f.cherry=0;f.air.push({kind:'cherry',id:++f.serial,x:b.x,y:b.y,t:N.cherry.fall,max:N.cherry.fall,who:g.ents.find(e=>e.human)?.id});used(s,'cherry');sound('fall')}}
+    if(f.cherry>=at(N.cherry.every,k.cherry)){const b=crowd(s,N.cherry.r);if(b){f.cherry=0;f.air.push({kind:'cherry',id:++f.serial,x:b.x,y:b.y,t:N.cherry.fall,max:N.cherry.fall,who:(g.ents.find(e=>e.human&&e.id===f.last)||g.ents.find(e=>e.human))?.id});used(s,'cherry');sound('fall')}}
    }
    f.bait=f.bait.filter(q=>{if((q.t-=dt)>0&&q.hp>0)return true;crumble(s,k,q);return false});
   }
@@ -419,7 +424,7 @@ function install(kit){
   f.air=[...air.filter(q=>on&&fly(s,k,q,dt)),...f.air];f.floor=[...floor.filter(q=>lie(g,s,k,q,dt)),...f.floor];
   for(const q of f.show)q.t-=dt;f.show=f.show.filter(q=>q.t>0);
  }
- return {step,fired,popped,sprung,felled,
+ return {step,rested,fired,popped,sprung,felled,
   // A hen near a biscuit knight has found somebody who does not hit back.
   lure:(s,b)=>{const f=s.larder;if(!f?.bait.length||b===s.boss)return null;let best=null,d=N.ginger.lure;for(const q of f.bait){const n=distance(q,b);if(q.hp>0&&n<d){d=n;best=q}}return best},
   blow:(s,e,n)=>{const k=look(s);if(k.pin&&e.swingKind==='bash'&&mine(e,k))n+=N.blow.pin; // A plain bash only shoves.

@@ -22,7 +22,7 @@ const LIST=Object.freeze([
  dish('leftovers','Leftovers','oven',['The oven mends by 4 after every wave.','It mends by another 4.'],{good:'oven'}),
  dish('mustard','Hot mustard','knight',['You hit bosses harder.','You hit bosses harder still.'],{good:'boss'}),
  // Knights.
- dish('slick','Buttered heels','knight',['Dash to leave a custard slick. Hens skid.','Longer slicks. They last longer too.','Skidding hens take a bonk.'],{show:true,dash:true,good:'crowd'}),
+ dish('slick','Buttered heels','knight',['Dash to leave a custard slick. Hens skid.','Your slicks last a lot longer.','Skidding hens take a bonk.'],{show:true,dash:true,good:'crowd'}),
  dish('spoon','The big spoon','knight',['Every third swing throws a giant spoon.','The spoon flies further and hits harder.','The spoon comes back.'],{show:true,good:'crowd'}),
  dish('pud','Rolling pudding','knight',['Hold Swing to bowl a pudding at hens.','A much bigger pudding.','Two puddings.'],{show:true,good:'crowd'}),
  dish('peas','Pea shield','knight',['Block to spit peas at hens.','You spit twice the peas.'],{show:true}),
@@ -41,7 +41,7 @@ const LIST=Object.freeze([
  dish('corn','Popcorn shells','oven',['Cannon buns burst into popcorn.','Twice the popcorn.'],{show:true,good:'crowd'}),
  dish('gas','Oven trouble','oven',['The oven burps fire at hens on its doorstep.','The oven burps further, and more often.'],{show:true,good:'oven'}),
  dish('boing','Springy pies','oven','Traps boing nearby hens back to the gate.',{show:true,good:'oven'}),
- dish('rise','Self-raising flour','oven',['One broken barricade rises again each wave.','Every broken barricade rises again.'],{show:true,good:'wood'}),
+ dish('rise','Self-raising flour','oven',['One broken barricade rises again each wave.','Three broken barricades rise again each wave.'],{show:true,good:'wood'}),
  dish('honey','Honey floor','oven',['A sticky patch in every lane slows hens.','Bigger, stickier patches.'],{show:true,good:'oven'}),
  dish('kettle','Angry kettle','oven',['The kettle shrieks every 15s. Hens freeze.','The kettle shrieks every 10s instead.'],{show:true,rare:1,good:'oven',lock:'ten'}),
  // Helpers.
@@ -111,8 +111,11 @@ function plates(s,n=s.wave){
  return n<3||n===4?0:n<6?2:3;
 }
 const EASY=Object.freeze(['slick','spoon','pud','crois','crust','crumbs','tart','brenda']);
+// How long before a knocked-out knight is back. Worked out from the whole menu, so the order the dishes came in never matters.
+const SOON=1.5,wait=s=>Math.max(SOON,4.5-2*level(s,'brew')-level(s,'apron')-(level(s,'oops')>1)+level(s,'bite'));
 function allowed(s,d){
  if(level(s,d.id)>=d.max)return false;
+ if((d.id==='brew'||d.id==='apron')&&wait(s)<=SOON)return false; // Nobody can be back any sooner.
  if(s.shut?.includes(d.id))return false;
  if(d.needs==='helpers'&&s.helpers===0)return false;
  // Too big to dash means exactly that, so the two never meet.
@@ -176,10 +179,7 @@ function surprise(s){
 // The part of a pick that changes the kitchen there and then. The rest is asked for with level() when it matters.
 function settle(s,id){
  const d=byId[id];
- if(id==='brew')s.respawn=Math.max(1.5,s.respawn-2);
- else if(id==='apron')s.respawn=Math.max(1.5,s.respawn-1);
- else if(id==='bite')s.respawn+=1;
- else if(id==='oops'&&level(s,id)>1)s.respawn=Math.max(1.5,s.respawn-1);
+ if(id==='brew'||id==='apron'||id==='bite'||id==='oops')s.respawn=wait(s);
  else if(id==='bricks'){s.oven.max+=16;s.oven.hp+=16}
  else if(id==='cheap'){s.oven.max-=6;s.oven.hp=Math.min(s.oven.hp,s.oven.max)}
  else if(d?.part)for(const p of s.sites)if(p.kind===d.part){p.max+=d.extra;if(p.hp>0)p.hp+=d.extra}

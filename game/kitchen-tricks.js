@@ -46,14 +46,16 @@ function make(api,{hit,message}){
      else if(b.chute>most.reach&&outside(b)){
       s.blown=(s.blown||0)+1;api.float(cap(b.x,90,1190),cap(b.y,190,720),OFF[s.blown%3],cream);
       hit(s,b,b.hp,null,owner);continue;
-     }
+     }else if(b.chute<=most.reach){b.x=cap(b.x,64,1216);b.y=cap(b.y,151,738)} // Too low to be blown away, so she lands where a hen can stand.
      if(!b.chute&&b.type==='heavy')b.stun=Math.max(b.stun||0,.4);
      continue;
     }
     // Hit under her bloomers. The rest of the way down is quicker.
     if(b.fall<0){b.lift=Math.max(0,(b.lift||0)-900*dt);if(!b.lift)b.fall=0}
     if(!blow||b.state==='air')continue;
-    const v=b===s.boss?b.state==='rush'?p.boss:0:p[b.type]||0;b.x+=w.x*v*dt;b.y+=w.y*v*dt;
+    // A charging boss is shoved about but never off the roof, and one that has sat down stays sat.
+    const boss=b===s.boss,v=boss?b.state==='rush'&&!(b.storm>0)?p.boss:0:p[b.type]||0;b.x+=w.x*v*dt;b.y+=w.y*v*dt;
+    if(boss&&v){b.x=cap(b.x,185,1165);b.y=cap(b.y,180,700)}
    }
   },
   push(s,k){const w=s.wind;return w?.on==='blow'?[w.x*k.wind.knight,w.y*k.wind.knight]:null},

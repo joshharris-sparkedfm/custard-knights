@@ -133,6 +133,18 @@ test('blown off the roof counts as beaten and goes to whoever turned the wind. L
  const f=floor('hightea'),low=f.hen(80,300,'hen',{chute:.5}),b=f.boss(200,300,{chute:3.4});Object.assign(f.s.wind,{on:'blow',t:9,x:-1,y:0});f.run(3);
  a.equal(f.s.kills,0);a.equal(low.chute,0);a.ok(b.x>=185);a.equal(f.s.blown,undefined);
 });
+test('the wind never carries a boss off the roof, and cannot shift one that is sitting down',()=>{
+ for(const [x,y] of [[1,0],[-1,0],[0,-1],[0,1]]){
+  const f=floor('hightea'),b=f.boss(782,654,{id:'mother',state:'rush'});Object.assign(f.s.wind,{on:'blow',t:99,x,y});f.run(12);a.ok(b.x>=185&&b.x<=1165&&b.y>=180&&b.y<=700,[x,y,b.x,b.y].join());a.ok(Math.abs(b.x-782)+Math.abs(b.y-654)>40,'a charging one is still shoved about');
+  const g=floor('hightea'),sat=g.boss(782,654,{id:'mother',state:'rush',storm:6});Object.assign(g.s.wind,{on:'blow',t:99,x,y});g.run(3.2);a.deepEqual([sat.x,sat.y],[782,654]);
+ }
+});
+test('a hen too low to be blown away lands on the roof, not out in the air',()=>{
+ for(const [x,y,way] of [[90,300,[-1,0]],[1190,300,[1,0]],[600,172,[0,-1]],[600,715,[0,1]]]){
+  const f=floor('hightea'),b=f.hen(x,y,'hen',{chute:.52});Object.assign(f.s.wind,{on:'blow',t:9,x:way[0],y:way[1]});f.run(.6,()=>a.ok(!b.chute||b.x>=64&&b.x<=1216&&b.y>=151&&b.y<=738,way.join()+' '+b.x+','+b.y));
+  a.equal(b.chute,0);a.equal(f.s.kills,0);
+ }
+});
 test('a swing at the weathercock turns the wind the way you face, then it rests for 6 seconds',()=>{
  for(const [face,x,y] of [[0,1,0],[Math.PI,-1,0],[-Math.PI/2,0,-1],[Math.PI/2,0,1],[.6,1,0]]){
   const f=floor('hightea'),e=f.knight(w.cock[0]-50,w.cock[1],{face});f.swing(e);

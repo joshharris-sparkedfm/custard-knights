@@ -16,7 +16,7 @@ const LIST=Object.freeze([
  dish('toffee','Sticky toffee','oven','Every pie trap leaves hens slow and sticky.'),
  dish('pepper','Cracked pepper','oven',['Cannons fire faster and hold 4 more.','Cannons fire faster still and hold 4 more.'],{part:'cannon',extra:4,good:'crowd'}),
  dish('apron','Spare aprons','luck','Knocked out? You are back 1s sooner.',{good:'life'}),
- dish('pin','Rolling pin','knight','Block, then Swing: twice the hurt, and hens go flying.'),
+ dish('pin','Rolling pin','knight','Block, then Swing, bops hard and sends hens flying.'),
  dish('crumbs','Crumb trail','luck',['3 more wood after every wave.','Another 3 wood after every wave.'],{good:'wood'}),
  dish('glaze','Hot glaze','oven','Barricades burn any hen that pecks them.'),
  dish('leftovers','Leftovers','oven',['The oven mends by 4 after every wave.','It mends by another 4.'],{good:'oven'}),

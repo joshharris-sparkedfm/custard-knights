@@ -421,7 +421,8 @@ function install(kit){
  return {step,fired,popped,sprung,felled,
   // A hen near a biscuit knight has found somebody who does not hit back.
   lure:(s,b)=>{const f=s.larder;if(!f?.bait.length||b===s.boss)return null;let best=null,d=N.ginger.lure;for(const q of f.bait){const n=distance(q,b);if(q.hp>0&&n<d){d=n;best=q}}return best},
-  blow:(s,e,n)=>{const k=look(s);if(!n||!mine(e,k))return n;return (n+(k.big?N.blow.big:0)+(s.larder?.k[e.id]?.fizz>0?1:0))*(k.chilli?N.blow.chilli:1)*(k.pin&&e.swingKind==='bash'?N.blow.pin:1)}};
+  blow:(s,e,n)=>{const k=look(s);if(k.pin&&e.swingKind==='bash'&&mine(e,k))n+=N.blow.pin; // A plain bash only shoves.
+   if(!n||!mine(e,k))return n;return (n+(k.big?N.blow.big:0)+(s.larder?.k[e.id]?.fizz>0?1:0))*(k.chilli?N.blow.chilli:1)}};
 }
 // Friends of the kitchen, for whoever is drawing the cast.
 const friends=s=>{const f=s.larder;if(!f)return [];return [...f.crew.filter(b=>b.chick),...(f.steve?[f.steve]:[]),...(f.gold?[f.gold]:[])]};

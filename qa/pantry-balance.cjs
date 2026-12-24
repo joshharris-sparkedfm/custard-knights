@@ -7,7 +7,7 @@
 //   node qa/pantry-balance.cjs alone 30 1          each dish on its own at one heat, against nothing at all
 //   node qa/pantry-balance.cjs one '{"heat":1,"seed":5,"picks":"random","skill":"steady"}'
 // CK_ROOT=<folder> plays another copy of the game, such as the last release. SHUT=golden,kettle,lucky,sherb plays as
-// somebody new. NIGHT=1 carries on after wave 15. SKILLS, PLAYERS and JOBS say who and how many at once.
+// somebody new. FIRST=1 is the very first watch, with its easy menu. NIGHT=1 carries on after wave 15. SKILLS, PLAYERS and JOBS say who and how many at once.
 const path=require('node:path'),os=require('node:os'),{Worker,isMainThread,parentPort,workerData}=require('node:worker_threads');
 const {open,seeded}=require('../tests/arena-sim.cjs');
 const root=process.env.CK_ROOT||path.join(__dirname,'..');
@@ -20,10 +20,10 @@ const SKILL={novice:{every:30,tap:.6,dash:0,charge:0,block:0,shop:0},steady:{eve
 // Strongest first, by a regression over 360 Extra hot watches with random picks.
 const GOOD='staff cherry chilli honey cook gas crois leftovers brenda golden oops onion brew big peas ginger apron twin crumbs spoon glaze pin kettle'.split(' ');
 // picks: 'none' (always wood), 'random', 'first', an id to hold and nothing else, or a list of ids granted in order.
-function watch({heat=1,seed=1,picks='random',skill='steady',players=1,night=false,waves=99,level=1,all=null,look=null,shut=null}={}){
+function watch({heat=1,seed=1,picks='random',skill='steady',players=1,night=false,waves=99,level=1,all=null,look=null,shut=null,first=false}={}){
  const A=sim(),{cfg,world}=A,H=world.CKHorde,W=world.CKWatch,rand=seeded(seed^0x5bd1e995),P={...SKILL[skill]};
  A.random(seeded(seed));Object.assign(cfg,{players,mode:'teams',map:'courtyard',teamSplit:false,arenaSize:'classic',bots:'full',diff:'normal'});
- A.newGame(false);const G=A.G;W.reset(G,seed);const s=G.horde;s.spice=heat;H.menu(s);if(shut)s.shut=shut;
+ A.newGame(false);const G=A.G;W.reset(G,seed);const s=G.horde;s.spice=heat;if(!first)H.menu(s);if(shut)s.shut=shut;
  const people=G.ents.filter(e=>e.human),mind=new Map(people.map(e=>[e.id,{mx:0,my:0,atk:0,block:0,dash:false,hold:0}]));
  let f=0;const near=(p,q)=>Math.hypot(p.x-q.x,p.y-q.y);
  world.__drive=(n,e)=>{const m=mind.get(e?.id);if(!m||e.dead)return {mx:0,my:0,atk:false,dash:false,block:false,faceTo:null};
@@ -91,7 +91,7 @@ else if(require.main===module)(async()=>{
  const [verb='random',n='30',h]=process.argv.slice(2),count=+n,heats=h===undefined?[0,1,2]:[+h],skills=(process.env.SKILLS||'novice,steady,sharp').split(',');
  if(verb==='one'){console.log(JSON.stringify(watch(JSON.parse(n)),null,1));return}
  if(['random','none','first','good'].includes(verb)){
-  const jobs=heats.flatMap(heat=>skills.flatMap(skill=>Array.from({length:count},(_,i)=>({heat,skill,seed:i*7919+11,picks:verb,players:+(process.env.PLAYERS||1),night:!!process.env.NIGHT,shut:process.env.SHUT?.split(',')}))));
+  const jobs=heats.flatMap(heat=>skills.flatMap(skill=>Array.from({length:count},(_,i)=>({heat,skill,seed:i*7919+11,picks:verb,players:+(process.env.PLAYERS||1),night:!!process.env.NIGHT,shut:process.env.SHUT?.split(','),first:!!process.env.FIRST}))));
   const got=await pool(jobs);if(process.env.SAVE)require('node:fs').writeFileSync(process.env.SAVE,JSON.stringify(got));
   for(const heat of heats)for(const skill of skills)console.log(line(['Mild','Hot','Extra hot'][heat]+' '+skill+' '+verb,got.filter(r=>r.heat===heat&&r.skill===skill)));
  }

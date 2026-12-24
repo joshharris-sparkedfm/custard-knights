@@ -202,9 +202,9 @@ test('honey never runs over the menu, the good news sits above a card, and every
  for(const d of P.LIST)a.equal(typeof art.ICONS[d.id],'function',d.id+' has a picture');
  const b={x:600,y:640,r:42,face:0,pal:'steve',wed:true,walk:0};for(const t of [0,1])art.dress(pen('court'),b,{...g,clock:t},true);
 });
-test('the rolling pin doubles a bash and leaves an ordinary cut alone, and a hungry flock is one seventh bigger',()=>{
+test('with the rolling pin a bash hurts as well as shoves, an ordinary cut is left alone, and a hungry flock is one seventh bigger',()=>{
  const hurt=(ids,bash)=>{const K=kitchen({ids}),b=K.at(500,440).run(.1).hen(545,440);K.me.face=0;if(!bash){K.watchSwing();return 99-b.hp}
   K.hand({block:true});K.run(.3);K.hand({atk:true});K.run(.1);K.hand({atk:false,block:false});K.run(.6);return 99-b.hp};
- a.ok(hurt([],true)>0);a.equal(hurt(['pin'],true),2*hurt([],true));a.equal(hurt(['pin'],false),hurt([],false));
+ a.equal(hurt([],true),0);a.equal(hurt(['pin'],true),2);a.equal(hurt(['pin'],false),hurt([],false));
  const s=at(crew(4,null).horde,9);s.picks[9]='wood';const was=H.now(s).total;P.grant(s,'flock');a.equal(H.now(s).total,Math.round(was*8/7));
 });

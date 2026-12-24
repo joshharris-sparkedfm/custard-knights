@@ -26,7 +26,7 @@ function screen(role,mode,knights){
   WEAPONS:{},SWINGS:{light:{dur:.2},heavy:{dur:.3}},COMBAT:{riposteTime:1},FXF:{},FFA:0,BONK:null,bonkSaid:[],practice:null,sfxMixer:null,location:{search:''},localStorage:{store:{},getItem(k){return this.store[k]??null;},setItem(k,v){this.store[k]=v;}},document:{hidden:false,createElement:()=>node()},performance:{now:()=>1000},
   onlineRecovery:{stopWatch:none},heraldStage:{rest:none},calmCard:none,menuFocus:new Set(),queueMicrotask:none,isTeams:m=>['teams','heist','flags'].includes(m),sizeMul:()=>1,padFill:()=>0,isBoss:()=>false,isChicken:e=>!!e.chick,alive:e=>!e.dead,productEvent:(n,d)=>results.push(d.result),
   broadcast:m=>sent.push(JSON.parse(JSON.stringify(m)))};
- for(const n of ['clearArenaInput','endRareEvent','clearBanner','showTouch','showCollectionReward','focusScreen','prepareHonours','cueMusic','heraldResult','offerNight','watchHost','syncRareMusic','syncWarningAudio','collideTiles','receiveCup','finishCupRound'])c[n]=none;
+ for(const n of ['othersFirst','clearArenaInput','endRareEvent','clearBanner','showTouch','showCollectionReward','focusScreen','prepareHonours','cueMusic','heraldResult','offerNight','watchHost','syncRareMusic','syncWarningAudio','collideTiles','receiveCup','finishCupRound'])c[n]=none;
  c.showBonk=()=>{const clip=c.BONK?.finish(c.G.clock,c.G.finalWord?.bonk);c.BONK=null;if(clip&&clip.verdict.score>=30)shown.push([clip.victimId,clip.byId,clip.verdict.title,clip.verdict.line]);};
  // Only the money and the win count matter here, so the rest of the prize table stays out of the way.
  c.grantMatch=award=>{if(award.applied&&!c.G.rewarded){c.G.rewarded=true;Object.assign(c.PROG,award.progress);}};

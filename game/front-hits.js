@@ -224,8 +224,9 @@
    }
 
    // Somebody's blow stopped your big one before it came out. Letting go early or raising a shield is your own doing.
-   const winding=old.charge>.1&&!me.charge||old.attack?.kind==='heavy'&&old.attack.phase==='windup';
-   if(winding&&old.alive&&!a&&me.stun>0)out.push({type:'putoff',how:'heavy',key:'o'+ ++count,x:me.x,y:me.y,id:me.id});
+   // A stun is over in a tenth of a second and a slow PC can blink through it, so a lost heart counts as well.
+   const winding=old.charge>.1&&me.charge<old.charge||old.attack?.kind==='heavy'&&old.attack.phase==='windup';
+   if(winding&&old.alive&&me.alive&&!a&&(me.stun>0||old.stun>0||me.hp<old.hp))out.push({type:'putoff',how:'heavy',key:'o'+ ++count,x:me.x,y:me.y,id:me.id});
 
    /* enemy bombs in the air. The fuse is not sent, so time each from when it appeared */
    for(const b of flying.values())if(b.kind==='bomb'&&b.team!==mine&&!bombs.has(b.id))bombs.set(b.id,{born:s.elapsed});

@@ -176,7 +176,7 @@ test('big egg: never sits down in a pie, and nothing eats one that is rolling',(
  const o=floor(),b=o.hen('egg',760,440);o.step();a.ok(!o.odd.over(b));b.fo.step=3;a.ok(o.odd.over(b));b.fo.step=0;a.ok(o.odd.over(b));
 });
 test('overbaked hen: a poke lights her. 1.5 seconds, 1.25 on Extra hot, and it is the ring you were shown',()=>{
- for(const [heat,t] of [[1,1.5],[2,1.25]]){
+ for(const [heat,t] of [[0,1.5],[1,1.5],[2,1.25]]){ // Mild never sends her, but if it ever does she plays fair.
   const o=floor({heat}),e=o.knight(730,440),b=o.hen('overbaked',800,440),far=o.knight(800-117,300,{x:800,y:440+117}),out=o.knight(800,440-119);o.step();b.x=800;o.hit(b,5,e);a.equal(b.hp,1,'clang');a.equal(b.fo.step,1);
   a.deepEqual(plain(o.X.warns(b)),[[800,440,118,118]]);near(o.run(3,()=>b.hp>0),t,.04);
   a.deepEqual(o.hurt.map(h=>[h.id,h.n]),[[0,1],[1,1]],'one heart, inside the ring only');a.equal(out.hp,3);a.deepEqual(o.said,['Uh oh.']);
@@ -447,6 +447,10 @@ test('on Extra hot a hen can get up cross, and one fresh out of a big egg has no
  const cross=foe=>{const o=kitchen({heat:2,wave:12,seed:5}),{s,me}=o;s.menu=null;o.put(500,440);s.nextId+=(4-s.nextId%3)%3;const b=o.hen(foe,900,440,{lane:1,speed:0,cd:9,...(foe==='egg'?{fo:{step:1,t:.6,n:0}}:null)});a.equal(b.id%3,1);let got=0;
   o.run(3,()=>{me.hp=3;if(foe==='egg'&&b.foe)a.ok(!b.woke,'still in her shell');got||=!b.foe&&b.act?.kind==='cross'});return got};
  a.ok(cross('hen'));a.ok(cross('egg'));
+});
+test('a hurt goose, egg or piper wears her life bar clear of the neck, the shell and the pipes',()=>{
+ const o=kitchen(),{W,g}=o,bar=foe=>{const b=o.hen(foe,600,440,{hp:1,max:4,lift:0,fo:F.FOES[foe]?{step:foe==='piper'?1:0,t:9,n:0}:undefined}),ys=[],{c}=pen(),spy=new Proxy(c,{get:(t,k)=>k==='fillRect'||k==='roundRect'||k==='strokeRect'?(x,y,w)=>{if(w>=36&&w<=48)ys.push(y)}:t[k],set:(t,k,v)=>(t[k]=v,true)});g.clock=3.3;W.CKArmour={has:()=>false};W.CKWatch.paintEnemy(spy,g,b,()=>{},true);a.ok(ys.length,foe+' has a bar');return Math.min(...ys)};
+ const hen=bar('hen');for(const [foe,up] of [['goose',34],['egg',14],['piper',12],['thief',0]])near(hen-bar(foe),up,.01,foe);
 });
 test('barge into a crowd with a new hen at the front and the old hen behind her still takes offence',()=>{
  const o=kitchen({heat:1,wave:12,seed:5}),{me}=o;o.put(700,440);const p=o.hen('piper',716,440,{speed:0,cd:9}),h=o.hen('hen',716,446,{speed:0,cd:9});let oi=0;

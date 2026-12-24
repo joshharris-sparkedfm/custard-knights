@@ -6,7 +6,8 @@
 //   node qa/pantry-balance.cjs none 30             the same watches, taking wood every time
 //   node qa/pantry-balance.cjs alone 30 1          each dish on its own at one heat, against nothing at all
 //   node qa/pantry-balance.cjs one '{"heat":1,"seed":5,"picks":"random","skill":"steady"}'
-// CK_ROOT=<folder> plays another copy of the game, such as the last release.
+// CK_ROOT=<folder> plays another copy of the game, such as the last release. SHUT=golden,kettle,lucky,sherb plays as
+// somebody new. NIGHT=1 carries on after wave 15. SKILLS, PLAYERS and JOBS say who and how many at once.
 const path=require('node:path'),os=require('node:os'),{Worker,isMainThread,parentPort,workerData}=require('node:worker_threads');
 const {open,seeded}=require('../tests/arena-sim.cjs');
 const root=process.env.CK_ROOT||path.join(__dirname,'..');
@@ -19,16 +20,19 @@ const SKILL={novice:{every:30,tap:.6,dash:0,charge:0,block:0,shop:0},steady:{eve
 // Strongest first, by a regression over 360 Extra hot watches with random picks.
 const GOOD='staff cherry chilli honey cook gas crois leftovers brenda golden oops onion brew big peas ginger apron twin crumbs spoon glaze pin kettle'.split(' ');
 // picks: 'none' (always wood), 'random', 'first', an id to hold and nothing else, or a list of ids granted in order.
-function watch({heat=1,seed=1,picks='random',skill='steady',players=1,night=false,waves=99,level=1,all=null,look=null}={}){
+function watch({heat=1,seed=1,picks='random',skill='steady',players=1,night=false,waves=99,level=1,all=null,look=null,shut=null}={}){
  const A=sim(),{cfg,world}=A,H=world.CKHorde,W=world.CKWatch,rand=seeded(seed^0x5bd1e995),P={...SKILL[skill]};
  A.random(seeded(seed));Object.assign(cfg,{players,mode:'teams',map:'courtyard',teamSplit:false,arenaSize:'classic',bots:'full',diff:'normal'});
- A.newGame(false);const G=A.G;W.reset(G,seed);const s=G.horde;s.spice=heat;H.menu(s);
+ A.newGame(false);const G=A.G;W.reset(G,seed);const s=G.horde;s.spice=heat;H.menu(s);if(shut)s.shut=shut;
  const people=G.ents.filter(e=>e.human),mind=new Map(people.map(e=>[e.id,{mx:0,my:0,atk:0,block:0,dash:false,hold:0}]));
  let f=0;const near=(p,q)=>Math.hypot(p.x-q.x,p.y-q.y);
  world.__drive=(n,e)=>{const m=mind.get(e?.id);if(!m||e.dead)return {mx:0,my:0,atk:false,dash:false,block:false,faceTo:null};
   const out={mx:m.mx,my:m.my,atk:m.hold>f||m.atk>f,dash:m.dash,block:m.block>f,faceTo:null};m.dash=false;return out};
  const think=e=>{const m=mind.get(e.id);m.mx=m.my=0;if(e.dead)return;
   const foes=[...(s.boss&&s.boss.hp>0?[s.boss]:[]),...s.hens.filter(b=>b.hp>0)];if(!foes.length)return;
+  // Bosses mark the floor before they hurt. A steady player usually walks out of it and a sharp one nearly always.
+  const mark=skill==='novice'?null:world.CKBossActs?.danger(s,e.x,e.y);
+  if(mark&&rand()<(skill==='sharp'?.85:.55)){m.mx=Math.abs(mark.x)>.38?Math.sign(mark.x):0;m.my=Math.abs(mark.y)>.38?Math.sign(mark.y):0;if(mark.k>.6&&rand()<P.dash*2)m.dash=true;return}
   let b=null,d=1e9;for(const x of foes){const q=near(x,e)-(near(x,s.oven)<190?160:0);if(q<d){d=q;b=x}}d=near(b,e);
   const shadow=b===s.boss&&b.id==='roast'&&(b.state==='tell'||b.state==='air')&&b.mark&&near(b.mark,e)<150&&skill!=='novice';
   const go=shadow?{x:2*e.x-b.mark.x,y:2*e.y-b.mark.y}:b,dx=go.x-e.x,dy=go.y-e.y;
@@ -81,13 +85,13 @@ function pool(jobs,size=Math.min(+(process.env.JOBS||6),Math.max(2,os.cpus().len
    w.on('message',([k,r,e])=>{if(e)return fail(Error(e));out[k]=r;left--;feed();if(!left)done(out)});w.on('error',fail);feed()}});
 }
 const mean=l=>l.reduce((n,v)=>n+v,0)/(l.length||1);
-const line=(name,l)=>{const ok=l.filter(r=>!r.stuck);return `${name.padEnd(22)} n=${String(l.length).padStart(3)}  won ${String(ok.filter(r=>r.won).length).padStart(3)}  held ${mean(ok.map(r=>r.held)).toFixed(1).padStart(5)}  oven left ${mean(ok.map(r=>r.held>=15?r.oven/r.max:0)).toFixed(2)}  lowest ${mean(ok.map(r=>r.lowest)).toFixed(2)}  falls ${mean(ok.map(r=>r.falls)).toFixed(1).padStart(5)}  secs a wave ${mean(ok.flatMap(r=>r.rows.map(x=>x[1]))).toFixed(1).padStart(5)}${l.length-ok.length?'  STUCK '+(l.length-ok.length):''}`};
+const line=(name,l)=>{const ok=l.filter(r=>!r.stuck);return `${name.padEnd(22)} n=${String(l.length).padStart(3)}  won ${String(ok.filter(r=>r.won).length).padStart(3)}  held ${mean(ok.map(r=>r.held)).toFixed(1).padStart(5)}  oven left ${mean(ok.map(r=>r.held>=15?r.oven/r.max:0)).toFixed(2)}  lowest ${mean(ok.map(r=>r.lowest)).toFixed(2)}  falls ${mean(ok.map(r=>r.falls)).toFixed(1).padStart(5)}  secs a wave ${mean(ok.flatMap(r=>r.rows.map(x=>x[1]))).toFixed(1).padStart(5)}${l.length-ok.length?'  STUCK '+(l.length-ok.length):''}${process.env.NIGHT?'  over '+ok.filter(r=>r.phase==='lost'||r.phase==='won').length+'  minutes '+mean(ok.map(r=>r.secs/60)).toFixed(0)+'  most wood '+Math.max(...ok.flatMap(r=>r.rows.map(x=>x[4]))):''}`};
 if(!isMainThread&&workerData==='pantry')parentPort.on('message',([k,job])=>{try{parentPort.postMessage([k,watch(job)])}catch(e){parentPort.postMessage([k,null,e.stack])}});
 else if(require.main===module)(async()=>{
  const [verb='random',n='30',h]=process.argv.slice(2),count=+n,heats=h===undefined?[0,1,2]:[+h],skills=(process.env.SKILLS||'novice,steady,sharp').split(',');
  if(verb==='one'){console.log(JSON.stringify(watch(JSON.parse(n)),null,1));return}
  if(['random','none','first','good'].includes(verb)){
-  const jobs=heats.flatMap(heat=>skills.flatMap(skill=>Array.from({length:count},(_,i)=>({heat,skill,seed:i*7919+11,picks:verb,players:+(process.env.PLAYERS||1),night:!!process.env.NIGHT}))));
+  const jobs=heats.flatMap(heat=>skills.flatMap(skill=>Array.from({length:count},(_,i)=>({heat,skill,seed:i*7919+11,picks:verb,players:+(process.env.PLAYERS||1),night:!!process.env.NIGHT,shut:process.env.SHUT?.split(',')}))));
   const got=await pool(jobs);if(process.env.SAVE)require('node:fs').writeFileSync(process.env.SAVE,JSON.stringify(got));
   for(const heat of heats)for(const skill of skills)console.log(line(['Mild','Hot','Extra hot'][heat]+' '+skill+' '+verb,got.filter(r=>r.heat===heat&&r.skill===skill)));
  }

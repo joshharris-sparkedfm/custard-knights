@@ -50,7 +50,7 @@
     return fits(n,due)||holds(q.id)&&n>=due*.75-.3||eased(q)>0&&fits(o.hp-q.hp+eased(q),due);
    },shutOut=(q,o,due)=>!fell(q,o)&&(o.guarding||q.guarding)&&!yours(q,o,due)&&fits(lost(q,o),due*SHUT,1e9);
    // Something hit him in your moment, but it cannot be told apart from a friend's blow. Better to say nothing than to guess.
-   const muddle=(q,o)=>lost(q,o)>0||q.stun>o.stun-gap+.004||mark(q,o,['hit','finish','riposte']);
+   const muddle=(q,o)=>lost(q,o)>0||q.stun>Math.max(0,o.stun-gap)+.004||mark(q,o,['hit','finish','riposte']);
    const extra=(q,o)=>({carrier:holds(q.id),guard:!!near('guardBreak',q.team,q,34+slack*2)||(q.guardLock||0)>(o.guardLock||0)+.3});
 
    const turned=()=>me.stun>old.stun+.2&&fresh.find(e=>e.kind==='parry'&&e.team!==mine&&far(e,me)<110+slack);

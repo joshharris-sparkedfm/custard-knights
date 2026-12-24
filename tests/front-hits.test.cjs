@@ -82,7 +82,33 @@ test("in a crush a friend's blow on the same knight is not called yours, nor two
  }
 });
 test('a bash that knocks him out of reach between two pictures still counts online',()=>{
- for(let wait=0;wait<3;wait++){const d=duel({gap:44,online:true});d.go(20+wait,{guard:true});d.go(1,{guard:true,attack:true});d.go(30);assert.deepEqual(d.out.map(m=>m.type),['land'],'starting '+wait+' ticks later');}
+ let hits=0;for(let gap=44;gap<100;gap+=2)for(let wait=0;wait<3;wait++){
+  const d=duel({gap,online:true});let stunned=false;d.go(20+wait,{guard:true});d.go(1,{guard:true,attack:true});for(let i=0;i<30;i++){d.go(1);stunned||=d.b.stun>0;}
+  hits+=stunned;assert.deepEqual(d.out.map(m=>m.type),[stunned?'land':'miss'],`${gap} apart, starting ${wait} ticks later`);
+ }
+ assert.ok(hits>40);
+});
+// Everything of yours that lands, with something else happening to him in the very same moment.
+const BLOWS=[
+ ['heavy',{},d=>{step(d,40,{charging:true});step(d,1,{heavy:true});step(d,40);}],['shove',{gap:80},d=>{step(d,1,{ability:true});step(d,40);}],
+ ['power',{role:'ranger',gap:300},d=>{step(d,1,{ability:true});step(d,60);}],['bomb',{role:'engineer',gap:240},d=>{step(d,1,{ability:true});step(d,70);}],
+];
+function step(d,frames,mine={}){for(let i=0;i<frames;i++){const hp=d.b.hp;Core.step(d.s,1/60,{a:{aimX:1,...mine},b:{aimX:-1}});if(d.b.hp<hp)d.meanwhile?.(hp-d.b.hp);d.look();}}
+test('when a blow cannot be told apart from a friend\'s it says nothing, and never calls it a miss',()=>{
+ for(const [how,where,play] of BLOWS){
+  const d=duel(where);let took=0;d.meanwhile=n=>{took+=n;d.b.hp-=7;};play(d);assert.ok(took>10,how+' really landed');assert.deepEqual(d.out.map(m=>m.type),[],how);
+ }
+});
+test('a rival who is mended in the same moment was still hit',()=>{
+ for(const [how,where,play] of BLOWS){
+  const d=duel(where);d.b.hp=60;d.meanwhile=()=>{d.b.hp+=32;d.s.effects.push({id:++d.s._nextId,kind:'heal',team:d.b.team,x:d.b.x+20,y:d.b.y,life:.3});};play(d);assert.deepEqual(d.out.map(m=>[m.type,m.how]),[['land',how]]);
+ }
+});
+test('two fall at once and one is yours: one is told, and a knockout out of sight is told too',()=>{
+ const d=duel({hp:20}),c=d.s.players.find(p=>p.team===d.b.team&&p!==d.b);Object.assign(c,{alive:true,bot:false,humanId:'c',x:1040,y:930,angle:0,protection:9,hp:20});
+ d.meanwhile=()=>Object.assign(c,{alive:false,hp:0,deaths:1,respawn:9});BLOWS[0][2](d);
+ assert.equal(d.a.kills,1);const told=d.only('land').flatMap(m=>m.targets);assert.deepEqual(told.map(t=>[t.id,t.ko]),[[d.b.id,true]]);
+ const far=duel({gap:700});far.go(5);Object.assign(far.b,{alive:false,hp:0,deaths:1,respawn:9});far.a.kills++;far.go(3);assert.deepEqual(far.out.map(m=>[m.type,m.how,m.targets[0].ko]),[['land','other',true]]);
 });
 test('a heavy on the keep counts, and so does one on whoever has your flag',()=>{
  const d=duel({mode:'siege',gap:900}),keep=d.s.castles.find(k=>k.team!==d.a.team);Object.assign(d.a,{x:keep.x-keep.radius-30,y:keep.y});Object.assign(d.b,{x:200,y:300});d.look();d.heavy();

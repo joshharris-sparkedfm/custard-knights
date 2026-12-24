@@ -27,9 +27,10 @@ function make(api,{hit,message}){
    const w=s.wind,p=k.wind,most=k.chute;if(!w)return;
    w.cd=Math.max(0,w.cd-dt);w.t-=dt;
    if(w.t<=0){
-    if(w.on==='calm'){[w.x,w.y]=WAYS[dice(plan(s),w.n++)%4];w.on='warn';w.t=p.warn;w.by=null;api.sound('charge');message(s,'Hold on to your hats! Wind on the way.',1.6)}
-    else if(w.on==='warn'){w.on='blow';w.t=p.blow}
-    else{w.on='calm';w.by=null;w.t=p.gap-p.warn-p.blow}
+    if(w.on==='calm'){[w.x,w.y]=WAYS[dice(plan(s),w.n++)%4];w.on='warn';w.t+=p.warn;w.by=null;api.sound('charge');message(s,'Hold on to your hats! Wind on the way.',1.6)}
+    else if(w.on==='warn'){w.on='blow';w.t+=p.blow}
+    // On the first wave it only ever blows because somebody rang it up.
+    else{w.on='calm';w.by=null;w.t=s.wave<2?1e9:w.t+p.gap-p.warn-p.blow}
    }
    const blow=w.on==='blow',owner=g.ents.find(e=>e.id===w.by);
    for(const b of all(s)){

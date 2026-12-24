@@ -24,7 +24,7 @@ const LIST={
    {name:'top',x:640,y:205,board:[486,184],quiet:true,way:[0,1],spread:[26,8],legs:[],post:[640,410],step:[22,0],rest:[[560,390],[600,390],[680,390],[720,390]],ward:[470,121,810,470]},
    {name:'right',x:1110,y:330,board:[1110,212],sideAt:[1110,330],way:[-.835,.551],spread:[26,8],legs:[],post:[880,450],step:[-14,10],rest:[[850,420],[850,420],[850,420],[850,420]],ward:[850,150,9999,560]}],
   sides:['left','right'],boss:[640,215],starts:[[540,400],[740,400],[520,560],[760,560]],respawn:[[560,700],[610,712],[670,712],[720,700]],
-  shelf:{x:640,y:270,gap:234,w:222,h:236,logs:{x:240,y:580}},aside:[[360,690],[980,600]],brood:[142,14],look:430,close:250,burst:0,throwAt:90,born:60,stride:.6,
+  shelf:{x:640,y:270,gap:234,w:222,h:236,logs:{x:240,y:580}},aside:[[360,690],[980,600]],brood:[142,14],look:430,close:250,burst:0,throwAt:90,born:60,stride:.6,once:true,
   honey:[[372,462],[640,420],[908,462]],pals:[470,560,60,800,600],steve:[[60,257,.584],[640,60,1.571],[1220,257,2.558]],
   gold:{from:[[170,330],[640,205],[1110,330]],spots:[[300,300],[900,300],[480,430],[980,520],[640,420],[330,560]],exit:[640,140]},
   wind:{first:6,gap:13,warn:1.5,blow:3.2,knight:120,hen:46,runner:60,heavy:18,chute:190,boss:110,cock:[800,330],rest:6},
@@ -39,7 +39,7 @@ const LIST={
    {name:'right',x:1201,y:440,board:[1030,318],side:1158,way:[-1,0],spread:[0,12],legs:[],post:[810,440],step:[14,0],rest:[[800,440],[800,440],[800,440],[800,440]],ward:[720,300,9999,580]},
    {name:'bottom left',x:79,y:610,board:[262,690],quiet:true,side:122,way:[1,0],spread:[0,12],legs:[],post:[470,508],step:[-14,0],rest:[[470,480],[470,480],[470,480],[470,480]],ward:[0,450,560,740]}],
   sides:['left','right'],about:[[640,250],[640,630]],boss:[1154,440],starts:[[520,360],[760,360],[520,554],[760,554]],respawn:[[540,600],[600,620],[680,620],[740,600]],
-  shelf:{x:640,y:636,gap:234,w:222,h:236,logs:{x:1060,y:560}},aside:[[470,372],[810,372]],brood:[142,14],look:400,close:250,burst:271,throwAt:230,born:111,stride:.45,pace:.68,dash:.9,
+  shelf:{x:640,y:636,gap:234,w:222,h:236,logs:{x:1060,y:560}},aside:[[470,372],[810,372]],brood:[142,14],look:400,close:250,burst:271,throwAt:230,born:111,stride:.45,pace:.68,dash:.9,once:true,
   honey:[[330,355],[960,440],[330,525]],pals:[560,330,55,740,380],steve:[[-70,300,.18],[1350,440,3.1416],[-70,580,-.18]],
   gold:{from:[[122,270],[1158,440],[122,610]],spots:[[300,240],[900,600],[420,620],[1000,300],[520,250],[820,640]],exit:[1240,440]},
   ice:{grip:2.4,slip:3,glide:1.2,speed:430,knocks:3,links:4,most:10,coast:140},
@@ -54,7 +54,12 @@ const gone=(k,b)=>{const g=k.gates[b.lane??1];return (b.x-g.x)*g.way[0]+(b.y-g.y
 // Too high for anything on the floor to reach: still well up under her bloomers, or hanging from a balloon.
 // A hopping hen does not count. She sets off pies in the Bakehouse today and must go on doing it.
 const aloft=b=>(b.chute||0)>.55||b.foe==='balloon'&&(b.lift||0)>20;
+// The Siege Coop rolls three times without stopping. With the oven by the wall that was three goes at the crew. With the oven in the
+// middle of the floor it was three goes at the oven, nine points in two seconds, from a standing start right beside it.
+// Where the table says once, it has to run into the oven to count, and only the first of the three does any harm.
+const rams=(k,b,oven)=>!k.once||(oven.x-b.x)*Math.cos(b.face)+(oven.y-b.y)*Math.sin(b.face)>0;
+const scorch=(k,b)=>{if(!k.once)return true;if(b.bumped===b.turns)return false;b.bumped=b.turns;return true};
 // Which way is back to the gate, bent a little by where she stood on the pie.
 const back=(k,b,p)=>{const g=k.gates[b.lane??1],bend=Math.min(40,Math.max(-40,((b.y-p.y)*-g.way[0]+(b.x-p.x)*g.way[1])*.4));return Math.atan2(-g.way[1]*200+bend*-g.way[0],-g.way[0]*200+bend*g.way[1])};
-root.CKKitchens={LIST,IDS:Object.keys(LIST),of,has,gone,back,aloft,within:(s,k,b,v)=>go(s.oven,b,v)};
+root.CKKitchens={LIST,IDS:Object.keys(LIST),of,has,gone,back,aloft,rams,scorch,within:(s,k,b,v)=>go(s.oven,b,v)};
 })(globalThis);

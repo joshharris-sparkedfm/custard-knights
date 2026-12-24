@@ -37,6 +37,9 @@ app.whenReady().then(async()=>{
  session.defaultSession.setPermissionRequestHandler((_wc,_permission,callback)=>callback(false));
  session.defaultSession.setPermissionCheckHandler(()=>false);
  if(checks?.offline)session.defaultSession.webRequest.onBeforeRequest({urls:['http://*/*','https://*/*','ws://*/*','wss://*/*']},(_details,callback)=>callback({cancel:true}));
+ // The shop's own door, shut for now. See platform.cjs.
+ const door=require('./platform.cjs'),platform=door.open({resources:app.isPackaged?process.resourcesPath:root,log:crashes.log});
+ app.on('quit',()=>platform.close());
  const windows=require('./window-place.cjs'),file=path.join(userData,'window.json'),kept=checks?null:windows.read(file),forced=!checks&&windows.wantsFull(process.env);
  const spot=checks?windows.SIZE:windows.place(kept,screen.getAllDisplays(),screen.getPrimaryDisplay()),{maximized,...size}=spot;
  if(forced)size.fullscreen=true;
@@ -44,8 +47,8 @@ app.whenReady().then(async()=>{
   webPreferences:{preload:path.join(__dirname,'preload.cjs'),contextIsolation:true,nodeIntegration:false,sandbox:true,webSecurity:true,backgroundThrottling:false}});
  if(maximized&&!size.fullscreen)win.maximize();
  const place=windows.remember({win,file,screen,forced,saved:kept});
- const saves=require('./savefile.cjs').store(path.join(userData,'saves','local'),{game:app.getVersion(),log:crashes.log});
- require('./bridge.cjs').attach({ipcMain,win,shell,saves,crashes,place,version:app.getVersion()});
+ const saves=require('./savefile.cjs').store(path.join(userData,'saves',door.saveFolder(platform)),{game:app.getVersion(),log:crashes.log});
+ require('./bridge.cjs').attach({ipcMain,win,shell,saves,crashes,place,platform,version:app.getVersion()});
  const recovery=!checks&&require('./recovery.cjs').attach({win,app,dialog,directory:crashes.folder});
  win.webContents.setWindowOpenHandler(()=>({action:'deny'}));
  win.on('page-title-updated',event=>event.preventDefault());

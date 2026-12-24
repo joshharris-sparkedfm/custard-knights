@@ -1,7 +1,7 @@
 'use strict';
 // Answers the few calls in preload.cjs, and only when the game's own page asks.
 const fs=require('node:fs'),{HERE}=require('./savefile.cjs');
-function attach({ipcMain,win,shell,saves,crashes,place,version}){
+function attach({ipcMain,win,shell,saves,crashes,place,platform,version}){
  const page=win.webContents;
  const own=event=>!win.isDestroyed()&&event.sender===page&&event.senderFrame===page.mainFrame&&String(event.senderFrame?.url).startsWith('custard://game/');
  const safe=(name,work)=>(event,arg)=>{
@@ -21,6 +21,6 @@ function attach({ipcMain,win,shell,saves,crashes,place,version}){
  ask('info',()=>({version,fullscreen:win.isFullScreen(),crashes:crashes.count(),save:saves.status()}));
  ask('fullscreen',on=>place.choose(on===true));
  ask('open',async which=>{const folder=which==='saves'?saves.dir:crashes.folder;fs.mkdirSync(folder,{recursive:true});return !await shell.openPath(folder);});
- ask('unlock',()=>false);
+ ask('unlock',id=>platform.unlock(id)===true);
 }
 module.exports={attach};

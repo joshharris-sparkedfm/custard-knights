@@ -1,7 +1,7 @@
 'use strict';
 // The page side, the program side and the save file together, with a stand-in for Electron between them.
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),os=require('node:os'),vm=require('node:vm');
-const {store}=require('../desktop/savefile.cjs'),bridge=require('../desktop/bridge.cjs'),desk=path.join(__dirname,'..','desktop');
+const {store}=require('../desktop/savefile.cjs'),platform=require('../desktop/platform.cjs').open({resources:__dirname}),bridge=require('../desktop/bridge.cjs'),desk=path.join(__dirname,'..','desktop');
 const source=fs.readFileSync(path.join(desk,'preload.cjs'),'utf8'),HOME='custard://game/index.html';
 const won=n=>JSON.stringify({matches:n,earned:n*5,wins:0,unlocked:[]});
 class Shelf{constructor(o={}){this.m=new Map(Object.entries(o))}get length(){return this.m.size}key(i){return [...this.m.keys()][i]??null}getItem(k){return this.m.get(k)??null}setItem(k,v){if(this.full)throw Error('quota');this.m.set(k,String(v))}removeItem(k){this.m.delete(k)}clear(){this.m.clear()}}
@@ -9,7 +9,7 @@ function program(t,{dir=path.join(fs.mkdtempSync(path.join(os.tmpdir(),'ck-door-
  t.after(()=>fs.rmSync(path.dirname(dir),{recursive:true,force:true}));
  const on={},handle={},opened=[],mainFrame={url:HOME},flushed=[],sender={mainFrame,session:{flushStorageData(){flushed.push(1)}}},win={webContents:sender,full:false,isDestroyed:()=>false,isFullScreen(){return this.full}};
  const saves=store(dir,{game}),crashes={folder:path.join(dir,'..','crashes'),count:()=>3,log(){}};
- bridge.attach({ipcMain:{on:(k,f)=>on[k]=f,handle:(k,f)=>handle[k]=f},win,shell:{openPath:async f=>{opened.push(f);return ''}},saves,crashes,place:{choose(on){win.full=on;return on},keep(){flushed.push('place')}},version:game});
+ bridge.attach({ipcMain:{on:(k,f)=>on[k]=f,handle:(k,f)=>handle[k]=f},win,shell:{openPath:async f=>{opened.push(f);return ''}},saves,crashes,place:{choose(on){win.full=on;return on},keep(){flushed.push('place')}},platform,version:game});
  const event={sender,senderFrame:mainFrame};
  return {dir,saves,win,flushed,on,handle,event,opened,crashes,row:()=>{try{return JSON.parse(fs.readFileSync(path.join(dir,'progress.json'),'utf8'))}catch{return null}},
   page(shelf,url=HOME){

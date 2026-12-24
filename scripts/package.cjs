@@ -10,7 +10,7 @@ function createStage(project=root,{store=false}={}){
  const stage=fs.mkdtempSync(path.join(build,'stage-'));
  try{
   for(const file of ['index.html','art/keyart/home.webp','art/app/icon-192.png','art/app/icon-180.png','app.webmanifest',
-   'desktop/main.cjs','desktop/menu.cjs','desktop/save-folder.cjs','desktop/crashes.cjs','desktop/preload.cjs','desktop/bridge.cjs','desktop/savefile.cjs','desktop/window-place.cjs','desktop/assets.cjs','desktop/recovery.cjs','desktop/icon.png',...(store?[]:CHECKS)]){
+   'desktop/main.cjs','desktop/menu.cjs','desktop/save-folder.cjs','desktop/crashes.cjs','desktop/preload.cjs','desktop/bridge.cjs','desktop/savefile.cjs','desktop/window-place.cjs','desktop/platform.cjs','desktop/assets.cjs','desktop/recovery.cjs','desktop/icon.png',...(store?[]:CHECKS)]){
    const target=path.join(stage,file);fs.mkdirSync(path.dirname(target),{recursive:true});
    fs.copyFileSync(path.join(project,file),target);
   }

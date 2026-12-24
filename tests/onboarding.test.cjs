@@ -57,7 +57,7 @@ test('presses left over from the last shot never close the finish card or start 
  const page=require('node:fs').readFileSync(require('node:path').join(__dirname,'../index.html'),'utf8').replace(/\r/g,'');
  const cut=(from,to)=>{const i=page.indexOf(from),j=page.indexOf(to,i);assert.ok(i>0&&j>i,from);return page.slice(i,j);};
  let now=0,click;const shown=[],focus=new Map(),back={},c={performance:{now:()=>now},addEventListener:(k,f)=>{click=f;},Math,menuFocus:focus,practice:null,
-  restorePractice(){c.practice=null;return 'howto';},$:()=>({querySelector:()=>back}),clearArenaInput(){},newGame(){},showTouch(){},menuMusic(){},showScreen:id=>shown.push(id)};
+  restorePractice(){c.practice=null;return 'howto';},$:()=>({querySelector:()=>back}),clearArenaInput(){},newGame(){},showTouch(){},menuMusic(){},showScreen:id=>shown.push(id),aloneHere:()=>true};
  require('node:vm').runInNewContext(cut('let cardAt=0','function visibleScreen')+cut('function leavePractice','function retryPractice')+';this.calm=calmCard;this.busy=stillSwinging;this.leave=leavePractice;',c);
  const mash=(every,until)=>{let heard=null;for(;now<until;now+=every)if(!c.busy()){heard=now;break;}return heard;};
  assert.equal(c.busy(),false,'an ordinary menu listens at once');
@@ -72,7 +72,7 @@ test('presses left over from the last shot never close the finish card or start 
  // Every road from a fight to a card starts the same pause, and both ways of pressing obey it.
  assert.match(page,/function showScreen\(id\)\{ if\(id==='practiceResult'\)calmCard\(\);/);
  assert.match(page,/ finished:r=>\{calmCard\(\);/);assert.match(page,/ sceneStarted:\(\)=>\{calmCard\(\);/);
- assert.match(page,/if\(!ev\.repeat&&!stillSwinging\(\)\)menuActivate\(\)/);assert.match(page,/else if\(\(a\|\|back\)&&!stillSwinging\(\)\)\{ if\(a\) menuActivate\(\); else menuBack\(\); \}/);
+ assert.match(page,/if\(!ev\.repeat&&!stillSwinging\(\)\)menuActivate\(\)/);assert.match(page,/\(a\|\|back\|\|pause\|\|[^;]*&&stillSwinging\('pad'\+gp\.index\)\)return;[^]*else if\(a\|\|back\)\{ if\(a\) menuActivate\(\); else menuBack\(\); \}/);
 });
 test('retry creates a fresh lesson and cannot carry completed actions',()=>{
  const a=onboarding.create(0,0);a.move(60,0,{mx:1});a.action('swing');a.action('big');a.action('guard');a.action('dash');a.action('fire');

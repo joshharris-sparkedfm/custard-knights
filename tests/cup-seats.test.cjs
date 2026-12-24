@@ -49,9 +49,9 @@ test('each pad speaks for its own knight, even in the same frame',()=>{
 });
 test('two pads pressed in one frame both count through the real pad reader',()=>{
  const s=sofa([{dev:'pad',idx:0},{dev:'pad',idx:1}]),rest={up:false,down:false,left:false,right:false,a:false,back:false,pause:false,shout:false},state=[{...rest},{...rest}],stray=[];
- Object.assign(s.c,{G:{demo:false,over:true},paused:false,PADS:[{index:0},{index:1}],padPrev:{},padState:i=>state[i],padAtRest:()=>true,partyOpen:()=>false,recoveryPad:()=>false,lossBusy:()=>false,menuNav:()=>stray.push('nav'),menuActivate:()=>stray.push('press'),menuBack:()=>stray.push('back')});
+ Object.assign(s.c,{G:{demo:false,over:true},paused:false,PADS:[{index:0},{index:1}],padPrev:{},padState:i=>state[i],padAtRest:()=>true,partyOpen:()=>false,recoveryPad:()=>false,lossBusy:()=>false,aloneHere:()=>false,stillSwinging:()=>false,menuNav:()=>stray.push('nav'),menuActivate:()=>stray.push('press'),menuBack:()=>stray.push('back')});
  s.c.$=id=>id==='cupResults'?{contains:()=>true,hidden:false}:{hidden:true};
- vm.runInContext(slice('function padEdges(){',"addEventListener('gamepaddisconnected'"),s.c);
+ vm.runInContext(slice('let lateSaid=0;','// One press that ends it')+slice('function padEdges(){',"addEventListener('gamepaddisconnected'"),s.c);
  s.c.padEdges();state[0].right=state[1].a=true;s.c.padEdges();s.c.padEdges();
  assert.deepEqual([s.vote(1),s.vote(2),s.ready(1),s.ready(2)],[1,0,false,true]);assert.deepEqual(stray,[]);
 });

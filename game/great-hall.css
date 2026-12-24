@@ -665,10 +665,16 @@
 #party.watch>.panel>:is(.field,.pairs),#party.watch #partyGo,#party.watch #partyCup{display:none}
 #party.watch #partyHorde{font:24px 'Lilita One',sans-serif;min-width:210px}
 #party.watch .partygo{justify-content:center;padding-top:18px}
-#watchBrief{display:grid;grid-template-columns:repeat(3,1fr);gap:15px;margin:9px 0}
-#watchBrief div{border-left:2px solid #c99556;padding:0 16px}
-#watchBrief b{font:23px 'Lilita One',sans-serif;color:#ffda8b}
-#watchBrief p{font-size:15px;line-height:1.45;margin:6px 0;color:#f8dfce}
+/* A Cup brings its own three games, so its seats only ask what a Cup leaves open. */
+#party.cup .field:has(>:is([data-p=style],#partyModes,#partyMaps)),#party.cup :is(#partyGo,#partyHorde){display:none}
+#party.cup .pairs{grid-template-columns:1fr}
+#party.cup .partygo #partyCup{background:linear-gradient(90deg,#ab2e28,#771631);box-shadow:inset 0 0 0 3px #621427;color:#fff1d4;border:1px solid #ffd88b;font:24px 'Lilita One',sans-serif;min-width:210px}
+#party.cup .partygo #partyCup:disabled{color:#ceaf9c;background:#291820;box-shadow:none;border-color:#5c3c39}
+:is(#watchBrief,#cupBrief):not([hidden]){display:grid;grid-template-columns:repeat(3,1fr);gap:15px;margin:9px 0}
+:is(#watchBrief,#cupBrief) div{border-left:2px solid #c99556;padding:0 16px}
+:is(#watchBrief,#cupBrief) b{font:23px 'Lilita One',sans-serif;color:#ffda8b}
+:is(#watchBrief,#cupBrief) p{font-size:15px;line-height:1.45;margin:6px 0;color:#f8dfce}
+#lobbyList:focus{outline:none}
 #friendsRoute #friendsHorde b{color:#ffcc78}
-@media(max-width:760px){#watchBrief{grid-template-columns:1fr}#party .seat .join{font-size:18px}}
-@media(max-height:670px){#party .seat{min-height:129px}#party .seat canvas{width:94px;height:94px}#watchBrief p{font-size:13px}}
+@media(max-width:760px){:is(#watchBrief,#cupBrief):not([hidden]){grid-template-columns:1fr}#party .seat .join{font-size:18px}}
+@media(max-height:670px){#party .seat{min-height:129px}#party .seat canvas{width:94px;height:94px}:is(#watchBrief,#cupBrief) p{font-size:13px}}

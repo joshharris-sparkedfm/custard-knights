@@ -40,7 +40,7 @@ function cup(devs=[{dev:'kb1'},{dev:'kb2'}],{role=null,solo=false}={}){
   performance:{now:()=>now},queueMicrotask:f=>timers.push(f),addEventListener:(type,f)=>(listeners[type]||=[]).push(f),massBattleUI:null,G:{demo:false,over:true},paused:false,
   MAPS:new Proxy({},{get:(_,k)=>({name:String(k)})}),mapThumb:()=>document.createElement('canvas'),musicCue:'defeat',cueMusic(){},productEvent(){},showCollectionReward(){},findsUI:{again(){}},sofaTally:null,seatDevice:n=>c.SEATS?.[n-1],
   missingDevices:()=>[],askForSeat(){},broadcast(){},toMenu(){c.left=true;},partyLeave(){},menuNav(){nav++;},menuBack(){},menuFocus:new Map(),runCupRound(){c.started=(c.started||0)+1;cupScreen().hidden=true;},
-  PADS:[],padPrev:{},padStates:{},padAtRest:()=>true,partyOpen:()=>false,recoveryPad:()=>false,lossBusy:()=>false,stillSwinging:()=>false};
+  PADS:[],padPrev:{},padStates:{},padAtRest:()=>true,partyOpen:()=>false,recoveryPad:()=>false,lossBusy:()=>false,stillSwinging:()=>false,aloneHere:()=>solo};
  c.padState=i=>c.padStates[c.PADS[i].index];
  const stage=document.createElement('div'),box=Object.assign(document.createElement('aside'),{hidden:true}),other={hidden:true};document.body.append(stage);
  const cupScreen=()=>stage.kids[0];
@@ -49,7 +49,7 @@ function cup(devs=[{dev:'kb1'},{dev:'kb2'}],{role=null,solo=false}={}){
  c.showScreen=()=>{cupScreen().hidden=false;timers.push(()=>c.focusScreen(cupScreen()));};
  vm.createContext(c);
  vm.runInContext('let CUP=null;',c);
- vm.runInContext([read('game/cup-ui.js'),'const {CKCupUI}=window;',line('function localSeatNumbers('),line('function keyboardProfile('),line('function menuControls('),line('function focusScreen('),line('const cupLocalKeys='),line('const cupUI='),slice('function showCup(){','\nfunction receiveCup('),line('function cupReady('),line('function nextCupRound('),slice('// Everyone votes and readies up','function restoreCupRules(){'),slice('function menuActivate(){','\nfunction menuBack('),slice('function padEdges(){',"addEventListener('gamepaddisconnected'"),
+ vm.runInContext([read('game/cup-ui.js'),'const {CKCupUI}=window;',line('function localSeatNumbers('),line('function keyboardProfile('),line('function menuControls('),line('function focusScreen('),line('const cupLocalKeys='),line('const cupUI='),slice('function showCup(){','\nfunction receiveCup('),line('function cupReady('),line('function nextCupRound('),slice('// Everyone votes and readies up','function restoreCupRules(){'),slice('function menuActivate(){','\nfunction menuBack('),slice('let lateSaid=0;','// One press that ends it'),slice('function padEdges(){',"addEventListener('gamepaddisconnected'"),
   slice("addEventListener('keydown',ev=>{\n if(massBattleUI?.active())return;\n const sc=visibleScreen();if(!sc",'\n},true);')+'\n},true);'].join('\n'),c);
  const players=devs.map((d,i)=>({key:role==='client'?'peer:me':'local:'+(i+1),name:'Player '+(i+1),seat:role==='client'?0:i+1,peer:role==='client'?'me':null}));
  if(role==='client'){players.push({key:'local:1',name:'Host',seat:1});c.NET.conn={open:true,send:m=>{Cup.ready(state,'peer:me',m.choice,m.ready);vm.runInContext('showCup()',c);tick();}};}

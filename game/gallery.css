@@ -333,7 +333,7 @@ body[data-input=kbm] #cupResults .podiumActions kbd[data-in=kbm],body[data-input
 #party.watch .partygo{padding-top:12px}
 #party.watch #partyHorde{font:900 20px Nunito,sans-serif}
 #party .chip canvas.icon{background:linear-gradient(#29142bb8,#130715a8),url(great-hall.webp) center/cover;border-radius:3px}
-#watchBrief b{font:400 21px "Lilita One",sans-serif}
+:is(#watchBrief,#cupBrief) b{font:400 21px "Lilita One",sans-serif}
 @media(max-width:940px){
  #party .partygo #partyMsg{flex-basis:100%}
  #joinKeys span{margin-inline:auto}

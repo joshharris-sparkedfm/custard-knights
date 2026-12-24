@@ -517,6 +517,11 @@ select{font:inherit;font-weight:800;border:3px solid var(--ink);border-radius:12
        <div><b>Guard Mabel’s oven</b><p>Take a gate before the bell. Spare knights cover gaps. Swing at the bell to start.</p></div>
        <div><b>A boss every five waves</b><p>Sergeant Peck leads wave 5, the Siege Coop rolls in at 10 and Motherclukka rules wave 15. After your first watch, a surprise guest may turn up for dinner.</p></div>
       </div>
+      <div id="cupBrief" hidden>
+       <div><b>1 · Opening brawl</b><p>Everybody for themselves. Most knockouts wins the round.</p></div>
+       <div><b>2 · King of the Pie</b><p>Stand alone on the giant pie to score. It will not stay where you left it.</p></div>
+       <div><b>3 · Hot Pie finale</b><p>A pie with a lit fuse. Whack somebody to pass it on before it goes off.</p></div>
+      </div>
       <div class="grid2 pairs">
       <div class="field"><span class="lab">How you play</span>
         <div class="seg" data-p="style"><button type="button" data-v="together">Together vs bots</button><button type="button" data-v="versus">Against each other</button></div></div>
@@ -850,7 +855,7 @@ select{font:inherit;font-weight:800;border:3px solid var(--ink);border-radius:12
       <div class="join-pair"><div><span class="lab">Room code</span><div class="code" id="lobbyCode">…</div><p class="share" id="lobbyShare"></p></div>
        <figure id="lobbyScan" hidden><canvas role="img" aria-label="Scan with a phone camera to join this room"></canvas><figcaption>Point a phone camera here, then tap</figcaption></figure></div>
       <p class="tag" id="lobbyMsg" role="status"></p>
-      <ol class="plist" id="lobbyList"></ol>
+      <ol class="plist" id="lobbyList" tabindex="-1" aria-label="In this room"></ol>
       <p class="note" id="lobbySetup"></p>
       <p class="note" id="lobbyCtl"></p>
       <div class="row"><button id="lobbyStart" class="btn big" type="button">Start the brawl</button><button id="lobbyCopy" class="btn" type="button">Copy invite link</button><button id="lobbySetupBtn" class="btn" type="button">Mode and arena</button></div>
@@ -5966,7 +5971,7 @@ let rotPaused=false;
 // The Pause menu works either way up, so the card steps aside for it and comes back if you close it still upright.
 function checkRotate(){ const el=$('rotate'); if(!el) return; const need=touchWanted&&INPUT==='touch'&&innerHeight>innerWidth*1.05&&!!G&&!G.demo&&!G.over,menu=(need||rotPaused)&&SCREENS.some(id=>$(id)&&!$(id).hidden);
  el.hidden=!need||menu; if(need&&!NET.role&&!paused){ paused=true; rotPaused=true; } if(!need&&rotPaused){ rotPaused=false; if(!menu) paused=false; } }
-$('rotateMenu').onclick=()=>setPause(true);
+$('rotateMenu').onclick=()=>setPause(true,'keys');
 addEventListener('resize',()=>checkRotate()); addEventListener('orientationchange',()=>setTimeout(checkRotate,200));
 // on a phone, a match goes full screen and asks the browser to hold landscape (browsers that refuse just carry on)
 function phoneFullscreen(){ if(INPUT!=='touch') return; try{ const d=document.documentElement, p=d.requestFullscreen?d.requestFullscreen({navigationUI:'hide'}):null; if(p&&p.then) p.then(()=>{ try{ if(screen.orientation&&screen.orientation.lock) screen.orientation.lock('landscape').catch(()=>{}); }catch(e){} }).catch(()=>{}); }catch(e){} }
@@ -5980,9 +5985,9 @@ const menuFocus=new Map(),screenReturn=new Map();
 const esc=t=>String(t).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
 function menuControls(sc){const recovery=$('deviceRecovery'),roots=[sc];if(recovery&&!recovery.hidden&&!sc.contains(recovery))roots.push(recovery);return roots.flatMap(root=>[...root.querySelectorAll('button,input,select,summary,[tabindex="0"]')]).filter(el=>!el.hidden&&el.getClientRects().length&&!el.disabled);}
 function rememberMenuFocus(){const sc=visibleScreen();if(sc&&sc.contains(document.activeElement))menuFocus.set(sc.id,document.activeElement);return sc;}
-function focusScreen(el){if(!el||el.hidden||el.id==='cupResults'&&el.contains(document.activeElement))return;const controls=menuControls(el),saved=menuFocus.get(el.id),action=el.id==='firstLaunch'?$('onboardingJump'):el.id==='practiceResult'?$('practiceLeave'):el.id==='cupResults'?controls.find(b=>b.dataset.cupFocus==='next')||controls.find(b=>/-vote-/.test(b.dataset.cupFocus)&&b.getAttribute('aria-pressed')==='true'):el.id==='pause'?controls.find(b=>b.closest('#deviceRecovery')):el.id==='end'&&(NET.role==='client'?$('showPlaces'):controls.find(b=>b.closest('.podiumActions'))),target=controls.includes(saved)?saved:action||controls.find(b=>!b.hasAttribute('data-back'))||controls[0];if(target){target.focus();target.scrollIntoView({block:'nearest'});}}
+function focusScreen(el){if(!el||el.hidden||el.id==='cupResults'&&el.contains(document.activeElement))return;const controls=menuControls(el),left=menuFocus.get(el.id),saved=left?.matches?.('[data-back],.leave,#lobbyLeave')?null:left,action=el.id==='party'?partyHome():el.id==='lobby'?lobbyHome():el.id==='firstLaunch'?$('onboardingJump'):el.id==='practiceResult'?$('practiceLeave'):el.id==='cupResults'?controls.find(b=>b.dataset.cupFocus==='next')||controls.find(b=>/-vote-/.test(b.dataset.cupFocus)&&b.getAttribute('aria-pressed')==='true'):el.id==='pause'?controls.find(b=>b.closest('#deviceRecovery')):el.id==='end'&&(NET.role==='client'?$('showPlaces'):controls.find(b=>b.closest('.podiumActions'))),target=controls.includes(saved)?saved:action||controls.find(b=>!b.hasAttribute('data-back'))||controls[0];if(target){target.focus();target.scrollIntoView({block:'nearest'});}}
 function showScreen(id){ if(id==='practiceResult')calmCard();if(id!=='setup')returnRules(); warningAudioBlocked=!!id;syncWarningAudio();const from=rememberMenuFocus();if(from?.id==='controls'&&id!=='controls')controlsDraft=null;if(id==='settings')syncSettings();if(id==='howto')refreshControlHelp();if(id&&from&&from.id!==id&&['menu','quickRoute','friendsRoute','lobby'].includes(from.id)&&id!=='menu')screenReturn.set(id,from.id); if(id&&id!=='pause')cueMusic(id==='wardrobe'?'wardrobe':'menu'); SCREENS.forEach(k=>{ const el=$(k); if(el) el.hidden=(k!==id); }); if(id==='pause')prepareHonours(false);if(id==='menu')refreshHome();if(id==='quickRoute')refreshQuick();if(id==='setup')refreshHouses(); if(id)queueMicrotask(()=>focusScreen($(id))); }
-function backScreen(){const sc=visibleScreen();if(sc?.id==='controls'){showScreen('settings');return;}if((NET.menuOpen||paused&&G&&!G.demo&&!G.over)&&sc?.id==='settings'){showScreen('pause');return;}if(NET.role==='client'){leaveOnline();return;}if(NET.role==='host'&&sc?.id==='setup'){showLobby();return;}const back=screenReturn.get(sc?.id)||'menu';if(back==='front'){sc.hidden=true;massBattleUI.open('friends');return;}showScreen(back);}
+function backScreen(){const sc=visibleScreen();if(sc?.id==='controls'){showScreen('settings');return;}if((NET.menuOpen||paused&&G&&!G.demo&&!G.over)&&sc?.id==='settings'){showScreen('pause');return;}if(NET.role==='client'){leaveOnline();return;}if(NET.role==='host'&&sc?.id==='setup'){showLobby();sendLobby();return;}const back=screenReturn.get(sc?.id)||'menu';if(back==='front'){sc.hidden=true;massBattleUI.open('friends');return;}showScreen(back);}
 document.querySelectorAll('[data-back]').forEach(b=>{if(b.closest('#quitDialog,#firstLaunch,#practiceResult'))return;b.addEventListener('click',backScreen);});
 $('modeChips').parentElement.addEventListener('toggle',e=>{if(e.target.open)e.target.scrollIntoView({block:'nearest'});});
 function quickRules(){let played=0;try{played=+localStorage.getItem('ck-played')||0;}catch(_){}return {mode:cfg.mode==='teams'?'teams':'ffa',diff:played<2?'easy':cfg.diff,first:played<2};}
@@ -6258,22 +6263,43 @@ $('partyHorde').onclick=()=>chooseWatch(true);
 $('tFriends').onclick=()=>showScreen('friendsRoute');
 $('friendsCustom').onclick=()=>{buildSetup();showScreen('setup');};
 $('friendsHorde').onclick=()=>openParty(true);
-$('friendsCup').onclick=()=>{openParty();queueMicrotask(()=>{if(partyOpen())$('partyCup').focus();});};
+$('friendsCup').onclick=()=>openParty('cup');
 $('tCustom').onclick=()=>{ buildSetup(); showScreen('setup'); };
 // ---------- couch party: join with a controller or a keyboard half, pick together/versus, mode and arena, go
 const PARTY={seats:Array(4).fill(null),style:'together',bots:'full',mode:'teams',map:'random',ents:[0,1,2,3].map(i=>mkKnight({id:60+i,hero:1}))};
 const TEAM_MODES=Object.keys(MODES).filter(k=>MODES[k].teams);
 const partyOpen=()=>!$('party').hidden;
 function devLabel(d,n=1,seats=SEATS||[...classicDevices.values()]){return d.missing?'Controller missing. Seat kept.':d.dev==='touch'?'Touch: stick and buttons':d.dev==='pad'?`Player ${n} controller: ${CKControls.describe(CONTROLS.pads[n-1],true)}`:`Keyboard: ${CKControls.describe(CKControls.keyboard(CONTROLS,d.dev,seats.some(x=>x?.dev==='kb2')))}`;}
-function partyJoin(d){const i=PARTY.seats.findIndex(x=>!x);if(i<0||PARTY.seats.some(x=>x&&!x.missing&&x.dev===d.dev&&(d.dev!=='pad'||x.idx===d.idx)))return false;PARTY.seats[i]=bindDevice({...d});if(SEATS){SEATS[i]={...PARTY.seats[i]};cfg.players=SEATS.filter(Boolean).length;if(cupRules)cupRules.players=cfg.players;}sfx('pickup');renderParty();return true;}
+function partyJoin(d){const i=PARTY.seats.findIndex(x=>!x);if(i<0||PARTY.seats.some(x=>x&&!x.missing&&x.dev===d.dev&&(d.dev!=='pad'||x.idx===d.idx)))return false;PARTY.seats[i]=bindDevice({...d});if(SEATS){SEATS[i]={...PARTY.seats[i]};cfg.players=SEATS.filter(Boolean).length;if(cupRules)cupRules.players=cfg.players;}sfx('pickup');PARTY.joined=performance.now();PARTY.say='';renderParty();if(partyOpen())partyRing();return true;}
 // Keep the current button edge through release. Otherwise holding B exits
 // both seat and menu, and A on Leave joins again on the following frame.
-function partyLeave(i){if(!Number.isInteger(i)||i<0||i>=4)return false;const st=partyOpen()?PARTY.seats[i]:SEATS?.[i]||PARTY.seats[i];if(!st)return false;sofaTally=null;PARTY.seats[i]=null;if(SEATS){SEATS[i]=null;cfg.players=SEATS.filter(Boolean).length;if(cupRules)cupRules.players=cfg.players;}if(CUP){CKCup.disconnect(CUP,'local:'+(i+1));const e=G&&!G.demo&&!G.over?G.ents.find(e=>!e.netId&&e.human===i+1):null;if(e){e.human=0;e.name=e.name.slice(0,14)+' (bot)';feed('Player '+(i+1)+' left. A bot takes over.');}syncCup();}if(st.dev==='pad'){if(!partyOpen()||st.missing)delete padPrev[st.idx];CKControls.dropPad(st.idx,arenaTaps);blockedArenaPads.delete(st.idx);recoveryArmed.delete(st.idx);}renderDeviceRecovery();sfx('guard');renderParty();return true;}
+function partyLeave(i){if(!Number.isInteger(i)||i<0||i>=4)return false;const st=partyOpen()?PARTY.seats[i]:SEATS?.[i]||PARTY.seats[i];if(!st)return false;sofaTally=null;PARTY.seats[i]=null;if(SEATS){SEATS[i]=null;cfg.players=SEATS.filter(Boolean).length;if(cupRules)cupRules.players=cfg.players;}if(CUP){CKCup.disconnect(CUP,'local:'+(i+1));const e=G&&!G.demo&&!G.over?G.ents.find(e=>!e.netId&&e.human===i+1):null;if(e){e.human=0;e.name=e.name.slice(0,14)+' (bot)';feed('Player '+(i+1)+' left. A bot takes over.');}syncCup();}if(st.dev==='pad'){if(!partyOpen()||st.missing)delete padPrev[st.idx];CKControls.dropPad(st.idx,arenaTaps);blockedArenaPads.delete(st.idx);recoveryArmed.delete(st.idx);}renderDeviceRecovery();sfx('guard');PARTY.say='';renderParty();if(partyOpen())partyRing();return true;}
 function partyLeavePad(idx){ const i=PARTY.seats.findIndex(x=>x?.dev==='pad'&&x.idx===idx); if(i>=0) partyLeave(i); }
+// The button that starts what this screen is for: a brawl, the Horde or a Cup.
+const partyMain=()=>$(PARTY.watch?'partyHorde':PARTY.cup?'partyCup':'partyGo');
+// The ring waits on the way in until somebody has sat down, then on that button.
+function partyHome(){return PARTY.seats.some(Boolean)?partyMain():[...$('joinKeys').querySelectorAll('button'),...$('seats').querySelectorAll('.joinTap')].find(b=>!b.hidden&&!b.disabled)||null;}
+// It is never left on Back or on Leave, where one more press undoes things. Somebody half way through choosing keeps their place.
+function partyRing(){
+ const at=document.activeElement,choosing=at&&!at.disabled&&$('party').contains(at)&&!at.matches('[data-back],.leave,.joinTap,#joinKeys button');
+ if(!choosing)partyHome()?.focus({preventScroll:true});
+}
+// An A is also how people join, so a friend's second one must not start the match for everybody. The first seat's A does, and hears
+// once about a controller nobody has joined with. Enter, a click and anybody's own Start button always do.
+const STILL_TO_JOIN='Somebody still to join? Press A on that controller. To start without them, press A again.';
+function partyStarts(i){
+ if(document.activeElement!==partyMain()&&!['partyGo','partyHorde','partyCup'].includes(document.activeElement?.id))return true;
+ const first=PARTY.seats.findIndex(Boolean),spare=PARTY.seats.some(d=>!d)&&PADS.some(p=>!PARTY.seats.some(d=>d?.dev==='pad'&&d.idx===p.index));
+ if(i!==first)PARTY.say='Player '+(first+1)+' starts. Or press Start.';
+ else if(performance.now()-PARTY.joined<700)return false;
+ else if(spare&&PARTY.say!==STILL_TO_JOIN)PARTY.say=STILL_TO_JOIN;
+ else return true;
+ renderParty();return false;
+}
 function partyPad(idx,e){ const i=PARTY.seats.findIndex(x=>x?.dev==='pad'&&x.idx===idx);
- if(i<0){ if(e.a||e.pause){if(partyJoin({dev:'pad',idx}))$(PARTY.watch?'partyHorde':'partyGo').focus({preventScroll:true});} else if(e.back&&!PARTY.seats.some(Boolean)) menuBack(); return; }
- if(e.back){ partyLeave(i); return; } if(e.pause){ if(PARTY.watch)$('partyHorde').click();else partyStart(); return; }
- if(e.up) menuNav(0,-1); if(e.down) menuNav(0,1); if(e.left) menuNav(-1,0); if(e.right) menuNav(1,0); if(e.a) menuActivate(); }
+ if(i<0){ if(e.a||e.pause)partyJoin({dev:'pad',idx}); else if(e.back&&!PARTY.seats.some(Boolean)) menuBack(); return; }
+ if(e.back){ partyLeave(i); return; } if(e.pause){ partyMain().click(); return; }
+ if(e.up) menuNav(0,-1); if(e.down) menuNav(0,1); if(e.left) menuNav(-1,0); if(e.right) menuNav(1,0); if(e.a&&partyStarts(i)) menuActivate(); }
 function partyModes(){ return PARTY.style==='together'?TEAM_MODES:Object.keys(MODES); }
 for(const join of $('joinKeys').querySelectorAll('button')){
  join.onclick=()=>{if(partyOpen())partyJoin({dev:join.dataset.join})};
@@ -6321,7 +6347,7 @@ function renderParty(){
  }
  const n=PARTY.seats.filter(Boolean).length,lost=PARTY.seats.flatMap((d,i)=>d?.missing&&!d.away?[i+1]:[]),missing=lost.length>0;document.querySelector('.seg[data-p="bots"] [data-v="none"]').textContent=n===1?'Duel':'Just us';
  const cast=CKRoster.plan({humans:n,mode:PARTY.mode,teams:isTeams(PARTY.mode),split:PARTY.style==='versus',bots:PARTY.bots}),said=CKRoster.line(cast); document.querySelector('#party [data-k="arenaSize"]').closest('.field').hidden=cast.small; $('partyGo').disabled=!n||missing;$('partyHorde').disabled=!n||missing;if($('partyCup'))$('partyCup').disabled=!n||missing;
- $('partyMsg').textContent=missing?'Reconnect Player '+listOf(lost)+' and press A, or press Leave on that seat.':!n?(touchFirst?'Tap a seat to begin':'Join a seat to begin'):PARTY.watch?n+' joined'+(n<4?' · '+(4-n)+(n===3?' bot ally':' bot allies'):'')+' · '+HEAT_LINES[cfg.spice]:said?said:PARTY.style==='together'?`${n} on the same team against bots.`:`${n} knight${n>1?'s':''} against each other, bots fill the rest.`;
+ $('partyMsg').textContent=missing?'Reconnect Player '+listOf(lost)+' and press A, or press Leave on that seat.':!n?(touchFirst?'Tap a seat to begin':'Join a seat to begin'):PARTY.say?PARTY.say:PARTY.cup?n+' joined · Most points after three rounds takes the Cup.':PARTY.watch?n+' joined'+(n<4?' · '+(4-n)+(n===3?' bot ally':' bot allies'):'')+' · '+HEAT_LINES[cfg.spice]:said?said:PARTY.style==='together'?`${n} on the same team against bots.`:`${n} knight${n>1?'s':''} against each other, bots fill the rest.`;
  const pads=PADS.length; $('partyPads').textContent=pads>=2?`${pads} controllers ready · one brawl or a Cup`:'Join up to 4 local seats · one brawl or a Custard Cup';
  if(partyOpen()&&!focused?.isConnected){const target=modeFocus?[...mb.querySelectorAll('button')].find(b=>b.title===modeFocus):seatFocus>=0?$('seats').querySelectorAll('.leave')[Math.min(seatFocus,PARTY.seats.length-1)]:null;if(target)target.focus();else focusScreen($('party'));} }
 function partyStart(){ const n=PARTY.seats.filter(Boolean).length; if(!n||PARTY.seats.some(d=>d?.missing&&!d.away)||NET.role==='client') return;
@@ -6335,10 +6361,11 @@ function drawParty(){ if(!partyOpen()||!G) return; const cvs=[...$('seats').quer
   CKSeats.paint(px,i+1,200,300,112,33,pr.color,5.5);
   px.setTransform(3.15,0,0,3.15,200,297); e.x=0; e.y=-16; e.kit={helm:pr.helm,plume:pr.plume,metal:pr.metal,visor:pr.visor}; e.emblem=pr.emblem; e.color=pr.color; e.cape=pr.cape; e.blade=pr.blade;e.pose=pr.pose; e.plume=pr.color===CUST?PINK:CUST; e.face=Math.PI/2+(quietHall()?0:Math.sin(G.clock*.8+i)*.6); e.vx=e.vy=0;
   e.house=pr.house;stageCast([e],quietHall()?0:G.clock,true);const keep=ctx; ctx=px; try{ drawKnight(e); }finally{ ctx=keep; } }); }
-function openParty(watch=false){
- PARTY.watch=watch===true;
+function openParty(kind=false){
+ PARTY.watch=kind===true;PARTY.cup=kind==='cup';PARTY.say='';menuFocus.delete('party');
  $('party').classList.toggle('watch',PARTY.watch);$('watchBrief').hidden=!PARTY.watch;
- $('party').querySelector('h2').textContent=PARTY.watch?'Horde · Oven Watch':'Couch party';
+ $('party').classList.toggle('cup',PARTY.cup);$('cupBrief').hidden=!PARTY.cup;$('partyCup').textContent=PARTY.cup?'Start the Cup':'Play a Custard Cup';
+ $('party').querySelector('h2').textContent=PARTY.watch?'Horde · Oven Watch':PARTY.cup?'Custard Cup':'Couch party';
  const progress=CKWatch.read(PROG.receipts);
  $('partyHorde').textContent=PARTY.watch?(progress?'Oven Watch · Wave '+progress.state.wave:'Defend the oven'):'Horde · Oven Watch';
  prepareArenaSeats(); if(SEATS)PARTY.seats=Array.from({length:4},(_,i)=>SEATS[i]?{...SEATS[i]}:null);renderParty(); showScreen('party');reconcileDevices();
@@ -6937,7 +6964,7 @@ function start(watch=false,checkpoint=null,replaceId=null,spice=cfg.spice){ cons
  for(const e of G.ents) if(isMine(e)) e.spot=2.6;
  $('pauseBtn').textContent=NET.role?'Menu':'Pause';if(NET.role==='host')broadcast({t:'start',setup:netSetup()}); }
 function toMenu(){ if(practice){leavePractice();return;}clearArenaInput();NET.menuOpen=false;firstFightFinish('abandoned');firstFightResult=null;$('firstFightRecognition').hidden=true; if(ADVENTURE)ADVENTURE.stop(); cancelCup(); if(NET.role==='host'){ newGame(true); showLobby(); menuMusic(true); broadcast({t:'tolobby'}); return; } if(NET.role==='client'){ leaveOnline(); return; } menuMusic(true); newGame(true); paused=false; showScreen('menu'); $('pauseBtn').hidden=true; showTouch(false); }
-function setPause(p){ if(!G||G.demo||G.over)return;if(p)menuFocus.delete('pause');if(!p&&!NET.role&&missingDevices().length){askForSeat(null);return;} clearArenaInput();if(NET.role){NET.menuOpen=p;paused=false;$('pauseTitle').textContent='Match menu';$('pauseNote').hidden=false;$('pauseRestart').hidden=$('pauseSetup').hidden=true;$('matchOptions').hidden=false;$('quitBtn').textContent=NET.role==='host'?'Close room and leave':'Leave room';if(p){showTouch(false);showScreen('pause');$('resumeBtn').focus();}else{showScreen(null);matchMusic();showTouch(true);}return;}paused=p; $('pauseTitle').textContent='Paused';$('pauseNote').hidden=true;$('pauseRestart').hidden=$('pauseSetup').hidden=!localMatch();$('matchOptions').hidden=false;$('quitBtn').textContent=practice?'Leave practice':'Quit to menu';showScreen(p?'pause':null);if(practice)$('practiceHud').hidden=p; if(p){ const b=$('resumeBtn'); if(b) b.focus(); }else{if(!G.rareMusic)matchMusic();else cueMusic('oh-nae-nae');syncRareMusic();}checkRotate();if(G.quietStory)ADVENTURE?.ui.refresh(); }
+function setPause(p,by=''){ if(!G||G.demo||G.over)return;if(p){menuFocus.delete('pause');calmCard(by);}if(!p&&!NET.role&&missingDevices().length){askForSeat(null);return;} clearArenaInput();if(NET.role){NET.menuOpen=p;paused=false;$('pauseTitle').textContent='Match menu';$('pauseNote').hidden=false;$('pauseRestart').hidden=$('pauseSetup').hidden=true;$('matchOptions').hidden=false;$('quitBtn').textContent=NET.role==='host'?'Close room and leave':'Leave room';if(p){showTouch(false);showScreen('pause');$('resumeBtn').focus();}else{showScreen(null);matchMusic();showTouch(true);}return;}paused=p; $('pauseTitle').textContent='Paused';$('pauseNote').hidden=true;$('pauseRestart').hidden=$('pauseSetup').hidden=!localMatch();$('matchOptions').hidden=false;$('quitBtn').textContent=practice?'Leave practice':'Quit to menu';showScreen(p?'pause':null);if(practice)$('practiceHud').hidden=p; if(p){ const b=$('resumeBtn'); if(b) b.focus(); }else{if(!G.rareMusic)matchMusic();else cueMusic('oh-nae-nae');syncRareMusic();}checkRotate();if(G.quietStory)ADVENTURE?.ui.refresh(); }
 addEventListener('keydown',ev=>{ if(ev.code==='Escape'&&!(G&&!G.demo&&!G.over)){ const sc=visibleScreen(); if(sc&&sc.id!=='menu') menuBack(); } });
 // Two people or more on this PC: say who by name, and keep the evening's score between them.
 let sofaTally=null;
@@ -7197,8 +7224,8 @@ function localMatch(){return !!G&&!G.demo&&!G.over&&!NET.role&&!CUP&&!practice&&
 $('pauseRestart').onclick=()=>{if(localMatch())rematch();};
 $('pauseSetup').onclick=()=>{if(localMatch())$('setupBtn').onclick();};
 // Start straight from a Duel's setup is another Duel. A rule changed there is kept, and the rest go back after the match.
-$('startBtn').onclick=()=>{if(NET.role==='host'){showLobby();sendLobby();return;}const duel=!!lent&&'mode'in lent&&'bots'in lent&&cfg.players===1;start(duel&&'duel');}; $('againBtn').onclick=rematch; $('menuBtn').onclick=toMenu; $('quitBtn').onclick=()=>NET.role?leaveOnline():toMenu();
-$('resumeBtn').onclick=()=>setPause(false); $('pauseBtn').onclick=()=>setPause(!(paused||NET.menuOpen));$('matchOptions').onclick=()=>{syncSettings();showScreen('settings');};
+$('startBtn').onclick=()=>{if(NET.role==='host'){showLobby();sendLobby();return;}const duel=!!lent&&'mode'in lent&&'bots'in lent&&cfg.players===1;start(duel&&'duel');}; $('againBtn').onclick=rematch; $('menuBtn').onclick=toMenu; $('quitBtn').onclick=endForAll;
+$('resumeBtn').onclick=()=>setPause(false); $('pauseBtn').onclick=()=>setPause(!(paused||NET.menuOpen),'keys');$('matchOptions').onclick=()=>{syncSettings();showScreen('settings');};
 $('mixMute').onclick=()=>$('muteBtn').click();
 $('muteBtn').onclick=()=>{ muted=!muted;
  $('mixMute').textContent=muted?'Unmute':'Mute';$('mixMute').setAttribute('aria-pressed',String(muted));syncWarningAudio();applyMusicVolume(); $('muteBtn').textContent='Sound: '+(muted?'off':'on'); if(muted){ clearInterval(fadeT); music.pause(); } else if(musicWant) cueMusic(musicCue); };
@@ -7212,7 +7239,7 @@ addEventListener('keydown',ev=>{
  if(!playing)return;
  // A complete press and release can fit between two physics samples.
  if(!ev.repeat&&mousePlayable()&&!ev.ctrlKey&&!ev.metaKey&&!ev.altKey)arenaTaps.add(ev.code);
- if(ev.code==='KeyP'||ev.code==='Escape'){ setPause(!(paused||NET.menuOpen)); return; }
+ if(ev.code==='KeyP'||ev.code==='Escape'){ setPause(!(paused||NET.menuOpen),'keys'); return; }
  if(NET.menuOpen)return;
  if(!paused&&ev.code===rideBindings.key&&!ev.repeat&&!ev.ctrlKey&&!ev.altKey&&!ev.metaKey&&!ev.target?.matches?.('input,textarea,select')){setRide(!ridingHorse);return;}
  const d=['Digit1','Digit2','Digit3','Digit4'].indexOf(ev.code); if(d>=0) shout(1,d);
@@ -7235,6 +7262,37 @@ function sampleHallInput(){
  if(arenaInputSuspended||document.hidden)return;
  if(primeAfterFocus)primeHallPads();
  else padEdges();
+}
+// A controller with no seat is not in this match, so it cannot pause it or press its menus. Its A says when it can come in, and on
+// the results it takes the empty seat. On any other screen after a match it is a controller like the rest.
+let lateSaid=0;
+function latePad(idx,e){
+ if(!SEATS||!G||G.demo||NET.role==='client'||SEATS.some(d=>d?.dev==='pad'&&d.idx===idx)||G.over&&!CUP&&$('end').hidden)return false;
+ const now=performance.now(),n=PARTY.seats.findIndex(d=>!d)+1;
+ if(!e.a&&!e.pause||NET.role||!n)return true;
+ if(!G.over){
+  if(!paused&&(!lateSaid||now-lateSaid>4000)){lateSaid=now;feed('Player '+n+': '+(CUP?'there is a seat for you in the next Cup.':'press A when this ends and you are in.'),true);}
+  return true;
+ }
+ if(CUP||stillSwinging('pad'+idx)||!partyJoin({dev:'pad',idx}))return true;
+ const late=SEATS.flatMap((d,i)=>d&&!G.ents.some(k=>k.human===i+1)?[i+1]:[]),again=$('againBtn');
+ again.textContent=again.textContent.split(' · ')[0]+' · Player'+(late.length>1?'s ':' ')+listOf(late)+(late.length>1?' are in':' is in');
+ return true;
+}
+// One press that ends it for other people too asks first, on the same button. Anything that writes on the button takes the question back.
+let asking='';
+function askFirst(b,question){
+ if(asking===b.id&&b.textContent===question){asking='';return true;}
+ asking=b.id;b.textContent=question;b.focus();calmCard();return false;
+}
+function endForAll(){
+ const b=$('quitBtn'),friends=NET.role?NET.role==='host'&&NET.players.length>1:!aloneHere();
+ if(NET.role==='client'?!askFirst(b,'Leave the room?'):friends&&!askFirst(b,'End it for everybody?'))return;
+ if(NET.role)leaveOnline();else toMenu();
+}
+function leaveLobby(){
+ const host=NET.role==='host';
+ if(NET.pending||host&&NET.players.length<2||askFirst($('lobbyLeave'),host?'Close it for everybody?':'Leave the room?'))leaveOnline();
 }
 // pad buttons that are presses rather than holds: pause, shout, and menu navigation
 function padEdges(){
@@ -7262,6 +7320,9 @@ function padEdges(){
   if(menuUsed)return;
   if(recoveryPad(gp.index,{a,left,right}))return;
   if((a||back||pause)&&lossBusy())return;
+  if(latePad(gp.index,{a,pause}))return;
+  // In company a friend who is still steering must not move the ring either. Alone, the stick is never held back.
+  if(atMenu&&!partyOpen()&&(a||back||pause||(up||down||left||right)&&!aloneHere())&&stillSwinging('pad'+gp.index))return;
   if(!partyOpen()&&atMenu&&(up||down||left||right||a||back)){
    menuUsed=true;
    // Do not move focus to a different action and confirm it in one poll.
@@ -7281,7 +7342,7 @@ function padEdges(){
    pv.shoulder=shoulder;
   }else pv.shoulder=0;
   if(playing){
-   if(pause){menuUsed=true;setPause(!(paused||NET.menuOpen));return;}
+   if(pause){menuUsed=true;setPause(!(paused||NET.menuOpen),'pad'+gp.index);return;}
    if(paused||NET.menuOpen){if(a)menuActivate();else if(back){if(['settings','controls'].includes(visibleScreen()?.id))backScreen();else setPause(false);}return;}
    if(!SEATS)G.ents?.filter(isMine).forEach(e=>classicPad(NET.role==='client'?1:e.human,e));const owner=SEATS?null:G.ents?.find(e=>isMine(e)&&classicPads.get(e)===gp.index),who=SEATS?SEATS.findIndex(x=>x?.dev==='pad'&&x.idx===gp.index)+1:owner?(NET.role==='client'?1:owner.human):0;const gameplay=who>0?gameplayPad(pd,who,true):null;
    const mappedSh=!!gameplay?.shout&&!pv.gameplayShout;pv.gameplayShout=!!gameplay?.shout;
@@ -7291,19 +7352,26 @@ function padEdges(){
    }
   }
   else if(partyOpen()){ partyPad(gp.index,{a,back,pause,up,down,left,right});menuUsed=!partyOpen(); }
-  else if((a||back)&&!stillSwinging()){ if(a) menuActivate(); else menuBack(); }
+  else if(a||back){ if(a) menuActivate(); else menuBack(); }
  });
 }
 addEventListener('gamepaddisconnected',ev=>loseDevice(ev.gamepad.index));
 // Somebody still swinging when a card lands has not read it yet. Presses count again
 // once they stop for a moment, and always after two and a half seconds.
-let cardAt=0,cardCalm=0;
-function calmCard(){cardAt=performance.now();cardCalm=cardAt+700;}
-function stillSwinging(){const now=performance.now();if(now>=cardCalm)return false;cardCalm=Math.max(cardCalm,Math.min(cardAt+2500,now+450));return true;}
+// On a sofa everybody is counted on their own, for as long as it takes. One friend who never looked up neither presses it nor
+// hurries it away. by: who opened the card, so who may use it at once.
+let cardAt=0,cardBy='';
+const cardCalm=new Map();
+function calmCard(by=''){cardAt=performance.now();cardBy=by;cardCalm.clear();}
+function stillSwinging(who='keys'){
+ const now=performance.now(),until=cardCalm.get(who)??cardAt+700;
+ if(!cardAt||who===cardBy||now>=until)return false;
+ cardCalm.set(who,Math.max(until,aloneHere()?Math.min(cardAt+2500,now+450):now+450));return true;
+}
 addEventListener('click',ev=>{if(ev.isTrusted&&stillSwinging()){ev.preventDefault();ev.stopImmediatePropagation();}},true);
 function visibleScreen(){ const overlays=[...document.querySelectorAll('.overlay')].filter(o=>!o.hidden);return overlays.find(o=>o.getAttribute('aria-modal')==='true')||overlays.at(-1); }
 function menuNav(dx,dy){ const sc=visibleScreen(); if(!sc) return; const els=menuControls(sc); if(!els.length) return;
- let cur=document.activeElement; if(!els.includes(cur)){ els[0].focus(); return; }
+ let cur=document.activeElement; if(!els.includes(cur)){ focusScreen(sc); if(document.activeElement===cur)els[0].focus(); return; }
  // Sliders and selectors own left/right, so up and down step past them in order.
  // Settings has them in both columns and steps through everything that way.
  if(dy&&(sc.id==='settings'||cur.matches('select,input[type=range]'))){
@@ -7337,7 +7405,7 @@ function menuNav(dx,dy){ const sc=visibleScreen(); if(!sc) return; const els=men
  // Nothing further that way, but there may be more to read. The ledger has one button.
  else if(dy)sc.querySelector?.('.panel')?.scrollBy({top:Math.sign(dy)*110}); }
 function menuActivate(){ const sc=visibleScreen(),el=document.activeElement,recovery=$('deviceRecovery'); if(sc&&(sc.contains(el)||recovery&&!recovery.hidden&&recovery.contains(el))&&!el.disabled&&(el.tagName==='BUTTON'||el.tagName==='SUMMARY'||el.matches('input[type=checkbox],input[type=radio]'))) el.click(); else sc?.querySelector('[data-next]')?.click(); } // A film moves on from anywhere else in it.
-function menuBack(){ const sc=visibleScreen(); if(!sc) return;if(sc.id==='ovenReturn'&&cancelReplacement())return;if(sc.id==='pause'){setPause(false);return;}if(sc.id==='end'){if($('showPlaces').getAttribute('aria-expanded')==='true'){standings(false);$('showPlaces').focus();return;}toMenu();return;}if(sc.id==='lobby'){leaveOnline();return;} const b=sc.querySelector('[data-back]'); if(b) b.click(); }
+function menuBack(){ const sc=visibleScreen(); if(!sc) return;if(sc.id==='ovenReturn'&&cancelReplacement())return;if(sc.id==='pause'){setPause(false);return;}if(sc.id==='end'){if($('showPlaces').getAttribute('aria-expanded')==='true'){standings(false);$('showPlaces').focus();return;}if(!aloneHere()&&document.activeElement!==$('menuBtn')){$('menuBtn').focus();calmCard();return;}toMenu();return;}if(sc.id==='lobby'){leaveLobby();return;} const b=sc.querySelector('[data-back]'); if(b) b.click(); }
 addEventListener('keydown',ev=>{
  if(massBattleUI?.active())return;
  const sc=visibleScreen();if(!sc||(G&&!G.demo&&!G.over&&!paused&&!NET.menuOpen))return;
@@ -7419,6 +7487,8 @@ const canShare=()=>INPUT==='touch'&&typeof navigator.share==='function';
 const webInvite=()=>/^https?:$/.test(location.protocol);
 const inviteUrl=()=>webInvite()?location.origin+location.pathname+'?join='+NET.code:NET.code;
 function lobbyMsg(t){ $('lobbyMsg').textContent=t; }
+// A host asks friends in first. A guest has nothing to press, so the ring waits on the list of names and not on Leave.
+function lobbyHome(){return $('lobbyCopy').hidden?$('lobbyList'):$('lobbyCopy');}
 function showLobby(){ showScreen('lobby'); $('pauseBtn').hidden=true; showTouch(false); renderLobby(); }
 function lobbyPath(li,connection){
  if(!connection?.open||!connection.peerConnection)return;
@@ -7430,6 +7500,7 @@ function lobbyPath(li,connection){
  }
  refresh();
 }
+function roomPlanLine(){return `${MODES[cfg.mode]?MODES[cfg.mode].name:'Free-for-all'} on ${cfg.map==='random'?'a surprise arena':MAPS[cfg.map].name} (${arenaSize(cfg.arenaSize)==='roomier'?'Roomier':'Classic'}), ${DIFFS[CKPreferences.difficulty(cfg.diff)].label} bots, ${cfg.length===90?'90 seconds':cfg.length===300?'5 minutes':'3 minutes'}.`;}
 function renderLobby(){
  const host=NET.role==='host';
  const ready=host&&!NET.pending&&NET.peer&&!NET.peer.destroyed,shareReady=ready&&NET.peer.open&&!NET.peer.disconnected;
@@ -7441,7 +7512,8 @@ function renderLobby(){
  $('lobbyStart').hidden=!host;if($('lobbyCup'))$('lobbyCup').hidden=!host; $('lobbyCopy').hidden=!(host&&NET.code); $('lobbySetupBtn').hidden=!host;
  for(const id of ['lobbyStart','lobbyCup','lobbySetupBtn'])if($(id))$(id).disabled=!ready;
  $('lobbyCopy').hidden=!shareReady;$('lobbyLeave').textContent=NET.pending?'Cancel':'Leave';
- $('lobbySetup').textContent=host?`${MODES[cfg.mode]?MODES[cfg.mode].name:'Free-for-all'} on ${cfg.map==='random'?'a surprise arena':MAPS[cfg.map].name} (${arenaSize(cfg.arenaSize)==='roomier'?'Roomier':'Classic'}), ${DIFFS[CKPreferences.difficulty(cfg.diff)].label} bots, ${cfg.length===90?'90 seconds':cfg.length===300?'5 minutes':'3 minutes'}.`:'';
+ $('lobbySetup').textContent=host?roomPlanLine():NET.plan||'';
+ if(shareReady&&!$('lobby').hidden&&document.activeElement===$('lobbyList'))$('lobbyCopy').focus();
  $('lobbyCtl').textContent=INPUT==='touch'?'Left thumb moves. Right thumb swings, blocks and dashes. Hold your phone sideways.':'Everyone brings their own controls: keyboard, controller or phone.';
  if(host) lobbyMsg(ready?(NET.peer.disconnected?'Room service disconnected. Existing players can continue. Leave and host again to invite new players.':(roomPlan().small?CKRoster.line(roomPlan())+(NET.players.length-1+cfg.players<8?' Room for '+(8-(NET.players.length-1+cfg.players))+' more.':''):cfg.bots!=='full'&&oldRoomGuest()?'Bots fill the empty spots until every friend has the newest version.':`${NET.players.length-1+cfg.players} of 8 knights. Bots fill the empty spots. Arena, mode and bots come from the main menu.`)):'Opening the room… You can cancel.');
 }
@@ -7458,7 +7530,7 @@ document.addEventListener('visibilitychange',()=>{if(NET.role==='client'&&G&&!G.
 function signalingIssue(peer){if(NET.pending)return false;lobbyMsg('Room service disconnected. Existing connections can continue; leave and host or join again to open a new connection.');if(NET.role==='host')renderLobby();return true;}
 function peerLifecycle(peer,token){peer.on('disconnected',()=>{if(!onlineRecovery.isCurrent(token)||NET.peer!==peer)return;if(!signalingIssue(peer))onlineFailure('The room service disconnected before the room was ready. Try again.');});peer.on('close',()=>{if(onlineRecovery.isCurrent(token)&&NET.peer===peer)onlineFailure('The online connection closed. '+onlineRoundStatus(),'disconnected');});}
 function broadcast(m){ for(const c of NET.conns.values()) if(c.open) try{ c.send(m); }catch(e){} }
-function sendLobby(){ broadcast({t:'lobby',code:NET.code,players:NET.players.map(p=>({name:p.name}))}); renderLobby(); }
+function sendLobby(){ broadcast({t:'lobby',code:NET.code,plan:roomPlanLine(),players:NET.players.map(p=>({name:p.name}))}); renderLobby(); }
 
 async function hostOnline(){
  audio();const token=beginOnline('host');
@@ -7629,7 +7701,7 @@ function validNetSetup(s){return validNetSetupShape(s)&&s.ents.filter(e=>e.netId
 function clientRecv(d){
  if(NET.role!=='client'||!d||typeof d!=='object') return;
  if(d.t==='cup'){receiveCup(d.state);return;}
- if(d.t==='lobby'){admitOnline();productJoinEnd('join_succeeded');NET.code=String(d.code||NET.code);NET.players=(Array.isArray(d.players)?d.players:[]).map(p=>({name:String(p&&p.name||'Knight').slice(0,14)}));renderLobby();lobbyMsg(roomLine());}
+ if(d.t==='lobby'){admitOnline();productJoinEnd('join_succeeded');NET.code=String(d.code||NET.code);NET.plan=typeof d.plan==='string'?d.plan.slice(0,160):'';NET.players=(Array.isArray(d.players)?d.players:[]).map(p=>({name:String(p&&p.name||'Knight').slice(0,14)}));renderLobby();lobbyMsg(roomLine());}
  else if(d.t==='full'){onlineFailure(String(d.why||'That room is full.'),'full');}
  else if(d.t==='wait'){ NET.waiting=d.next===true?'next':true;lobbyMsg(waitLine()); }
  else if(d.t==='start'&&validNetSetupShape(d.setup)&&d.setup.cup&&!d.setup.ents.some(e=>e.netId===NET.peer.id)){receiveCup(d.setup.cup);showWaiting();}
@@ -7780,9 +7852,10 @@ function clientSend(now){
 }
 $('hostBtn').onclick=hostOnline;
 $('joinBtn').onclick=()=>joinOnline($('codeIn').value);
-$('codeIn').addEventListener('keydown',ev=>{ if(ev.key==='Enter') joinOnline($('codeIn').value); });
+// The press ends here. Left to run, the browser would press whatever the lobby put the ring on. After a name, Enter goes in if an invite is open.
+for(const id of ['codeIn','nameIn'])$(id).addEventListener('keydown',ev=>{if(ev.key!=='Enter')return;ev.preventDefault();if(!ev.repeat&&(id==='codeIn'||!$('inviteCard').hidden))joinOnline($('codeIn').value);});
 $('lobbyStart').onclick=start; $('lobbySetupBtn').onclick=()=>{ buildSetup(); showScreen('setup'); };
-$('lobbyLeave').onclick=()=>leaveOnline();
+$('lobbyLeave').onclick=leaveLobby;
 $('onlineRetry').onclick=()=>{if(onlineRetry?.role==='host')hostOnline();else if(onlineRetry)joinOnline(onlineRetry.code);};
 $('lobbyCopy').onclick=()=>{ const u=inviteUrl(),label=webInvite()?'invite link':'room code';
  if(webInvite()&&canShare()){navigator.share({title:'Custard Knights',text:'Come and get bonked. Room '+NET.code,url:u}).then(()=>lobbyMsg('Invite sent. They will appear here when they join.'),()=>{});return;}

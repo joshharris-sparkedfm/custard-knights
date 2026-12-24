@@ -586,7 +586,7 @@ select{font:inherit;font-weight:800;border:3px solid var(--ink);border-radius:12
       <div class="field"><span class="lab">Brawl faction</span><div class="seg house-pick" data-house-picker="quick"><button type="button" data-house="custardia">Custard Knights</button><button type="button" data-house="rice">Rice Pudding</button><button type="button" data-house="angel">Angel Delight</button></div></div>
       <p class="route-summary" id="quickSummary"></p>
       <button class="mbtn primary" id="quickStart" type="button"><span><b>Start quick brawl</b><small>One match against seven bots</small></span></button>
-      <button class="mbtn" id="quickDuel" type="button"><span><b>Duel</b><small>You against one bot · Three lives each</small></span></button>
+      <button class="mbtn" id="quickDuel" type="button"><span><b>Duel</b><small>You against one bot · Five lives each</small></span></button>
       <button class="mbtn" id="quickHorde" type="button"><span><b>Horde · Oven Watch</b><small>Defend the oven with three bots · Boss every fifth wave</small></span></button>
       <div class="heat"><span class="heatName">Horde heat</span><span class="heatSays"></span><div class="seg" data-k="spice" role="group" aria-label="How hot"><button type="button" data-v="0">Mild</button><button type="button" data-v="1">Hot</button><button type="button" data-v="2">Extra hot</button></div></div>
       <button class="mbtn" id="tCustom" type="button"><span><b>Custom brawl</b><small>All 8 modes, 6 arenas, difficulty, chaos and local players</small></span></button>
@@ -1089,15 +1089,15 @@ const MAYHEM={
 const MODES={
  ffa:{name:'Free-for-all',desc:'Most KOs when the clock runs out.',teams:false},
  teams:{name:'Red vs Blue',desc:'Most team KOs when the clock runs out.',teams:true},
- lks:{name:'Last Knight Standing',desc:'Three lives each. Lose them and you are a chicken who can still peck.',teams:false},
+ lks:{name:'Last Knight Standing',desc:'Five lives each. Lose them and you are a chicken who can still peck.',teams:false},
  kotp:{name:'King of the Pie',desc:'Stand alone on the giant pie to score. It moves every 30 seconds. First to 60.',teams:false},
- heist:{name:'Pie Heist',desc:'Red vs Blue. Steal the enemy pie and carry it home. First to 3.',teams:true},
- race:{name:'Chicken Racing',desc:'Everyone is a chicken. Four laps. Click / Space (pad A) to peck and shove; aim toward your rival.',teams:false},
+ heist:{name:'Pie Heist',desc:'Red vs Blue. Steal the enemy pie and carry it home. First to 5.',teams:true},
+ race:{name:'Chicken Racing',desc:'Everyone is a chicken. Seven laps. Click / Space (pad A) to peck and shove; aim toward your rival.',teams:false},
  flags:{name:'Flag Frenzy',desc:'Red vs Blue. Three flags. Stand by one to turn it your colour. Every flag you hold scores. First to 100.',teams:true},
  hotpie:{name:'Hot Pie',desc:'A pie with a lit fuse. Whack someone to pass it on. When it blows, that knight loses a life. Last knight standing wins.',teams:false}
 };
 const LIVES_MODES=new Set(['lks','hotpie']);
-const isTeams=m=>!!(MODES[m]&&MODES[m].teams); const RACE_LAPS=4;
+const isTeams=m=>!!(MODES[m]&&MODES[m].teams); const RACE_LAPS=7,PIES=5,LIVES=5; // Short of these a round was over in under a minute. The words are in MODES and game/match-ribbon.js.
 const raceRank=(a,b)=>((b.finished?1:0)-(a.finished?1:0))||(a.finished&&b.finished?a.finished-b.finished:0)||(b.laps-a.laps)||(b.cp-a.cp);
 const CHAOS_PLUS=['mirror','swapparty'];
 const byTier=t=>Object.keys(PU).filter(k=>PU[k].t===t&&(cfg.chaosPlus||!CHAOS_PLUS.includes(k)));
@@ -1403,7 +1403,7 @@ function newGame(demo,setup){ heraldStage.clear();heraldHush();heraldRead='';
    x:sp.x,y:sp.y,vx:0,vy:0,r:22,hp:3,face:sp.x<W/2?0:Math.PI,atkCd:0,swing:0,hitDone:true,dashCd:0,dashT:0,fireCd:0,wpn:null,blocking:false,falling:0,lastHit:null,
    dead:false,respawn:0,inv:demo?1.5:2,protect:demo?0:2,score:0,deaths:0,walk:0,flash:0,slip:0,fx:{},bananaT:0,bawkCd:0,sayCd:rand(3,10),
    stun:0,hitLock:0,guard:1.5,guardLock:0,holdT:0,charge:0,dashAtkT:0,blockAge:99,bashCd:0,combo:0,comboT:-9,swingKind:'light',swingDur:.22,riposte:0,whiffT:0,atkWas:false,spawnAt:0,
-   lives:LIVES_MODES.has(mode)?3:0,chick:mode==='race',laps:0,cp:0,carry:null,hot:false,hillT:0,finished:0,
+   lives:LIVES_MODES.has(mode)?LIVES:0,chick:mode==='race',laps:0,cp:0,carry:null,hot:false,hillT:0,finished:0,
    ai:{think:0,target:null,react:G.diff.react,flee:0,blockT:0,blockFace:null,strafe:Math.random()<.5?1:-1,goal:null,gx:0,gy:0,wx:W/2,wy:OY+(H-OY)/2,aimX:0,aimY:0,hold:false,parryOk:false,big:0,tellT:0}});
  }
  if(firstFightLaunching&&firstFight&&!demo&&!setup&&!NET.role){ents.length=firstFight.assignment.totalKnights;G.firstFight=true;}
@@ -2766,10 +2766,10 @@ function updateMode(dt){
     if(e.team!==pie.team){ pie.carrier=e; e.carry=pie.team; pie.home=false; feed(`${e.name} nicked the ${pie.team} pie`,isMine(e)); sfx('pickup'); if(isMine(e)) tip('carry','Carry it home to score. You cannot swing while carrying.'); break; }
     else if(!pie.home){ pie.home=true; pie.x=pie.hx; pie.y=pie.hy; feed(`${e.name} rescued the ${pie.team} pie`,isMine(e)); sfx('shield'); break; } } }
   for(const e of G.ents){ if(!alive(e)||!e.carry) continue; const own=G.pies.find(q=>q.team===e.team), enemy=G.pies.find(q=>q.team===e.carry); if(own.home&&Math.hypot(e.x-own.hx,e.y-own.hy)<80){ e.score++; e.carry=null; enemy.carrier=null; enemy.home=true; enemy.x=enemy.hx; enemy.y=enemy.hy; showBanner({title:(e.team==='red'?'RED':'BLUE')+' SCORE!',sub:`${e.name} brought the pie home`,col:e.team==='red'?TOM:'#4DA8FF',t:2.2,max:2.2},'reward','heist:score:'+e.team,'event'); burst(e.x,e.y,40,[CUST,CREAM,e.color],380); G.shake=Math.max(G.shake,10);
-    let rs=0,bs=0; G.ents.forEach(x=>x.team==='red'?rs+=x.score:bs+=x.score); if(rs>=3||bs>=3) endMatch(); } } }
+    let rs=0,bs=0; G.ents.forEach(x=>x.team==='red'?rs+=x.score:bs+=x.score); if(rs>=PIES||bs>=PIES) endMatch(); } } }
  else if(m==='race'){ for(const e of G.ents){ if(!alive(e)||e.finished) continue; const c=G.cps[e.cp]; if(Math.hypot(e.x-c.x,e.y-c.y)<74){ e.cp=(e.cp+1)%4; sfx('pickup'); fxRing(c.x,c.y,50,e.color,.4);
     if(e.cp===0){ e.laps++; if(isMine(e)) showBanner({title:e.laps>=RACE_LAPS?'FINISHED!':'LAP '+(e.laps+1),sub:e.laps>=RACE_LAPS?'':'of '+RACE_LAPS,col:CUST,t:1.4,max:1.4},'objective','race:lap:'+e.id+':'+e.laps); if(e.laps>=RACE_LAPS){ e.finished=G.clock; feed(`${e.name} finished!`,isMine(e)); if(!G.ents.some(o=>o!==e&&o.finished)) endMatch(); } }
-    e.score=e.laps*4+e.cp+(e.finished?100-Math.round(e.finished):0); } } }
+    e.score=e.laps*4+e.cp+(e.finished?1000-Math.round(e.finished):0); } } }
 }
 /* ---------- background ---------- */
 const HH=18;let WB=T+HH;
@@ -4064,7 +4064,7 @@ function drawOverhead(e,slot){
  else if(e.chick&&LIVES_MODES.has(G.mode)) otext('OUT',e.x,top-3,15,PINK);
  else if(!G.horde||e.human||e.hp<mh)CKTournamentArt.health(ctx,e.x,top-7,mh>3?70:42,e.hp/mh,G.horde?e.color:e.crossingGuard?'#79e4d4':isTeams(G.mode)?e.team==='red'?TOM:'#89d9ff':e.color,mh<=4||e.campaignMaxHp&&mh<=8?mh:0);
  if(!duel)CKChapterArt.status(ctx,e.x,top-7,mh>3?70:42,e.protect,e.fx.shield,e.charge);
- if(LIVES_MODES.has(G.mode)&&!e.chick){ for(let i=0;i<3;i++){ ctx.fillStyle=i<e.lives?CUST:'#4A3668'; ctx.strokeStyle=INK; ctx.lineWidth=1.5; ctx.beginPath(); ctx.arc(e.x+(i-1)*11,top+(slot?.hearts??9),3.5,0,7); ctx.fill(); ctx.stroke(); } }
+ if(LIVES_MODES.has(G.mode)&&!e.chick){ for(let i=0;i<LIVES;i++){ ctx.fillStyle=i<e.lives?CUST:'#4A3668'; ctx.strokeStyle=INK; ctx.lineWidth=1.5; ctx.beginPath(); ctx.arc(e.x+(i-(LIVES-1)/2)*9.5,top+(slot?.hearts??9),3.5,0,7); ctx.fill(); ctx.stroke(); } }
  ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.lineWidth=3.5; ctx.strokeStyle=INK; ctx.lineJoin='round';
  const warn=G.campaign&&e.campaignTell&&!(e.stun>0||e.swing>0);
  const open=G.campaign&&e.marshal&&e.step==='exhausted';
@@ -6900,7 +6900,7 @@ function openLedger(){
  const fill=(id,rows,none)=>{const box=$(id);box.textContent='';if(rows.length)box.append(...rows);else box.append(make('p','note',none));};
  const arenas=Object.keys(MAPS).filter(k=>t.arenas[k]).length,earned=CKAwards.TITLES.filter(x=>t.titles[x.id]).length;
  fill('ledgerSum',[[t.rounds,CKLedger.plural(t.rounds,'round')],[sum(t.wins),CKLedger.plural(sum(t.wins),'win')],[arenas+'/'+Object.keys(MAPS).length,'arenas won'],[earned+'/'+CKAwards.TITLES.length,'titles']].map(([n,l])=>{const d=make('div');d.append(make('b','',n),make('span','',l));return d;}));
- const rows=Object.keys(MODES).map(m=>{const slots=Object.keys(t.best).filter(k=>k===m||k.startsWith(m+':')),top=slots.map(k=>t.best[k]).sort((a,b)=>CKLedger.LOW.has(m)?a.mark-b.mark:b.mark-a.mark)[0],li=make('li',top?'':'empty');
+ const rows=Object.keys(MODES).map(m=>{const slots=Object.keys(t.best).filter(k=>m==='race'?k===CKLedger.slot(m):k===m||k.startsWith(m+':')),top=slots.map(k=>t.best[k]).sort((a,b)=>CKLedger.LOW.has(m)?a.mark-b.mark:b.mark-a.mark)[0],li=make('li',top?'':'empty');
   li.append(make('b','',MODES[m].name),make('span','',top?CKLedger.show(m,top.mark):t.plays[m]?'No mark yet':'Not played yet'),make('small','',t.wins[m]?t.wins[m]+' '+CKLedger.plural(t.wins[m],'win'):''));return li;});
  const told=make('li',tale.tries?'':'empty');told.append(make('b','','Story'),make('span','',tale.tries?tale.done+'/'+CKCampaign.nodes.length+' chapters':'Not played yet'),make('small','',tale.spoons?CKLedger.count(tale.spoons,'spoon'):''));rows.push(told);
  // The furthest wave at any heat. A tie goes to the hotter one.

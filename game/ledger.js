@@ -20,7 +20,8 @@
  const read=storage=>{try{return normalize(JSON.parse(storage.getItem(KEY)))}catch{return normalize(null)}};
  const write=(storage,t)=>{try{storage.setItem(KEY,JSON.stringify(normalize(t)));return true}catch{return false}};
  // A longer match allows more bonks, so each length keeps its own best.
- const slot=(mode,length)=>LOW.has(mode)||['lks','hotpie','kotp','heist'].includes(mode)?mode:mode+':'+(length||180);
+ // A race went from four laps to seven, so an old four-lap time is kept but no longer the one to beat.
+ const slot=(mode,length)=>mode==='race'?'race:7':['lks','hotpie','kotp','heist'].includes(mode)?mode:mode+':'+(length||180);
  const better=(mode,a,b)=>b===undefined||(LOW.has(mode)?a<b:a>b);
  const show=(mode,n)=>LOW.has(mode)?n.toFixed(1)+' seconds':n+' '+(n===1?({KOs:'KO',points:'point',pies:'pie'})[UNIT[mode]]||UNIT[mode]:UNIT[mode]||'points');
  const plural=(n,one,many=one+'s')=>n===1?one:many,count=(n,one,many)=>n+' '+plural(n,one,many);

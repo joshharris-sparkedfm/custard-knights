@@ -116,7 +116,7 @@ test('the host’s verdict beats anything this screen would work out for itself'
 });
 test('a finished race keeps the winner’s real time on the guest’s screen',()=>{
  const m=match('race',[{...hugo,laps:3,cp:3},{...greta,laps:3,cp:3}],h=>{Object.assign(h.G.ents[1],{laps:4,cp:0,finished:h.G.clock});});for(const w of m.wire)m.g.send(w);
- const mark=JSON.parse(m.g.c.localStorage.store['ck-ledger-1']).best.race.mark;assert.ok(Math.abs(mark-m.h.G.ents[1].finished)<.06,'the ledger wrote '+mark);
+ const mark=JSON.parse(m.g.c.localStorage.store['ck-ledger-1']).best['race:7'].mark;assert.ok(Math.abs(mark-m.h.G.ents[1].finished)<.06,'the ledger wrote '+mark);
  const old=match('race',[{...hugo,laps:3,cp:3},{...greta,laps:3,cp:3}],h=>{Object.assign(h.G.ents[1],{laps:4,cp:0,finished:h.G.clock});}),{seq,...bare}=old.wire[0],{final,...end}=old.wire[1];old.g.send(bare);old.g.send(end);
- assert.ok(JSON.parse(old.g.c.localStorage.store['ck-ledger-1']).best.race.mark>50,'nor does an older host make it one second');
+ assert.ok(JSON.parse(old.g.c.localStorage.store['ck-ledger-1']).best['race:7'].mark>50,'nor does an older host make it one second');
 });

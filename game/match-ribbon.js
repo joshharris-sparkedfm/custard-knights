@@ -8,7 +8,7 @@ function orders(g,me){
  const solo=me&&!me.dead,mode=g.mode;
  if(mode==='race'){
   const gate=g.cps?.[me?.cp];
-  return !solo||me.finished?['Four laps · Peck to shove']:['Lap '+Math.min(4,me.laps+1)+' / 4   ·   Gate '+(me.cp+1),gate];
+  return !solo||me.finished?['Seven laps · Peck to shove']:['Lap '+Math.min(7,me.laps+1)+' / 7   ·   Gate '+(me.cp+1),gate];
  }
  if(mode==='flags'){
   if(!solo)return ['Hold flags · First to 100'];
@@ -18,12 +18,12 @@ function orders(g,me){
   return next?[(next.contested?'Contest ':'Take ')+next.name+'   ·   First to 100',next]:['Defend all three flags'];
  }
  if(mode==='heist'){
-  if(!solo)return ['Steal three pies'];
+  if(!solo)return ['Steal five pies'];
   const own=g.pies?.find(p=>p.team===me.team),other=g.pies?.find(p=>p.team!==me.team);
-  if(!own||!other)return ['Steal three pies'];
+  if(!own||!other)return ['Steal five pies'];
   if(me.carry&&own.home)return ['Score at your base',{x:own.hx,y:own.hy}];
   if(!own.home)return [own.carrier?'Stop their carrier':'Recover your pie',own.carrier||own];
-  return other.carrier?['Protect your carrier',other.carrier]:['Steal their pie   ·   First to 3',other];
+  return other.carrier?['Protect your carrier',other.carrier]:['Steal their pie   ·   First to 5',other];
  }
  if(mode==='hotpie'){
   const holder=g.hot?.holder;
@@ -152,7 +152,7 @@ function paint(c,g,api){
   }
  }else{
   text(hot?'FUSE':lives?'SURVIVAL':race?'RACE':'TIME',455,27,18,hot?red:gold,'center',135,true);
-  text(lives?g.ents.filter(p=>!p.chick).length+' LEFT':race?'4 LAPS':g.mode==='kotp'?'FIRST TO 60':'KNOCKOUTS',763,27,18,gold,'center',143,true);
+  text(lives?g.ents.filter(p=>!p.chick).length+' LEFT':race?'7 LAPS':g.mode==='kotp'?'FIRST TO 60':'KNOCKOUTS',763,27,18,gold,'center',143,true);
   const ranked=g.ents.slice().sort(race?raceRank:lives?(a,b)=>Number(a.chick)-Number(b.chick)||b.lives-a.lives||(g.mode==='hotpie'&&a.chick?(b.outAt||0)-(a.outAt||0):0)||b.score-a.score:(a,b)=>b.score-a.score||(a.deaths||0)-(b.deaths||0));
   // Four on one sofa and a bot in front: the leader has the top row and the four share two more.
   const top=rows(ranked,mine),pairs=top.length>4,step=top.length>3&&!pairs?16:21,px=top.length>3&&!pairs?15:18,high=step-2;
@@ -162,7 +162,7 @@ function paint(c,g,api){
     const x=i%2?884:1011;
     box(x,y-high/2+.5,123,high,'#e8a04026');box(x,y-high/2+.5,3,high,gold);
     text((ranked.indexOf(p)+1)+'. P'+p.human,x+10,y,px,tint,'left',52,true);
-    text(lives?(p.chick?'OUT':p.lives+(p.lives===1?' life':' lives')):race?(p.finished?'Done':'Lap '+Math.min(4,p.laps+1)):String(p.score),x+117,y,px,tint,'right',50);
+    text(lives?(p.chick?'OUT':p.lives+(p.lives===1?' life':' lives')):race?(p.finished?'Done':'Lap '+Math.min(7,p.laps+1)):String(p.score),x+117,y,px,tint,'right',50);
     return;
    }
    if(mine(p)){
@@ -170,7 +170,7 @@ function paint(c,g,api){
    }
    const label=mine(p)?(me?'YOU':'P'+p.human)+(p.name==='You'||p.name==='Player '+p.human?'':'   '+p.name):p.name;
    text((ranked.indexOf(p)+1)+'. '+label,894,y,px,tint,'left',166,true);
-   text(lives?(p.chick?'OUT':p.lives+(p.lives===1?' life':' lives')):race?(p.finished?'Done':'Lap '+Math.min(4,p.laps+1)):String(p.score),1128,y,px,tint,'right',64);
+   text(lives?(p.chick?'OUT':p.lives+(p.lives===1?' life':' lives')):race?(p.finished?'Done':'Lap '+Math.min(7,p.laps+1)):String(p.score),1128,y,px,tint,'right',64);
   });
  }
  c.save();

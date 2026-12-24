@@ -8,7 +8,7 @@ test('a best is only ever raised, and a near miss says how near',()=>{
 });
 test('a race best is the fastest time',()=>{
  let r=L.apply(null,round({mode:'race',players:[{name:'You',mark:61.24}]}));r=L.apply(r.table,round({mode:'race',players:[{name:'You',mark:70}]}));
- assert.equal(r.table.best.race.mark,61.24);assert.match(r.news.text,/61\.2 seconds\. 8\.8 seconds off/);
+ assert.equal(r.table.best[L.slot('race')].mark,61.24);assert.match(r.news.text,/61\.2 seconds\. 8\.8 seconds off/);
  assert.equal(L.apply(r.table,round({mode:'race',players:[{name:'You',mark:58}]})).news.beaten,true);
 });
 test('short and long matches keep separate bests',()=>{

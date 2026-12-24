@@ -66,6 +66,18 @@ test('a card saved by an older copy that nobody can use any more is dealt again 
   a.ok(!s.changedCrew);a.equal(table.length,3);for(const id of table)a.ok(P.allowed(s,P.byId[id]),id);if(same)a.deepEqual(table,ids);else a.ok(!table.includes('apron'));a.ok(P.take(s,table[0]));
  }
 });
+test('a run saved before the update never shows a dish this device has not opened',()=>{
+ // The checker found this one: Beta 148 dealt the table without knowing what was still shut. 26 of 220 real saves had a card nobody could take.
+ const open=()=>kitchen({players:1,helpers:3,build:true,seed:81}),K=open();K.G.roundId='8c6c637a-130a-4d73-b79b-fa1cee3df19a';
+ for(const [ids,shut,same] of [[['boing','gas','kettle'],['sherb','kettle','lucky'],false],[['boing','gas','crois'],['sherb','kettle','lucky'],true],[['boing','gas','kettle'],[],true]]){
+  Object.assign(K.s,{wave:4,completed:3,helpers:3,picks:{2:'wood',3:'wood'},offer:{wave:4,ids}});const next=open().G,run=W.unpack(W.pack(K.G));a.ok(run);W.resume(next,run,shut);
+  const s=next.horde,table=plain(P.table(s));a.equal(table.length,3);for(const id of table){a.ok(!shut.includes(id),id+' is still shut');a.ok(P.allowed(s,P.byId[id]),id);}
+  a.ok(P.take(s,table[0]),'and the first card can be taken');
+  if(same)a.deepEqual(table,ids,'a table that works is never swapped');
+ }
+ // And the page hands the list over before the save is looked at, not three lines later.
+ a.match(require('node:fs').readFileSync(require('node:path').join(__dirname,'../index.html'),'utf8'),/CKWatch\.resume\(G,checkpoint,CKCookbook\.shut\(\)\)/);
+});
 test('Buttered heels says what its second level does',()=>{
  const lasts=n=>{const K=kitchen({ids:Array(n).fill('slick')}).at(500,440).run(.05);K.dash(1);const q=K.s.larder.floor.filter(q=>q.kind==='slick');return {n:q.length,r:q[0].r,max:q[0].max}},one=lasts(1),two=lasts(2);
  a.equal(two.n,one.n);a.equal(two.r,one.r);a.ok(two.max>one.max*1.4);a.doesNotMatch(P.byId.slick.say[1],/[Ll]onger slicks/);a.match(P.byId.slick.say[1],/last/);

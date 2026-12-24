@@ -143,9 +143,10 @@ function unpack(raw,paid=[]){
   return {id:data.id,crew:data.crew,...(data.counted?{counted:data.counted}:null),state:s};
  }catch{return null}
 }
-function resume(g,checkpoint){
+// shut: the dishes this device has not opened yet. A save does not know, and an older copy of the game dealt some of them.
+function resume(g,checkpoint,shut){
  ownCapes(g);
- const s=g.horde=checkpoint.state;g.roundId=checkpoint.id;
+ const s=g.horde=checkpoint.state;g.roundId=checkpoint.id;if(shut)s.shut=shut;
  if(g.ents.every((e,i)=>(e.human||0)===checkpoint.crew[i][0])){
   g.ents.forEach((e,i)=>{const [,score,work,deaths]=checkpoint.crew[i];Object.assign(e,{score,work,deaths});if(checkpoint.counted)e.hensCounted=checkpoint.counted[i]});
  }else{

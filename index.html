@@ -6964,7 +6964,7 @@ function start(watch=false,checkpoint=null,replaceId=null,spice=cfg.spice){ cons
   finally{Object.assign(cfg,saved);}
   CKWatch.reset(G,new URLSearchParams(location.search).has('qa')?136:undefined,checkpoint?checkpoint.state.kitchen:watchKitchen);
   watchKitchen=G.horde.kitchen;CKKitchenMenu.remember(watchKitchen);CKKitchenArt.load(watchKitchen);
-  if(checkpoint){CKWatch.resume(G,checkpoint);G.horde.saved=true;}
+  if(checkpoint){CKWatch.resume(G,checkpoint,CKCookbook.shut());G.horde.saved=true;}
   // The first watch is dealt the same for everybody. After that each one is different.
   else{G.horde.cast=1;G.horde.spice=spice;if(CKWatchRecords.read(localStorage).watches)CKHorde.menu(G.horde);else G.firstWatch=true;}
   G.horde.shut=CKCookbook.shut();

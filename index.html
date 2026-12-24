@@ -1897,6 +1897,7 @@ function storyInput(inp){
 }
 const windUp=e=>e.human?1:bigLevel().slow,bigLevel=()=>CKBigSwing.levels[String(G.diff.label).toLowerCase()]||CKBigSwing.levels.medium;
 const bigReach=e=>reach(e)*SWINGS.heavy.reachM*COMBAT.reachBonus;
+const sinceFull=e=>G.clock-(e.fullAt??-9);
 // Your own is loud. A rival's is heard by whoever is near enough to be hit by it.
 function bigNoise(e,k){
  const near=e.human?1:G.ents.some(h=>h.human&&alive(h)&&!isAlly(e,h)&&Math.hypot(h.x-e.x,h.y-e.y)<230)?.6:0;
@@ -1916,7 +1917,7 @@ function bigSwing(e,what){
 function bigLanded(a,b,blow){
  G.stats.bigHits=(G.stats.bigHits||0)+1;
  const near=a.human||b.human?1:G.ents.some(h=>h.human&&alive(h)&&Math.hypot(h.x-b.x,h.y-b.y)<330)?.5:0;
- if(alive(b)){b.hitLock=Math.max(b.hitLock,CKBigSwing.MERCY);b.inv=Math.max(b.inv,CKBigSwing.MERCY);b.flung=.5;}
+ if(alive(b)){const rest=CKBigSwing.mercy(sinceFull(b));b.hitLock=Math.max(b.hitLock,rest);b.inv=Math.max(b.inv,rest);b.flung=.5;}
  G.decals.push({k:'splat',x:b.x,y:b.y+8,r:24,t:4});
  if(!near)return;
  const word=near===1||!(G.clock-G.bigWord<.8);if(word)G.bigWord=G.clock;
@@ -1960,7 +1961,8 @@ function doHit(a,el){
    else if(parryOk(b)){ a.combo=0; a.stun=.5; a.swing=0; a.charge=0; a.atkCd=.6; a.vx-=n.x*260; a.vy-=n.y*260; b.riposte=COMBAT.riposteTime; b.guard=Math.min(1.5,b.guard+.5); G.stats.parries++;productAction(b,'parry'); if(G.campaign&&ADVENTURE)ADVENTURE.event("parry",{id:b.id}); b.parries=(b.parries||0)+1; if(isMine(b)) G.stats.myParries=(G.stats.myParries||0)+1; sfx('parry'); shieldTouch(b,'parry'); pickupLabel(b,'PARRY','#91e8ff',.73); if(b.human||a.human) G.hitstop=Math.max(G.hitstop||0,.11); return; }
    else { a.combo=0; a.vx-=n.x*200; a.vy-=n.y*200; b.vx+=n.x*100; b.vy+=n.y*100; a.atkCd=.6; a.swing=Math.min(a.swing,.04); b.guard=Math.max(0,b.guard-.35); clang(b,(a.x+b.x)/2,(a.y+b.y)/2); return; }
   }
-  let dmg=big?CKBigSwing.hearts(big,b.hp,maxHp(b),guarded):S.dmg; if(dmg>0&&(a.fx.giant||isBoss(a)||a.fx.norr)) dmg=2;
+  const huge=!!(a.fx.giant||isBoss(a)||a.fx.norr);
+  let dmg=big?CKBigSwing.hearts(big,b.hp,maxHp(b),guarded,sinceFull(b),huge):S.dmg; if(!big&&dmg>0&&huge) dmg=2;
   const had=b.hp;
   hurt(b,a,dmg,{src:a.swingKind==='light'?'sword':a.swingKind,kb:big?big.kb:S.kb,stunT:big?.stun,blade:true}); a.hitLanded=true;
   if(big?.full&&(b.hp<had||b.dead))bigLanded(a,b,big); if(!G.practice&&isMine(a)&&hitsLanded<3){ hitsLanded++;
@@ -2491,6 +2493,7 @@ function update(dt){
   for(const k in e.fx){ if(k==='big')continue; e.fx[k]-=dt; if(e.fx[k]<=0){ delete e.fx[k]; if(e.lvl) delete e.lvl[k]; if(k==='shield') e.shieldN=0; } }
   if(e.fx.regen){ e.regenT=(e.regenT||0)+dt; if(e.regenT>=6){ e.regenT=0; if(e.hp<maxHp(e)){ e.hp++; floater(e.x,e.y-50,'+1',CUST); burst(e.x,e.y-10,8,[CUST,CREAM],160); sfx('potion'); } } }
   if(e.hp>maxHp(e)) e.hp=maxHp(e);
+  if(e.hp>=maxHp(e)) e.fullAt=G.clock;
   let inp=e.human&&!seatAway(e)?humanInput(e.human,e):G.horde?watchGame.bot(G,e):botInput(e,dt);if(e.human&&G.campaign&&ADVENTURE)inp=storyInput(inp);if(e.human&&isMine(e)&&!G.quietStory)productControls(e,inp);
   let {mx,my}=inp;
   if(mirror&&G.ev.owner!==e){mx=-mx;my=-my}

@@ -48,6 +48,20 @@ test('nobody is sent off from full health by one swing, whatever full health is'
  assert.equal(Big.hearts(Big.blow(Big.FULL),2,3,false),2,'a hurt one can go');
  const s=pair();tapBig(s);s.run(.5);assert.ok(!s.b.dead);
 });
+test('a quick cut and then a big one cannot finish somebody who had every heart a second ago',()=>{
+ for(const giant of [false,true]){
+  const s=pair();s.keys.KeyF=true;arena.update(STEP);s.keys.KeyF=false;until(s,()=>s.b.hp<3);const from=s.G.clock;assert.equal(s.b.hp,2);
+  if(giant)s.a.fx.giant=9;s.keys.KeyQ=true;s.run(.05);s.keys.KeyQ=false;s.b.x=s.a.x+64;until(s,()=>{s.b.x=s.a.x+64;s.b.y=s.a.y;s.b.vx=s.b.vy=0;return s.a.swing>0&&s.a.swingKind==='heavy'&&s.a.hitLanded;},1.2);
+  assert.ok(s.G.clock-from<1,'it landed '+(s.G.clock-from).toFixed(2)+' s after the first');assert.equal(s.b.hp,1,giant?'a giant did it':'');assert.ok(!s.b.dead);
+ }
+ // The same two blows with time between them do finish it, and so does a big one on the last heart.
+ for(const hp of [2,1]){const s=pair();s.b.hp=hp;s.b.fullAt=s.G.clock-1.2;tapBig(s);s.run(.4);assert.ok(s.b.dead,hp+' left');}
+});
+test('nobody at all can finish them inside a second of a big one from full health',()=>{
+ const s=pair();tapBig(s);until(s,()=>s.b.hp<3);const from=s.G.clock;let gone=null;assert.equal(s.b.hp,1);
+ s.run(1.6,t=>{s.b.x=s.a.x+50;s.b.y=s.a.y;s.keys.KeyF=Math.floor(t*30)%2===0;if(gone===null&&s.b.dead)gone=s.G.clock-from;});
+ assert.ok(gone!==null,'the test can see it happen');assert.ok(gone>=Big.FRESH-.04,'gone after '+gone.toFixed(2));
+});
 test('it breaks a shield and still takes one heart; a light swing takes none',()=>{
  const s=pair();s.keys.KeyL=s.keys.KeyH=false;const block=Controls.fresh().keyboard.kb2.block[0];
  press(s,'KeyQ',.4);s.keys[block]=true;s.run(.1);assert.ok(s.b.blocking);until(s,()=>s.b.hp<3,1);

@@ -6,7 +6,7 @@
  'use strict';
  const FULL=.35,HALF=.175;
  // Seconds. WIND is the whole warning a rival gets. HOLD is how long Swing is held before it starts.
- const WIND=.55,HOLD=.22,EARLY=.35,MERCY=.6,OPEN=.5;
+ const WIND=.55,HOLD=.22,EARLY=.35,MERCY=.6,OPEN=.5,FRESH=1;
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),fill=e=>clamp((e.charge||0)/FULL,0,1),ready=e=>(e.charge||0)>=FULL;
 
  /* ---------- winding up ---------- */
@@ -40,10 +40,13 @@
   half:Object.freeze({full:false,dmg:1,kb:820,stun:.2,push:0})
  };
  const blow=charge=>charge>=FULL?blows.full:blows.half;
- // A shield takes one of the two hearts with it. Nobody is ever sent off from full health.
- function hearts(b,hp,most,guarded){
-  const n=guarded?1:b.dmg;return hp>=most&&hp>1?Math.min(n,hp-1):n;
+ // A shield takes one of the two hearts with it. Nobody is ever sent off from full health, nor by a quick cut
+ // and then a big one: whoever had every heart a second ago keeps the last. since: how long ago that was.
+ function hearts(b,hp,most,guarded,since=Infinity,giant=false){
+  const n=giant?2:guarded?1:b.dmg;return (hp>=most||since<FRESH)&&hp>1?Math.min(n,hp-1):n;
  }
+ // How long they are left alone afterwards. Straight from full health, it is the rest of that second.
+ const mercy=since=>Math.max(MERCY,FRESH-since);
 
  /* ---------- rivals ---------- */
  // go: how often one is tried, each time a rival thinks. slow: how long they take over it. wait: how long they
@@ -101,5 +104,5 @@
   c.lineJoin='round';star(r,.26);c.strokeStyle=INK;c.lineWidth=5;c.stroke();c.fillStyle='#ffd23c';c.fill();star(r*.62,.3);c.fillStyle='#fffdf0';c.fill();
   c.restore();
  }
- return Object.freeze({FULL,HALF,WIND,HOLD,EARLY,MERCY,OPEN,levels,fill,ready,press,step,drop,blow,hearts,wind,spot,floor,glint});
+ return Object.freeze({FULL,HALF,WIND,HOLD,EARLY,MERCY,OPEN,FRESH,levels,fill,ready,press,step,drop,blow,hearts,mercy,wind,spot,floor,glint});
 });

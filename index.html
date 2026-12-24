@@ -2082,7 +2082,32 @@ function explode(x,y,R,owner,o={}){
  const c0=tcol(x-R),c1=tcol(x+R),r0=trow(y-R),r1=trow(y+R);
  for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++){ const p=centerOf(c,r); if(Math.hypot(p.x-x,p.y-y)<R+10) hitCrate(c,r,3); }
 }
-function respawn(e){ const p=G.horde?CKWatch.respawn(G,e):spawnPointFor(e); Object.assign(e,{x:p.x,y:p.y,vx:0,vy:0,hp:3,dead:false,falling:0,inv:2,protect:2,fx:{},lvl:{},shieldN:0,regenT:0,hot:false,slip:0,swing:0,dashT:0,dashAtkT:0,landingBlade:false,waitForTrigger:false,wpn:null,weaponLevels:{},lastHit:null,portalCd:0,spot:e.human?1.6:0,spawnAt:G.clock,stun:0,hitLock:0,guard:1.5,guardLock:0,charge:0,holdT:0,combo:0,riposte:0}); dust(e.x,e.y+10,10); fxRing(e.x,e.y,50,TEAL,.5);
+// Mabel puts her cards down on the floor. Anybody already there, or coming back to life there, hops off to the nearest clear bit.
+const dishes=()=>G.horde?.phase==='build'?CKHorde.recipes(G.horde).filter(r=>r.w):[];
+function besideDishes(e,p=e){
+ const s=G.horde,cards=dishes();
+ // From the plume to the boots: a head over the words is as bad as feet.
+ const on=(x,y)=>cards.some(r=>Math.abs(r.x-x)<r.w/2+30&&y>r.y-r.h/2-22&&y<r.y+r.h/2+88);
+ if(!on(p.x,p.y))return p;
+ const things=[s.oven,s.bell,CKHorde.logs(s),...s.sites],others=G.ents.filter(o=>o!==e&&!o.dead).map(o=>o.hop||o);
+ let best=p,far=1e9;
+ for(let y=OY+T*2;y<=H-T*2;y+=8)for(let x=T*2;x<=W-T*2;x+=8){
+  const d=Math.hypot(x-p.x,y-p.y);
+  if(d>=far||on(x,y)||solid(tcol(x),trow(y))||things.some(q=>Math.abs(q.x-x)<72&&Math.abs(q.y-y)<58)||others.some(o=>Math.hypot(o.x-x,o.y-y)<54))continue;
+  best={x,y};far=d;
+ }
+ return best;
+}
+function hopOffDishes(dt){
+ const out=dishes().length>0;
+ if(out&&!G.dishes)for(const e of G.ents)if(alive(e)){const p=besideDishes(e);if(p!==e){e.hop={...p,t:.2};if(isMine(e))sfx('dash');}}
+ G.dishes=out;
+ for(const e of G.ents)if(e.hop){
+  const k=Math.min(1,dt/e.hop.t);e.x+=(e.hop.x-e.x)*k;e.y+=(e.hop.y-e.y)*k;e.vx=e.vy=0;e.hop.t-=dt;
+  if(k===1){delete e.hop;fxRing(e.x,e.y+8,34,CREAM,.3);}
+ }
+}
+function respawn(e){ const p=G.horde?besideDishes(e,CKWatch.respawn(G,e)):spawnPointFor(e); Object.assign(e,{x:p.x,y:p.y,vx:0,vy:0,hp:3,dead:false,falling:0,inv:2,protect:2,fx:{},lvl:{},shieldN:0,regenT:0,hot:false,slip:0,swing:0,dashT:0,dashAtkT:0,landingBlade:false,waitForTrigger:false,wpn:null,weaponLevels:{},lastHit:null,portalCd:0,spot:e.human?1.6:0,spawnAt:G.clock,stun:0,hitLock:0,guard:1.5,guardLock:0,charge:0,holdT:0,combo:0,riposte:0}); dust(e.x,e.y+10,10); fxRing(e.x,e.y,50,TEAL,.5);
  let ne=1e9; for(const o of G.ents) if(o!==e&&alive(o)&&!isAlly(o,e)) ne=Math.min(ne,Math.hypot(o.x-e.x,o.y-e.y)); logEv('respawn',{id:e.id,h:hb(e),x:Math.round(e.x),y:Math.round(e.y),ne:Math.round(ne)}); if(isMine(e)) tip('respawn','Crates can hide power-ups. Give them a whack.'); }
 function startFall(e){ if(G.rareEvent?.ownerId===e.id)endRareEvent();e.falling=.7; e.vx*=.15; e.vy*=.15; e.swing=0; if(e.human||Math.hypot(e.x-W/2,e.y-(OY+(H-OY)/2))<2000)sfx('fall'); if(!e.human&&Math.random()<.6) say(e,pick(['Nooooo','Wheee','Tell my mum…']),1); }
 
@@ -2755,7 +2780,7 @@ function update(dt){
  G.shake*=Math.pow(.02,dt);
  arenaTaps.clear();
  if(practice?.returns){practice.lesson.tick(dt);practiceRender();}
- if(G.horde)watchGame.step(G,dt);else if(G.campaign&&ADVENTURE)ADVENTURE.tick(dt);else updateMode(dt);
+ if(G.horde){watchGame.step(G,dt);hopOffDishes(dt);}else if(G.campaign&&ADVENTURE)ADVENTURE.tick(dt);else updateMode(dt);
  bonkFrame();
  if(!G.demo&&!G.over)heraldClock();
  if(!G.campaign&&!G.demo&&G.time<=0&&!G.over) endMatch();

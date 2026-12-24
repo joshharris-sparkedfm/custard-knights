@@ -71,3 +71,48 @@ test('the key card moves out from over the person it is for, and stays put for e
  const low=draw('me');assert.ok(low>600,'along the bottom');me.y=200;assert.equal(draw('me'),low,'it does not wander');
  me.y=low+20;const up=draw('me');assert.ok(Math.abs(up-me.y)>90,'out from over them');me.y=300;pal.y=up;assert.equal(draw('pal'),up,'a passing bot moves nothing');
 });
+
+/* ---------- 2. nobody stands on the dish cards ---------- */
+const kit=require('./pantry-kit.cjs'),KITCHENS=['bakehouse','hightea','shoulder'];
+// The moment before a break: one last hen, and everybody where the test wants them. Nobody presses anything.
+function lastHen(id,players,spots,seed=3){
+ const A=kit.page(),{world,cfg}=A,hands={};A.random(S.seeded(seed));Object.assign(cfg,{players,mode:'teams',map:'courtyard',teamSplit:false,arenaSize:'classic',bots:'full',diff:'normal'});
+ A.newGame(false);const G=A.G,H=world.CKHorde;world.CKWatch.reset(G,seed,id);const s=G.horde;H.menu(s,seed);s.wave=4;s.picks[4]='wood';assert.ok(H.start(s));s.hens.length=0;s.boss=null;s.pending=0;
+ world.__drive=n=>({mx:0,my:0,atk:false,dash:false,block:false,faceTo:null,...hands[n]});
+ G.ents.forEach((e,i)=>Object.assign(e,{x:spots[i][0],y:spots[i][1],vx:0,vy:0}));
+ const step=n=>{for(let i=0;i<n;i++)A.update(1/60);};
+ return {A,G,H,s,hands,step,cards:()=>H.recipes(s),out(){for(let i=0;i<200&&!H.recipes(s).length;i++)A.update(1/60);assert.ok(H.recipes(s).length>1,'the menu is out');}};
+}
+// From plume to boots, against the card.
+const under=(e,cards)=>cards.some(r=>Math.abs(r.x-e.x)<r.w/2+24&&e.y+10>r.y-r.h/2&&e.y-80<r.y+r.h/2);
+const shelves=(()=>{const K=kit.page().world.CKKitchens;return Object.fromEntries(KITCHENS.map(id=>[id,K.of(id).shelf||{x:652,y:244,gap:234,w:222,h:236}]));})();
+test('when the dishes come out nobody is left standing on one, in any kitchen, with one to four people',()=>{
+ for(const id of KITCHENS)for(let players=1;players<=4;players++)for(let seed=1;seed<=5;seed++){
+  const r=S.seeded(seed*31+players),at=shelves[id],K=lastHen(id,players,[0,1,2,3].map(()=>[at.x+(r()-.5)*(at.gap*2+at.w),at.y+(r()-.5)*at.h]),seed);
+  K.out();K.step(13);const all=K.G.ents,why=id+' '+players+' '+seed;
+  for(const e of all){assert.ok(!e.hop,why);if(e.human)assert.ok(!under(e,K.cards()),why+' at '+Math.round(e.x)+','+Math.round(e.y));}
+  const people=all.filter(e=>e.human);
+  for(const a of people)for(const b of all)if(a!==b)assert.ok(Math.hypot(a.x-b.x,a.y-b.y)>36,why+' two in one place');
+  for(const e of people)for(const p of [K.s.oven,K.s.bell,K.H.logs(K.s),...K.s.sites])assert.ok(Math.abs(e.x-p.x)>60||Math.abs(e.y-p.y)>45,why+' on the '+(p.kind||'oven'));
+ }
+});
+test('somebody already clear of the cards stays where they are, and nobody hops once the menu is down',()=>{
+ for(const id of KITCHENS){
+  const at=shelves[id],far=id==='shoulder'?[1000,250]:[640,id==='hightea'?520:560],K=lastHen(id,1,[far,far,far,far]);K.G.ents.length=1;K.out();K.step(20);const me=K.G.ents[0];
+  assert.deepEqual([me.x,me.y],far,id);
+  Object.assign(me,{x:K.cards()[0].x,y:K.cards()[0].y});K.step(20);assert.ok(under(me,K.cards()),'walking onto one is up to them');
+ }
+});
+test('coming back to life while the menu is down is never on a card',()=>{
+ for(const id of KITCHENS)for(let players=1;players<=4;players++){
+  const K=lastHen(id,players,[[300,400],[340,400],[380,400],[420,400]]),all=K.G.ents;all.forEach((e,i)=>{Object.assign(e,{dead:true,hp:0,deaths:1,respawn:.6+i*.1})});K.out();K.step(75);
+  for(const e of all.filter(e=>e.human)){assert.ok(!e.dead,id);assert.ok(!under(e,K.cards()),id+' '+players+' at '+e.x+','+e.y);for(const o of all)if(o!==e)assert.ok(Math.hypot(o.x-e.x,o.y-e.y)>36,id+' '+players);}
+ }
+});
+test('a dish is still one short walk and one swing away',()=>{
+ for(const id of KITCHENS){
+  const at=shelves[id],K=lastHen(id,1,[[at.x,at.y],[300,400],[340,400],[380,400]]);K.out();K.step(60);const me=K.G.ents.find(e=>e.human),card=K.cards()[0];
+  const gap=()=>[card.x-me.x,card.y-me.y];let t=0;for(;t<180&&(Math.abs(gap()[0])>90||Math.abs(gap()[1])>100);t++){const [x,y]=gap();K.hands[1]={mx:Math.abs(x)>60?Math.sign(x):0,my:Math.abs(y)>90?Math.sign(y):0};K.step(1);}
+  assert.ok(t<90,id+' took '+t);K.hands[1]={atk:true};K.step(3);K.hands[1]={};K.step(30);assert.ok(K.s.picks[K.s.wave],id);assert.equal(K.cards().length,0);
+ }
+});

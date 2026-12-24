@@ -390,7 +390,7 @@ whole('shoves on ice last three times as long, and the floor is only slippery th
 });
 whole('the page puts a knight back beside the oven of his own kitchen',()=>{
  for(const id of Z.IDS){const f=watch(id);for(const i of [0,1,2,3]){const p=f.W.respawn(f.g,{id:i});a.deepEqual([p.x,p.y],plain(f.K.respawn[i]));a.ok(far(p,f.s.oven)<230)}}
- const page=read('index.html');a.match(page,/const p=G\.horde\?CKWatch\.respawn\(G,e\)/);a.match(page,/watchGame\.push\(G\.horde,e\)/);a.match(page,/watchGame\.slick\(G\.horde\)/);
+ const page=read('index.html');a.match(page,/const p=G\.horde\?besideDishes\(e,CKWatch\.respawn\(G,e\)\)/);a.match(page,/watchGame\.push\(G\.horde,e\)/);a.match(page,/watchGame\.slick\(G\.horde\)/);
 });
 whole('a saved break comes back in the same kitchen, old saves are Bakehouse saves, and a strange one is refused',()=>{
  for(const id of Z.IDS){

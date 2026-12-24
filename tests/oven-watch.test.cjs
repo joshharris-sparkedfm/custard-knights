@@ -123,7 +123,8 @@ test('a paid defence still lands while a sword contact is cooling down',()=>{
 test('return restores the exact forecast and valid upgrades from a clean slate',()=>{
  const {g,s,p}=rehearsal('wall');
  g.roundId='12345678-1234-4567-8901-123456789012';
- s.phase='build';s.wave=6;rules.choose(s,0);s.wave=11;rules.choose(s,3);
+ const cook=(wave,id)=>{s.wave=wave;s.offer={wave,ids:[id]};assert.ok(rules.choose(s,rules.RECIPES.findIndex(r=>r.id===id)),id)};
+ s.phase='build';cook(6,'crust');cook(11,'brew');
  s.completed=14;s.wave=15;s.oven.hp=19;s.wood=4;p.hp=16;
  const raw=ctx.CKWatch.pack(g),save=ctx.CKWatch.unpack(raw);
  assert.ok(save);assert.equal(save.state.sites[0].hp,16);
@@ -132,8 +133,8 @@ test('return restores the exact forecast and valid upgrades from a clean slate',
  assert.equal(ctx.CKWatch.unpack(raw,[g.roundId]),null);
  assert.equal(ctx.CKWatch.unpack('not json'),null);
  assert.equal(ctx.CKWatch.unpack('x'.repeat(2049)),null);
- for(const bad of [{sites:[13]},{v:3},{id:'not an id'},{wave:-1},{books:['jam','brew']},
-  {books:['cream','brew']},{wood:-10},{crew:[1,2]},{seed:1.23},{oven:0}]){
+ for(const bad of [{sites:[13]},{v:3},{id:'not an id'},{wave:-1},{picks:',,,,crust,,,,,brew,,,brew'},{picks:',,,,crust,,,,,brew,,'},{picks:',,,,crust,,,,,custard,,,'},
+  {picks:',,,,,,,,,brew,,,'},{picks:7},{offer:['crust','crust']},{offer:['nonsense']},{offer:['a','b','c','d']},{wood:-10},{crew:[1,2]},{seed:1.23},{oven:0}]){
   assert.equal(ctx.CKWatch.unpack(JSON.stringify({...JSON.parse(raw),...bad})),null);
  }
 });
@@ -141,11 +142,13 @@ test('a saved break keeps the menu that run was dealt',()=>{
  for(const seed of [4,77,9001]){
   const {g,s}=rehearsal('wall');g.roundId='12345678-1234-4567-8901-123456789012';s.wave=1;s.phase='build';rules.menu(s,seed);
   s.wave=6;rules.choose(s,rules.recipes(s)[1].index);s.wave=11;rules.choose(s,rules.recipes(s)[1].index);s.completed=11;s.wave=12;
-  const raw=ctx.CKWatch.pack(g),save=ctx.CKWatch.unpack(raw);
-  assert.ok(save,'seed '+seed);assert.equal(save.state.menu.seed,s.menu.seed);assert.equal(save.state.picks[11],s.picks[11]);
+  const cards=rules.recipes(s).map(r=>r.id).join(),raw=ctx.CKWatch.pack(g),save=ctx.CKWatch.unpack(raw);
+  assert.ok(save,'seed '+seed);assert.equal(rules.recipes(save.state).map(r=>r.id).join(),cards);assert.equal(save.state.menu.seed,s.menu.seed);assert.equal(save.state.picks[11],s.picks[11]);
   for(let n=12;n<15;n++)assert.equal(rules.mood(save.state,n),rules.mood(s,n));
   assert.equal(ctx.CKWatch.unpack(JSON.stringify({...JSON.parse(raw),menu:-1})),null);
-  assert.equal(ctx.CKWatch.unpack(JSON.stringify({...JSON.parse(raw),menu:undefined})),null,'a book the taught watch never offers');
+  const early=JSON.parse(raw);early.picks='slick'+early.picks;
+  assert.ok(ctx.CKWatch.unpack(JSON.stringify(early)),'later watches serve before wave 2');
+  assert.equal(ctx.CKWatch.unpack(JSON.stringify({...early,menu:undefined})),null,'the taught watch never does');
  }
 });
 test('failed storage cannot block the next wave',()=>{

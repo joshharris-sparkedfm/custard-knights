@@ -740,6 +740,8 @@ select{font:inherit;font-weight:800;border:3px solid var(--ink);border-radius:12
         <div class="head"><h2>The King’s Ledger</h2><button class="btn" type="button" data-back>Back</button></div>
         <section class="leaf"><div id="ledgerSum"></div><h3>Personal bests</h3><ul id="ledgerBest"></ul></section>
         <section class="leaf"><h3>Scores to settle <small>you : them</small></h3><ul id="ledgerRivals"></ul><h3>Silly titles</h3><ul id="ledgerTitles"></ul><ul id="ledgerBare" aria-label="Titles still to win"></ul></section>
+        <section class="leaf"><h3>Mabel’s cookbook <small id="cookCount"></small></h3><p class="note">Every dish you have tried in the Horde. Good cooking brings a bigger flock.</p><ul id="cookTried" aria-label="Dishes tried"></ul><ul id="cookBare"></ul></section>
+        <section class="leaf"><h3>Specials <small id="cookMade"></small></h3><ul id="cookSpecials"></ul><h3>Still in the cupboard</h3><ul id="cookLocked"></ul></section>
       </div>
     </div>
   </div>
@@ -855,6 +857,7 @@ select{font:inherit;font-weight:800;border:3px solid var(--ink);border-radius:12
       <p id="pauseContext"></p>
       <p class="note" id="pauseNote" hidden>The online match continues. Controls on this <em data-here>PC</em> are paused.</p>
       <div class="row"><button id="resumeBtn" class="btn big" type="button">Resume</button><button id="pauseRestart" class="btn" type="button" hidden>Restart</button><button id="pauseSetup" class="btn" type="button" hidden>Change setup</button><button id="matchOptions" class="btn" type="button" hidden>Options</button><button id="practicePauseRetry" class="btn" type="button" hidden>Retry practice</button><button id="quitBtn" class="btn" type="button">Quit to menu</button></div>
+      <ul class="dishes" id="pauseDishes" aria-label="What Mabel has cooked you" hidden></ul>
       </div>
     </div>
   </div>
@@ -876,6 +879,7 @@ select{font:inherit;font-weight:800;border:3px solid var(--ink);border-radius:12
         <p class="note" id="endReward" hidden></p>
         <div id="nextUnlock" hidden><span></span><progress aria-label="Coins towards next unlock"></progress></div>
       </div>
+      <ul class="dishes" id="endDishes" aria-label="What Mabel cooked you" hidden></ul>
       <div id="firstFightRecognition" hidden>
         <p class="note">During that test round, could you tell which knight was yours? This is an optional self-report.</p>
         <div class="row"><button class="btn" type="button" data-recognition="recognised">Yes</button><button class="btn" type="button" data-recognition="not_recognised">No</button><button class="btn" type="button" data-recognition="unsure">Unsure</button><button class="btn" type="button" data-recognition="skipped">Skip</button></div>
@@ -940,17 +944,22 @@ select{font:inherit;font-weight:800;border:3px solid var(--ink);border-radius:12
 <script src="game/bot-wits.js"></script>
 <script src="game/big-swing.js"></script>
 <script src="game/weapons.js"></script>
+<script src="game/pantry-upgrades.js"></script>
 <script src="game/horde.js"></script>
 <script src="game/hen-attacks.js"></script>
 <script src="game/boss-acts.js"></script>
+<script src="game/pantry-powers.js"></script>
 <script src="game/oven-watch.js"></script>
+<script src="game/pantry-art.js"></script>
 <script src="game/watch-records.js"></script>
+<script src="game/cookbook.js"></script>
 <script src="game/cup.js"></script>
 <script src="game/cup-ui.js"></script>
 <link rel="stylesheet" href="game/mass-battle.css">
 <link rel="stylesheet" href="game/thumb-pad.css">
 <link rel="stylesheet" href="game/bonk.css">
 <link rel="stylesheet" href="game/ledger.css">
+<link rel="stylesheet" href="game/cookbook.css">
 <link rel="stylesheet" href="game/war-table.css">
 <script src="game/mass-battle.js"></script>
 <script src="game/mass-battle-wire.js"></script>
@@ -1400,10 +1409,10 @@ function newGame(demo,setup){ heraldStage.clear();heraldHush();heraldRead='';
 const isBoss=e=>G.ev&&G.ev.kind==='boss'&&G.ev.owner===e;
 const isChicken=e=>!!((G.ev&&G.ev.kind==='chicken'&&G.ev.owner!==e)||e.chick);
 const isAlly=(a,b)=>a===b||((isTeams(G.mode)||G.campaign)&&a.team===b.team);
-const maxHp=e=>e.campaignMaxHp||(isBoss(e)?8:3);
+const maxHp=e=>e.campaignMaxHp||(isBoss(e)?8:3)-(e.frail&&G.horde?1:0);
 const inPlay=e=>!e.chick;
 const alive=e=>!e.dead&&e.falling<=0;
-function sizeMul(e){let s=1; if(e.fx.steve)s*=1.3; if(e.fx.norr)s*=1.3; if(e.fx.giant)s*=1.65; if(isBoss(e))s*=1.9; if(G.ev&&G.ev.kind==='tiny'&&G.ev.owner!==e)s*=.6; return s}
+function sizeMul(e){let s=1; if(e.fx.steve)s*=1.3; if(e.fx.norr)s*=1.3; if(e.fx.giant)s*=1.65; if(e.grown&&G.horde)s*=1.38; if(isBoss(e))s*=1.9; if(G.ev&&G.ev.kind==='tiny'&&G.ev.owner!==e)s*=.6; return s}
 const reach=e=>(COMBAT.reach+(e.fx.big?26*Math.max(1,(e.lvl&&e.lvl.big)||1):0))*sizeMul(e)*(e.fx.steve?1.3:1);
 function speedOf(e){let s=COMBAT.speed; if(!e.human)s*=G.diff.speed; if(e.fx.steve)s*=1.45; if(e.fx.norr)s*=1.15; if(e.hot)s*=1.18; if(e.fx.speed)s*=[1,1.4,1.6,1.8][Math.min(3,(e.lvl&&e.lvl.speed)||1)]; if(e.fx.giant)s*=.9; if(isBoss(e))s*=.85; if(isChicken(e))s*=1.15; if(G.ev&&G.ev.kind==='disco')s*=1.5; s*=COMBAT.pace(e.swing>0,e.blocking,e.charge>0); if(e.carry)s*=.8; return s}
 function say(e,text,t=2.2){ G.bubbles=G.bubbles.filter(b=>b.e!==e); G.bubbles.push({e,text,t,max:t}); }
@@ -1890,7 +1899,7 @@ const watchGame=CKWatch.install({
  counter:counterStrike,riposteTime:COMBAT.riposteTime,
  cut:e=>COMBAT.landCut(e,G.clock),finishPush:COMBAT.finishPush,
  alive,angle:angDiff,sound:sfx,music:cueMusic,blocks:blockedFrom,block:clang,parry:parryOk,damage:hurt,finish:endMatch,
- spark:watchSpark,pluck:watchPluck,float:floater,felled:e=>heraldNote(null,e),saveBreak:CKWatch.remember,saveLessons:CKWatch.jot,note:logEv,
+ spark:watchSpark,pluck:watchPluck,float:floater,felled:e=>heraldNote(null,e),picked:d=>CKCookbook.note(d),saveBreak:CKWatch.remember,saveLessons:CKWatch.jot,note:logEv,
  thud:(x,y,r)=>{G.shake=Math.max(G.shake,17);dust(x-r*.6,y,8);dust(x+r*.6,y,8);burst(x,y,20,['#7b3a16','#a75a24','#ffd59a'],330);},
  serve:(x,y)=>{G.shake=Math.max(G.shake,16);sfx('ko');burst(x,y-20,40,['#f28a26','#f7bf54','#7b3a16','#8fb04a'],430);fxRing(x,y,120,'#ffd59a',.5);},
  cheer:(b,line)=>{G.shake=Math.max(G.shake,17);sfx('ko');burst(b.x,b.y-24,46,[CUST,CREAM,TOM,'#8fd3ff'],480);fxRing(b.x,b.y,140,'#ffd59a',.6);if(SET.herald!==false)heraldSay(line);for(const e of G.ents)if(alive(e))say(e,pick(['Huzzah!','Get in!','Who is next?','Tea break!']),1.6);},
@@ -2550,6 +2559,7 @@ function update(dt){
   else if(inp.dash||e.dashT>0)e.atkBuf=Math.min(.2,e.atkBuf||0);
   if((inp.atk||inp.heavy)&&!e.waitForTrigger) e.holdT+=dt; else e.holdT=0;
   if(inp.dash) e.dashBuf=.15; else if(e.dashBuf>0) e.dashBuf-=dt;
+  if(e.grown&&G.horde)e.dashBuf=0; // Third helpings. See pantry-powers.js.
   if(e.dashBuf>0&&e.dashCd<=0&&e.slip<=0&&e.stun<=0){ e.dashBuf=0; CKBigSwing.drop(e); const dl=Math.hypot(mx,my); const dx=dl>.1?mx/dl:Math.cos(e.face), dy=dl>.1?my/dl:Math.sin(e.face); e.vx=dx*COMBAT.dashSpeed;e.vy=dy*COMBAT.dashSpeed;e.dashT=COMBAT.dashTime;e.dashCd=COMBAT.dashCooldown;e.blocking=false; if(!e.fx.ghost)dust(e.x,e.y+12,8); if(e.human)sfx('dash'); G.stats.dashes++;noteHabit(e,'dashes');if(G.practice&&e.human)practiceAction('dash'); }
   const canAct=!isChicken(e)&&e.slip<=0&&e.stun<=0&&!e.carry;
   let big='';
@@ -5193,7 +5203,7 @@ function draw(){
  // walls, crates and knights row by row so things stand behind walls properly
  const benches=G.horde?CKWatch.props(G):[];
  // A pie press is a floor hazard. Keep hen feet and defenders above it.
- if(G.horde)CKWatch.paintFloor(ctx,G,SET.flash&&SET.shake?G.clock:0);
+ if(G.horde)CKWatch.paintFloor(ctx,G,SET.flash&&SET.shake?G.clock:0,11/scale);
  for(const p of benches)if(p.kind==='trap')CKWatch.paintProp(ctx,G,p,SET.flash&&SET.shake?G.clock:0);
  const cast=G.ents.filter(e=>!e.dead);
  const kitchen=G.horde?CKWatch.kitchen(G,SET.flash&&SET.shake?G.clock:0):[];
@@ -5228,7 +5238,7 @@ function draw(){
  dusk=1;grounded=false;
  if(showDepth)CKArmour.endFight();
  drawGlints(inShot);
- if(G.horde){CKWatch.paintShots(ctx,G,!!SET.flash&&!!SET.shake);CKWatch.paintOffers(ctx,G,11/scale);}
+ if(G.horde){CKWatch.paintShots(ctx,G,!!SET.flash&&!!SET.shake);CKWatch.paintOffers(ctx,G,11/scale,SET.flash&&SET.shake?G.clock:0);}
  if(G.campaign&&ADVENTURE)ADVENTURE.drawForeground(ctx);
  for(const b of G.bees) drawBees(b); for(const c of G.flock) drawFlockChicken(c);
  for(const raw of G.proj){
@@ -6055,9 +6065,10 @@ function chooseWatch(couch){
  $('warmOven').textContent=s.oven.hp+' / '+s.oven.max;$('warmWood').textContent=s.wood;
  $('warmWorks').textContent=s.sites.filter(p=>p.hp>0).length+' / '+s.sites.length;
  $('warmRecap').textContent=CKWatch.briefing(s);
- const learned=CKHorde.RECIPES.filter(r=>Object.values(s.picks).includes(r.id));
- $('warmBooks').textContent=CKHorde.recipes(s).length?'Mabel has two recipes for you to choose from.':learned.map(r=>r.name).join(' · ');
- $('warmBooks').hidden=!$('warmBooks').textContent;
+ const offers=CKHorde.recipes(s).length;
+ $('warmBooks').textContent=offers?'Mabel has '+[0,'one dish','two dishes','three dishes'][offers]+' for you to choose from. ':'';
+ CKCookbook.row($('warmBooks'),s);
+ $('warmBooks').hidden=!$('warmBooks').childNodes.length;
  $('warmResume').textContent='Return to wave '+s.wave+(s.spice?' · '+CKHorde.spice(s).name:'');
  $('warmResume').onclick=()=>launchWatch(couch,checkpoint);
  // Never turn the button under a finger into a destructive action.
@@ -6389,11 +6400,11 @@ function prepareHonours(result){
  const mode=s?'Oven Watch'+(s.spice?' · '+CKHorde.spice(s).name:''):practice?'Practice':G.campaign?'Story':MODES[G.mode]?.name||'Quick Brawl';
  const place=s?(s.night?'The Long Night · Wave '+s.wave:'Wave '+s.wave+' of 15'):G.map?.name;
  $(result?'endPlace':'pausePlace').textContent=[mode,place].filter(Boolean).join(' · ');
+ CKCookbook.list($(result?'endDishes':'pauseDishes'),s);
  if(!result){
   const status=people.map(e=>G.mode==='race'?some(e.laps,'lap'):LIVES_MODES.has(G.mode)?e.lives+(e.lives===1?' life':' lives'):e.score).join(' / ');
   const score=G.mode==='race'||LIVES_MODES.has(G.mode)?status:(people.length>1?'Local scores ':'Score ')+status;
   $('pauseContext').textContent=s?(s.phase==='build'?'Prepare the defences':'Hold the line')+' · Oven '+s.oven.hp+' / '+s.oven.max+
-    CKHorde.RECIPES.filter(r=>Object.values(s.picks).includes(r.id)).map(r=>' · '+r.name).join('')+
     (s.saved?' · Saved before wave '+s.wave:s.saved===false?' · Could not save this wave':' · Saves after wave 1'):
    G.campaign?'Custard Knights':practice?'Training ground':[MODES[G.mode]?.desc,people.length?score:''].filter(Boolean).join('  ');
  }else{
@@ -6736,6 +6747,7 @@ function start(watch=false,checkpoint=null,replaceId=null,spice=cfg.spice){ cons
   if(checkpoint){CKWatch.resume(G,checkpoint);G.horde.saved=true;}
   // The first watch is dealt the same for everybody. After that each one is different.
   else{G.horde.spice=spice;if(CKWatchRecords.read(localStorage).watches)CKHorde.menu(G.horde);}
+  G.horde.shut=CKCookbook.shut();
   G.horde.best=watchMark(cfg.players,G.horde.spice);
   if(!checkpoint&&replaceId)CKWatch.clear(replaceId);
   drawBg();cueMusic('bakery');
@@ -6861,6 +6873,7 @@ function openLedger(){
   seal.style.setProperty('--x',i%8);seal.style.setProperty('--y',(i>>3)+(n?0:3));seal.style.setProperty('--turn',(i*37%19-9)+'deg');li.append(seal);
   if(n){const b=make('b','',x.name);if(n>1)b.append(make('small','',' ×'+n));li.append(b);}return li;});
  $('ledgerTitles').replaceChildren(...seals.filter(li=>li.children[1]));$('ledgerBare').replaceChildren(...seals.filter(li=>!li.children[1]));
+ CKCookbook.page();
  showScreen('ledger');
 }
 // What the host settled at the whistle, down to the silly titles and the replay.
@@ -6986,7 +6999,7 @@ function stayForNight(){
  Object.assign(G,{roundId:crypto.randomUUID(),over:false,rewarded:false,winners:[]});
  s.record=null;s.best=watchMark(G.ents.filter(e=>e.human).length,s.spice);
  for(const e of G.ents){if(!alive(e))respawn(e);e.hp=3;if(isMine(e))e.spot=2.6;}
- s.saved=CKWatch.remember(G);s.message='The door opens again. Pick a recipe and hold on.';s.show=5;
+ s.saved=CKWatch.remember(G);s.message='The door opens again. Pick a dish and hold on.';s.show=5;
  showScreen(null);paused=false;$('pauseBtn').hidden=false;showTouch(true);cueMusic('bakery');sfx('unlock');productArenaStart();
 }
 $('nightBtn').onclick=stayForNight;

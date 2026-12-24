@@ -99,9 +99,9 @@ test('Story chapters, spoons and tries reach the ledger page, old saves included
  for(const bad of [undefined,null,{},{results:null},{results:{banquet:null,guard:{spoons:'yes',attempts:-4}}}])assert.deepEqual(L.story(bad),{done:0,spoons:0,tries:0});
  const page=require('node:fs').readFileSync(require('node:path').join(__dirname,'../index.html'),'utf8').replaceAll('\r','');
  const node=()=>({kids:[],get children(){return this.kids},append(...k){this.kids.push(...k)},replaceChildren(...k){this.kids=k},style:{setProperty(){}},get words(){return [this.textContent,...this.kids.map(k=>k.words)].filter(Boolean).join(' ')}}),boxes={};
- const start=page.indexOf('function openLedger('),run=new Function('$','document','localStorage','CKLedger','CKWatchRecords','CKHorde','CKAwards','CKCampaign','MODES','MAPS','ADVENTURE','showScreen','rivalFace',page.slice(start,page.indexOf('\n}',start)+2)+'\nopenLedger();');
+ const start=page.indexOf('function openLedger('),run=new Function('$','document','localStorage','CKLedger','CKWatchRecords','CKHorde','CKAwards','CKCampaign','CKCookbook','MODES','MAPS','ADVENTURE','showScreen','rivalFace',page.slice(start,page.indexOf('\n}',start)+2)+'\nopenLedger();');
  const kept={},storage={getItem:k=>kept[k]??null,setItem(){throw Error('opening the ledger must not write')}};kept[L.KEY]=JSON.stringify(L.apply(L.apply(null,round()).table,round({players:[{name:'You',mark:2}]})).table);
- run(id=>boxes[id]??=node(),{createElement:node},storage,L,{read:()=>({}),rows:()=>[{wave:0}]},{SPICES:[{name:'Mild'},{name:'Hot'},{name:'Extra hot'}]},A,C,{ffa:{name:'Free-for-all'}},{courtyard:1},{campaign:{save}},()=>{},()=>node);
+ run(id=>boxes[id]??=node(),{createElement:node},storage,L,{read:()=>({}),rows:()=>[{wave:0}]},{SPICES:[{name:'Mild'},{name:'Hot'},{name:'Extra hot'}]},A,C,{page(){}},{ffa:{name:'Free-for-all'}},{courtyard:1},{campaign:{save}},()=>{},()=>node);
  assert.ok(boxes.ledgerBest.kids.some(r=>r.words==='Story 2/8 chapters 3 spoons'),boxes.ledgerBest.words);
  assert.match(boxes.ledgerSum.words,/^8 rounds 3 wins /);
 });

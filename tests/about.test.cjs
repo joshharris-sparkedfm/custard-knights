@@ -130,6 +130,7 @@ test('the list has every key the game keeps, read from the code itself',()=>{
   const s=read(f);if(/(local|session)Storage\.clear\(/.test(s))odd.push(f+' clears the whole store');
   for(const m of s.matchAll(/(?:get|set|remove)Item(?:\(|',)\s*([^,)]+)/g)){const arg=m[1].trim();if(arg[0]==="'")used.add(arg.match(/'([^']+)'/)[1]);else if(!/^(k|key|saveKey|CONSENT|[A-Z]+|CK\w+\.KEY|n===1\?'ck-name':'ck-name'\+n|wardWho===1\?'ck-name':'ck-name'\+wardWho)$/.test(arg))odd.push(f+' '+arg);}
   for(const m of s.matchAll(/\b(?:[A-Z][A-Z_]*|saveKey)\s*=\s*'(ck[-.][^']+)'/g))used.add(m[1]);
+  for(const m of s.matchAll(/\bshelves=\{([^}]+)\}/g))for(const k of m[1].match(/ck[-.][\w.-]+/g))used.add(k);
   for(const m of s.matchAll(/\bbackupKeys=\[([^\]]+)\]/g))for(const k of m[1].match(/ck[-.][\w.-]+/g))used.add(k);
   if(/CONSENT=KEY\+'\.consent'/.test(s))used.add(s.match(/KEY='([^']+)'/)[1]+'.consent');
  }

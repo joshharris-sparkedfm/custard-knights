@@ -45,7 +45,6 @@ function reset(g,seed=Math.floor(Math.random()*4294967296),id){
 }
 // Store only the start of the build break, before anybody spends wood.
 // Rebuild every other object (including input seats and controllers) on return.
-const saveKey='ck-oven-watch-1';
 function pack(g){
  const s=g.horde;
  if(!s||s.phase!=='build'||s.wave<2||s.completed!==s.wave-1)return null;
@@ -156,27 +155,39 @@ function resume(g,checkpoint){
  // Come back facing the menu, not stood on it.
  if(rules.logs(s))for(const e of g.ents)if(e.human&&e.y<470)e.y=470;
 }
-function read(paid){
- try{return unpack(root.localStorage.getItem(saveKey),paid)}catch{return null}
+// Every kitchen keeps a run of its own, so trying another one never wipes the last. What is in a save says whose it is, not the
+// shelf it was found on, because older copies of the game put everything on the first.
+const saveKey='ck-oven-watch-1',shelves={bakehouse:saveKey,hightea:'ck-oven-watch-2',shoulder:'ck-oven-watch-3'},shelf=s=>shelves[s.kitchen]||saveKey;
+function saved(paid){
+ const found={};
+ for(const key of Object.values(shelves))try{
+  const raw=root.localStorage.getItem(key),run=unpack(raw,paid);if(!run)continue;
+  const at=Number(JSON.parse(raw).at)||0,home=run.state.kitchen||'bakehouse';
+  if(!found[home]||at>found[home].at)found[home]=Object.assign(run,{at});
+ }catch{}
+ return found;
+}
+// The run in one kitchen, or the last one anybody played.
+function read(paid,kitchen){
+ const all=saved(paid);return kitchen?all[kitchen]||null:Object.values(all).reduce((a,b)=>a&&a.at>=b.at?a:b,null);
 }
 function remember(g){
  try{
   const raw=pack(g);
   if(!unpack(raw))return false;
-  root.localStorage.setItem(saveKey,raw);
+  const key=shelf(g.horde);root.localStorage.setItem(key,JSON.stringify({...JSON.parse(raw),at:Date.now()}));
   return true;
  }catch{return false}
 }
 // A lesson learned half way through a wave joins the break already on the shelf, so leaving now does not repeat it.
 function jot(g){
- try{
-  const raw=root.localStorage.getItem(saveKey);
-  if(unpack(raw)?.id!==g.roundId)return;
-  root.localStorage.setItem(saveKey,JSON.stringify({...JSON.parse(raw),...lessons(g.horde)}));
+ for(const key of Object.values(shelves))try{
+  const raw=root.localStorage.getItem(key);
+  if(unpack(raw)?.id===g.roundId)root.localStorage.setItem(key,JSON.stringify({...JSON.parse(raw),...lessons(g.horde)}));
  }catch{}
 }
 function clear(id){
- try{if(read()?.id===id)root.localStorage.removeItem(saveKey)}catch{}
+ for(const key of Object.values(shelves))try{if(unpack(root.localStorage.getItem(key))?.id===id)root.localStorage.removeItem(key)}catch{}
 }
 // The Sunday Roast. It picks a landing place as it squats and never steers in
 // the air. A timed shield anywhere under it sends it somewhere better.
@@ -854,7 +865,7 @@ function install(api){
  }
  return {step,swing,bot,push:(s,e)=>trick(s)?.push?.(s,K(s),e)||null,slick:s=>!!K(s).ice};
 }
-root.CKWatch={K,respawn:(g,e)=>{const [x,y]=K(g.horde).respawn[e.id];return {x,y}},install,reset,briefing,greasy,LEAP,HELPING,crisp,waveTargets,onFloor,atOven,mechanism:p=>movement.get(p),art,lanes,pack,unpack,resume,read,remember,jot,clear};
+root.CKWatch={K,respawn:(g,e)=>{const [x,y]=K(g.horde).respawn[e.id];return {x,y}},install,reset,briefing,greasy,LEAP,HELPING,crisp,waveTargets,onFloor,atOven,mechanism:p=>movement.get(p),art,lanes,pack,unpack,resume,saved,read,remember,jot,clear};
 })(globalThis);
 
 (function(root){

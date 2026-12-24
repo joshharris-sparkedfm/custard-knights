@@ -65,7 +65,7 @@
  // with other pages, so nothing is ever cleared that is not on this list.
  const KEYS=[
   'ck-name','ck-name2','ck-name3','ck-name4','ck-profile','ck-profile2','ck-profile3','ck-profile4','ck-progress','ck-collection',
-  'ck-campaign-v1','ck-ledger-1','ck.front.honours.1','ck-oven-watch-1','ck-oven-records-1','ck-oven-records-2','ck-oven-kitchen','ck-cookbook-1','ck-finds-1',
+  'ck-campaign-v1','ck-ledger-1','ck.front.honours.1','ck-oven-watch-1','ck-oven-watch-2','ck-oven-watch-3','ck-oven-records-1','ck-oven-records-2','ck-oven-kitchen','ck-cookbook-1','ck-finds-1',
   'ck-settings','ck-cfg','ck-controls-v1','ck-ride','ck-hits','ck-played','ck-taught','ck-onboarding-v1','ck.product-events.v1','ck.product-events.v1.consent','ck.shell.seq'
  ],PASSING=['ck-loop-fault','ck-display-fault'];
  const GOES=[

@@ -15,7 +15,7 @@ test('every place that names the target names the one the game uses',()=>{
 });
 const played=(mode,o={})=>[1000,1111,1222].map(seed=>{let G;sim.round(arena,{seed,diff:'medium',map:sim.maps[seed%6],mode,length:180,watch:g=>{G=g},...o});return G;});
 const middle=list=>list.map(G=>G.clock).sort((x,y)=>x-y)[1];
-for(const [mode,least,o] of [['heist',75],['race',55],['lks',60],['hotpie',60],['lks',32,{knights:2}]])test((o?'a duel':mode)+' is a proper round, and still ends before the clock',()=>{
+for(const [mode,least,o] of [['heist',75],['race',80],['lks',60],['hotpie',60],['lks',32,{knights:2}]])test((o?'a duel':mode)+' is a proper round, and still ends before the clock',()=>{
  const list=played(mode,o),t=middle(list);a.ok(t>=least&&t<=175,(o?'duel':mode)+' took '+list.map(G=>Math.round(G.clock)));
  if(mode==='race')for(const G of list){const first=G.ents.find(e=>e.finished);a.equal(first.laps,laps);a.ok(G.ents.every(e=>e===first||e.score<first.score),'the winner scores the most, however slow the race was');}
  if(mode==='lks')for(const G of list)a.ok(G.ents.every(e=>e.lives<=lives));

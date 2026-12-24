@@ -1115,40 +1115,90 @@ watch.paintProp=function(c,g,p,t=0){
  if(p.hp&&p.hp<p.max)meter(c,x-(oven?46:30),y+(oven?23:14),oven?92:60,p.hp/p.max,p.hp/p.max<1/3?rose:gold);
  c.restore();
 };
-// Draw prices after the cast. Reserve space for the banner, oven, crew
-// and previously placed signs before falling back to a side label.
-watch.paintOffers=function(c,g,least=0,t=g.clock){
- const s=g.horde;
- pantry()?.strip(c,g,least,t);
- if(s.phase!=='build')return;
- const occupied=g.ents.filter(e=>!e.dead).map(e=>[e.x,e.y-39,40,e.human?79:52]);
- const books=rules.recipes(s),logs=pantry()&&books[0]?.w?rules.logs(s):null,options=[s.bell,s.oven,...(logs?[logs]:[]),...s.sites.filter(p=>!logs||!rules.covered(s,p))];
- for(const r of books)occupied.push(r.w?[r.x,r.y+8,r.w/2+4,r.h/2+16]:[r.x+115,r.y-32,260,53]);
- for(const p of options)occupied.push(p.kind==='oven'?[p.x,p.y-46,81,76]:[p.x,p.y-33,53,42]);
- c.save();
- for(const p of options){
-  const bell=p===s.bell,wood=p===logs,q=rules.quote(s,p);
-  if(!q&&!bell&&!wood&&p!==s.oven)continue;
-  const {x,y}=p;
-  const near=g.ents.some(e=>e.human&&!e.dead&&Math.hypot(x-e.x,y-e.y)<78);
-  const text=wood?'3 wood instead':bell?(logs?'Swing to start':books.length?'Start · Skip for 3 wood':'Swing to start'):!q?'Mabel’s oven':
-   (q.verb==='Repair'?'Fix ':'')+q.name+' · '+q.cost;
-  const size=Math.max(near?20:17,least);
-  c.font=size+'px "Lilita One",sans-serif';
-  const half=c.measureText(text).width/2+6;
-  let best=Infinity,px=x,py=y+25;
-  for(const [dx,dy] of [[0,25],[0,53],[0,85],[-half-61,-18],[half+61,-18],[0,-101],[-half-62,37],[half+62,37]]){
-   const a=x+dx,b=y+dy;
-   if(a-half<46||a+half>(s.kitchen?1234:951)||b<154||b>740)continue;
-   let penalty=0;
-   for(const [ox,oy,r,h] of occupied)penalty+=Math.max(0,r+half-Math.abs(a-ox))*Math.max(0,h+14-Math.abs(b-oy));
-   if(penalty<best){best=penalty;px=a;py=b;}
-   if(!penalty)break;
-  }
-  occupied.push([px,py,half,13]);
-  label(c,px,py,text,bell||wood?gold:q&&q.cost>s.wood?rose:near?gold:cream,size);
+// What each thing on the floor really covers, as [left, top, right, bottom] from its own spot. Measured off the screen.
+const SHAPE=Object.freeze({plot:[-38,-34,38,18],wall:[-51,-61,51,10],trap:[-31,-36,31,14],cannon:[-42,-50,42,15],oven:[-67,-122,67,21],bell:[-19,-64,19,4],logs:[-38,-20,38,22],
+ board:[-83,-31,83,43],door:[-86,-137,53,44],cloth:[-65,-46,65,45],cock:[-67,-134,61,31],ham:[-56,-36,56,26]});
+const boxed=(x,y,q)=>[x+q[0],y+q[1],x+q[2],y+q[3]],apart=(a,b)=>Math.hypot(Math.max(0,a[0]-b[2],b[0]-a[2]),Math.max(0,a[1]-b[3],b[1]-a[3]));
+// A damaged one has its life bar underneath.
+const shape=p=>{const q=SHAPE[p.kind==='oven'||p.kind==='bell'||p.kind==='logs'||p.hp>0?p.kind:'plot'];return p.hp>0&&p.hp<p.max?[q[0],q[1],q[2],Math.max(q[3],p.kind==='oven'?33:24)]:q};
+// Everything on the floor of this kitchen that has a place of its own. The view keeps the buttons off these.
+watch.fixtures=function(g){
+ const s=g.horde,k=watch.K(s),cards=rules.recipes(s).filter(r=>r.w),logs=rules.logs(s),out=[];
+ const add=(kind,x,y,q,more)=>out.push({kind,x,y,box:boxed(x,y,q),...more});
+ for(const gate of k.gates){
+  if(k.chute)add('gate',gate.x,gate.y,SHAPE.cloth);
+  else{const q=SHAPE.door,flip=gate.way[0]===1;add('gate',flip?100:1180,gate.y,flip?[-74,q[1],65,q[3]]:[-65,q[1],74,q[3]])}
+  if(gate.board&&!(gate.quiet&&logs))add('board',...gate.board,SHAPE.board);
+  else if(!gate.board)add('board',(gate.way[0]===1?100:1180)-(cards.length?77:136),gate.y-29,SHAPE.board);
  }
- c.restore();
+ for(const p of [s.oven,s.bell,...s.sites])add(p.kind,p.x,p.y,shape(p),{p,under:s.sites.includes(p)&&!!logs&&rules.covered(s,p)});
+ if(logs)add('logs',logs.x,logs.y,SHAPE.logs,{p:logs});
+ for(const r of cards)add('card',r.x,r.y,[-r.w/2,-r.h/2,r.w/2,r.h/2]);
+ if(k.wind)add('cock',...k.wind.cock,SHAPE.cock);
+ if(k.ham)add('ham',...k.ham.at,SHAPE.ham);
+ return out;
+};
+// Where every price goes. A sign is always nearer its own plot than any other, and no two ever touch. They stay put while
+// people walk about. If they cannot all fit, the plot somebody is nearest to keeps its sign and the others give way.
+const signed=new WeakMap();
+watch.signs=function(c,g,least=0,room=[154,740]){
+ const s=g.horde;if(s.phase!=='build')return [];
+ const all=watch.fixtures(g),books=rules.recipes(s).length,logs=all.some(f=>f.kind==='logs'),people=g.ents.filter(e=>e.human&&!e.dead);
+ const away=p=>Math.min(1e9,...people.map(e=>Math.hypot(p.x-e.x,p.y-e.y))),rows=[];
+ for(const f of all){
+  const {p}=f;if(!p||f.under)continue;
+  const bell=p===s.bell,wood=f.kind==='logs',q=rules.quote(s,p);if(!q&&!bell&&!wood&&p!==s.oven)continue;
+  const text=wood?'3 wood instead':bell?(logs?'Swing to start':books?'Start · Skip for 3 wood':'Swing to start'):!q?'Mabel’s oven':(q.verb==='Repair'?'Fix ':'')+q.name+' · '+q.cost;
+  const near=away(p)<78,size=Math.max(near?20:17,least),big=Math.max(20,least);c.font=big+'px "Lilita One",sans-serif';
+  rows.push({id:f.kind+p.x+'/'+p.y,p,f,text,size,near,half:c.measureText(text).width/2+3,h:big*.54,col:bell||wood?gold:q&&q.cost>s.wood?rose:near?gold:cream});
+ }
+ let known=signed.get(s);if(!known)signed.set(s,known={});
+ // Whoever is nearest only changes hands when somebody is clearly nearer another one.
+ const order=rows.slice().sort((a,b)=>away(a.p)-away(b.p)),was=rows.find(r=>r.id===known.first),first=was&&away(was.p)<away(order[0].p)+14?was:order[0];
+ const key=[room,least.toFixed(1),...rows.map(r=>r.text+r.f.box.map(Math.round))].join('/');
+ if(known.key!==key||known.first!==first?.id&&!known.whole){
+  const found=settle(rows,first,all,room);Object.assign(known,{key,...found});
+ }
+ known.first=first?.id;
+ return rows.map((r,i)=>known.spots[i]&&{...r,x:known.spots[i][0],y:known.spots[i][1]}).filter(Boolean);
+};
+function settle(rows,first,all,room){
+ // Under it, over it, then either side, sliding along when a neighbour is in the way.
+ const spots=(r,strict)=>{
+  const [l,t,b0,b]=r.f.box,{half,h}=r,x=r.p.x,out=[],mine=r.f;
+  const along=strict?[0,.3,-.3,.6,-.6,.85,-.85]:[0,.1,-.1,.2,-.2,.3,-.3,.4,-.4,.5,-.5,.6,-.6,.7,-.7,.8,-.8,.9,-.9];
+  for(const y of [b+h-5,t-h+2,...(strict?[]:[b+h+3,t-h-6])])for(const dx of along)out.push([x+dx*half,y]);
+  for(const dy of [0,.5,-.5])out.push([l-half-3,(t+b)/2+dy*(b-t)],[b0+half+3,(t+b)/2+dy*(b-t)]);
+  return out.filter(([a,q])=>{
+   if(a-half<46||a+half>1234||q-h<room[0]-14||q+h>room[1]+14)return false;
+   const at=[a-half,q-h,a+half,q+h],own=apart(at,mine.box),mid=f=>Math.hypot(a-(f.box[0]+f.box[2])/2,q-(f.box[1]+f.box[3])/2);
+   for(const f of all){
+    if(f===mine)continue;
+    const d=apart(at,f.box);
+    if(f.p&&(strict&&d<=own+7||mid(f)<=mid(mine)+7)||d<1&&(strict||f.kind==='card'))return false;
+   }
+   return true;
+  });
+ };
+ const clash=(a,p,b,q)=>Math.abs(p[0]-q[0])<a.half+b.half+5&&Math.abs(p[1]-q[1])<a.h+b.h-1;
+ const lists=rows.map(r=>spots(r,true)),got=[];let tries=4000;
+ const fill=i=>{
+  if(i===rows.length)return true;
+  for(const p of lists[i]){if(!--tries)return false;if(got.some((q,j)=>clash(rows[i],p,rows[j],q)))continue;got[i]=p;if(fill(i+1))return true;got.length=i}
+  return false;
+ };
+ if(lists.every(l=>l.length)&&fill(0))return {spots:got,whole:true};
+ const out=rows.map(()=>null);
+ for(const r of [first,...rows.filter(r=>r!==first)]){
+  const i=rows.indexOf(r),free=(list)=>list.find(p=>!out.some((q,j)=>q&&clash(r,p,rows[j],q)));
+  out[i]=free(lists[i])||free(spots(r,false))||null;
+ }
+ return {spots:out,whole:false};
+}
+// Draw prices after the cast.
+watch.paintOffers=function(c,g,least=0,t=g.clock,room){
+ pantry()?.strip(c,g,least,t);
+ c.save();for(const r of watch.signs(c,g,least,room))label(c,r.x,r.y,r.text,r.col,r.size);c.restore();
 };
 // Height of the Sunday Roast above the floor, in court pixels.
 const LEAP=watch.LEAP;

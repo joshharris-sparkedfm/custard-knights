@@ -4943,6 +4943,7 @@ function drawKeyBar(mine,tip,y){
  const left=mid-wide/2,top=G.helpY-tall/2;
  ctx.globalAlpha=clamp(Math.min((4-G.clock)*3,G.controlsUsed===undefined||G.pitLine?1:(Math.max(1.4,G.controlsUsed+.7)-G.clock)*3),0,1);
  if(ctx.globalAlpha<=0){ctx.restore();return;}
+ G.helpBar=[G.helpY-height/2,G.helpY+height/2,G.clock];
  ctx.fillStyle=lgrad(ctx,0,top,0,top+tall,['#321b20fa','#180f1afa']);
  rr(ctx,left,top,wide,tall,8);ctx.fill();ctx.strokeStyle='#c79456';ctx.lineWidth=1.5;ctx.stroke();
  ctx.textAlign='center';ctx.textBaseline='middle';
@@ -4961,6 +4962,11 @@ function drawKeyBar(mine,tip,y){
  });
  if(tip){ctx.font='800 '+hudPx(16)+'px '+NUN;ctx.fillStyle='#ffe5c3';ctx.fillText(tip,mid,top+tall-14,wide-20);}
  ctx.restore();
+}
+// The prices in a Horde kitchen keep clear of the first key card, whichever end of the screen it is at.
+function signRoom(){
+ const [top,bottom,at]=G.helpBar||[];if(!(G.clock-at<.2))return undefined;
+ const y=v=>(hudY+hudS*v-offY)/scale;return top>HUD_H/2?[154,Math.min(740,y(top)-14)]:[Math.max(154,y(bottom)+14),740];
 }
 function drawCards(){
  const H=HUD_H;
@@ -5262,7 +5268,7 @@ function draw(){
  dusk=1;grounded=false;
  if(showDepth)CKArmour.endFight();
  drawGlints(inShot);
- if(G.horde){CKWatch.paintShots(ctx,G,!!SET.flash&&!!SET.shake);CKWatch.paintOffers(ctx,G,11/scale,SET.flash&&SET.shake?G.clock:0);}
+ if(G.horde){CKWatch.paintShots(ctx,G,!!SET.flash&&!!SET.shake);CKWatch.paintOffers(ctx,G,11/scale,SET.flash&&SET.shake?G.clock:0,signRoom());}
  if(G.campaign&&ADVENTURE)ADVENTURE.drawForeground(ctx);
  for(const b of G.bees) drawBees(b); for(const c of G.flock) drawFlockChicken(c);
  for(const raw of G.proj){

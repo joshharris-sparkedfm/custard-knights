@@ -1,12 +1,9 @@
 'use strict';
 // The six new hens: who turns up (game/foes.js), what each of them does (game/foe-acts.js) and how she is drawn.
-// The first half needs nothing but those files. The second half plays whole waves in the real kitchen, so it waits
-// until game/horde.js, oven-watch.js and hen-attacks.js have been told about them.
+// The first half needs nothing but those files. The second half plays whole waves in the real kitchen.
 const {test}=require('node:test'),a=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const root=path.resolve(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'utf8'),near=(x,y,by,m)=>a.ok(Math.abs(x-y)<=by,(m||'')+' '+x+' is not '+y);
 const F=require('../game/foes.js'),KINDS=['balloon','thief','piper','egg','overbaked','goose'],DT=1/60,plain=v=>JSON.parse(JSON.stringify(v));
-const JOINED=fs.existsSync(path.join(root,'game/kitchens.js'))&&read('game/horde.js').includes('root.CKFoes')&&read('game/oven-watch.js').includes('CKFoeActs');
-const joined={skip:JOINED?false:'game/horde.js does not know about them yet'};
 
 /* ---------- who turns up ---------- */
 test('six hens, in the order everybody agreed, with a name, a tip and their numbers',()=>{
@@ -228,7 +225,7 @@ test('two left and nobody else coming: the piper and the goose walk in, and an e
  const o=floor({alone:true}),p=o.hen('piper',900,440);for(let i=0;i<3;i++)o.hen('hen',800,400+i*40,{still:1});o.run(3);a.ok(p.x>880,'three left is still a band');
 });
 test('each of them is introduced once in a run, when a person is within 400',()=>{
- const o=floor(),e=o.knight(400,440),b=o.hen('piper',801,440,{stun:9});o.step();a.deepEqual(o.messages,[]);b.x=799;o.step();a.deepEqual(o.messages,['Piper! Her tune makes them quick. Burst the bag.']);a.ok(o.s.fury.teach>=2.4);
+ const o=floor(),e=o.knight(400,440),b=o.hen('piper',801,440,{stun:9});o.step();a.deepEqual(o.messages,[]);b.x=799;o.step();a.deepEqual(o.messages,['Piper! Her tune makes them quick. Bonk the bag.']);a.ok(o.s.fury.teach>=2.4);
  o.s.show=0;o.hen('piper',700,440);o.step();a.equal(o.messages.length,1);o.hen('goose',700,440);o.s.loud=2;o.step();a.equal(o.messages.length,1,'not over a boss');o.s.loud=0;o.step();a.equal(o.messages.length,2);
  const q=floor();q.knight(400,440,{human:0});q.hen('goose',700,440);q.step();a.equal(q.messages.length,0,'helpers do not need telling');
 });
@@ -269,4 +266,171 @@ test('the ring and the cone are drawn at the size they hit, and every kind can b
 test('the boards count each kind, and the news names whoever is new',()=>{
  const o=floor(),{c,n}=pen();a.equal(o.X.board(c,0,0,{}),0);a.equal(o.X.board(c,0,0,{egg:1}),42);a.equal(o.X.board(c,0,0,{egg:3,goose:1}),100);a.deepEqual(n.fillTexts.map(v=>v[0]),['x3']);
  a.equal(o.X.news({4:'egg'},4),'New tonight: a big egg. Block + Swing boots it back down the lane.');a.equal(o.X.news({4:'egg'},5),null);a.equal(o.X.news(undefined,5),null);
+});
+
+/* ---------- who comes, by the rules the game really uses ---------- */
+const H=require('../game/horde.js'),crypto=require('node:crypto');
+const WHERE=[undefined,'hightea','shoulder'],MENUS=[0,77,2718281];
+function room({seed=136,heat=1,menu=0,cast=0,kitchen}={}){
+ const s=H.create({x:206,y:440},[{x:510,y:240,kind:'wall'}],seed);s.spice=heat;if(cast)s.cast=1;if(kitchen)s.kitchen=kitchen;if(menu)H.menu(s,menu);return s;
+}
+// Everybody who comes out in one wave. The hens are thrown away as they appear.
+function empty(s){
+ H.start(s);const out=[];if(s.boss)s.boss.stage=0;
+ for(let i=0;s.pending&&i<999;i++){s.spawnIn=0;const b=H.hatch(s);if(b)out.push(b);s.hens=[]}
+ a.equal(s.pending,0);s.boss=null;s.brood=null;H.tick(s,.01);return out;
+}
+test('a watch without them is the watch it always was: thirty waves, three heats, three seeds, with a menu and without',()=>{
+ const sum=crypto.createHash('md5');
+ for(const heat of [0,1,2])for(const seed of [3,136,546199])for(const menu of MENUS){
+  const s=room({seed,heat,menu});
+  for(let n=1;n<=30;n++){const rows=H.forecast(s);a.ok(rows.every(r=>!r.foes));const out=empty(s);a.ok(out.every(b=>!('foe' in b)));sum.update(JSON.stringify([rows,out]));if(n===15)H.stay(s,9)}
+ }
+ // Taken from Beta 149 the day before they moved in (8150ef4). If it changes, an old watch has changed.
+ a.equal(sum.digest('hex'),'909263469f882ddcc14c2e76a169a21a');
+ for(const kitchen of WHERE){const s=room({menu:77,kitchen});a.equal(H.lineup(s),null);a.deepEqual(H.newcomers(s),{})}
+});
+test('the boards count exactly who comes, in every kitchen, whatever is on the table, and after a save',()=>{
+ let met=0;
+ for(const kitchen of WHERE)for(const heat of [0,1,2])for(const [i,menu] of MENUS.entries()){
+  const s=room({seed:i*7919+5,heat,menu,cast:1,kitchen});
+  for(let n=1;n<=30;n++){
+   const rows=H.forecast(s),list=plain(H.lineup(s));
+   a.deepEqual(plain(H.forecast(plain(s))),plain(rows),'after a save');
+   a.deepEqual(plain(H.lineup({...plain(s),picks:{1:'glaze',2:'pud',3:'wood'},seed:99,helpers:0})),list,'dishes, dice and helpers never change who comes');
+   const out=empty(s);met+=out.filter(b=>b.foe).length;
+   for(const [lane,row] of rows.entries()){
+    const mine=out.filter(b=>b.lane===lane),got={};a.equal(mine.length,row.total);for(const b of mine)if(b.foe)got[b.foe]=(got[b.foe]||0)+1;
+    a.deepEqual(got,plain(row.foes||{}));for(const t of ['hen','runner','heavy'])a.equal(mine.filter(b=>b.type===t&&!b.foe).length,row[t]);
+   }
+   if(kitchen==='hightea')a.ok(!out.some(b=>b.foe==='balloon'));if(!heat)a.ok(!out.some(b=>b.foe&&!F.FOES[b.foe].gentle));
+   if(n%5===4)a.equal(out.filter(b=>b.bundle).length,H.mood({...s,wave:n,phase:'build'})==='feathers'?0:1,'the wood runner still comes');
+   if(n===15)H.stay(s,i*31+9);
+  }
+ }
+ a.ok(met>2000,met+' of them came');
+});
+test('nobody turns up before the wave that introduces her, on a boss or in the middle of a lesson',()=>{
+ for(const kitchen of [undefined,'hightea'])for(const heat of [0,1,2])for(let k=1;k<=60;k++){
+  const s=room({seed:k,heat,menu:k*15485863%4294967296,cast:1,kitchen}),first=H.newcomers(s),T=H.TRICKS[heat];
+  for(const n of Object.keys(first).map(Number)){a.ok(n%5);if(T&&!H.mood({...s,wave:n}))a.ok(![T.cross,T.eggs,T.pile].includes(n))}
+  for(let n=1;n<=15;n++){for(const foe of H.forecast(s).flatMap(r=>Object.keys(r.foes||{})))a.ok(Object.entries(first).some(([w,x])=>x===foe&&+w<=n),foe+' early on '+n);empty(s)}
+ }
+});
+test('the first of her kind gets 1.2 seconds of floor to herself',()=>{
+ const gap=cast=>{const s=room({menu:77,cast}),n=+Object.keys(H.newcomers(room({menu:77,cast:1}))).find(n=>n>5);s.wave=n;H.start(s);const at=+Object.keys(H.lineup({...s,cast:1}))[0];for(let i=0;i<=at;i++){s.spawnIn=0;H.hatch(s);s.hens=[]}return s.spawnIn};
+ near(gap(1)-gap(0),1.2,1e-9);
+});
+test('menus feed them as they feed the bird underneath, and nobody is padded in the first five waves',()=>{
+ const table={};for(let i=1;i<=14;i++)table[i]='wood';
+ const hp=(foe,heat,wave,picks=table,night)=>{const s=room({heat,cast:1,menu:77});s.wave=wave;s.picks={...picks};if(night)s.night={seed:5};
+  for(let k=0;k<4000;k++){s.phase='attack';s.pending=9;s.spawnIn=0;s.hens=[];s.hatched=0;s.menu={seed:k};s.night&&(s.night={seed:k});for(const [o,f] of Object.entries(H.lineup(s)||{}))if(f===foe){s.hatched=+o;const b=H.hatch(s);a.equal(b.foe,foe);a.equal(b.max,b.hp);return b.hp}}
+  return null};
+ for(const foe of KINDS){const plainly=F.FOES[foe].hp;
+  for(const wave of [2,3,4,5]){const n=hp(foe,2,wave);if(n!==null)a.equal(n,plainly,foe+' on wave '+wave)}
+  a.equal(hp(foe,1,12)??plainly,plainly,'Hot feeds nobody');
+ }
+ // Fourteen menus at Extra hot: seven more for armour, two for a runner, one for a hen. A shell and a one hit joke stay as they are.
+ a.deepEqual(KINDS.map(k=>hp(k,2,12)),[1,2+2,2+1,4,1,4+7]);
+ const s=room({heat:2,cast:1});s.wave=12;s.picks=table;a.equal(H.breed(s,'heavy').hp,3+7);s.wave=5;a.equal(H.breed(s,'heavy').hp,3);
+ a.ok(hp('egg',2,31,{},true)>4,'the Long Night toughens a shell as it toughens everybody');
+});
+test('they are only ever let in by a new watch, and never into the very first Mild one',()=>{
+ const page=read('index.html').replaceAll('\r','');a.equal(page.split('G.horde.cast=1').length,2,'one door');a.match(page,/else\{G\.horde\.cast=1;G\.horde\.spice=spice;/);
+ const s=room({heat:0,cast:1});for(let n=1;n<=15;n++)a.ok(empty(s).every(b=>!b.foe));
+});
+
+/* ---------- in the real kitchen, with the real knights ---------- */
+const sim=require('./arena-sim.cjs');let arena=null;
+const seat='inp=e.human&&!seatAway(e)?humanInput(e.human,e)';
+const real=()=>arena??=sim.open(root,code=>{a.equal(code.split(seat).length,2);return code.replace(seat,'inp=e.human&&e.brainIn?e.brainIn:e.human&&!seatAway(e)?humanInput(e.human,e)')});
+const idle=()=>({mx:0,my:0,atk:false,dash:false,block:false,faceTo:null});
+function kitchen({heat=1,wave=6,seed=7,where,crew=false,sites=false,oven}={}){
+ const A=real(),W=A.world;A.random(sim.seeded(seed));Object.assign(A.cfg,{players:1,map:'courtyard',mode:'teams',arenaSize:'classic',teamSplit:false,length:180});A.newGame(false);
+ const g=A.G;W.CKWatch.reset(g,seed*7919>>>0,where);const s=g.horde;s.spice=heat;s.cast=1;s.wave=wave;s.completed=wave-1;W.CKHorde.start(s);A.update(DT);
+ s.boss=null;s.hens=[];s.show=0;s.pending=1;s.spawnIn=1e9; // One that never comes, so nobody thinks she is the last.
+ for(const p of s.sites)p.hp=sites?p.max:0;if(oven)s.oven.hp=s.oven.max=oven;
+ const me=g.ents.find(e=>e.human);me.brainIn=idle();for(const e of g.ents){e.protect=e.inv=0;if(e!==me&&!crew){e.dead=true;e.respawn=1e9}}
+ const o={A,W,g,s,me,K:W.CKKitchens.of(s.kitchen),off(){me.dead=true;me.respawn=1e9},
+  hen(foe,x,y,more){const f=F.FOES[foe],type=f?.base||foe,hp=f?.hp||{hen:1,runner:2,heavy:3}[type],b={id:s.nextId++,lane:1,type,hp,max:hp,speed:f?.speed||{hen:90,runner:215,heavy:80}[type],x,y,r:f?.r||(type==='heavy'?24:16),walk:0,face:Math.PI,flash:0,color:'#ffdb76',chick:true,chickSkin:type==='heavy'?'knight':type==='runner'?'rooster':'hen',fx:{},stun:0,cd:.4,vx:0,vy:0,...(f?{foe}:null),...more};s.hens.push(b);return b},
+  put(x,y,face=0){Object.assign(me,{x,y,face,vx:0,vy:0})},
+  run(secs,each){for(let i=0;i<Math.round(secs*60);i++){me.brainIn=idle();if(each?.(me.brainIn,i)===false)return i/60;A.update(DT)}return secs}};
+ return o;
+}
+const towards=(i,p,q)=>{i.faceTo=Math.atan2(q.y-p.y,q.x-p.x)};
+test('every wave of every kind ends, with four helpers in the kitchen and with nobody at all',()=>{
+ for(const foe of KINDS)for(let k=0;k<20;k++){
+  const alone=k%2===1,o=kitchen({seed:k*31+3,crew:!alone,sites:k%4<2,oven:alone?undefined:9999,heat:F.FOES[foe].gentle?k%3:1+k%2}),{s,K}=o;o.off();s.pending=0;
+  for(let i=0;i<7;i++){const lane=(i+k)%3,g=K.gates[lane];o.hen(i<5?foe:i<6?'hen':'heavy',g.x-6*i,g.y+(i%3-1)*8,{lane})}
+  const took=o.run(150,()=>s.phase==='attack');
+  a.ok(took<150,foe+' '+(alone?'with nobody there':'with helpers')+' was still going: '+s.hens.map(b=>[b.foe||b.type,b.fo?.step,b.x|0,b.y|0,b.hp].join(' ')).join(', '));
+  if(!alone)a.equal(s.phase,'build');
+ }
+});
+test('a thief who gets away gives nobody a kill or any wood, and a sword gets it all back with one on top',()=>{
+ let o=kitchen(),{s}=o;o.off();const p=s.sites.find(p=>p.kind==='trap');p.hp=p.max;const was=p.hp,wood=s.wood,b=o.hen('thief',p.x+60,p.y);o.run(12,()=>s.hens.includes(b));
+ a.deepEqual([p.hp,s.wood,s.kills,s.hens.length],[was-3,wood,0,0]);
+ o=kitchen();s=o.s;const q=s.sites.find(p=>p.kind==='trap');q.hp=q.max;const again=s.wood,c=o.hen('thief',q.x+34,q.y);o.put(q.x+110,q.y,Math.PI);
+ o.run(5,(i,n)=>{towards(i,o.me,c);if(c.fo?.step===2&&Math.hypot(c.x-o.me.x,c.y-o.me.y)<74)i.atk=n%12<4;return c.fo?.step!==0||q.hp<q.max||n<50});
+ a.equal(q.hp,q.max);a.equal(s.wood,again+1);
+});
+test('Block and Swing, a big swing on its own button and a held Swing each boot an egg, and a plain swing never does',()=>{
+ const kick=how=>{const o=kitchen(),b=o.hen('egg',700,440,{fo:{step:1,t:9,n:0}});o.put(645,440);let far=0,step=1;
+  o.run(1.9,(i,n)=>{towards(i,o.me,{x:b.x,y:440});i.faceTo=0;if(how==='bash'){i.block=n<14;i.atk=n>4&&n<8}else if(how==='button')i.heavy=n<3;else if(how==='held')i.atk=n<70;else i.atk=n<3;far=Math.max(far,b.x-700);if(b.fo?.step===3)step=3});return [step,Math.round(far),b.hp]};
+ for(const how of ['bash','button','held']){const [step,far]=kick(how);a.equal(step,3,how);near(far,330,2,how)}
+ const [step,far,hp]=kick('tap');a.equal(step,1);a.ok(far<80,far);a.equal(hp,3);
+});
+test('a booted egg goes through a row of hens, and a booted overbaked one lands among her friends',()=>{
+ let o=kitchen(),b=o.hen('egg',700,440,{fo:{step:1,t:9,n:0}});for(let i=0;i<3;i++)o.hen('hen',790+i*60,440,{speed:0});o.put(645,440);
+ o.run(1.2,(i,n)=>{i.faceTo=0;i.block=n<14;i.atk=n>4&&n<8});a.equal(o.s.kills,3);a.equal(b.hp,1);
+ o=kitchen();b=o.hen('overbaked',700,440,{speed:0});for(let i=0;i<3;i++)o.hen('hen',900+i*24,420+i*20,{speed:0});o.put(642,440);const hearts=o.me.hp;
+ o.run(1.6,(i,n)=>{i.faceTo=0;i.block=n<14;i.atk=n>4&&n<8});a.equal(o.s.kills,4);a.equal(o.me.hp,hearts);
+});
+test('standing by a bang costs one heart, and a shield in the way costs none',()=>{
+ for(const [block,want] of [[false,-1],[true,0]]){const o=kitchen(),b=o.hen('overbaked',690,440,{fo:{step:1,t:.4,n:0},speed:0});o.put(620,440);const hearts=o.me.hp;o.run(.8,i=>{i.faceTo=0;i.block=block});a.equal(b.hp,0);a.equal(o.me.hp-hearts,want)}
+});
+test('a honk stuns a knight for .8 seconds and never costs a heart, a shield stops it, and a perfect one sends it back',()=>{
+ const honk=when=>{const o=kitchen(),b=o.hen('goose',760,440,{speed:0,cd:9});o.put(620,440);const hearts=o.me.hp;let most=0,choke=0;
+  o.run(2,(i,n)=>{i.faceTo=0;const t=b.fo?.step===1?b.fo.t:b.fo?.step===2?0:9;i.block=t<when;most=Math.max(most,o.me.stun);if(b.fo?.step===3)choke=Math.max(choke,b.stun)});return {most,choke,cost:o.me.hp-hearts}};
+ const open=honk(-1);near(open.most,.8,.05);a.equal(open.cost,0);
+ const held=honk(.6);a.ok(held.most<.3,held.most);a.equal(held.cost,0);a.equal(held.choke,0);
+ const timed=honk(.07);near(timed.choke,1.2,.05);a.equal(timed.cost,0);
+});
+test('a popped balloon hen drops on her friends in the real kitchen too',()=>{
+ const o=kitchen(),b=o.hen('balloon',690,440),pals=[0,1,2].map(i=>o.hen('heavy',690+i*30,420+i*20,{speed:0}));o.run(.2);a.equal(b.lift,44);o.put(640,440);
+ let down=0;o.run(.9,(i,n)=>{i.faceTo=0;i.atk=n<3;down=Math.max(down,pals.filter(p=>p.stun>.3).length)});a.equal(down,3);a.ok(!(b.lift>0));a.equal(b.hp,1);
+});
+test('what a boss throws about, the ham and the wind all land on every one of them',()=>{
+ const state=b=>JSON.stringify([b.hp,b.fo?.step,b.stun>.25,!!b.shove]);
+ const boss=(o,id,more)=>{const wave={peck:5,coop:10,mother:15}[id],x=room({heat:1});x.wave=wave;H.start(x);return o.s.boss=Object.assign(plain(x.boss),{r:42,walk:0,vx:0,vy:0,face:0,stun:0,flash:0,fx:{},stage:2,age:1,wary:0,reel:0,staffed:0,turns:3,seen:0,rushed:[],ran:0,special:9,cd:9},more)};
+ const ways={
+  spoon:(o,at)=>boss(o,'coop',{x:at.x-110,y:at.y,move:'spoon',state:'rush',timer:.95,windFor:1,at:0}),
+  roll:(o,at)=>boss(o,'coop',{x:at.x-110,y:at.y,move:'roll',state:'rush',timer:1,windFor:1,len:300,leg:2}),
+  eggs:(o,at)=>boss(o,'mother',{x:300,y:680,rollers:[{id:1,x:at.x-90,y:at.y,a:0,left:300,r:24,v:275,back:null,t:0}]}),
+  brood:(o,at)=>boss(o,'mother',{x:at.x,y:at.y,move:'brood',state:'air',timer:.05,windFor:1,from:{x:at.x,y:at.y},mark:{x:at.x-40,y:at.y}}),
+  ham:(o,at)=>Object.assign(o.s.ham,{x:at.x-90,y:at.y,vx:600,vy:0,owner:o.me.id})
+ };
+ for(const [way,go] of Object.entries(ways))for(const foe of KINDS){
+  const play=on=>{const o=kitchen({where:way==='ham'?'shoulder':undefined,wave:way==='ham'?6:10});o.me.x=1100;o.me.y=700;const b=o.hen(foe,...(way==='ham'?[900,620]:[640,400]),{speed:0,cd:9,fo:{step:foe==='egg'?1:0,t:9,n:0}});o.run(DT);const at={x:b.x,y:b.y},seen=new Set();if(on)go(o,at);let moved=0;o.run(1,()=>{seen.add(state(b));moved=Math.max(moved,Math.hypot(b.x-at.x,b.y-at.y))});return {seen:[...seen],moved,b}};
+  const off=play(false),on=play(true);
+  if(foe==='balloon'&&(way==='ham'||way==='eggs'))a.deepEqual(on.seen,off.seen,'what rolls along the floor goes under a balloon');
+  else a.ok(on.seen.some(x=>!off.seen.includes(x)),way+' did nothing to a '+foe+': '+on.seen);
+  for(const v of [on.b.x,on.b.y,on.b.hp,on.b.stun])a.ok(Number.isFinite(v));
+ }
+ for(const foe of KINDS.filter(k=>k!=='balloon')){
+  const drift=blow=>{const o=kitchen({where:'hightea'});o.me.x=1000;o.me.y=700;const b=o.hen(foe,640,560,{speed:0,cd:9,chute:0,fo:{step:foe==='egg'?1:0,t:9,n:0}});Object.assign(o.s.wind,{on:blow?'blow':'calm',t:9,cd:9,x:0,y:-1});o.run(.6);return b.y};
+  a.ok(drift(false)-drift(true)>4,foe+' is not moved by the wind');
+ }
+});
+test('a save made half way through a run keeps them, an old one never gains them, and nonsense is refused',()=>{
+ const W=real().world.CKWatch,o=kitchen(),{g,s}=o;s.phase='build';s.hens=[];s.pending=0;s.boss=null;g.roundId='8c6c637a-130a-4d73-b79b-fa1cee3df19a';W.CKHorde;
+ const save=W.pack(g);a.ok(save);a.equal(JSON.parse(save).cast,1);
+ const back=W.unpack(save);a.ok(back);a.equal(back.state.cast,1);a.deepEqual(plain(H.forecast(plain(back.state))),plain(H.forecast(plain(s))));
+ delete s.cast;const old=W.pack(g);a.ok(!('cast' in JSON.parse(old)));const was=W.unpack(old);a.ok(was);a.ok(!('cast' in was.state));
+ for(let wave=6;wave<=15;wave++){was.state.wave=wave;a.equal(H.lineup(was.state),null);a.ok(H.forecast(was.state).every(r=>!r.foes))}
+ for(const cast of [0,2,true,'1',null,{}])a.equal(W.unpack(JSON.stringify({...JSON.parse(save),cast})),null,'cast '+cast);
+});
+test('an old save keeps the four themes it was made with, and a new watch can also be dealt Skittles',()=>{
+ const seen=cast=>{const got=new Set();for(let k=1;k<=400;k++){const s=room({menu:k*7717,cast});for(let n=6;n<15;n++){const m=H.mood({...s,wave:n});if(m)got.add(m)}}return [...got].sort()};
+ a.deepEqual(seen(0),['feathers','iron','march','stampede']);a.deepEqual(seen(1),['feathers','iron','march','skittles','stampede']);
 });

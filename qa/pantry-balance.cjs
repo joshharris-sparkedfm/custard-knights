@@ -7,7 +7,8 @@
 //   node qa/pantry-balance.cjs alone 30 1          each dish on its own at one heat, against nothing at all
 //   node qa/pantry-balance.cjs one '{"heat":1,"seed":5,"picks":"random","skill":"steady"}'
 // CK_ROOT=<folder> plays another copy of the game, such as the last release. SHUT=golden,kettle,lucky,sherb plays as
-// somebody new. KITCHEN=hightea or shoulder plays in that kitchen. FIRST=1 is the very first watch, with its easy menu. NIGHT=1 carries on after wave 15. SKILLS, PLAYERS and JOBS say who and how many at once.
+// somebody new. KITCHEN=hightea or shoulder plays in that kitchen. FIRST=1 is the very first watch, with its easy menu. NIGHT=1 carries on after wave 15.
+// CAST=1 lets the six new hens in, as a new watch in the page does. Without it they never come. SKILLS, PLAYERS and JOBS say who and how many at once.
 const path=require('node:path'),os=require('node:os'),{Worker,isMainThread,parentPort,workerData}=require('node:worker_threads');
 const {open,seeded}=require('../tests/arena-sim.cjs');
 const root=process.env.CK_ROOT||path.join(__dirname,'..');
@@ -23,7 +24,7 @@ const GOOD='staff cook brew brenda oops crois onion honey twice cherry gas big p
 function watch({heat=1,seed=1,picks='random',skill='steady',players=1,night=false,waves=99,level=1,all=null,look=null,shut=null,first=false}={}){
  const A=sim(),{cfg,world}=A,H=world.CKHorde,W=world.CKWatch,rand=seeded(seed^0x5bd1e995),P={...SKILL[skill]};
  A.random(seeded(seed));Object.assign(cfg,{players,mode:'teams',map:'courtyard',teamSplit:false,arenaSize:'classic',bots:'full',diff:'normal'});
- A.newGame(false);const G=A.G;W.reset(G,seed,process.env.KITCHEN||undefined);const s=G.horde;s.spice=heat;if(!first)H.menu(s);if(shut)s.shut=shut;
+ A.newGame(false);const G=A.G;W.reset(G,seed,process.env.KITCHEN||undefined);const s=G.horde;if(+process.env.CAST)s.cast=1;s.spice=heat;if(!first)H.menu(s);if(shut)s.shut=shut;
  const people=G.ents.filter(e=>e.human),mind=new Map(people.map(e=>[e.id,{mx:0,my:0,atk:0,block:0,dash:false,hold:0}]));
  let f=0;const near=(p,q)=>Math.hypot(p.x-q.x,p.y-q.y);
  world.__drive=(n,e)=>{const m=mind.get(e?.id);if(!m||e.dead)return {mx:0,my:0,atk:false,dash:false,block:false,faceTo:null};
@@ -47,7 +48,7 @@ function watch({heat=1,seed=1,picks='random',skill='steady',players=1,night=fals
  const shop=()=>{if(P.shop&&s.oven.hp<=s.oven.max-8)quote(s.oven);
   const order=P.shop?[2,3,4,5,0,1]:[2,3,4,5,0,1].filter(i=>!s.sites[i].hp).slice(0,1);
   for(const i of order){const p=s.sites[i];if(!p.hp||p.hp<=p.max*.35)quote(p)}};
- const offers=[],took=[],rows=[];let wave=0,row=null,given=0,treat=false;
+ const offers=[],took=[],rows=[],met={},seen=new Set();let wave=0,row=null,given=0,treat=false;
  const grant=id=>{const D=world.CKPantry;if(D?.grant)return D.grant(s,id)};
  const choose=()=>{const list=H.recipes(s);if(!list.length)return;
   offers.push([s.wave,...list.map(r=>H.RECIPES[r.index].id)]);
@@ -72,6 +73,7 @@ function watch({heat=1,seed=1,picks='random',skill='steady',players=1,night=fals
   for(const e of people)if((f+e.id*3)%P.every===0)think(e);
   A.update(1/60);f++;
   if(look)look(G,f);
+  if(s.cast)for(const b of s.hens)if(b.foe&&!seen.has(b.id)){seen.add(b.id);met[b.foe]=(met[b.foe]||0)+1}
   peak=Math.max(peak,s.hens.length);lowest=Math.min(lowest,s.oven.hp/s.oven.max);
   if(row){if(s.phase==='attack')row.f++;else{rows.push([row.w,+(row.f/60).toFixed(1),s.kills-row.k,s.oven.hp,s.wood]);row=null}}
   if(s.phase==='won'){if(night&&!s.night){G.over=false;H.stay(s,seed);s.time=2.5}else break}
@@ -79,7 +81,7 @@ function watch({heat=1,seed=1,picks='random',skill='steady',players=1,night=fals
   if(row&&row.f>60*240)return {heat,seed,stuck:s.wave,rows};
  }
  cost=Number(process.hrtime.bigint()-t0)/1e6/f;
- return {heat,seed,skill,players,picks:typeof picks==='string'?picks:'list',won:s.completed>=15,held:s.completed,phase:s.phase,oven:s.oven.hp,max:s.oven.max,wood:s.wood,earned:s.earned,falls:people.reduce((n,e)=>n+e.deaths,0),kills:s.kills,secs:Math.round(f/60),ms:+cost.toFixed(3),lowest:+lowest.toFixed(2),peak,took,offers,rows};
+ return {heat,seed,skill,players,picks:typeof picks==='string'?picks:'list',won:s.completed>=15,held:s.completed,phase:s.phase,oven:s.oven.hp,max:s.oven.max,wood:s.wood,earned:s.earned,falls:people.reduce((n,e)=>n+e.deaths,0),kills:s.kills,secs:Math.round(f/60),ms:+cost.toFixed(3),lowest:+lowest.toFixed(2),peak,...(s.cast?{met}:null),took,offers,rows};
 }
 function pool(jobs,size=Math.min(+(process.env.JOBS||6),Math.max(2,os.cpus().length>>2))){
  return new Promise((done,fail)=>{const out=Array(jobs.length);let next=0,left=jobs.length;if(!left)return done(out);
@@ -87,7 +89,7 @@ function pool(jobs,size=Math.min(+(process.env.JOBS||6),Math.max(2,os.cpus().len
    w.on('message',([k,r,e])=>{if(e)return fail(Error(e));out[k]=r;left--;feed();if(!left)done(out)});w.on('error',fail);feed()}});
 }
 const mean=l=>l.reduce((n,v)=>n+v,0)/(l.length||1);
-const line=(name,l)=>{const ok=l.filter(r=>!r.stuck);return `${name.padEnd(22)} n=${String(l.length).padStart(3)}  won ${String(ok.filter(r=>r.won).length).padStart(3)}  held ${mean(ok.map(r=>r.held)).toFixed(1).padStart(5)}  oven left ${mean(ok.map(r=>r.held>=15?r.oven/r.max:0)).toFixed(2)}  lowest ${mean(ok.map(r=>r.lowest)).toFixed(2)}  falls ${mean(ok.map(r=>r.falls)).toFixed(1).padStart(5)}  secs a wave ${mean(ok.flatMap(r=>r.rows.map(x=>x[1]))).toFixed(1).padStart(5)}${l.length-ok.length?'  STUCK '+(l.length-ok.length):''}${process.env.NIGHT?'  over '+ok.filter(r=>r.phase==='lost'||r.phase==='won').length+'  minutes '+mean(ok.map(r=>r.secs/60)).toFixed(0)+'  most wood '+Math.max(...ok.flatMap(r=>r.rows.map(x=>x[4]))):''}`};
+const line=(name,l)=>{const ok=l.filter(r=>!r.stuck);return `${name.padEnd(22)} n=${String(l.length).padStart(3)}  won ${String(ok.filter(r=>r.won).length).padStart(3)}  held ${mean(ok.map(r=>r.held)).toFixed(1).padStart(5)}  oven left ${mean(ok.map(r=>r.held>=15?r.oven/r.max:0)).toFixed(2)}  lowest ${mean(ok.map(r=>r.lowest)).toFixed(2)}  falls ${mean(ok.map(r=>r.falls)).toFixed(1).padStart(5)}  secs a wave ${mean(ok.flatMap(r=>r.rows.map(x=>x[1]))).toFixed(1).padStart(5)}${ok.some(r=>r.met)?'  new hens a watch '+mean(ok.map(r=>Object.values(r.met||{}).reduce((a,b)=>a+b,0))).toFixed(1):''}${l.length-ok.length?'  STUCK '+(l.length-ok.length):''}${process.env.NIGHT?'  over '+ok.filter(r=>r.phase==='lost'||r.phase==='won').length+'  minutes '+mean(ok.map(r=>r.secs/60)).toFixed(0)+'  most wood '+Math.max(...ok.flatMap(r=>r.rows.map(x=>x[4]))):''}`};
 if(!isMainThread&&workerData==='pantry')parentPort.on('message',([k,job])=>{try{parentPort.postMessage([k,watch(job)])}catch(e){parentPort.postMessage([k,null,e.stack])}});
 else if(require.main===module)(async()=>{
  const [verb='random',n='30',h]=process.argv.slice(2),count=+n,heats=h===undefined?[0,1,2]:[+h],skills=(process.env.SKILLS||'novice,steady,sharp').split(',');

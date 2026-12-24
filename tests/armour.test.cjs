@@ -65,6 +65,8 @@ test('rig export contains weighted mesh geometry, valid indices and attached hel
     // A hen on foot has no rider, so her brows, pupils, bill and eyes move on his arm joints.
     bird_face:[1,2,3,4,5],bird_stare:[17],bird_crest:[17],bird_plate:[10],bird_scarf:[10],
     lite_base:[10,11,12,13,14,17],lite_face:[1,2,3,4,5],lite_tail:[18],lite_rtail:[18],lite_comb:[17],lite_crest:[17],lite_helm:[17],lite_plate:[10],
+    // The six new Horde hens.
+    lite_goggles:[10,17],lite_thief:[17],lite_sack:[10],lite_piper:[10,17],lite_overbaked:[10,17],lite_egg:[10,11,12],lite_egg_freckles:[10],lite_goose:[10,11,12,13,14,17,18],lite_goose_face:[17],
     bird_tail:[18],bird_rtail:[18],bird_helm:[17],bird_comb:[17],bird_custard:[17],sundayRoast:[0,1,2,3,4,5,6,7,10,11,12,13,14,17,18]};
    assert.ok(bytes[j+6]<kit.m.length&&(flock[key]?flock[key].includes(joint):joint<=14),key);
    if(key==='angel'||key==='grains'){

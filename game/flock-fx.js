@@ -184,6 +184,8 @@ function paint(c,parts,low,zones=[],small=false){
 }
 /* ---------- the comic star ---------- */
 const WORDS=['BONK!','DOINK!','CLONK!','BOINK!'];
+// What a full big swing says when it lands. Numbered from BIG, so a hen never borrows one.
+const BIG=10,BLOWS=['WALLOP!','DOLLOP!','SPLODGE!','THWACK!'],said=k=>WORDS[k]||BLOWS[k-BIG]||'';
 const boards=new Map();
 function spikes(c,points,outer,inner,seed){
  const rnd=dice(seed);c.beginPath();
@@ -201,8 +203,8 @@ function burst(kind,calm){
  if(!word){c.save();c.scale(.52,.52);spikes(c,points,96,50,kind+31);c.fillStyle=calm?'#f3dfb4':'#fffbe6';c.fill();c.restore();}
  else{
   c.rotate(-.12);c.textAlign='center';c.textBaseline='middle';c.font='900 47px "Lilita One", "Arial Black", sans-serif';
-  const w=c.measureText(WORDS[kind]).width,k=min(1,140/w);c.scale(k,k*1.12);
-  c.lineWidth=13;c.strokeStyle=INK;c.strokeText(WORDS[kind],0,3);c.fillStyle='#fffbe6';c.fillText(WORDS[kind],0,3);
+  const w=c.measureText(said(kind)).width,k=min(1,140/w);c.scale(k,k*1.12);
+  c.lineWidth=13;c.strokeStyle=INK;c.strokeText(said(kind),0,3);c.fillStyle='#fffbe6';c.fillText(said(kind),0,3);
  }
  boards.set(key,out);return out;
 }
@@ -249,5 +251,5 @@ function throwOf(b,{power=1,roll=1}={}){
  const heavy=b.type==='heavy'||b.broodBoss,sky=!b.broodBoss&&roll<(power>1?.45:.10);
  return {sky,speed:(heavy?250:360)*(.85+.25*power),word:sky||heavy||b.broodBoss};
 }
-return {COATS,SHAPES,WORDS,STAR,ROOM,feather,shed,sweep,drift,warnings,paint,star,drawStar,dizzy,parcel,ghost,flap,throwOf};
+return {COATS,SHAPES,WORDS,BIG,BLOWS,said,STAR,ROOM,feather,shed,sweep,drift,warnings,paint,star,drawStar,dizzy,parcel,ghost,flap,throwOf};
 });

@@ -3,7 +3,7 @@
 // for qa/bot-levels.cjs. The rules, the bots and the arenas are the page's own
 // source. Only drawing, sound and menus are left out.
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
-const games=['mass-battle','weapons','chaos','send-off','warnings','controls','input-aim','preferences','difficulty','bot-wits','team-marks','roster','seats','flock-fx','horde','hen-attacks','boss-acts','oven-watch'];
+const games=['mass-battle','weapons','chaos','send-off','warnings','controls','input-aim','preferences','difficulty','bot-wits','big-swing','team-marks','roster','seats','flock-fx','horde','hen-attacks','boss-acts','oven-watch'];
 const seeded=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 // Stands in for the page, the canvas and the sound desk.
 const nothing=new Proxy(function(){},{get:(t,k)=>k===Symbol.toPrimitive?()=>0:k===Symbol.iterator?function*(){}:k==='length'?0:k==='then'?undefined:nothing,apply:()=>nothing,construct:()=>nothing,set:()=>true});
@@ -19,7 +19,7 @@ function open(root=path.join(__dirname,'..')){
  c.__scope=new Proxy({},{has:(t,k)=>typeof k==='string'&&!(k in world),get:(t,k)=>k===Symbol.unscopables?undefined:nothing});
  // Held as plain names so a round does not look each one up through the scope.
  const held=['Math','Object','Number','Array','String','JSON','Set','Map','WeakMap','Float32Array','Int16Array','performance','document',...Object.keys(c).filter(k=>/^CK/.test(k)),'undefined'].join();
- const arena=run('(function(){with(__scope){return (function('+held+'){let paused=false;'+code+'\n;return {newGame,update,botInput,initArenaChaos,startSwing,cfg,keys,DIFFS,MODES,NAMES,OY,get T(){return T},get G(){return G},set G(v){G=v}};})('+held+')}})()','index.html');
+ const arena=run('(function(){with(__scope){return (function('+held+'){let paused=false;'+code+'\n;return {newGame,update,botInput,initArenaChaos,startSwing,bigReach,bigPatch,cfg,keys,DIFFS,MODES,NAMES,OY,get T(){return T},get G(){return G},set G(v){G=v},set SEATS(v){SEATS=v}};})('+held+')}})()','index.html');
  arena.random=f=>{world.Math.random=f;};arena.world=world;return arena;
 }
 const maps=['courtyard','frost','factory','dungeon','roof','bog'],HALF=Math.PI/4;

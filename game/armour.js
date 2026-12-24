@@ -1044,6 +1044,8 @@ function animate(e,t,mount,win,beat){
   item=pose(gx,gy,gz,.23-.17*greet,tilt,0,spoon?1.13:1.04);
   if(spoon)item=times(item,pose(0,0,0,0,0,-.44));
  }
+ // A big swing grows the sword in the hand. Only the arena sets this.
+ if(e.bigBlade>1&&!weapon&&!display&&!victory&&!e.hallGuard)item=times(item,pose(0,0,0,0,0,0,e.bigBlade));
  // This Meshy spoon is authored bowl-first at local Z=0, with its
  // handle at +Z. Turn only the held instance around the palm. The
  // table, visitor and planted prop use their own bind transforms.

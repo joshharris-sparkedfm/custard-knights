@@ -9,6 +9,11 @@
  box-shadow:0 0 0 2px #2a1620,0 4px 0 2px #2a1620,inset 0 0 0 2px #2a162066,inset 0 2px 5px #ffffff40}
 #bShout:active,.tb.down,.ck-battle .ck-thumbs .ck-thumb.down{transform:translateY(3px);opacity:1;box-shadow:0 0 0 2px #2a1620,0 1px 0 2px #2a1620,inset 0 0 14px #ffe7a066}
 #bSwing,.ck-battle .ck-thumbs .ck-thumb-atk{--lit:#e0604f;--face:#a92b2c;--deep:#6d1524;width:94px;height:94px;right:14px;bottom:20px;font-size:20px}
+/* A big swing fills the rim of Swing, then the whole button says to let go. */
+#bSwing::after{content:"";position:absolute;inset:-12px;border-radius:50%;opacity:0;pointer-events:none;
+ background:conic-gradient(#ffd23c calc(var(--wind,0)*1turn),#2a1620b0 0);-webkit-mask:radial-gradient(closest-side,#0000 calc(100% - 10px),#000 calc(100% - 9px));mask:radial-gradient(closest-side,#0000 calc(100% - 10px),#000 calc(100% - 9px))}
+#bSwing.winding::after{opacity:1}
+#bSwing.ready{--lit:#fff3bd;--face:#ffc93a;--deep:#c97b1c;color:#4a1526;text-shadow:none;opacity:1;font-size:21px}
 #bDash,.ck-battle .ck-thumbs .ck-thumb-dash{--lit:#4fb8ae;--face:#1f7a78;--deep:#134a50;width:68px;height:68px;right:118px;bottom:12px}
 #bBlock,.ck-battle .ck-thumbs .ck-thumb-block{--lit:#7c93d6;--face:#40569e;--deep:#27346b;width:66px;height:66px;right:104px;bottom:92px}
 #bShout,.ck-battle .ck-thumbs .ck-thumb-skill{--lit:#d68cc0;--face:#94508a;--deep:#5c2b5b;width:62px;height:62px;right:22px;bottom:119px}

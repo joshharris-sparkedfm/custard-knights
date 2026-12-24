@@ -41,10 +41,11 @@ function mount(a){
   if(c.looks.length)box.append(clothes(c,box));
   if(c.line)box.append(make('p','nearly',c.line));
  }
+ const counts=g=>!!g&&!g.practice&&!g.campaign&&!g.demo&&!g.firstFight,hens=e=>Math.max(0,e.score-(e.hensCounted||0));
  const fresh=(r,o)=>({stickers:r.stickers,looks:r.looks,people:people(),done:[],worn:'',landed:false,...o});
  function round(){
   const g=a.game(),box=$('endFinds');card=null;box.hidden=true;box.replaceChildren();
-  if(!g||g.practice||g.campaign||g.demo||g.firstFight||g.horde?.night&&g.horde.completed<=15)return;
+  if(!counts(g)||g.horde?.night&&g.horde.completed<=15)return;
   const s=g.horde,mine=a.mine();
   const facts={id:g.roundId,kind:s?'horde':'arena',mode:g.mode,others:g.ents.length-1,
    deeds:g.deeds||[],level:(g.level||[]).some(e=>mine.includes(e)),
@@ -52,8 +53,8 @@ function mount(a){
     // How many were out before them. Only Hot Pie asks.
     outlasted:g.mode==='hotpie'?g.ents.filter(o=>o!==e&&o.chick&&(!e.chick||(o.outAt||0)<(e.outAt||0))).length:0,
     side:e.team?g.ents.filter(o=>o.team===e.team).reduce((n,o)=>n+o.score,0):0,
-    hens:s?Math.max(0,e.score-(e.hensCounted||0)):0})),
-   watch:s&&{completed:s.completed,near:s.near===g.roundId||s.phase==='won'&&s.oven.hp<=5,roast:[5,10].filter(n=>root.CKHorde?.guest(s,n)),wood:Object.values(s.picks||{}).filter(x=>x==='wood').length}};
+    hens:s?hens(e):0})),
+   watch:s&&{completed:s.completed,near:!!s.near,roast:[5,10].filter(n=>root.CKHorde?.guest(s,n)),wood:Object.values(s.picks||{}).filter(x=>x==='wood').length}};
   // The Long Night carries the count on under a new round id.
   if(s)for(const e of mine)e.hensCounted=e.score;
   const r=save(F.round(a.get(),facts,a.coins()));if(!r.applied)return;
@@ -73,8 +74,8 @@ function mount(a){
   if(!panel||!card||!card.stickers.length&&!card.looks.length)return;
   let box=panel.querySelector('.finds-card');if(!box){box=make('div');panel.prepend(box)}draw(box,card);
  }
- // Kept with the watch, so a break does not lose it.
- function held(g){if(g.horde?.oven.hp<=5)g.horde.near=g.roundId}
+ // A break in a watch. Its hens go in the book now, and the save says so.
+ function held(g){if(!counts(g))return;const mine=a.mine(),n=mine.reduce((n,e)=>n+hens(e),0);for(const e of mine)e.hensCounted=e.score;if(n)a.set(F.bonked(a.get(),n))}
 
  /* ---- Story ---- */
  function story(r,saved){

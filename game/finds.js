@@ -171,6 +171,8 @@
   if(!horde&&f.level&&byId['sofa-level'])ready.push({id:'sofa-level'});
   return {state:s,applied:true,stickers:paste(s,ready),looks:settle(s,coins)};
  }
+ // Hens go in at every break of a watch, so one that changes hands or is never finished still counts.
+ const bonked=(raw,n)=>{const s=normalize(raw);s.hens=whole(s.hens+whole(n));return s};
  // One Story chapter. Works out its pay from what is new, so a replayed receipt can never pay twice.
  function pay(s,id,won,spoons){const had=three(s.story[id]);return !won?3:(had[0]?10:25)+5*[1,2].filter(i=>spoons[i]&&!had[i]).length}
  function story(raw,{id,chapter,won},save,coins=0){
@@ -215,5 +217,5 @@
  const looked=raw=>{const s=normalize(raw);s.fresh=[];s.found=[0,0];return s};
  // Story pays through the same purse as everything else, without counting as a match.
  function tip(progress,raw,id,coins){const r=progress.apply(raw,id,[{id:0,mode:'ffa',won:false,coins}]);if(r.applied)r.progress.matches--;return r}
- return {KEY,PAGES,STICKERS,LOOKS,SHELF,RULES,TRACK_END,BUN,byId,normalize,read,write,keep,merge,round,story,claim,catchUp,owns,open,how,name,next,buns,nearest,count,look,looked,tip};
+ return {KEY,PAGES,STICKERS,LOOKS,SHELF,RULES,TRACK_END,BUN,byId,normalize,read,write,keep,merge,round,bonked,story,claim,catchUp,owns,open,how,name,next,buns,nearest,count,look,looked,tip};
 });

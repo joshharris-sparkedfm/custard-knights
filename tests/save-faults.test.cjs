@@ -11,7 +11,7 @@ test('waves held in any kitchen open the dishes that ask for them',()=>{
 });
 test('a watch left waiting in one kitchen still knows its best after another was played',()=>{
  let t=end(null,{id:'first',wave:4}).table;t=hold(t,{id:'bake',wave:9});t=hold(t,{id:'tea',wave:1,kitchen:'hightea'});t=end(t,{id:'tea',wave:1,kitchen:'hightea'}).table;
- const r=end(t,{id:'bake',wave:9});a.deepEqual([r.before,r.beaten],[4,true]);a.deepEqual(r.table.runs,[]);
+ const r=end(t,{id:'bake',wave:9});a.deepEqual([r.before,r.beaten],[4,true]);a.deepEqual(plain(r.table.runs),{});
 });
 test('a new best is measured against the same number of people, whoever comes back to the watch',()=>{
  const start=()=>end(end(null,{id:'one',wave:3}).table,{id:'four',wave:12,players:4}).table;
@@ -20,9 +20,11 @@ test('a new best is measured against the same number of people, whoever comes ba
  // One, then four, then one again: what one person held earlier tonight is not the mark to beat.
  t=hold(start(),{id:'w',wave:5});t=hold(t,{id:'w',wave:6,players:4});r=end(t,{id:'w',wave:6});a.deepEqual([r.before,r.beaten],[3,true]);
 });
-test('the notes for waiting watches stay few and survive rubbish',()=>{
- let t=null;for(let i=0;i<20;i++)t=hold(t,{id:'w'+i,wave:2});a.equal(t.runs.length,6);
- for(const runs of [null,7,'x',[null],[{}],[{id:7}],[{id:'a',before:'x',from:-1}]])a.ok(R.normalize({runs}).runs.every(r=>r.before.length===4&&r.from===0));
+test('each kitchen keeps one note, whatever is started and left in the others, and rubbish is thrown away',()=>{
+ let t=end(null,{id:'first',wave:4}).table;t=hold(t,{id:'bake',wave:9});for(let i=0;i<20;i++)t=hold(t,{id:'w'+i,wave:2,kitchen:['hightea','shoulder'][i%2]});
+ a.deepEqual(Object.keys(t.runs).sort(),['bakehouse','hightea','shoulder']);const r=end(t,{id:'bake',wave:9});a.deepEqual([r.before,r.beaten],[4,true]);
+ a.deepEqual(Object.keys(r.table.runs).sort(),['hightea','shoulder'],'finishing one leaves the others waiting');
+ for(const runs of [null,7,'x',[{id:'a'}],{bakehouse:null},{bakehouse:{}},{bakehouse:{id:7}},{bakehouse:{id:'a',before:'x',from:-1}},{cellar:{id:'a'}}])for(const r of Object.values(R.normalize({runs}).runs))a.deepEqual(plain(r),{id:'a',from:0,before:[null,null,null,null]});
 });
 test('the sergeant and the coop are only beaten if they came',()=>{
  const round=(completed,roast)=>F.round(F.normalize({got:{'oven-pilot':{n:1},'oven-fine':{n:1}}}),{id:'x'+completed+roast,kind:'horde',mine:[{id:0,name:'',score:0,hens:0,work:0,deaths:0}],watch:{completed,near:false,wood:0,roast}});
@@ -32,30 +34,71 @@ test('the sergeant and the coop are only beaten if they came',()=>{
  const s=H.create({x:206,y:440},['wall','wall','cannon','trap','trap','trap'].map((kind,i)=>({kind,x:400+i,y:240})),9);a.deepEqual([5,10].filter(n=>H.guest(s,n)),[]);H.menu(s);a.equal([5,10].filter(n=>H.guest(s,n)).length,1);
  a.match(read('game/finds-ui.js'),/roast:\[5,10\]\.filter\(n=>root\.CKHorde\?\.guest\(s,n\)\)/);
 });
-test('a break keeps the close shave, and the night never counts the day twice',()=>{
- const arena=sim.open(path.join(__dirname,'..')),W=arena.world.CKWatch,C=arena.world.CKHorde;Object.assign(arena.cfg,{players:1,map:'courtyard',mode:'ffa',diff:'easy',length:180});arena.random(()=>.5);
- const start=()=>{arena.newGame(false);const g=arena.G;W.reset(g,77);g.roundId=id(1);return g};
- let g=start();C.menu(g.horde);Object.assign(g.horde,{wave:4,completed:3,phase:'build',near:g.roundId});for(const w of [2,3])g.horde.picks[w]='wood';
- let raw=W.pack(g),run=W.unpack(raw);a.equal(JSON.parse(raw).near,1);a.equal(run.state.near,id(1));a.equal(run.counted,undefined);
- g.horde.near=id(9);a.equal(JSON.parse(W.pack(g)).near,undefined,'an older watch is not this one');
- g.horde.near=null;g.ents[0].score=80;g.ents[0].hensCounted=60;raw=W.pack(g);run=W.unpack(raw);a.deepEqual(plain(run.counted),[60,0,0,0]);
+test('a close shave counts before the oven is mended, survives a break, and is not carried into the night',()=>{
+ const sites=['wall','wall','cannon','trap','trap','trap'].map((kind,i)=>({kind,x:400+i,y:240}));
+ for(const [wave,hp,near] of [[5,4,1],[5,6,undefined],[9,5,1],[10,2,1]]){
+  const s=H.create({x:206,y:440},sites,9);Object.assign(s,{wave,completed:wave-1,phase:'wave',pending:0,hens:[],show:0,time:60});s.oven.hp=hp;let now='';for(let i=0;i<400&&now!=='build';i++)now=H.tick(s,1/30);
+  a.equal(now,'build','wave '+wave+' ended');a.equal(s.near,near,'wave '+wave+' on '+hp);
+ }
+ const s=H.create({x:206,y:440},sites,9);Object.assign(s,{phase:'won',wave:15,completed:15,near:1});a.ok(H.stay(s,3));a.ok(!s.near);
+});
+const kitchen=()=>{const arena=sim.open(path.join(__dirname,'..')),W=arena.world.CKWatch,C=arena.world.CKHorde;Object.assign(arena.cfg,{players:1,map:'courtyard',mode:'ffa',diff:'easy',length:180});arena.random(()=>.5);
+ return {W,start(n=1){arena.newGame(false);const g=arena.G;W.reset(g,77);g.roundId=id(n);C.menu(g.horde);Object.assign(g.horde,{wave:4,completed:3,phase:'build'});for(const w of [2,3])g.horde.picks[w]='wood';return g}}};
+test('a saved watch keeps its close shave and the hens already in the book',()=>{
+ const {W,start}=kitchen();let g=start(),raw=W.pack(g);a.equal(JSON.parse(raw).near,undefined);a.equal(JSON.parse(raw).counted,undefined,'nothing extra until there is something to say');
+ g.horde.near=1;g.ents[0].score=80;g.ents[0].hensCounted=60;raw=W.pack(g);const run=W.unpack(raw);a.equal(run.state.near,1);a.deepEqual(plain(run.counted),[60,0,0,0]);
  g=start();W.resume(g,run);a.deepEqual([g.ents[0].score,g.ents[0].hensCounted],[80,60]);
  for(const bad of [[81,0,0,0],[1],'x',[0,0,0,-1],null])a.equal(W.unpack(JSON.stringify({...JSON.parse(raw),counted:bad})),null);a.equal(W.unpack(JSON.stringify({...JSON.parse(raw),near:2})),null);
 });
+test('every hen goes in the Big Book once: through breaks, a change of crew, a watch left for good, and the night',()=>{
+ const {W,start}=kitchen(),ui=vm.createContext({CKFinds:F,CKFindsArt:{sticker:()=>({setAttribute(){}}),look:()=>({setAttribute(){}})},CKHorde:H,console});
+ const el=()=>({children:[],style:{setProperty(){}},append(){},replaceChildren(){},setAttribute(){},classList:{add(){}},hidden:false,textContent:''});ui.document={getElementById:()=>el(),createElement:el};
+ vm.runInContext(read('game/finds-ui.js'),ui);let book=F.normalize(null),g=null;
+ const page=ui.CKFindsUI.mount({get:()=>book,set:s=>{book=s;return true},game:()=>g,mine:()=>g.ents.filter(e=>e.human),sofa:()=>false,coins:()=>0,seat:()=>1,sfx(){},wear(){},prizeName:()=>'',tip:()=>({})});
+ const again=(n,score)=>{const raw=W.pack(g);g=start(n);W.resume(g,W.unpack(raw));g.ents[0].score=score;};
+ g=start(1);g.ents[0].score=48;page.held(g);page.held(g);a.equal(book.hens,48,'asked twice at one break');
+ again(1,60);a.equal(book.hens,48);page.held(g);a.equal(book.hens,60);
+ // Somebody else carries it on. Scores start again and the sixty stay in the book.
+ let raw=W.pack(g);g=start(1);g.ents[1].human=2;const run=W.unpack(raw);W.resume(g,run);a.equal(g.horde.changedCrew,true);a.equal(g.ents[0].score,0);g.ents[0].score=3;g.ents[1].score=2;Object.assign(g.horde,{phase:'lost'});page.round();a.equal(book.hens,65);
+ // A watch left at a break and never finished.
+ g=start(2);g.ents[0].score=10;page.held(g);g=start(3);g.ents[0].score=2;g.horde.phase='lost';page.round();a.equal(book.hens,77);
+ // The night goes on under a new round with the same score.
+ g=start(4);g.ents[0].score=120;Object.assign(g.horde,{phase:'won',completed:15});page.round();a.equal(book.hens,197);g.roundId=id(5);g.ents[0].score=127;Object.assign(g.horde,{phase:'lost',completed:17,night:{seed:1}});page.round();a.equal(book.hens,204);
+ // Practice hens are not hens.
+ g=start(6);g.practice=true;g.ents[0].score=50;page.held(g);a.equal(book.hens,204);
+});
 test('saving at the second try saves the lot, and the night names the right kitchen',()=>{
- a.match(page,/if\(!G\.pendingWatch\)\{if\(G\.horde\.record\?\.applied\)CKWatchRecords\.write\(localStorage,G\.horde\.record\.table\);findsUI\.late\(\);/);
+ a.match(page,/othersFirst\(\);grantMatch\(CKProgress\.apply\(PROG,G\.roundId,G\.earners\)\);\n  if\(!G\.pendingWatch\)\{markWatch\(\);findsUI\.late\(\);/);
  a.match(page,/Best on this door frame: wave '\+\(watchMark\(people\.length,s\.spice,s\.kitchen\)/);
  a.match(read('game/finds-ui.js'),/a\.set\(r\.state\);if\(!r\.applied\)return;/);
+ const cut=from=>{const at=page.indexOf(from);a.ok(at>=0,from);return page.slice(at,page.indexOf('\n',at))},store={},c={CKWatchRecords:R,localStorage:{getItem:k=>store[k]??null,setItem:(k,v)=>{if(c.full)throw Error('full');store[k]=v}},full:true,G:{roundId:'r',ents:[{human:1},{}],horde:{completed:7,kills:9,spice:0,kitchen:'hightea'}}};
+ vm.createContext(c);vm.runInContext(cut('function markWatch(')+';globalThis.go=markWatch',c);a.ok(c.go().beaten);a.deepEqual(store,{});c.full=false;c.go();a.equal(R.rows(R.read(c.localStorage),0,'hightea')[0].wave,7);a.equal(c.go().applied,false,'asking again changes nothing');
 });
-test('what another tab saves is read at once, so a round here cannot write over it, and a wipe stays wiped',()=>{
- const code=page.slice(page.indexOf("addEventListener('storage'"),page.indexOf('const tierOf=')),store={},heard=[],story=[];
- const c={CKProgress:require('../game/progression.js'),CKCollection:require('../game/collection.js'),CKFinds:F,CKCampaign:{KEY:'ck-campaign-v1'},ADVENTURE:{campaign:{restore:x=>story.push(x)}},G:null,localStorage:{getItem:k=>store[k]??null},addEventListener:(k,f)=>heard.push(f)};
- vm.createContext(c);vm.runInContext('let PROG=CKProgress.normalize(null),COLLECTION=CKCollection.normalize(),FINDS=CKFinds.normalize(null);'+code+';globalThis.now=()=>({PROG,COLLECTION,FINDS});',c);a.equal(heard.length,1);const say=key=>heard[0]({key});
- store['ck-progress']=JSON.stringify({...c.CKProgress.normalize(null),earned:90});say('ck-progress');a.equal(c.now().PROG.earned,90);
- store[F.KEY]=JSON.stringify({got:{'went-floor':{n:2}}});say(F.KEY);a.equal(c.now().FINDS.got['went-floor'].n,2);say('something-else');a.deepEqual(story,[]);
- store['ck-campaign-v1']='{"whisk":"joined"}';say('ck-campaign-v1');a.deepEqual(plain(story),[{whisk:'joined'}]);c.G={campaign:true};say('ck-campaign-v1');a.equal(story.length,1,'never under somebody playing a chapter');
- c.G=null;for(const k of Object.keys(store))delete store[k];say(null);a.equal(c.now().PROG.earned,0);a.deepEqual(plain(c.now().FINDS.got),{});
- store['ck-progress']='{';say('ck-progress');a.equal(c.now().PROG.earned,0,'rubbish changes nothing');
- // The Front keeps a purse of its own.
- a.match(read('game/mass-battle-ui.js'),/function earnHonours\(me\)\{\n   if\(career&&stored\)loadHonours\(\);/);
+// Two tabs on one store, each running the page's own saving code. Only a real browser tells one about the other, so say() does that by hand.
+const C=require('../game/campaign.js'),CKProgress=require('../game/progression.js'),CKCollection=require('../game/collection.js');
+function tab(store){
+ const heard=[],c={CKProgress,CKCollection,CKFinds:F,CKCampaign:C,ADVENTURE:null,G:null,localStorage:{getItem:k=>store[k]??null,setItem:(k,v)=>{store[k]=String(v)}},addEventListener:(k,f)=>heard.push(f)};
+ const from=page.indexOf('let FINDS=CKFinds.read(localStorage)'),code=page.slice(from,page.indexOf('const tierOf=',from));a.ok(from>0);
+ vm.createContext(c);vm.runInContext(code+";globalThis.now=()=>({PROG,COLLECTION,FINDS});globalThis.brawl=n=>{othersFirst();const r=CKProgress.apply(PROG,n,[{id:0,mode:'ffa',coins:12,won:true,parries:0,lava:0,ringouts:0}]);Object.assign(PROG,r.progress);saveProg();};globalThis.first=othersFirst;globalThis.book={"+/set:s=>\{const k=CKFinds\.keep.*?return k\.saved;\}/.exec(page)[0]+","+/tip:\(id,coins\)=>\{.*?return r;\}/.exec(page)[0]+"};",c);
+ a.equal(heard.length,1);c.ADVENTURE={campaign:C.create({storage:c.localStorage})};c.say=key=>heard[0]({key});return c;
+}
+const coins=s=>JSON.parse(s['ck-progress']||'{"earned":0}').earned;
+test('two tabs open: neither writes over what the other earned',()=>{
+ const store={},one=tab(store),two=tab(store);one.brawl('r1');const each=coins(store);a.ok(each>0);one.brawl('r2');two.brawl('r3');one.brawl('r4');a.equal(coins(store),each*4);a.equal(JSON.parse(store['ck-progress']).matches,4);
+ // A chapter saves its sticker first and then its pay. The first must not hide what the other tab earned.
+ one.brawl('r5');two.book.set(two.now().FINDS);two.book.tip('finds:c1',25);a.equal(coins(store),each*5+25);one.first();a.equal(one.now().PROG.earned,each*5+25);
+ // A full store: what this tab earned and could not save is still its own.
+ const s2={},full=tab(s2);full.brawl('a');const had=coins(s2);full.localStorage.setItem=()=>{throw Error('full')};full.brawl('b');a.equal(full.now().PROG.earned,had*2);full.first();a.equal(full.now().PROG.earned,had*2);
+ // The book, and rubbish.
+ store[F.KEY]=JSON.stringify({got:{'went-floor':{n:2}}});one.say(F.KEY);a.equal(one.now().FINDS.got['went-floor'].n,2);store['ck-progress']='{';one.say('ck-progress');a.equal(one.now().PROG.earned,0);
 });
+test('a wipe in one tab is a wipe in all of them',()=>{
+ const store={},other=tab(store);other.brawl('r1');other.ADVENTURE.campaign.assist(true);a.ok(store[C.KEY]);
+ for(const k of Object.keys(store)){delete store[k];other.say(k)}a.deepEqual(store,{},'reading must never write');a.equal(other.now().PROG.earned,0);a.equal(other.ADVENTURE.campaign.save.assist,false);
+ // Never under somebody in the middle of a chapter.
+ const busy=tab(store);busy.ADVENTURE.campaign.assist(true);busy.G={campaign:true};delete store[C.KEY];busy.say(C.KEY);a.equal(busy.ADVENTURE.campaign.save.assist,true);
+ // And the wipe itself says so, last of all, so every other tab starts again with nothing to write.
+ const heard=[],calls=[],root={localStorage:{removeItem:k=>calls.push('-'+k),setItem:k=>calls.push('+'+k)},sessionStorage:{removeItem(){}},Storage:function(){},location:{reload:()=>calls.push('reload')},addEventListener:(k,f)=>k==='storage'&&heard.push(f)};
+ const about=read('game/about.js');a.ok(about.indexOf("setItem('ck-wiped'")>about.indexOf('removeItem(key)'));a.match(about,/if\(e\.key==='ck-wiped'&&e\.newValue\)leave\(\)/);
+});
+test('Faction Front reads its purse again before it adds a battle',()=>{a.match(read('game/mass-battle-ui.js'),/function earnHonours\(me\)\{\n   if\(career&&stored\)loadHonours\(\);/)});

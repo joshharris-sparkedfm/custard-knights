@@ -264,7 +264,7 @@ test('the results still know what there was to beat when the watch began, even a
  a.equal(held(later,{id:'x',wave:9}).applied,false,'a watch already on the page is never raised afterwards');
 });
 test('the page writes the wave down at the break, before it saves, and says which kitchen opened',()=>{
- const page=read('index.html');a.match(page,/saveBreak:g=>\{findsUI\.held\(g\);watchHeld\(g\);return CKWatch\.remember\(g\);\}/);
+ const page=read('index.html');a.match(page,/saveBreak:g=>\{othersFirst\(\);findsUI\.held\(g\);watchHeld\(g\);return CKWatch\.remember\(g\);\}/);
  const st=shelf(),{M}=menu(),code=page.slice(page.indexOf('function watchHeld('),page.indexOf('const watchMark=')),run=new Function('localStorage','CKWatchRecords','CKKitchenMenu','CKKitchens',code+'return watchHeld;')(st,R,M,Z);
  const g=n=>({roundId:'w',ents:[{human:1},{human:0}],horde:{completed:n,kills:9,spice:1,kitchen:'hightea'}}),at=n=>{const x=g(n);run(x);return x.horde.news};
  a.equal(at(4),'');a.match(at(5),/^The Cold Shoulder is open!/);a.equal(at(6),'');a.equal(R.rows(R.read(st),1,'hightea')[0].wave,6);

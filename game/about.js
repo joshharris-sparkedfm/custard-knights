@@ -66,7 +66,7 @@
  const KEYS=[
   'ck-name','ck-name2','ck-name3','ck-name4','ck-profile','ck-profile2','ck-profile3','ck-profile4','ck-progress','ck-collection',
   'ck-campaign-v1','ck-ledger-1','ck.front.honours.1','ck-oven-watch-1','ck-oven-watch-2','ck-oven-watch-3','ck-oven-records-1','ck-oven-records-2','ck-oven-kitchen','ck-cookbook-1','ck-finds-1',
-  'ck-settings','ck-cfg','ck-controls-v1','ck-ride','ck-hits','ck-played','ck-taught','ck-onboarding-v1','ck.product-events.v1','ck.product-events.v1.consent','ck.shell.seq'
+  'ck-settings','ck-cfg','ck-controls-v1','ck-ride','ck-hits','ck-played','ck-taught','ck-onboarding-v1','ck.product-events.v1','ck.product-events.v1.consent','ck.shell.seq','ck-wiped'
  ],PASSING=['ck-loop-fault','ck-display-fault'];
  const GOES=[
   'Your knights: their names, houses and outfits.','Your Custard Coins, everything you have unlocked, and your goals.','The story, and any place you saved in it.','Horde: any saved watch, and all your records.',
@@ -78,10 +78,13 @@
   let gone;try{gone=await root.CKShell?.wipe?.();}catch{gone=false;}
   if(gone===false)return false;
   for(const [store,keys] of [['localStorage',KEYS],['sessionStorage',PASSING]])for(const key of keys)try{root[store].removeItem(key);}catch{}
-  // The page tidies up as it leaves, and would write some of it back.
-  root.Storage.prototype.setItem=()=>{};
-  root.location.reload();return true;
+  // A second tab still remembers it all, so it has to start again as well.
+  try{root.localStorage.setItem('ck-wiped','1');root.localStorage.removeItem('ck-wiped');}catch{}
+  leave();return true;
  }
+ // The page tidies up as it leaves, and would write some of it back.
+ function leave(){root.Storage.prototype.setItem=()=>{};root.location.reload();}
+ root.addEventListener?.('storage',e=>{if(e.key==='ck-wiped'&&e.newValue)leave();});
 
  const doc=root.document,$=id=>doc.getElementById(id);
  let open='',from='';

@@ -52,8 +52,8 @@ function pack(g){
  return JSON.stringify({v:menu?2:1,...night,...(s.menu?{menu:s.menu.seed}:null),...(s.spice?{spice:s.spice}:null),...(s.cast?{cast:1}:null),...(s.kitchen?{kitchen:s.kitchen}:null),id:g.roundId,wave:s.wave,seed:s.seed,next:s.nextId,
   oven:s.oven.hp,wood:s.wood,earned:s.earned,kills:s.kills,builds:s.builds,repairs:s.repairs,stokes:s.stokes||0,
   sites:s.sites.map(b=>b.hp),...(menu?{picks:menu.write(s),...(rules.recipes(s).length?{offer:s.offer.ids}:null)}:{books:[s.picks[6]||null,s.picks[11]||null]}),
-  crew:g.ents.map(e=>[e.human||0,e.score||0,e.work||0,e.deaths||0]),...(s.near===g.roundId?{near:1}:null),
-  // Hens from the day already in the Big Book. The night carries the score on, and must not put them in again.
+  crew:g.ents.map(e=>[e.human||0,e.score||0,e.work||0,e.deaths||0]),...(s.near?{near:1}:null),
+  // Hens already in the Big Book, so coming back never puts them in twice.
   ...(g.ents.some(e=>e.hensCounted)?{counted:g.ents.map(e=>e.hensCounted||0)}:null),...lessons(s)});
 }
 // The hen lessons this crew has had. Left out until there is one, so older versions and older saves agree.
@@ -143,7 +143,7 @@ function unpack(raw,paid=[]){
   if(data.lessons!==undefined)root.CKHenAttacks?.recall(s,data.lessons);
   s.time=rules.recipes(s).length?30:20;
   s.show=4;s.message=briefing(s);
-  if(data.near)s.near=data.id;
+  if(data.near)s.near=1;
   return {id:data.id,crew:data.crew,...(data.counted?{counted:data.counted}:null),state:s};
  }catch{return null}
 }

@@ -992,7 +992,8 @@
    }
   }
   function stop(){if(biscuitWon()){save=settle('biscuit',[true,run.reflects>=5,false]).save;persist();}if(run){run.g.campaignInterlude=false;run.g.campaignRescuePaused=false;if(engine.clearBanner)engine.clearBanner();else run.g.banner=null;}run=null;}
-  function restore(raw){save=normalize(raw);ovenLosses=0;persist();return save;}
+  // quiet: only read what another tab saved. Writing it back could undo a wipe.
+  function restore(raw,quiet){save=normalize(raw);ovenLosses=0;if(!quiet)persist();return save;}
   return {begin,beginFinale:(g,api)=>begin('rind',g,api,false,true),beginHomecoming,beginPrelude,beginAftermath,playerInput,drawScenery,drawForeground,tick,input,event,draw,finish,stop,select,assist,difficulty,restore,objective,goal,named,get save(){return save;},get run(){return run;},get saveError(){return saveError;},
    // The one thing in this scene that only a swing can open.
    target(){const q=run&&(run.cage||run.finale?.jam);return q&&run.g.grid[q.r][q.c]==='x'?q:null;},unlocked:id=>unlocked(save,id),next:()=>next(save)};

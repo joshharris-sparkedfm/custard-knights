@@ -1115,19 +1115,27 @@ const CHALLENGES={firstWin:{text:'Win any match',item:['blade','wooden'],goal:1}
 let FINDS=CKFinds.read(localStorage),COLLECTION=CKCollection.normalize();try{COLLECTION=CKCollection.normalize(JSON.parse(localStorage.getItem('ck-collection')||'null'));}catch(e){}
 function saveCollection(s,required=false){
  const next=CKCollection.normalize(s);
- try{localStorage.setItem('ck-collection',JSON.stringify(next));}catch(e){if(required)return false;}
+ try{localStorage.setItem('ck-collection',JSON.stringify(next));leftAs('ck-collection');}catch(e){if(required)return false;}
  COLLECTION=next;return true;
 }
 const PROG=CKProgress.normalize(null);
 try{ Object.assign(PROG,CKProgress.normalize(JSON.parse(localStorage.getItem('ck-progress')||'{}'))); }catch(e){}
-function saveProg(progress=PROG){ try{ localStorage.setItem('ck-progress',JSON.stringify(progress));return true; }catch(e){return false;} }
-// Another tab may be playing too. What it saves is read here at once, or the next round in this one would write over it.
+function saveProg(progress=PROG){ try{ localStorage.setItem('ck-progress',JSON.stringify(progress));leftAs('ck-progress');return true; }catch(e){return false;} }
+// Another tab may be playing too. If the store is not as this tab left it, that is the truth, so start from there and never write over it.
+const LEFT={};
+function leftAs(k){try{LEFT[k]=localStorage.getItem(k);}catch{}}
+function othersFirst(){
+ // Only the one that was saved is marked as seen, so saving a sticker never hides the coins another tab just earned.
+ const moved=k=>{const was=LEFT[k];leftAs(k);if(LEFT[k]===was)return null;try{return [JSON.parse(LEFT[k])];}catch{return [null];}};
+ const p=moved('ck-progress'),c=moved('ck-collection'),f=moved(CKFinds.KEY);
+ if(p)Object.assign(PROG,CKProgress.normalize(p[0]));
+ if(c)COLLECTION=CKCollection.normalize(c[0]);
+ if(f)FINDS=CKFinds.normalize(f[0]);
+}
+for(const k of ['ck-progress','ck-collection',CKFinds.KEY])leftAs(k);
 addEventListener('storage',e=>{
- if(e.key&&!['ck-progress','ck-collection',CKFinds.KEY,CKCampaign.KEY].includes(e.key))return;
- try{
-  Object.assign(PROG,CKProgress.normalize(JSON.parse(localStorage.getItem('ck-progress')||'null')));COLLECTION=CKCollection.normalize(JSON.parse(localStorage.getItem('ck-collection')||'null'));FINDS=CKFinds.read(localStorage);
-  if(ADVENTURE&&!G?.campaign&&(!e.key||e.key===CKCampaign.KEY))ADVENTURE.campaign.restore(JSON.parse(localStorage.getItem(CKCampaign.KEY)||'{}'));
- }catch{}
+ othersFirst();
+ if((!e.key||e.key===CKCampaign.KEY)&&ADVENTURE&&!G?.campaign)try{ADVENTURE.campaign.restore(JSON.parse(localStorage.getItem(CKCampaign.KEY)||'{}'),true);}catch{}
 });
 const tierOf=()=>Math.min(TRACK.length,Math.floor(PROG.earned/TIER_COST));
 function owned(kind,v){ const found=CKFinds.owns(FINDS,kind,v);if(found!==null)return found;if(CKCollection.items.some(i=>i.kind===kind&&i.value===v))return CKCollection.owns(COLLECTION,kind,v); if(kind==='cape'&&v==='plain'||kind==='blade'&&v==='steel'||kind==='chick'&&v==='hen'||kind==='color'&&FFA_COLS.includes(v)) return true; if(!['cape','blade','chick','color'].includes(kind)) return true;
@@ -1964,7 +1972,7 @@ const watchGame=CKWatch.install({
  once:sayOnce,
  cut:e=>COMBAT.landCut(e,G.clock),finishPush:COMBAT.finishPush,
  alive,angle:angDiff,sound:sfx,music:cueMusic,blocks:blockedFrom,block:clang,parry:parryOk,damage:hurt,finish:endMatch,
- spark:watchSpark,pluck:watchPluck,float:floater,felled:e=>heraldNote(null,e),picked:d=>CKCookbook.note(d),saveBreak:g=>{findsUI.held(g);watchHeld(g);return CKWatch.remember(g);},saveLessons:CKWatch.jot,note:logEv,
+ spark:watchSpark,pluck:watchPluck,float:floater,felled:e=>heraldNote(null,e),picked:d=>CKCookbook.note(d),saveBreak:g=>{othersFirst();findsUI.held(g);watchHeld(g);return CKWatch.remember(g);},saveLessons:CKWatch.jot,note:logEv,
  thud:(x,y,r)=>{G.shake=Math.max(G.shake,17);dust(x-r*.6,y,8);dust(x+r*.6,y,8);burst(x,y,20,['#7b3a16','#a75a24','#ffd59a'],330);},
  serve:(x,y)=>{G.shake=Math.max(G.shake,16);sfx('ko');burst(x,y-20,40,['#f28a26','#f7bf54','#7b3a16','#8fb04a'],430);fxRing(x,y,120,'#ffd59a',.5);},
  cheer:(b,line)=>{G.shake=Math.max(G.shake,17);sfx('ko');burst(b.x,b.y-24,46,[CUST,CREAM,TOM,'#8fd3ff'],480);fxRing(b.x,b.y,140,'#ffd59a',.6);if(SET.herald!==false)heraldSay(line);for(const e of G.ents)if(alive(e))say(e,pick(['Huzzah!','Get in!','Who is next?','Tea break!']),1.6);},
@@ -6164,6 +6172,8 @@ function sayHeat(){
  for(const q of document.querySelectorAll('.heatSays')){q.textContent=what;if(coins){const more=document.createElement('small');more.textContent=coins;q.append(more);}}
 }
 // A wave is written down the moment it is held. A kitchen it opens is news there and then, not only on the results.
+// The finished watch goes on its page. Safe to ask twice: a watch already there is left alone.
+function markWatch(){const s=G.horde,r=CKWatchRecords.apply(CKWatchRecords.read(localStorage),{id:G.roundId,players:G.ents.filter(e=>e.human).length,wave:s.completed,foes:s.kills,night:!!s.night,spice:s.spice,kitchen:s.kitchen});if(r.applied)CKWatchRecords.write(localStorage,r.table);return r;}
 function watchHeld(g){const s=g.horde,r=CKWatchRecords.hold(CKWatchRecords.read(localStorage),{id:g.roundId,players:g.ents.filter(e=>e.human).length,wave:s.completed,foes:s.kills,spice:s.spice,kitchen:s.kitchen});if(r.applied)CKWatchRecords.write(localStorage,r.table);const k=CKKitchenMenu.opened(r);s.news=k?CKKitchens.of(k).name+' is open! That’s a new kitchen for your next watch.':'';}
 const watchMark=(players,spice,kitchen)=>CKWatchRecords.rows(CKWatchRecords.read(localStorage),spice,kitchen)[Math.min(4,Math.max(1,players))-1].wave;
 function watchBest(players){
@@ -7014,6 +7024,7 @@ function rivalFace(names){
  return n=>rivalFaces[n]||drawn[n]||document.createElement('canvas');
 }
 function openLedger(){
+ othersFirst();
  const t=CKLedger.read(localStorage),oven=CKWatchRecords.read(localStorage),sum=o=>Object.values(o).reduce((n,v)=>n+v,0),make=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
  const tale=CKLedger.story(ADVENTURE?.campaign.save);t.rounds+=tale.tries;t.wins.story=tale.done;
  const fill=(id,rows,none)=>{const box=$(id);box.textContent='';if(rows.length)box.append(...rows);else box.append(make('p','note',none));};
@@ -7109,8 +7120,7 @@ function endMatch(remoteResults){
  if(G.horde){
   collectionUnlocks=[];
   const s=G.horde,won=s.phase==='won'||!!s.night;G.winners=won?sorted.slice():[];
-  s.record=CKWatchRecords.apply(CKWatchRecords.read(localStorage),{id:G.roundId,players:G.ents.filter(e=>e.human).length,wave:s.completed,foes:s.kills,night:!!s.night,spice:s.spice,kitchen:s.kitchen});
-  if(s.record.applied)CKWatchRecords.write(localStorage,s.record.table);
+  s.record=markWatch();
   const news=CKKitchenMenu.opened(s.record);
   title=s.night?(s.record.beaten?'Your longest night!':'The oven burned to wave '+s.wave):won?'The oven stands!':'Your goose is cooked!';
   sub=(s.night?some(s.completed,'wave')+' held · ':s.completed+' of 15 waves held · ')+some(s.kills,'foe')+' turned back · '+some(s.builds,'defence')+' · '+some(s.repairs,'repair');
@@ -7126,7 +7136,8 @@ function endMatch(remoteResults){
  if(NET.role==='host'){broadcast(netFrame());broadcast({t:'end',roundId:G.roundId,results,final:finalWord(sorted)});}
  // Walking straight back out of the night is not another finished round.
  const idle=G.horde?.night&&G.horde.completed<=CKHorde.LAST;if(idle)CKWatch.clear(G.roundId);
- const award=G.firstFight||idle?{applied:false}:CKProgress.apply(PROG,G.roundId,(Array.isArray(results)?results:[]).filter(r=>r&&G.ents[r.id]&&isMine(G.ents[r.id])));
+ G.earners=(Array.isArray(results)?results:[]).filter(r=>r&&G.ents[r.id]&&isMine(G.ents[r.id]));othersFirst();
+ const award=G.firstFight||idle?{applied:false}:CKProgress.apply(PROG,G.roundId,G.earners);
  $('endPrizes').querySelector('.collectionReward')?.remove();
  $('nextUnlock').hidden=true;
  $('watchSaveNotice').hidden=true;
@@ -7168,8 +7179,8 @@ $('nightBtn').onclick=stayForNight;
 function rematch(){
  if(G?.pendingWatch){
   if($('end').hidden)return;
-  grantMatch(G.pendingWatch);
-  if(!G.pendingWatch){if(G.horde.record?.applied)CKWatchRecords.write(localStorage,G.horde.record.table);findsUI.late();showCollectionReward($('endPrizes'));$('againBtn').focus();}
+  othersFirst();grantMatch(CKProgress.apply(PROG,G.roundId,G.earners));
+  if(!G.pendingWatch){markWatch();findsUI.late();showCollectionReward($('endPrizes'));$('againBtn').focus();}
   return;
  }
  if(G&&!G.demo&&G.over&&NET.role!=='client')productEvent('rematch_selected',{roundId:G.roundId,source:'results'});partyGo=!!SEATS;
@@ -7983,8 +7994,8 @@ ADVENTURE=CKCampaignIntegration.connect({
 },{onReward:campaignCollectionReward,onProductEvent:productEvent});
 SCREENS.push(...ADVENTURE.ui.screens);
 adventureMenu.onclick=()=>{if(!NET.role){rememberMenuFocus();ADVENTURE.open(homeStory()?.id);}};
-const findsUI=CKFindsUI.mount({get:()=>FINDS,set:s=>{const k=CKFinds.keep(localStorage,s);FINDS=k.state;return k.saved;},game:()=>G,mine:()=>G.ents.filter(isMine),sofa,coins:()=>PROG.earned,dry:()=>!CKProgress.next(PROG),still:stillNow,focus:el=>focusScreen(el.closest('.overlay')),
- tip:(id,coins)=>{const r=CKFinds.tip(CKProgress,PROG,id,coins);if(r.applied){Object.assign(PROG,r.progress);saveProg();}return r;},prizeName,seat:e=>NET.role==='client'?1:e?.human||1,
+const findsUI=CKFindsUI.mount({get:()=>FINDS,set:s=>{const k=CKFinds.keep(localStorage,s);FINDS=k.state;if(k.saved)leftAs(CKFinds.KEY);return k.saved;},game:()=>G,mine:()=>G.ents.filter(isMine),sofa,coins:()=>PROG.earned,dry:()=>!CKProgress.next(PROG),still:stillNow,focus:el=>focusScreen(el.closest('.overlay')),
+ tip:(id,coins)=>{othersFirst();const r=CKFinds.tip(CKProgress,PROG,id,coins);if(r.applied){Object.assign(PROG,r.progress);saveProg();}return r;},prizeName,seat:e=>NET.role==='client'?1:e?.human||1,
  // Only the new piece goes on, so a knight in team colours stays in them. A new pose plays at once, even for somebody who is sulking.
  wear:(n,look)=>{productEquip(n,{...loadProfile(n),[look.kind]:look.value});const e=honoursCast.find(k=>k.seat===n||n===1&&k.localWinner),kit=knightAppearance(loadProfile(n));if(e){Object.assign(e,look.kind==='pose'?{pose:look.value,trying:true,guardLock:0,glance:0,poseFrom:(performance.now()-honoursStart)/1000}:look.kind==='tuft'?{tuft:kit.tuft}:{color:kit.color,plume:kit.plume});if(look.kind!=='pose')honoursStart=performance.now();honoursFrame=-1;}},
  // Your own book is your own business. Nobody else in the room hears it.

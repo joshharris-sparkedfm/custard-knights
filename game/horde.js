@@ -281,7 +281,7 @@ function stoke(s,e){
 // Leave the results and carry on with the same crew, kitchen and wood.
 function stay(s,seed=s.seed){
  if(s.phase!=='won'||s.night)return false;
- s.night={seed:seed>>>0};s.phase='build';s.wave=LAST+1;s.time=30;
+ s.night={seed:seed>>>0};s.phase='build';s.wave=LAST+1;s.time=30;s.near=0;
  s.hens=[];s.shots=[];s.boss=null;s.brood=null;s.gravy=null;s.pending=0;s.kindling=null;
  pay(s,10);
  return true;
@@ -463,7 +463,7 @@ function tick(s,dt){
   s.brood.delay=next<1e-9?0:next;
  }
  if(s.pending||s.hens.length||s.boss||s.brood||s.fallen)return; // A beaten boss gets its cheer before the washing up.
- s.completed=s.wave;s.shots.length=0;
+ s.completed=s.wave;s.shots.length=0;if(s.oven.hp<=5)s.near=1; // A close shave, seen before anything mends the oven.
  for(const p of s.sites)p.fuel=0;
  if(s.wave===(s.night?NIGHT_LAST:LAST)){s.phase='won';return 'won'}
  pay(s,(s.wave%5===0?10:lean(s)?lean(s).break:5)-(s.kindling?1:0));pay(s,3*level(s,'crumbs')+8*level(s,'flock')+(has(s,'bank')?Math.min(8,Math.floor(s.wood/2)):0),true);s.kindling=null;s.wave++;

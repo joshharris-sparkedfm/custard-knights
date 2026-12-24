@@ -56,11 +56,10 @@ test('the Long Night carries on under a new number and counts only the new hens'
  const w=load(),g=game('h1',{horde:{phase:'won',completed:15,oven:{hp:20},picks:{}}});g.ents[0].score=80;play(w,g);a.equal(w.state.hens,80);
  g.roundId='h2';g.horde.night=true;g.horde.completed=17;g.ents[0].score=95;play(w,g);a.equal(w.state.hens,95);
 });
-test('an oven that got very low is remembered for that watch only',()=>{
+test('an oven that got very low is remembered by the watch it happened in',()=>{
  const w=load({state:{got:{'oven-pilot':{n:1}}}}),h=(id,hp)=>({roundId:id,horde:{phase:'lost',completed:4,oven:{hp},picks:{}}});
- // The night goes on in the same kitchen under a new round, so the mark names the watch it belongs to.
- const g=game('old',h('old',2));w.ui.held(g);Object.assign(g,{roundId:'new'});g.horde.oven.hp=0;play(w,g);a.ok(!w.state.got['oven-fine']);
- const g2=game('h2',h('h2',5));w.ui.held(g2);g2.horde.oven.hp=0;play(w,g2);a.ok(w.state.got['oven-fine']);
+ play(w,game('far',h('far',2)));a.ok(!w.state.got['oven-fine'],'an oven that is low at the end is only burning down');
+ const g=game('h2',h('h2',0));g.horde.near=1;play(w,g);a.ok(w.state.got['oven-fine']);
 });
 test('a guest whose machine has no list of knockouts still gets a House Special',()=>{
  const w=load(),g=game('a',{mode:'ffa'});delete g.deeds;g.ents[0].score=9;a.deepEqual(sticker(play(w,g)),['Eight Is Plenty']);

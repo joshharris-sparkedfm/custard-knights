@@ -306,6 +306,22 @@ function install(api){
   api.sound('clang');
  }
  const spare=(s,b)=>(b===s.oven||s.sites.includes(b))&&!rules.quote(s,b);
+ // One dish for everybody, whether it was swung at or tapped.
+ function pick(s,site){
+  const picked=rules.choose(s,site.index);if(!picked)return false;
+  api.sound('unlock');api.spark(site.x,site.y);
+  if(!site.w)message(s,picked.name+' · '+picked.bonus+' for the rest of the watch',3);
+  else{
+   // The card flies off to the strip. Something special gets said out loud.
+   s.served={id:picked.id,took:picked.took,x:site.x,y:site.y,t:1.1,made:picked.made?.id||null};
+   if(picked.made){api.sound('event');api.serve?.(site.x,site.y)}
+   message(s,picked.made?picked.made.name+'! '+picked.made.say:(picked.took!==picked.id?'Pot luck: ':'')+picked.name+(picked.level>1?' '+picked.level:'')+'. '+picked.say[picked.level-1],picked.made?5:3.4,true);
+   api.picked?.(picked);
+  }
+  return true;
+ }
+ // The card at this spot, once they have all landed. A finger may take it too, by the same rules as a sword.
+ const cardAt=(s,x,y)=>s?.phase==='build'&&s.time<=MENU_REST&&rules.recipes(s).find(r=>r.w&&Math.abs(x-r.x)<r.w/2&&Math.abs(y-r.y)<r.h/2)||null;
  function swing(s,e,range,a0,a1,dmg,kb){
   if(s.phase==='build'){
    if(!e.human||e.hitSet.includes('bench'))return;
@@ -313,27 +329,13 @@ function install(api){
     // Standing on a pie that needs nothing, right under a card? You meant the card.
     .sort((a,b)=>spare(s,a[0])-spare(s,b[0])||a[1]-b[1])[0]?.[0];
    // Still swinging at the last hen? The cards are not for that. Give them a moment to land.
-   if(!site||site.w&&s.time>MENU_REST)return;
+   if(!site||site.w&&s.time>MENU_REST){if(!logs)trick(s)?.poke?.(s,K(s),e,range);return}
    e.hitSet.push('bench');e.hitLanded=true;
    if(site===s.bell){if(rules.start(s))spawn(s);return}
    if(site.kind==='logs'){
     rules.refuse(s);api.sound('crate');api.spark(site.x,site.y);api.float(site.x,site.y-50,'+3 wood',colour);message(s,briefing(s),3);return;
    }
-   if(site.kind==='recipe'){
-    const picked=rules.choose(s,site.index);
-    if(picked){
-     api.sound('unlock');api.spark(site.x,site.y);
-     if(!site.w)message(s,picked.name+' · '+picked.bonus+' for the rest of the watch',3);
-     else{
-      // The card flies off to the strip. Something special gets said out loud.
-      s.served={id:picked.id,took:picked.took,x:site.x,y:site.y,t:1.1,made:picked.made?.id||null};
-      if(picked.made){api.sound('event');api.serve?.(site.x,site.y)}
-      message(s,picked.made?picked.made.name+'! '+picked.made.say:(picked.took!==picked.id?'Pot luck: ':'')+picked.name+(picked.level>1?' '+picked.level:'')+'. '+picked.say[picked.level-1],picked.made?5:3.4,true);
-      api.picked?.(picked);
-     }
-    }
-    return;
-   }
+   if(site.kind==='recipe'){pick(s,site);return}
    const price=rules.quote(s,site);
    if(!price){message(s,'Already at full strength');return}
    if(!rules.build(s,site)){message(s,'Need '+price.cost+' wood for '+price.name);return}
@@ -819,6 +821,8 @@ function install(api){
   }
   if(s.phase==='build')odd?.rest(g);
   if(s.phase!=='attack')trick(s)?.rest?.(s,K(s),dt);
+  // The first cards with dots on them, once Mabel has said her piece.
+  if(s.phase==='build'&&!s.show&&rules.recipes(s).some(r=>r.w&&root.CKPantry?.byId[r.id]?.max>1))api.once?.('dots',()=>message(s,'Dots are levels. Pick the same dish again and it gets better.',6));
   const ready=s.phase==='attack'&&s.spawnIn<=.38&&s.pending>0&&!rules.held(s)&&s.hens.length<rules.now(s).cap;
   const next=ready?rules.peek(s).lane:-1;
   for(let i=0;i<3;i++){
@@ -859,11 +863,11 @@ function install(api){
    }
    if(s.completed%5===0)s.oven.hp=Math.min(s.oven.max,s.oven.hp+4);
    if(api.saveBreak)s.saved=api.saveBreak(g);
-   api.sound('unlock');api.music('bakery');message(s,s.news||(rules.recipes(s).length?'Mabel has the menu out. Swing at a card. One pick feeds everybody.':briefing(s)),s.news?6:4,!!s.news);s.news='';
+   api.sound('unlock');api.music('bakery');message(s,s.news||(rules.recipes(s).length?'Mabel has the menu out. Pick a card. One pick feeds everybody.':briefing(s)),s.news?6:4,!!s.news);s.news='';
   }
   if(event==='won'||event==='lost')api.finish();
  }
- return {step,swing,bot,push:(s,e)=>trick(s)?.push?.(s,K(s),e)||null,slick:s=>!!K(s).ice};
+ return {step,swing,bot,cardAt,tap:(s,e,x,y)=>{const card=e?.human&&!e.dead&&cardAt(s,x,y);return !!card&&pick(s,card)},push:(s,e)=>trick(s)?.push?.(s,K(s),e)||null,slick:s=>!!K(s).ice};
 }
 root.CKWatch={K,respawn:(g,e)=>{const [x,y]=K(g.horde).respawn[e.id];return {x,y}},install,reset,briefing,greasy,LEAP,HELPING,crisp,waveTargets,onFloor,atOven,mechanism:p=>movement.get(p),art,lanes,pack,unpack,resume,saved,read,remember,jot,clear};
 })(globalThis);
@@ -1136,40 +1140,122 @@ watch.paintProp=function(c,g,p,t=0){
  if(p.hp&&p.hp<p.max)meter(c,x-(oven?46:30),y+(oven?23:14),oven?92:60,p.hp/p.max,p.hp/p.max<1/3?rose:gold);
  c.restore();
 };
-// Draw prices after the cast. Reserve space for the banner, oven, crew
-// and previously placed signs before falling back to a side label.
-watch.paintOffers=function(c,g,least=0,t=g.clock){
- const s=g.horde;
- pantry()?.strip(c,g,least,t);
- if(s.phase!=='build')return;
- const occupied=g.ents.filter(e=>!e.dead).map(e=>[e.x,e.y-39,40,e.human?79:52]);
- const books=rules.recipes(s),logs=pantry()&&books[0]?.w?rules.logs(s):null,options=[s.bell,s.oven,...(logs?[logs]:[]),...s.sites.filter(p=>!logs||!rules.covered(s,p))];
- for(const r of books)occupied.push(r.w?[r.x,r.y+8,r.w/2+4,r.h/2+16]:[r.x+115,r.y-32,260,53]);
- for(const p of options)occupied.push(p.kind==='oven'?[p.x,p.y-46,81,76]:[p.x,p.y-33,53,42]);
- c.save();
- for(const p of options){
-  const bell=p===s.bell,wood=p===logs,q=rules.quote(s,p);
-  if(!q&&!bell&&!wood&&p!==s.oven)continue;
-  const {x,y}=p;
-  const near=g.ents.some(e=>e.human&&!e.dead&&Math.hypot(x-e.x,y-e.y)<78);
-  const text=wood?'3 wood instead':bell?(logs?'Swing to start':books.length?'Start · Skip for 3 wood':'Swing to start'):!q?'Mabel’s oven':
-   (q.verb==='Repair'?'Fix ':'')+q.name+' · '+q.cost;
-  const size=Math.max(near?20:17,least);
-  c.font=size+'px "Lilita One",sans-serif';
-  const half=c.measureText(text).width/2+6;
-  let best=Infinity,px=x,py=y+25;
-  for(const [dx,dy] of [[0,25],[0,53],[0,85],[-half-61,-18],[half+61,-18],[0,-101],[-half-62,37],[half+62,37]]){
-   const a=x+dx,b=y+dy;
-   if(a-half<46||a+half>(s.kitchen?1234:951)||b<154||b>740)continue;
-   let penalty=0;
-   for(const [ox,oy,r,h] of occupied)penalty+=Math.max(0,r+half-Math.abs(a-ox))*Math.max(0,h+14-Math.abs(b-oy));
-   if(penalty<best){best=penalty;px=a;py=b;}
-   if(!penalty)break;
-  }
-  occupied.push([px,py,half,13]);
-  label(c,px,py,text,bell||wood?gold:q&&q.cost>s.wood?rose:near?gold:cream,size);
+// What each thing on the floor really covers, as [left, top, right, bottom] from its own spot. Measured off the screen.
+const SHAPE=Object.freeze({plot:[-38,-34,38,18],wall:[-51,-61,51,10],trap:[-31,-36,31,14],cannon:[-42,-50,42,15],oven:[-67,-122,67,21],bell:[-19,-64,19,4],logs:[-38,-20,38,22],
+ board:[-83,-31,83,43],door:[-86,-137,53,44],cloth:[-65,-46,65,45],cock:[-67,-134,61,31],ham:[-56,-36,56,26]});
+const boxed=(x,y,q)=>[x+q[0],y+q[1],x+q[2],y+q[3]],apart=(a,b)=>Math.hypot(Math.max(0,a[0]-b[2],b[0]-a[2]),Math.max(0,a[1]-b[3],b[1]-a[3]));
+// A damaged one has its life bar underneath.
+const shape=p=>{const q=SHAPE[p.kind==='oven'||p.kind==='bell'||p.kind==='logs'||p.hp>0?p.kind:'plot'];return p.hp>0&&p.hp<p.max?[q[0],q[1],q[2],Math.max(q[3],p.kind==='oven'?33:24)]:q};
+// Everything on the floor of this kitchen that has a place of its own. The view keeps the buttons off these.
+watch.fixtures=function(g){
+ const s=g.horde,k=watch.K(s),cards=rules.recipes(s).filter(r=>r.w),logs=rules.logs(s),out=[];
+ const add=(kind,x,y,q,more)=>out.push({kind,x,y,box:boxed(x,y,q),...more});
+ for(const gate of k.gates){
+  if(k.chute)add('gate',gate.x,gate.y,SHAPE.cloth);
+  else{const q=SHAPE.door,flip=gate.way[0]===1;add('gate',flip?100:1180,gate.y,flip?[-74,q[1],65,q[3]]:[-65,q[1],74,q[3]])}
+  if(gate.board&&!(gate.quiet&&logs))add('board',...gate.board,SHAPE.board);
+  else if(!gate.board)add('board',(gate.way[0]===1?100:1180)-(cards.length?77:136),gate.y-29,SHAPE.board);
  }
- c.restore();
+ for(const p of [s.oven,s.bell,...s.sites])add(p.kind,p.x,p.y,shape(p),{p,under:s.sites.includes(p)&&!!logs&&rules.covered(s,p)});
+ if(logs)add('logs',logs.x,logs.y,SHAPE.logs,{p:logs});
+ for(const r of cards)add('card',r.x,r.y,[-r.w/2,-r.h/2,r.w/2,r.h/2]);
+ if(k.wind)add('cock',...k.wind.cock,SHAPE.cock);
+ if(k.ham)add('ham',...k.ham.at,SHAPE.ham);
+ return out;
+};
+// The same, for the whole game at once: every plot at its biggest and with its sign, the dish cards up and the cards gone.
+watch.ground=function(s){
+ const k=watch.K(s),at=s.shelf||{x:652,y:244,gap:234,w:222,h:236,logs:{x:206,y:226}},out=[];
+ const add=(kind,x,y,q)=>out.push({kind,x,y,box:boxed(x,y,q)});
+ for(const gate of k.gates){
+  const left=gate.way[0]===1,x=left?100:1180,q=SHAPE.door;
+  if(k.chute)add('gate',gate.x,gate.y,SHAPE.cloth);else add('gate',x,gate.y,left?[-74,q[1],65,q[3]]:[-65,q[1],74,q[3]]);
+  if(gate.board)add('board',...gate.board,SHAPE.board);else for(const back of [77,136])add('board',x-back,gate.y-29,SHAPE.board);
+ }
+ for(const p of [s.oven,s.bell,...s.sites]){const q=SHAPE[p.kind],sign=p===s.bell||p===s.oven?70:p.kind==='trap'?58:p.kind==='wall'?66:92;add(p.kind,p.x,p.y,[-sign,q[1],sign,Math.max(q[3],24)+20])}
+ for(const i of [-1,0,1])add('card',at.x+i*at.gap,at.y,[-at.w/2,-at.h/2,at.w/2,at.h/2]);
+ add('logs',at.logs.x,at.logs.y,SHAPE.logs);
+ return out;
+};
+// On a phone the thumbs cover both lower corners. This finds the biggest and least moved view of the floor that leaves
+// everything on it clear of the stick and the buttons. pads are [x, y, radius] on a stage of w by h pixels.
+watch.makeRoom=function(s,{w,h,pads,W=1280,H=800,least=.86}){
+ const boxes=watch.ground(s).map(f=>f.box),fit=Math.min(w/W,h/H),half=v=>Math.round(v*2)/2;
+ const free=(k,x,y)=>boxes.every(([l,t,r,b])=>pads.every(([px,py,pr])=>{const X=Math.max(x+k*l-px,0,px-x-k*r),Y=Math.max(y+k*t-py,0,py-y-k*b);return X*X+Y*Y>=(pr+2)*(pr+2)}));
+ for(let part=1;part>=least;part-=.01){
+  // The floor may run off an edge as far as its skirting and no further.
+  const k=fit*part,mx=(w-W*k)/2,my=(h-H*k)/2,xs=[Math.min(mx,-34*k),Math.max(mx,w-(W-34)*k)],ys=[Math.min(my,-24*k),Math.max(my,h-(H-24)*k)];
+  let best=null,cost=Infinity;
+  for(let y=ys[0];y<=ys[1]+.1;y+=3)for(let x=xs[0];x<=xs[1]+.1;x+=3){
+   const far=Math.abs(x-mx)+Math.abs(y-my);if(far<cost&&free(k,x,y)){cost=far;best={scale:k,x:half(x),y:half(y)}}
+  }
+  if(free(k,mx,my))best={scale:k,x:mx,y:my};
+  if(best)return best;
+ }
+ return null;
+};
+// Where every price goes. A sign is always nearer its own plot than any other, and no two ever touch. They stay put while
+// people walk about. If they cannot all fit, the plot somebody is nearest to keeps its sign and the others give way.
+const signed=new WeakMap();
+watch.signs=function(c,g,least=0,room=[154,740],big=1){
+ const s=g.horde;if(s.phase!=='build')return [];
+ const all=watch.fixtures(g),books=rules.recipes(s).length,logs=all.some(f=>f.kind==='logs'),people=g.ents.filter(e=>e.human&&!e.dead);
+ const away=p=>Math.min(1e9,...people.map(e=>Math.hypot(p.x-e.x,p.y-e.y))),rows=[];
+ for(const f of all){
+  const {p}=f;if(!p||f.under)continue;
+  const bell=p===s.bell,wood=f.kind==='logs',q=rules.quote(s,p);if(!q&&!bell&&!wood&&p!==s.oven)continue;
+  const text=wood?'3 wood instead':bell?(logs?'Swing to start':books?'Start · Skip for 3 wood':'Swing to start'):!q?'Mabel’s oven':(q.verb==='Repair'?'Fix ':'')+q.name+' · '+q.cost;
+  const near=away(p)<78,size=Math.max((near?20:17)*big,least),tall=Math.max(20*big,least);c.font=tall+'px "Lilita One",sans-serif';
+  rows.push({id:f.kind+p.x+'/'+p.y,p,f,text,size,near,half:c.measureText(text).width/2+3,h:tall*.54,col:bell||wood?gold:q&&q.cost>s.wood?rose:near?gold:cream});
+ }
+ let known=signed.get(s);if(!known)signed.set(s,known={});
+ // Whoever is nearest only changes hands when somebody is clearly nearer another one.
+ const order=rows.slice().sort((a,b)=>away(a.p)-away(b.p)),was=rows.find(r=>r.id===known.first),first=was&&away(was.p)<away(order[0].p)+14?was:order[0];
+ const key=[room,least.toFixed(1),...rows.map(r=>r.text+r.f.box.map(Math.round))].join('/');
+ if(known.key!==key||known.first!==first?.id&&!known.whole){
+  const found=settle(rows,first,all,room);Object.assign(known,{key,...found});
+ }
+ known.first=first?.id;
+ return rows.map((r,i)=>known.spots[i]&&{...r,x:known.spots[i][0],y:known.spots[i][1]}).filter(Boolean);
+};
+function settle(rows,first,all,room){
+ // Under it, over it, then either side, sliding along when a neighbour is in the way.
+ const spots=(r,strict)=>{
+  const [l,t,b0,b]=r.f.box,{half,h}=r,x=r.p.x,out=[],mine=r.f;
+  const along=strict?[0,.3,-.3,.6,-.6,.85,-.85]:[0,.1,-.1,.2,-.2,.3,-.3,.4,-.4,.5,-.5,.6,-.6,.7,-.7,.8,-.8,.9,-.9];
+  for(const y of [b+h-5,t-h+2,...(strict?[]:[b+h+3,t-h-6])])for(const dx of along)out.push([x+dx*half,y]);
+  for(const dy of [0,.5,-.5])out.push([l-half-3,(t+b)/2+dy*(b-t)],[b0+half+3,(t+b)/2+dy*(b-t)]);
+  return out.filter(([a,q])=>{
+   if(a-half<46||a+half>1234||q-h<room[0]-14||q+h>room[1]+14)return false;
+   if((room[2]||[]).some(([x,y,r])=>Math.hypot(Math.max(a-half-x,0,x-a-half),Math.max(q-h-y,0,y-q-h))<r))return false; // Not under a thumb.
+   const at=[a-half,q-h,a+half,q+h],own=apart(at,mine.box),mid=f=>Math.hypot(a-(f.box[0]+f.box[2])/2,q-(f.box[1]+f.box[3])/2);
+   for(const f of all){
+    if(f===mine)continue;
+    const d=apart(at,f.box);
+    if(f.p&&(strict&&d<=own+7||mid(f)<=mid(mine)+7)||d<1&&(strict||f.kind==='card'))return false;
+   }
+   return true;
+  });
+ };
+ const clash=(a,p,b,q)=>Math.abs(p[0]-q[0])<a.half+b.half+5&&Math.abs(p[1]-q[1])<a.h+b.h-1;
+ const lists=rows.map(r=>spots(r,true)),got=[];let tries=4000;
+ const fill=i=>{
+  if(i===rows.length)return true;
+  for(const p of lists[i]){if(!--tries)return false;if(got.some((q,j)=>clash(rows[i],p,rows[j],q)))continue;got[i]=p;if(fill(i+1))return true;got.length=i}
+  return false;
+ };
+ if(lists.every(l=>l.length)&&fill(0))return {spots:got,whole:true};
+ const out=rows.map(()=>null);
+ for(const r of [first,...rows.filter(r=>r!==first)]){
+  const i=rows.indexOf(r),free=(list)=>list.find(p=>!out.some((q,j)=>q&&clash(r,p,rows[j],q)));
+  out[i]=free(lists[i])||free(spots(r,false))||null;
+ }
+ return {spots:out,whole:false};
+}
+// Draw prices after the cast.
+watch.paintOffers=function(c,g,least=0,t=g.clock,room,big=1){
+ pantry()?.strip(c,g,least,t);
+ c.save();for(const r of watch.signs(c,g,least,room,big))label(c,r.x,r.y,r.text,r.col,r.size);c.restore();
 };
 // Height of the Sunday Roast above the floor, in court pixels.
 const LEAP=watch.LEAP;
@@ -1253,10 +1339,10 @@ function trimmings(c,b,t,front,motion){
  }
  c.restore();
 }
-watch.paintFloor=function(c,g,t,least=0){
+watch.paintFloor=function(c,g,t,least=0,big=1){
  const s=g.horde,b=s.boss;
  root.CKKitchenArt?.floor(c,g,t);
- pantry()?.floor(c,g,t,least);
+ pantry()?.floor(c,g,t,least,big);
  root.CKFoeActs?.floor(c,g,t);
  for(const p of s.gravy||[]){
   const grow=Math.min(1,(9-p.life)*5+.35),fade=Math.min(1,p.life/1.2);
@@ -1407,7 +1493,19 @@ watch.warning=function(g){
  const seat=g.ents.find(e=>e.id===b.windTarget)?.human;
  return seat?'P'+seat+' · Parry or dodge':'Ram winding up';
 };
-watch.hud=function(c,g){
+// Mabel's words hang under the ribbon. With her cards out they would be across the top of them, so they go to the foot of the
+// floor instead, over any tip that is already there. view turns the court into ribbon units: y0 + k * court.
+watch.lane=function(s,{view,big=1}={}){
+ const cards=s.phase==='build'?rules.recipes(s).filter(r=>r.w):[],tall=33*big;if(!view||!cards.length)return 82;
+ const y=v=>view.y0+view.k*v,roof=y(Math.min(...cards.map(r=>r.y-r.h/2))-30),foot=y(Math.max(...cards.map(r=>r.y+r.h/2))+4);
+ if(82+tall<=roof)return 82;
+ let at=Math.min(view.high-8,y(752))-tall;
+ for(const [top,bottom] of view.bars||[])if(at<bottom+6&&at+tall>top-6)at=top-6-tall;
+ return Math.max(foot,at);
+};
+// How far down the words at the top come, for anything that has to keep out from under them.
+watch.wordsFoot=118;
+watch.hud=function(c,g,{taps,view,big=1}={}){
  const s=g.horde,w=rules.now(s),build=s.phase==='build';
  const {band,board}=root.CKMatchRibbon,jobs=[];
  const offer=build&&rules.recipes(s).length;
@@ -1418,7 +1516,9 @@ watch.hud=function(c,g){
  const warning=watch.warning(g);
  const action=counter?'Strike now · '+(Math.ceil(s.boss.stun*10)/10).toFixed(1)+'s':
   warning|| (offer?'Pick a dish':callLesson?'On the call, bash the boss':build?'Build or repair':s.boss?s.boss.id==='roast'?'Too crispy! Wait for the flop':root.CKBossActs?.hint(s.boss)||'Protect the oven':candidate?'Stoke a defence':s.fallen?'Take a bow':'Keep the flock out');
- const centre=(x,y,t,px,w,tint=cream)=>jobs.push([root.CKMatchRibbon.words,t,x,y,px,tint,'center',w]);
+ // Large text fills the ribbon as far as each space allows, and never comes out smaller than Normal.
+ const fit=(t,px,w)=>{if(big===1)return px;c.font=px*big+'px "Lilita One",sans-serif';return Math.max(px,px*big*Math.min(1,w/(c.measureText(t).width||1)))};
+ const centre=(x,y,t,px,w,tint=cream)=>jobs.push([root.CKMatchRibbon.words,t,x,big===1?y:y===25?24:53,+fit(t,px,w).toFixed(1),tint,'center',w]);
  const gauge=(...a)=>jobs.push([meter,...a]);
  centre(186,25,s.night?'Long Night   /   Wave '+s.wave+(s.best>rules.LAST?'   ·   Best '+s.best:''):(s.spice?rules.spice(s).name:'Oven')+' Watch   /   Wave '+s.wave+' of '+rules.LAST,23,322,gold);
  centre(186,51,action,19,322,counter?gold:cream);
@@ -1429,7 +1529,7 @@ watch.hud=function(c,g){
   if(root.CKBossActs?.plays(s.boss))jobs.push([root.CKBossActs.bar,614,47,228,s.boss.hp/s.boss.max,s.boss.stage||1,s.boss.reel>0]);
   else gauge(614,47,228,s.boss.hp/s.boss.max,rose);
  }else if(build){
-  centre(728,25,offer?'Swing at a card':w.boss?'Next up    '+w.boss.name:rules.MOODS[rules.mood(s)]?.name||'Ring the bell',20,250);
+  centre(728,25,offer?taps?'Tap a card':'Swing at a card':w.boss?'Next up    '+w.boss.name:rules.MOODS[rules.mood(s)]?.name||'Ring the bell',20,250);
   centre(728,51,offer?'Or take 3 wood':callLesson?'Block + Swing delays hens':'Swing at a plot to build',17,250,gold);
  }else{
   const rescue=!candidate&&s.hens.length>1&&s.hens.some(b=>watch.atOven(s,b));
@@ -1448,11 +1548,12 @@ watch.hud=function(c,g){
  centre(1008,25,build?Math.ceil(s.time)+'s to prepare':hens===1?'1 hen':!hens&&s.boss?'Boss only':hens+' hens',22,227);
  const canCover=warning&&s.boss.id!=='roast'&&!s.boss.move&&!s.boss.rollers?.length&&(typeof s.boss.windTarget==='string'||g.ents.filter(e=>e.human&&!e.dead).length>1);
  centre(1008,51,canCover?'Time Block to cover':s.wood+' wood',canCover?18:20,227,gold);
- c.save();board(c,'watch',jobs,band);root.CKBossActs?.card(c,g);
+ c.save();board(c,'watch',jobs,band);if(root.CKBossActs){c.save();c.translate(640,226);c.scale(big,big);c.translate(-640,-226);root.CKBossActs.card(c,g);c.restore()}
  if(s.show>0){
-  c.font='19px "Lilita One",sans-serif';
-  const width=watch.words=c.measureText(s.message).width+34; // How wide they are, so a life bar can keep out from under them.
-  c.globalAlpha=Math.min(1,s.show*4);plaque(c,640-width/2,82,width,33);label(c,640,99,s.message,gold,19);
+  c.font=19*big+'px "Lilita One",sans-serif';
+  const width=watch.words=Math.min(1230,c.measureText(s.message).width+34*big),at=watch.lane(s,{view,big}); // How wide they are, so a life bar can keep out from under them.
+  watch.wordsFoot=at===82?85+33*big:0;
+  c.globalAlpha=Math.min(1,s.show*4);plaque(c,640-width/2,at,width,33*big);label(c,640,at+17*big,s.message,gold,19*big);
  }
  c.restore();
 };

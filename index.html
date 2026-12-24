@@ -99,9 +99,10 @@ kbd{font-family:Nunito,sans-serif;font-weight:900;font-size:11px;background:var(
 .rot-card{display:grid;justify-items:center;gap:10px;text-align:center;color:var(--cream);max-width:300px}
 .rot-card svg{width:88px;height:88px;color:var(--custard);animation:rot 2.4s ease-in-out infinite}
 .rot-card b{font-family:"Lilita One",Impact,sans-serif;font-weight:400;font-size:30px;color:var(--custard);text-shadow:0 3px 0 var(--ink)}
+.rot-card .btn{min-height:48px;min-width:150px;margin-top:8px}
 @keyframes rot{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
 @media (prefers-reduced-motion:reduce){.rot-card svg{animation:none}}
-#joy{position:absolute;left:14px;bottom:16px;pointer-events:none}
+#joy{position:absolute;left:-6px;bottom:-6px;pointer-events:none}
 .panel.wide{width:min(1000px,100%)}
 .hero{position:relative;display:inline-block} .hero .logo{animation:wob 3.2s ease-in-out infinite}
 .drip{position:absolute;left:38%;bottom:-14px;width:12px;height:22px;background:var(--custard);border:3px solid var(--ink);border-radius:0 0 10px 10px;animation:drip 2.8s ease-in infinite;transform-origin:top}
@@ -193,6 +194,8 @@ kbd{font-family:Nunito,sans-serif;font-weight:900;font-size:11px;background:var(
 .ctl{display:flex;flex-direction:column;gap:8px}
 .ctlrow{border:3px solid transparent;border-radius:12px;padding:8px 10px;background:rgba(0,0,0,.12)}
 body[data-input=kbm] .ctlrow[data-in=kbm],body[data-input=pad] .ctlrow[data-in=pad],body[data-input=touch] .ctlrow[data-in=touch]{order:-1;border-color:var(--custard);background:rgba(255,210,63,.1)}
+/* Nobody with only thumbs is told about keys. A keyboard or a controller that turns up brings its words back. */
+body[data-hands=thumbs] .byKeys,body:not([data-hands=thumbs]) .byThumb{display:none!important}
 body[data-input=pad] :is(button,.card,.tile,input,select):focus{outline:4px solid var(--custard);outline-offset:3px}
 .tile:hover,.tile:focus-visible{background:#6A4F90} .tile:active{transform:translateY(3px);box-shadow:0 2px 0 var(--ink)}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:8px}
@@ -490,7 +493,7 @@ select{font:inherit;font-weight:800;border:3px solid var(--ink);border-radius:12
   </div>
 
   <div id="bonk" hidden role="status"><p id="bonkTag">Bonk of the Match</p><div id="bonkCard"><h2 id="bonkTitle"></h2><p id="bonkLine"></p></div><button id="bonkSkip" class="btn" type="button">Skip</button></div>
-  <div id="rotate" hidden role="status"><div class="rot-card"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="20" y="8" width="24" height="44" rx="5" fill="none" stroke="currentColor" stroke-width="4"/><path d="M50 40a18 18 0 0 1-18 18" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M28 56l4 4 4-4" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Turn your <span data-here>phone</span> sideways</b><span>The arena needs the long side. The brawl waits for you.</span></div></div>
+  <div id="rotate" hidden role="status"><div class="rot-card"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="20" y="8" width="24" height="44" rx="5" fill="none" stroke="currentColor" stroke-width="4"/><path d="M50 40a18 18 0 0 1-18 18" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M28 56l4 4 4-4" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Turn your <span data-here>phone</span> sideways</b><span>The arena needs the long side. The brawl waits for you.</span><button id="rotateMenu" class="btn" type="button">Pause menu</button></div></div>
   <div id="touch" hidden>
     <div id="joyZone"></div>
     <div id="joy"><div id="knob"></div></div>
@@ -719,10 +722,10 @@ select{font:inherit;font-weight:800;border:3px solid var(--ink);border-radius:12
       <label class="slider">Sounds <input type="range" id="onboardingSfx" min="0" max="100"><output id="onboardingSfxValue"></output></label>
       <label class="slider">Screen shake <input type="range" id="onboardingShake" min="0" max="100"><output id="onboardingShakeValue"></output></label>
       <label class="check"><input type="checkbox" id="onboardingFlash"> Reduce flashing</label>
-      <details><summary>Keyboard and controller guide</summary><p id="onboardingInput"></p></details>
+      <details><summary><span class="byKeys">Keyboard and controller guide</span><span class="byThumb">Which thumb does what</span></summary><p id="onboardingInput" class="byKeys"></p><p class="byThumb">Left thumb moves. Right thumb swings, blocks and dashes. Hold Swing for a big one.</p></details>
       <p class="note" id="onboardingStatus" role="status"></p>
       </div>
-      <div class="row podiumActions"><span class="note">Enter or A to select · Esc or B to skip setup</span><button class="btn big" id="onboardingJump" type="button" data-back>Enter the hall</button><button class="btn" id="onboardingLearn" type="button">Learn by playing</button></div>
+      <div class="row podiumActions"><span class="note byKeys">Enter or A to select · Esc or B to skip setup</span><button class="btn big" id="onboardingJump" type="button" data-back>Enter the hall</button><button class="btn" id="onboardingLearn" type="button">Learn by playing</button></div>
     </div>
   </div>
   <div id="practiceHud" hidden>
@@ -758,10 +761,10 @@ select{font:inherit;font-weight:800;border:3px solid var(--ink);border-radius:12
       <p class="note" id="practiceStatus" role="status">Try the controls, turn a bolt or bash a bomb back. Practice keeps your seats and arena rules and gives no rewards.</p>
       <div class="howcards">
         <div class="how"><b>Sword and shield</b>
-          <p>Tap <strong>Swing</strong> to cut. <strong>Hold it</strong>, or press <strong>Big swing</strong>, and let go when it glows. Two hearts, and off they go.</p>
+          <p>Tap <strong>Swing</strong> to cut. <strong>Hold it</strong>,<span class="byKeys"> or press <strong>Big swing</strong>,</span> and let go when it glows. Two hearts, and off they go.</p>
           <p><strong>Block</strong> just before impact to stun your attacker. Swing while blocking to bash.</p>
           <p><strong>Dash</strong> over pits or past a sword, then swing for a quick stab.</p>
-          <details><summary>Combat details</summary>With a sword, <strong>press Swing</strong> for a light swing. Land three quick swings to launch a foe with the <strong>third cut</strong>. Tap again within 0.8 seconds of each hit. A miss or a block breaks the chain. For a <strong>big swing</strong>, keep holding Swing or press its own button, and <strong>let go when it glows</strong>. It takes two hearts, or one and the shield. Let go early for one. Get hit and you lose it. Miss and your own shield is down for half a second. Stay off anybody else’s glowing patch of floor. With a pickup weapon, Swing fires it. <strong>Block</strong> stops swords and bounces arrows back; block <em>just</em> as they swing to <strong>parry</strong> and stun them. Holding block drains your guard. <strong>Swing while blocking</strong> to shield-bash. <strong>Dash</strong> hops pits and dodges; tap Swing during the dash or just as you land to stab. Even with a ranged weapon, the stab spends no ammo. Release Swing before firing again. Knights get flung further the more hurt they are. Three hearts and you're out for a couple of seconds.</details></div>
+          <details><summary>Combat details</summary>With a sword, <strong>press Swing</strong> for a light swing. Land three quick swings to launch a foe with the <strong>third cut</strong>. Tap again within 0.8 seconds of each hit. A miss or a block breaks the chain. For a <strong>big swing</strong>, keep holding Swing<span class="byKeys"> or press its own button</span>, and <strong>let go when it glows</strong>. It takes two hearts, or one and the shield. Let go early for one. Get hit and you lose it. Miss and your own shield is down for half a second. Stay off anybody else’s glowing patch of floor. With a pickup weapon, Swing fires it. <strong>Block</strong> stops swords and bounces arrows back; block <em>just</em> as they swing to <strong>parry</strong> and stun them. Holding block drains your guard. <strong>Swing while blocking</strong> to shield-bash. <strong>Dash</strong> hops pits and dodges; tap Swing during the dash or just as you land to stab. Even with a ranged weapon, the stab spends no ammo. Release Swing before firing again. Knights get flung further the more hurt they are. Three hearts and you're out for a couple of seconds.</details></div>
         <div class="how"><b>Weapons</b>
           <p><strong>Swing</strong> fires your pickup. Hold Block and tap Swing to bash without spending ammo.</p>
           <p>Grab the same weapon to improve it up to level III. You keep its level until you fall.</p>
@@ -774,10 +777,10 @@ select{font:inherit;font-weight:800;border:3px solid var(--ink);border-radius:12
           <details><summary>Power-ups and events</summary>The Chaos Meter fills with time and knockouts and unlocks sillier power-ups: <strong>Sensible</strong> (Zoomy Boots, Bubble Shield, Long Sword, Pork Pie, Magnet Mitts, Prickly Armour), <strong>Silly</strong> (Giant Head, Bouncy Arms, Swap-o-matic, Banana Trail, Ghost, Bee Swarm, Pie Traps) and <strong>Unhinged</strong> (Chicken Party, Custard Flood, Boss Mode, Disco Fever, Tiny Town, Meteor Shower, Lights Out, Jelly Arena). Every half a minute the arena itself kicks off: trapdoors, a pie catapult, a chicken stampede, gales, slow-mo, bounties, supply drops. Once a match Steve's golden egg drops. Now and then a shepherd's pie appears: eat it and feel the power of Norr.</details></div>
       </div>
       <div class="ctl">
-        <div class="ctlrow" data-in="kbm"></div>
-        <div class="ctlrow" data-in="pad"></div>
+        <div class="ctlrow byKeys" data-in="kbm"></div>
+        <div class="ctlrow byKeys" data-in="pad"></div>
         <div class="ctlrow" data-in="touch"></div>
-        <p class="note">Keys and buttons can be changed in Options.</p>
+        <p class="note byKeys">Keys and buttons can be changed in Options.</p>
       </div>
     </div>
   </div>
@@ -798,15 +801,15 @@ select{font:inherit;font-weight:800;border:3px solid var(--ink);border-radius:12
       <p class="note">Adjust the shake and flashes during explosions and Disco Fever.</p>
       </section>
       <section><h3>Display</h3>
-      <label class="check"><input type="checkbox" id="cRide"> <span>Ride Bramble · <span id="rideHelp">R or left stick click</span></span></label>
+      <label class="check"><input type="checkbox" id="cRide"> <span>Ride Bramble<span class="byKeys"> · <span id="rideHelp">R or left stick click</span></span></span></label>
       <label class="check"><input type="checkbox" id="cSprites"> Use hand-drawn knights</label>
       <label class="check"><input type="checkbox" id="cReplay"> Show the Bonk of the Match replay</label>
       <label class="check"><input type="checkbox" id="cWhole"> Keep the whole arena in view</label>
       <label class="check"><input type="checkbox" id="cNames"> Show every knight’s name</label>
 
-      <h3>Gameplay controls</h3>
-      <p class="note">Set movement and combat for keyboard or controller. Faction Front uses your solo keys or first controller. Mouse aim and stick axes stay fixed.</p>
-      <div class="row"><button class="btn" id="controlsOpen" type="button">Remap gameplay controls</button></div>
+      <h3 class="byKeys">Gameplay controls</h3>
+      <p class="note byKeys">Set movement and combat for keyboard or controller. Faction Front uses your solo keys or first controller. Mouse aim and stick axes stay fixed.</p>
+      <div class="row byKeys"><button class="btn" id="controlsOpen" type="button">Remap gameplay controls</button></div>
       <p class="note" id="controlsSavedStatus" role="status"></p>
       <div class="row"><button class="btn" id="tipsReset" type="button">Show beginner tips again</button></div>
       </section></div>
@@ -1484,6 +1487,8 @@ function teachBig(){
  const line=bigTip(e,G.back);if(G.horde){taught('big');feed(line,true);}else tip('big',G.keepTip=line);
 }
 function bigTip(e,before=false){const n=NET.role==='client'?1:e.human,k=bigKey(n);return before&&k==='RB'?'RB is your big swing now. Block is on '+blockHint(n,true)+'.':k?'Press '+k+' for a big swing. Two hearts, and off they go.':'Hold Swing for a big one. Let go when it glows.';}
+// Something the Horde only needs to say once. It counts as said when it was really shown.
+function sayOnce(key,say){if(G.demo||TAUGHT.has(key)||!say())return false;taught(key);return true;}
 function pieTip(e){tip('hotpie',(G.ents.filter(isMine).length>1?e.name+' has':'You have')+' the hot pie. Whack anyone to pass it before it blows.');}
 function tip(key,text,now=key==='bounty'||key==='hotpie'){ if(G.demo||G.practice||G.horde||NET.role==='client'&&false) return; if(TAUGHT.has(key)) return; taught(key); if(now){if(G.tip&&G.tip===G.keepTip&&G.tipT>1.3)G.tips.unshift(G.tip);G.tips.unshift(text);G.tipT=G.tipGap=0;}else G.tips.push(text); }
 const nm=(e,mid)=>e.name==='You'&&mid?'you':e.name;
@@ -1948,6 +1953,7 @@ function counterStrike(e){
 }
 const watchGame=CKWatch.install({
  counter:counterStrike,riposteTime:COMBAT.riposteTime,
+ once:sayOnce,
  cut:e=>COMBAT.landCut(e,G.clock),finishPush:COMBAT.finishPush,
  alive,angle:angDiff,sound:sfx,music:cueMusic,blocks:blockedFrom,block:clang,parry:parryOk,damage:hurt,finish:endMatch,
  spark:watchSpark,pluck:watchPluck,float:floater,felled:e=>heraldNote(null,e),picked:d=>CKCookbook.note(d),saveBreak:g=>{findsUI.held(g);watchHeld(g);return CKWatch.remember(g);},saveLessons:CKWatch.jot,note:logEv,
@@ -2205,7 +2211,7 @@ function pollPads(){ try{ PADS=navigator.getGamepads?Array.from(navigator.getGam
  reconcileDevices();
  for(const i of padSeen.keys())if(!PADS.some(gp=>gp.index===i))padSeen.delete(i);
  if(PADS.filter(padUsed).length)setInput('pad');
- if(PADS.length!==pollPads.n){ pollPads.n=PADS.length; const el=document.getElementById('partyPads'); if(el) el.textContent=PADS.length>=2?PADS.length+' controllers ready':'2 to 4 players on one screen'; if(typeof partyOpen==='function'&&partyOpen()) renderParty(); if(!$('setup').hidden)refreshSetup(); } }
+ if(PADS.length!==pollPads.n){ pollPads.n=PADS.length; const el=document.getElementById('partyPads'); if(el) el.textContent=PADS.length>=2?PADS.length+' controllers ready':'2 to 4 players on one screen'; if(typeof partyOpen==='function'&&partyOpen()) renderParty(); if(!$('setup').hidden)refreshSetup(); handWords(); } }
 function padState(i){ const gp=PADS[i]; if(!gp) return null; const dz=v=>Math.abs(v)<.22?0:v, b=j=>!!(gp.buttons[j]&&gp.buttons[j].pressed), ax=dz(gp.axes[0]||0), ay=dz(gp.axes[1]||0), right=CKInputAim.stick(gp.axes[2],gp.axes[3]);
  return {buttons:gp.buttons.map(x=>!!x?.pressed),index:gp.index,mx:ax+(b(15)?1:0)-(b(14)?1:0),my:ay+(b(13)?1:0)-(b(12)?1:0),atk:b(0)||b(7),dash:b(1)||b(4),block:b(2)||b(5)||b(6),ride:rideBindings.button!==null&&b(rideBindings.button),shout:b(3),pause:b(9),up:b(12)||ay<-.5,down:b(13)||ay>.5,left:b(14)||ax<-.5,right:b(15)||ax>.5,a:b(0),back:b(1),aim:right?right.angle:null,aimX:gp.axes[2]||0,aimY:gp.axes[3]||0}; }
 const anyPad=()=>PADS.length>0;
@@ -4108,7 +4114,7 @@ function underWords(e){
  if(dishes().some(r=>Math.abs(r.x-e.x)<r.w/2+23&&headTop(e)-23-24*youSize()<r.y+r.h/2&&e.y+38>r.y+r.h/2))return e.y+49;
  if(!(s.show>0)||!CKWatch.words)return 0;
  const x=(offX+scale*e.x-hudX)/hudS,y=(offY+scale*(isMine(e)?headTop(e)-23-24*youSize():Math.max(OY+22,headTop(e))-9)-hudY)/hudS;
- return Math.abs(x-640)<CKWatch.words/2+23*scale/hudS&&y<117?Math.max(e.y+49,(hudY+hudS*118-offY)/scale+32*youSize()):0;
+ return Math.abs(x-640)<CKWatch.words/2+23*scale/hudS&&y<CKWatch.wordsFoot-1?Math.max(e.y+49,(hudY+hudS*CKWatch.wordsFoot-offY)/scale+32*youSize()):0;
 }
 const youSize=()=>Math.max(1,11/(15*scale)); // Never smaller than 11 px, even with the whole arena in view.
 function drawOverhead(e,slot){
@@ -4288,7 +4294,7 @@ function ownBox(e){
 // matters more than what you did, so the shout is always the one that moves.
 function placeShout(s,touch){
  const big=SET.text==='large'?BIG_TEXT:1,b=G.banner,dt=s.t-(s.seen??s.t);s.seen=s.t;
- const top=Math.max(81,b?noticeAt+(b.sub?60:38)*big+6:0,G.horde?.show>0?121:0,G.tip&&G.tipT>0&&G.tipY<HUD_H/2?G.tipY+20*big+6:0);
+ const top=Math.max(81,b?noticeAt+(b.sub?60:38)*big+6:0,G.horde?.show>0&&CKWatch.wordsFoot?CKWatch.wordsFoot+3:0,G.tip&&G.tipT>0&&G.tipY<HUD_H/2?G.tipY+20*big+6:0);
  const at={x:touch?560:640,width:touch?600:900},wide=CKHerald.reach(ctx,s,{...at,big:LIL,small:NUN,phone:touch,scale:s.grow,fine:big});
  const [you,...others]=G.ents.filter(e=>isMine(e)&&!e.dead).sort((a,c)=>(c.id===s.by)-(a.id===s.by)).map(ownBox).filter(o=>o.right>at.x-wide&&o.left<at.x+wide+(touch?60:0));
  // The foot of the screen belongs to the tips and the timed bars.
@@ -4879,7 +4885,7 @@ function drawHUD(){
   ctx.save();ctx.fillStyle=lgrad(ctx,0,4,0,57,['#502823','#170f19']);
   rr(ctx,x-74,5,148,50,8);ctx.fill();ctx.strokeStyle='#dfa064';ctx.lineWidth=2;ctx.stroke();ctx.restore();
   otext(CKMatchRibbon.clock(G.time),x,30,30,G.time<15?'#ff9782':CREAM);
- }else if(G.horde){CKWatch.hud(ctx,G)}else if(!G.demo){
+ }else if(G.horde){CKWatch.hud(ctx,G,{taps:tapsCards(),big:bigText(),view:{k:scale/hudS,y0:(offY-hudY)/hudS,high:HUD_H,bars:G.clock-(G.helpBar?.[2]??-9)<.2?[G.helpBar]:[]}})}else if(!G.demo){
   const target=CKMatchRibbon.paint(ctx,G,{mine:isMine,raceRank,name:(CUP?.status==='playing'?'Cup '+(CUP.round+1)+'/3 · ':'')+MODES[G.mode].name});
   if(cam.on&&target)edgeGuide(target);
  }else{
@@ -4924,6 +4930,7 @@ function drawHUD(){
 // bottom-centre cards: the control card at the start, the death card while you wait, and one-off tips
 const hudPx=n=>INPUT==='touch'?Math.max(18,n):n;
 const BIG_TEXT=1.2; // The same step as --big in game/gallery.css.
+const bigText=()=>SET.text==='large'?BIG_TEXT:1;
 function enlarge(x,y,k=SET.text==='large'?BIG_TEXT:1){if(k!==1){ctx.translate(x,y);ctx.scale(k,k);ctx.translate(-x,-y);}return k;}
 // Tips at the foot of the screen sit between the stick and Dash, however small the phone. In a big window they sit in the middle.
 function footTip(wide){
@@ -5003,6 +5010,7 @@ function drawKeyBar(mine,tip,y){
  const left=mid-wide/2,top=G.helpY-tall/2;
  ctx.globalAlpha=clamp(keysLeft()*3,0,1);
  if(ctx.globalAlpha<=0){ctx.restore();return;}
+ G.helpBar=[G.helpY-height/2,G.helpY+height/2,G.clock];
  ctx.fillStyle=lgrad(ctx,0,top,0,top+tall,['#321b20fa','#180f1afa']);
  rr(ctx,left,top,wide,tall,8);ctx.fill();ctx.strokeStyle='#c79456';ctx.lineWidth=1.5;ctx.stroke();
  ctx.textAlign='center';ctx.textBaseline='middle';
@@ -5021,6 +5029,12 @@ function drawKeyBar(mine,tip,y){
  });
  if(tip){ctx.font='800 '+hudPx(16)+'px '+NUN;ctx.fillStyle='#ffe5c3';ctx.fillText(tip,mid,top+tall-14,wide-20);}
  ctx.restore();
+}
+// The prices in a Horde kitchen keep clear of the thumbs, and of the first key card whichever end of the screen it is at.
+function signRoom(){
+ const [top,bottom,at]=G.helpBar||[],y=v=>(hudY+hudS*v-offY)/scale,f=thumbsOn()&&floorFit();
+ const room=!(G.clock-at<.2)?[154,740]:top>HUD_H/2?[154,Math.min(740,y(top)-14)]:[Math.max(154,y(bottom)+14),740];
+ if(f)room.push(THUMB_PADS.map(([,x,y,r])=>[((x<0?-x:stW-x)-f.x)/f.scale,(stH-y-f.y)/f.scale,r/f.scale]));return room;
 }
 function drawCards(){
  const H=HUD_H;
@@ -5181,7 +5195,7 @@ const galleryFrame=new Image();
 galleryFrame.src='game/tour-gallery.webp';
 function framePlayfield(c,w,h){
  const left=Math.max(0,offX*dpr),top=Math.max(0,offY*dpr);
- const cw=Math.min(w,W*scale*dpr),ch=Math.min(h,H*scale*dpr);
+ const cw=Math.min(w,(offX+W*scale)*dpr)-left,ch=Math.min(h,(offY+H*scale)*dpr)-top,right=w-left-cw,low=h-top-ch;
  if(galleryFrame.naturalWidth&&!G.horde?.kitchen&&ch>0&&cw>0){
   const pillar=(margin,length)=>{
    const width=Math.min(margin,length*.72);
@@ -5189,12 +5203,13 @@ function framePlayfield(c,w,h){
    c.drawImage(galleryFrame,galleryFrame.naturalWidth-cut,0,cut,galleryFrame.naturalHeight,-width,0,width,length);
   };
   c.save();c.globalAlpha=.48;
-  if(left>.5){
-   c.translate(left,0);pillar(left,h);
-   c.translate(cw,0);c.scale(-1,1);pillar(left,h);
-  }else if(top>.5){
-   c.translate(w,top);c.rotate(Math.PI/2);pillar(top,w);
-   c.translate(ch,0);c.scale(-1,1);pillar(top,w);
+  // A kitchen that has slid clear of your thumbs has more room on one side than on the other.
+  if(left>.5||right>.5){
+   c.translate(left,0);if(left>.5)pillar(left,h);
+   c.translate(cw,0);c.scale(-1,1);if(right>.5)pillar(right,h);
+  }else if(top>.5||low>.5){
+   c.translate(w,top);c.rotate(Math.PI/2);if(top>.5)pillar(top,w);
+   c.translate(ch,0);c.scale(-1,1);if(low>.5)pillar(low,w);
   }
   c.restore();
  }
@@ -5287,7 +5302,7 @@ function draw(){
  // walls, crates and knights row by row so things stand behind walls properly
  const benches=G.horde?CKWatch.props(G):[];
  // A pie press is a floor hazard. Keep hen feet and defenders above it.
- if(G.horde)CKWatch.paintFloor(ctx,G,SET.flash&&SET.shake?G.clock:0,11/scale);
+ if(G.horde)CKWatch.paintFloor(ctx,G,SET.flash&&SET.shake?G.clock:0,11/scale*bigText(),bigText());
  for(const p of benches)if(p.kind==='trap')CKWatch.paintProp(ctx,G,p,SET.flash&&SET.shake?G.clock:0);
  const cast=G.ents.filter(e=>!e.dead);
  const kitchen=G.horde?CKWatch.kitchen(G,SET.flash&&SET.shake?G.clock:0):[];
@@ -5322,7 +5337,7 @@ function draw(){
  dusk=1;grounded=false;
  if(showDepth)CKArmour.endFight();
  drawGlints(inShot);
- if(G.horde){CKWatch.paintShots(ctx,G,!!SET.flash&&!!SET.shake);CKWatch.paintOffers(ctx,G,11/scale,SET.flash&&SET.shake?G.clock:0);}
+ if(G.horde){CKWatch.paintShots(ctx,G,!!SET.flash&&!!SET.shake);CKWatch.paintOffers(ctx,G,11/scale*bigText(),SET.flash&&SET.shake?G.clock:0,signRoom(),bigText());}
  if(G.campaign&&ADVENTURE)ADVENTURE.drawForeground(ctx);
  for(const b of G.bees) drawBees(b); for(const c of G.flock) drawFlockChicken(c);
  for(const raw of G.proj){
@@ -5380,7 +5395,7 @@ function draw(){
    if(e.swing>0){ const el=e.swingDur-e.swing, [a0,a1]=swingArc(e,el), R=reach(e)*(SWINGS[e.swingKind]||SWINGS.light).reachM+br*.5, live2=el>.06&&el<e.swingDur-.06; ctx.fillStyle=live2?'rgba(255,90,78,.3)':'rgba(255,255,255,.12)'; ctx.beginPath(); ctx.moveTo(e.x,e.y); ctx.arc(e.x,e.y,R,a0,a1); ctx.closePath(); ctx.fill(); } }
   for(const p of G.proj) circle(p.x,p.y,p.r,null,'rgba(255,90,78,.9)',2);
   otext('HITBOXES ON (press ` to hide)',640,H-14,14,CREAM); ctx.restore(); }
- const covers=G.horde?CKWatch.coverPlates(live,headTop,Math.max(0,-offX/scale),Math.min(W,(stW-offX)/scale),(hudY+hudS*(G.horde.show>0?118:82)-offY)/scale):null;
+ const covers=G.horde?CKWatch.coverPlates(live,headTop,Math.max(0,-offX/scale),Math.min(W,(stW-offX)/scale),(hudY+hudS*(G.horde.show>0&&CKWatch.wordsFoot||82)-offY)/scale):null;
  const labels=ownTags=brawlLabels(live);cam.tagLow=live.some(e=>isMine(e)&&labels?.get(e)?.under);
  for(const e of live)if(e.falling<=0&&!(G.replay&&e.id!==G.replay.byId&&e.id!==G.replay.victimId)){
   if(e.spot>0&&isMine(e))arrivalLight(e);
@@ -5391,7 +5406,7 @@ function draw(){
   }else if(!covers?.has(e))drawOverhead(e);
  }
  for(const f of G.floaters){ if(!(f.t>0))continue;ctx.globalAlpha=Math.min(1,f.t*2); if(f.small){ ctx.font=`900 13px ${NUN}`; ctx.textAlign='center'; ctx.textBaseline='middle'; const w=ctx.measureText(f.text).width+18; ctx.fillStyle=INK; rr(ctx,f.x-w/2,f.y-11,w,22,11); ctx.fill(); ctx.fillStyle=f.col; ctx.fillText(f.text,f.x,f.y+1); } else {
-   ctx.save();ctx.font=(f.big?'900 18px ':'800 15px ')+NUN;ctx.textAlign='center';ctx.textBaseline='middle';
+   ctx.save();ctx.font=(f.big?'900 ':'800 ')+Math.max(f.big?18:15,G.horde?11/scale*bigText():0)+'px '+NUN; // In the Horde a phone shows the whole floor, so its words need a floor of their own.ctx.textAlign='center';ctx.textBaseline='middle';
    let x=clamp(f.x,60,W-60),y=Math.max(OY+18,f.y);
    if(Number.isInteger(f.itemId)){
     const who=G.ents.find(e=>e.id===f.itemId);
@@ -5727,12 +5742,34 @@ function updateCamera(){
   cam.stood={x:me.x,y:me.y};cam.mid={x:offX+scale*W/2,y:offY+scale*H/2};
   return;
  }
- cam.follow=null;cam.on=false;scale=fitS;offX=fitX;offY=fitY;
+ cam.follow=null;cam.on=false;({scale,x:offX,y:offY}=floorFit());
  // The whole arena still slides aside when your knight would be standing under a button.
  if(me)leanView(me);
 }
 // Thumbs cover both lower corners. These are the sizes in game/thumb-pad.css, in CSS pixels.
-const THUMBS={left:152,right:178,low:156,high:190};
+const THUMBS={left:116,right:126,low:116,high:210};
+// Each control as [in from the side, up from the bottom, radius]. The stick is the one on the left.
+const THUMB_PADS=Object.freeze([['bSwing',54,54,46],['bBlock',94,129,28],['bDash',34,129,28],['bShout',32,183,24],['joy',-60,60,52]]);
+// A Horde kitchen is always all on screen. With thumbs in the way its floor slides or shrinks a touch, once, until every
+// gate, plot, bell and oven is clear of them.
+let floorAt=null;
+function floorFit(){
+ const s=G?.horde;if(!s||!thumbsOn()||!globalThis.CKWatch?.makeRoom)return {scale:fitS,x:fitX,y:fitY};
+ const key=[s.kitchen,Math.round(stW),Math.round(stH)].join('/');
+ if(floorAt?.key!==key)floorAt={key,...(CKWatch.makeRoom(s,{w:stW,h:stH,pads:THUMB_PADS.map(([,x,y,r])=>[x<0?-x:stW-x,stH-y,r])})||{scale:fitS,x:fitX,y:fitY})};
+ return floorAt;
+}
+// A control goes see-through while anybody is underneath it, and only then.
+function seeThrough(){
+ if($('touch').hidden||!G||G.demo)return;
+ const s=G.horde,cast=[...G.ents.filter(e=>!e.dead).map(e=>[e.x,e.y,24*sizeMul(e),74*sizeMul(e)]),...(s?[s.boss,...s.hens]:[]).filter(h=>h&&h.hp>0).map(h=>[h.x,h.y,h===s.boss?60:26,h===s.boss?112:48])];
+ for(const [id,x,y,r] of THUMB_PADS){
+  const el=$(id),stick=id==='joy'&&joy.id!==null,px=stick?joy.x:x<0?-x:stW-x,py=stick?joy.y:stH-y,room=stick?66:r;
+  const under=cast.some(([a,b,half,tall])=>{const X=offX+scale*a,Y=offY+scale*b;return Math.hypot(Math.max(X-half*scale-px,0,px-X-half*scale),Math.max(Y-tall*scale-py,0,py-Y-6*scale))<room;});
+  // It stays clear for a moment after they step out, or it would flicker at the edge.
+  if(under)el.seen=last;el.classList.toggle('under',last-(el.seen??-1e9)<200);
+ }
+}
 function underThumb(x,y,room=0){return thumbsOn()&&(y>stH-THUMBS.high-room&&x>stW-THUMBS.right-room||y>stH-THUMBS.low-room&&x<THUMBS.left+room);}
 // The one thing to reach next: a gate, a flag, a cook, the pudding under attack.
 function nextGoal(me){return !me||me.dead?null:G.campaign?ADVENTURE?.campaign.goal?.()||null:CKMatchRibbon.orders(G,me)[1]||null;}
@@ -5811,7 +5848,7 @@ function advanceFrame(now){
   acc=0;
  }
  else if(!paused&&!G.over){ acc+=dt; let n=0; while(acc>=1/60&&n<5){ if(G.hitstop>0){ G.hitstop-=1/60; acc-=1/60; n++; continue; } update((1/60)*(G.ts||1)); acc-=1/60; n++; if(NET.role==='host'&&!G.demo&&!G.over&&++NET.tick%3===0) broadcast(netFrame()); } if(n===5)acc=0; }
- swingDial();
+ swingDial();seeThrough();
  if(paintFrame(drawViews))requestAnimationFrame(frame);
 }
 
@@ -5899,13 +5936,17 @@ function swingDial(){
 function showTouch(on){ $('bSwing').textContent=G?.quietStory?'Interact':'Swing';touchWanted=on; if(touchHeld())setInput('touch'); $('touch').hidden=!thumbsOn(); checkRotate(); }
 // Buttons that would move nobody are not drawn.
 function thumbsOn(){return touchWanted&&INPUT==='touch'&&touchSeat()>0;}
-function inputChanged(){ resize(); $('touch').hidden=!thumbsOn(); menuHintText(); checkRotate(); if(typeof refreshSetup==='function') refreshSetup(); ADVENTURE?.ui.controlsChanged(); }
+const onlyThumbs=()=>INPUT==='touch'&&!keyboardSeen&&!PADS.length;
+function handWords(){document.body.dataset.hands=onlyThumbs()?'thumbs':'';}
+function inputChanged(){ resize(); $('touch').hidden=!thumbsOn(); handWords(); menuHintText(); checkRotate(); if(typeof refreshSetup==='function') refreshSetup(); ADVENTURE?.ui.controlsChanged(); }
 function menuHintText(){ const h=$('menuHint'); if(!h) return;
  h.textContent=(INPUT==='touch'?'Turn sideways to play · Stick left, actions right':INPUT==='pad'?'D-pad to move · A to select · B to go back':'Tab to move · Enter to pick · Esc to go back')+'   ·   '+gameVersion.replace(/^.*-beta\./,'Beta '); }
 // phones in portrait: the arena needs the long side, so matches ask to turn the phone and wait until it is turned
 let rotPaused=false;
-function checkRotate(){ const el=$('rotate'); if(!el) return; const need=touchWanted&&INPUT==='touch'&&innerHeight>innerWidth*1.05&&!!G&&!G.demo&&!G.over;
- el.hidden=!need; if(need&&!NET.role&&!paused){ paused=true; rotPaused=true; } if(!need&&rotPaused){ rotPaused=false; if($('pause').hidden) paused=false; } }
+// The Pause menu works either way up, so the card steps aside for it and comes back if you close it still upright.
+function checkRotate(){ const el=$('rotate'); if(!el) return; const need=touchWanted&&INPUT==='touch'&&innerHeight>innerWidth*1.05&&!!G&&!G.demo&&!G.over,menu=(need||rotPaused)&&SCREENS.some(id=>$(id)&&!$(id).hidden);
+ el.hidden=!need||menu; if(need&&!NET.role&&!paused){ paused=true; rotPaused=true; } if(!need&&rotPaused){ rotPaused=false; if(!menu) paused=false; } }
+$('rotateMenu').onclick=()=>setPause(true);
 addEventListener('resize',()=>checkRotate()); addEventListener('orientationchange',()=>setTimeout(checkRotate,200));
 // on a phone, a match goes full screen and asks the browser to hold landscape (browsers that refuse just carry on)
 function phoneFullscreen(){ if(INPUT!=='touch') return; try{ const d=document.documentElement, p=d.requestFullscreen?d.requestFullscreen({navigationUI:'hide'}):null; if(p&&p.then) p.then(()=>{ try{ if(screen.orientation&&screen.orientation.lock) screen.orientation.lock('landscape').catch(()=>{}); }catch(e){} }).catch(()=>{}); }catch(e){} }
@@ -6874,7 +6915,7 @@ function start(watch=false,checkpoint=null,replaceId=null,spice=cfg.spice){ cons
  for(const e of G.ents) if(isMine(e)) e.spot=2.6;
  $('pauseBtn').textContent=NET.role?'Menu':'Pause';if(NET.role==='host')broadcast({t:'start',setup:netSetup()}); }
 function toMenu(){ if(practice){leavePractice();return;}clearArenaInput();NET.menuOpen=false;firstFightFinish('abandoned');firstFightResult=null;$('firstFightRecognition').hidden=true; if(ADVENTURE)ADVENTURE.stop(); cancelCup(); if(NET.role==='host'){ newGame(true); showLobby(); menuMusic(true); broadcast({t:'tolobby'}); return; } if(NET.role==='client'){ leaveOnline(); return; } menuMusic(true); newGame(true); paused=false; showScreen('menu'); $('pauseBtn').hidden=true; showTouch(false); }
-function setPause(p){ if(!G||G.demo||G.over)return;if(p)menuFocus.delete('pause');if(!p&&!NET.role&&missingDevices().length){askForSeat(null);return;} clearArenaInput();if(NET.role){NET.menuOpen=p;paused=false;$('pauseTitle').textContent='Match menu';$('pauseNote').hidden=false;$('pauseRestart').hidden=$('pauseSetup').hidden=true;$('matchOptions').hidden=false;$('quitBtn').textContent=NET.role==='host'?'Close room and leave':'Leave room';if(p){showTouch(false);showScreen('pause');$('resumeBtn').focus();}else{showScreen(null);matchMusic();showTouch(true);}return;}paused=p; $('pauseTitle').textContent='Paused';$('pauseNote').hidden=true;$('pauseRestart').hidden=$('pauseSetup').hidden=!localMatch();$('matchOptions').hidden=false;$('quitBtn').textContent=practice?'Leave practice':'Quit to menu';showScreen(p?'pause':null);if(practice)$('practiceHud').hidden=p; if(p){ const b=$('resumeBtn'); if(b) b.focus(); }else{if(!G.rareMusic)matchMusic();else cueMusic('oh-nae-nae');syncRareMusic();}if(G.quietStory)ADVENTURE?.ui.refresh(); }
+function setPause(p){ if(!G||G.demo||G.over)return;if(p)menuFocus.delete('pause');if(!p&&!NET.role&&missingDevices().length){askForSeat(null);return;} clearArenaInput();if(NET.role){NET.menuOpen=p;paused=false;$('pauseTitle').textContent='Match menu';$('pauseNote').hidden=false;$('pauseRestart').hidden=$('pauseSetup').hidden=true;$('matchOptions').hidden=false;$('quitBtn').textContent=NET.role==='host'?'Close room and leave':'Leave room';if(p){showTouch(false);showScreen('pause');$('resumeBtn').focus();}else{showScreen(null);matchMusic();showTouch(true);}return;}paused=p; $('pauseTitle').textContent='Paused';$('pauseNote').hidden=true;$('pauseRestart').hidden=$('pauseSetup').hidden=!localMatch();$('matchOptions').hidden=false;$('quitBtn').textContent=practice?'Leave practice':'Quit to menu';showScreen(p?'pause':null);if(practice)$('practiceHud').hidden=p; if(p){ const b=$('resumeBtn'); if(b) b.focus(); }else{if(!G.rareMusic)matchMusic();else cueMusic('oh-nae-nae');syncRareMusic();}checkRotate();if(G.quietStory)ADVENTURE?.ui.refresh(); }
 addEventListener('keydown',ev=>{ if(ev.code==='Escape'&&!(G&&!G.demo&&!G.over)){ const sc=visibleScreen(); if(sc&&sc.id!=='menu') menuBack(); } });
 // Two people or more on this PC: say who by name, and keep the evening's score between them.
 let sofaTally=null;
@@ -7291,11 +7332,31 @@ addEventListener('blur',()=>{ for(const k in keys)keys[k]=false; });
 // The stick comes to the thumb: press anywhere on the lower left to start it.
 const joyEl=$('joy'),joyZone=$('joyZone'),knob=$('knob');
 joyZone.addEventListener('pointerdown',ev=>{ if(joy.id!=null)return;ev.preventDefault();joy.id=ev.pointerId;try{joyZone.setPointerCapture(ev.pointerId)}catch{}
- joyEl.style.transform='';const r=joyEl.getBoundingClientRect();joyEl.style.transform=`translate(${ev.clientX-r.left-r.width/2}px,${ev.clientY-r.top-r.height/2}px)`;moveJoy(ev);audio(); });
+ joyEl.style.transform='';const r=joyEl.getBoundingClientRect(),z=joyZone.offsetParent.getBoundingClientRect();joy.x=ev.clientX-z.left;joy.y=ev.clientY-z.top;joyEl.style.transform=`translate(${ev.clientX-r.left-r.width/2}px,${ev.clientY-r.top-r.height/2}px)`;moveJoy(ev);audio(); });
 joyZone.addEventListener('pointermove',ev=>{ if(ev.pointerId===joy.id) moveJoy(ev); });
 const endJoy=ev=>{ if(ev.pointerId!==joy.id)return; joy.id=null; joy.mx=joy.my=0; knob.style.transform=joyEl.style.transform=''; };
 for(const t of ['pointerup','pointercancel','lostpointercapture'])joyZone.addEventListener(t,endJoy);
 function moveJoy(ev){ const r=joyEl.getBoundingClientRect(); let dx=ev.clientX-(r.left+r.width/2), dy=ev.clientY-(r.top+r.height/2); const d=Math.hypot(dx,dy),m=48; if(d>m){dx=dx/d*m;dy=dy/d*m} joy.mx=dx/m; joy.my=dy/m; knob.style.transform=`translate(${dx}px,${dy}px)`; }
+// A quick tap on one of Mabel's cards takes it, exactly as a swing at it would. Only a fresh finger counts: not one that is
+// steering, not one on a button or on the resting stick, and never one that slides or lingers.
+const tapsCards=()=>thumbsOn()&&NET.role!=='client';
+let cardTap=null;
+function cardUnder(ev){
+ const r=$('stage').getBoundingClientRect(),px=ev.clientX-r.left,py=ev.clientY-r.top,x=(px-offX)/scale,y=(py-offY)/scale;
+ if(THUMB_PADS.some(([,a,b,near])=>Math.hypot(px-(a<0?-a:stW-a),py-(stH-b))<near+6))return null;
+ const card=watchGame.cardAt(G.horde,x,y);return card&&{index:card.index,x,y};
+}
+function tapStart(ev){
+ cardTap=null;if(ev.pointerType!=='touch'||!G?.horde||G.demo||G.over||paused||!tapsCards()||visibleScreen()||ev.target.closest?.('button'))return;
+ const card=cardUnder(ev);if(card)cardTap={id:ev.pointerId,x:ev.clientX,y:ev.clientY,at:performance.now(),index:card.index};
+}
+function tapEnd(ev){
+ const t=cardTap;if(!t||t.id!==ev.pointerId)return;cardTap=null;
+ if(ev.type!=='pointerup'||paused||!G?.horde||performance.now()-t.at>350||Math.hypot(ev.clientX-t.x,ev.clientY-t.y)>14)return;
+ const card=cardUnder(ev),n=touchSeat();if(card?.index===t.index)watchGame.tap(G.horde,G.ents.find(e=>e.human===n&&!e.netId),card.x,card.y);
+}
+$('stage').addEventListener('pointerdown',tapStart,true);
+for(const t of ['pointerup','pointercancel'])$('stage').addEventListener(t,tapEnd,true);
 // A quick tap can start and end between two frames on a slow phone. It is
 // remembered until the next tick, as keys, the mouse and pads already are.
 // One thumb works all three buttons, and it can roll from one to the next without lifting:
@@ -7704,7 +7765,7 @@ $('lobbyCopy').onclick=()=>{ const u=inviteUrl(),label=webInvite()?'invite link'
  if(webInvite()&&canShare()){navigator.share({title:'Custard Knights',text:'Come and get bonked. Room '+NET.code,url:u}).then(()=>lobbyMsg('Invite sent. They will appear here when they join.'),()=>{});return;}
  (navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>lobbyMsg('Copied '+label+'. Send it to your friends.'),()=>lobbyMsg('Copy this '+label+': '+u)); };
 { const qj=new URLSearchParams(location.search).get('join'); if(qj){productEvent('invite_opened',{format:'arena',source:'invite',online:true}); const code=qj.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5); $('codeIn').value=code; $('inviteCode').textContent=code; $('inviteCard').hidden=false; $('inviteAlt').hidden=false; $('hostBlock').hidden=true; showScreen('online'); setTimeout(()=>$('nameIn').focus(),50); } }
-syncSegs(); menuHintText();
+syncSegs(); menuHintText(); handWords();
 (function waitChips(n){ if(sprReady||n>40) buildChips(); else setTimeout(()=>waitChips(n+1),100); })(0); // icons use the baked knights once they have decoded
 
 /* ---------- three-round Custard Cup ---------- */

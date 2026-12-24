@@ -5,7 +5,7 @@ const pick=name=>{const at=page.indexOf('function '+name+'(){');return page.slic
 const W=1280,H=800,screens={desktop:[1280,720,'kbm'],phone:[844,390,'touch']};
 function camera(shake,screen,knight,extra={}){
  const [stW,stH,INPUT]=screens[screen],fitS=Math.min(stW/W,stH/H);
- const c={W,H,stW,stH,fitS,fitX:(stW-W*fitS)/2,fitY:(stH-H*fitS)/2,scale:fitS,offX:0,offY:0,CAM_S:.8,INPUT,cam:{},leanView(){},practice:null,ADVENTURE:null,NET:{role:null},SET:{shake},isMine:e=>e===knight,
+ const c={W,H,stW,stH,fitS,fitX:(stW-W*fitS)/2,fitY:(stH-H*fitS)/2,scale:fitS,offX:0,offY:0,CAM_S:.8,INPUT,cam:{},leanView(){},floorFit:()=>({scale:fitS,x:(stW-W*fitS)/2,y:(stH-H*fitS)/2}),practice:null,ADVENTURE:null,NET:{role:null},SET:{shake},isMine:e=>e===knight,
   clamp:(v,l,h)=>Math.max(l,Math.min(h,v)),G:{ents:[knight],mode:'ffa',clock:0,roundId:'r'},...extra};
  vm.createContext(c);vm.runInContext(code,c);
  c.step=()=>{c.G.clock+=1/60;const x=c.offX+c.scale*W/2,y=c.offY+c.scale*H/2;vm.runInContext('updateCamera()',c);return Math.hypot(c.offX+c.scale*W/2-x,c.offY+c.scale*H/2-y);};
@@ -63,9 +63,10 @@ test('the view travels to you after a portal or a comeback, and never cuts',()=>
  }
 });
 test('turning shake down to a tenth never puts your knight under a phone button',()=>{
- const buttons=[['swing',783,323,47],['dash',692,344,34],['block',707,265,33],['shout',791,240,31],['stick',96,300,29]];
+ const buttons=require('./phone-pads.cjs').pads(844,390,30).map((b,i)=>[['swing','block','dash','shout','stick'][i],...b]);
  for(const shake of [.75,.5,.25,.1])for(let x=60;x<=1240;x+=118)for(let y=130;y<=720;y+=59){
-  const c=camera(shake,'phone',{x,y,dead:false});for(let i=0;i<240;i++)c.step();
+  // With the page's own lean: it is what keeps you out from under a thumb.
+  const me={x,y,dead:false},c=camera(shake,'phone',me,{SEATS:null,touchWanted:true,touchSeat:()=>1,CKMatchRibbon:{orders:()=>[]}});c.G.ents=[me,{},{}];vm.runInContext(lean,c);for(let i=0;i<240;i++)c.step();
   for(const [name,bx,by,r] of buttons)a.ok(Math.hypot(c.offX+c.scale*x-bx,c.offY+c.scale*(y-24)-by)>r+4,name+' covers '+x+','+y+' at '+shake);
  }
 });

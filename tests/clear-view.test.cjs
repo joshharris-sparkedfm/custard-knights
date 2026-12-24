@@ -6,8 +6,7 @@ const Ribbon=require('../game/match-ribbon.js'),C=require('../game/campaign.js')
 const page=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8').replaceAll('\r','');
 const cut=(from,to='\n}\n')=>{const at=page.indexOf(from);return at<0?'':page.slice(at,page.indexOf(to,at)+to.length);};
 const W=1280,H=800;
-// Button centres and radii from game/thumb-pad.css.
-const buttons=(w,h)=>[[w-61,h-67,47],[w-152,h-46,34],[w-137,h-125,33],[w-53,h-150,31],[80,h-82,66]];
+const {pads:buttons}=require('./phone-pads.cjs');
 function view({w=844,h=390,input='touch',mode='race',me={x:640,y:440},extra={}}){
  const fitS=Math.min(w/W,h/H),hudS=Math.min(w/1280,h/560),arrows=[];let turn;
  const c={W,H,stW:w,stH:h,fitS,fitX:0,fitY:0,scale:fitS,offX:0,offY:0,CAM_S:.8,INPUT:input,cam:{},practice:null,ADVENTURE:null,NET:{role:null},SET:{shake:true},SEATS:null,touchWanted:true,touchSeat:()=>1,
@@ -15,7 +14,7 @@ function view({w=844,h=390,input='touch',mode='race',me={x:640,y:440},extra={}})
   ctx:{save(){},restore(){},translate(x,y){turn=[x,y]},rotate(){},beginPath(){},moveTo(){},lineTo(){},closePath(){},stroke(){},fill(){arrows.push([c.hudX+turn[0]*hudS,c.hudY+turn[1]*hudS])}},
   G:{ents:[me],mode,clock:9,roundId:'r',cps:[{x:540,y:140},{x:1220,y:420},{x:540,y:740},{x:60,y:420}],...extra}};
  Object.assign(me,{laps:0,cp:me.cp||0,dead:false});vm.createContext(c);
- vm.runInContext('const BIG_TEXT=1.2;'+cut('let noticeHalf=',';\n')+cut('function underNotice(','}\n')+cut('function noticeTop(')+cut('function thumbsOn(){','}\n')+cut('const THUMBS=',';\n')+cut('function underThumb(','}\n')+cut('function nextGoal(','}\n')+cut('function soleRival(','}\n')+cut('function leanView(')+cut('function edgeGuide(')+cut('function updateCamera(){'),c);
+ vm.runInContext('const BIG_TEXT=1.2,floorFit=()=>({scale:fitS,x:fitX,y:fitY});'+cut('let noticeHalf=',';\n')+cut('function underNotice(','}\n')+cut('function noticeTop(')+cut('function thumbsOn(){','}\n')+cut('const THUMBS=',';\n')+cut('function underThumb(','}\n')+cut('function nextGoal(','}\n')+cut('function soleRival(','}\n')+cut('function leanView(')+cut('function edgeGuide(')+cut('function updateCamera(){'),c);
  return {c,arrows,settle(){for(let i=0;i<60;i++){c.G.clock+=.1;vm.runInContext('updateCamera()',c)}arrows.length=0;},
   at:o=>[c.offX+c.scale*o.x,c.offY+c.scale*o.y]};
 }
@@ -219,7 +218,7 @@ function hordeRoom(w,h,{touch=true,message='Stay out of its shadow. Carve it whi
  const c={W:1280,H:800,OY:80,G:g,stW:w,stH:h,scale,offX:X(0),offY:Y(0),hudS,hudX,hudY:0,HUD_H,CKWatch:room.CKWatch,ctx:px,SET:{},NET:{},INPUT:touch?'touch':'kbm',NUN:'',INK:'',TOM:'',TEAL:'',CUST:'',CREAM:'',LIVES_MODES:new Set(),isMine:e=>!!e.human,maxHp:()=>3,crossingOpponent:()=>null,isTeams:()=>false,youLabel:()=>'YOU',seatInk:()=>'',headTop:e=>e.y-84,rr(){},clamp:(v,a,b)=>Math.max(a,Math.min(b,v)),CKChapterArt:{status(){}},
   CKTournamentArt:{health:(_,x,y,wide)=>{at.bar=[X(x-wide/2),Y(y-2),X(x+wide/2),Y(y+8)]},marker:(_,x,y,label,ink,below)=>{const [mx,my,k]=move,top=below?-32:-23,foot=below?-6:4;at.you=[X(mx-14*k),Y(my+top*k),X(mx+14*k),Y(my+foot*k)];at.below=below}}};
  vm.createContext(c);Object.assign(c,{sided:()=>false,markFoot:()=>0,CKHerald:Herald,LIL:'',HUD_W:1280,dishes:()=>[]});c.SET.shake=1;
- vm.runInContext('const BIG_TEXT=1.2;'+page.split('\n').find(l=>l.startsWith('const bottomBars='))+cut('let noticeHalf=',';\n')+'let ownTags=null;'+cut('function ownBox(')+cut('function placeShout(')+cut('function underWords(')+cut('const youSize=',';')+cut('function drawOverhead(')+cut('function drawYou(e){'),c);room.CKWatch.hud(px,g);
+ vm.runInContext('const BIG_TEXT=1.2,floorFit=()=>({scale:fitS,x:fitX,y:fitY});'+page.split('\n').find(l=>l.startsWith('const bottomBars='))+cut('let noticeHalf=',';\n')+'let ownTags=null;'+cut('function ownBox(')+cut('function placeShout(')+cut('function underWords(')+cut('const youSize=',';')+cut('function drawOverhead(')+cut('function drawYou(e){'),c);room.CKWatch.hud(px,g);
  const half=room.CKWatch.words/2,words=message?[hudX+hudS*(640-half),hudS*82,hudX+hudS*(640+half),hudS*115]:null;
  return {c,g,at,words,show(e){e.fx={};g.ents=[e];c.who=e;vm.runInContext('drawOverhead(who);drawYou(who)',c);return at},shout(call){c.shout={call,by:0,n:3,t:.3,max:2,who:''};const o=vm.runInContext('placeShout(shout,'+touch+')',c);if(!o)return null;const wide=Herald.reach(px,c.shout,{...o,big:'',small:'',phone:touch});return [o.x-wide,c.shout.y-c.shout.half,o.x+wide,c.shout.y+c.shout.half]},onHud:([a,b,d,e])=>[(a-hudX)/hudS,b/hudS,(d-hudX)/hudS,e/hudS]};
 }

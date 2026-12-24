@@ -18,7 +18,7 @@ test('a rematch of a duel is a duel, and nothing else becomes one',()=>{
  assert.equal(run({over:true})[0][0],false);assert.equal(run({horde:{spice:2},over:true})[0][0],true);
 });
 test('pause offers Restart and Change setup only in a match this PC owns',()=>{
- const $=nodes(),c={$,G:{},NET:{role:null},CUP:null,practice:null,paused:false,menuFocus:new Set(),missingDevices:()=>[],renderDeviceRecovery(){},clearArenaInput(){},showTouch(){},showScreen(){},matchMusic(){},cueMusic(){},syncRareMusic(){}};
+ const $=nodes(),c={$,G:{},NET:{role:null},CUP:null,practice:null,paused:false,menuFocus:new Set(),missingDevices:()=>[],renderDeviceRecovery(){},clearArenaInput(){},showTouch(){},showScreen(){},matchMusic(){},cueMusic(){},syncRareMusic(){},checkRotate(){}};
  vm.createContext(c);for(const name of ['localMatch','setPause'])vm.runInContext(fn(name),c);
  const shown=change=>{Object.assign(c,{G:{},NET:{role:null},CUP:null,practice:null},change);$('pauseRestart').hidden=$('pauseSetup').hidden=null;c.setPause(true);assert.equal($('pauseRestart').hidden,$('pauseSetup').hidden);return !$('pauseRestart').hidden;};
  assert.equal(shown({}),true);assert.equal(shown({G:{duel:true}}),true);

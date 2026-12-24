@@ -7,8 +7,7 @@ const page=fs.readFileSync(path.join(root,'index.html'),'utf8').replaceAll('\r',
 const cut=(from,to='\n}\n')=>{const at=page.indexOf(from);return at<0?'':page.slice(at,page.indexOf(to,at)+to.length);};
 const line=start=>page.split('\n').find(l=>l.startsWith(start))||'';
 const W=1280,H=800,PHONES=[[844,390],[667,375],[568,320]];
-// Button centres and radii from game/thumb-pad.css.
-const buttons=(w,h)=>[[w-61,h-67,47],[w-152,h-46,34],[w-137,h-125,33],[w-53,h-150,31],[80,h-82,30]];
+const {pads}=require('./phone-pads.cjs'),buttons=(w,h)=>pads(w,h,30);
 function view({w,h,me,text='normal',SET={},extra={}}){
  const stW=w-32,stH=h-16,fitS=Math.min(stW/W,stH/H),hudS=Math.min(stW/1280,stH/560),news=[];let font=16;
  const c={W,H,stW,stH,fitS,fitX:(stW-W*fitS)/2,fitY:(stH-H*fitS)/2,scale:fitS,offX:0,offY:0,CAM_S:.8,INPUT:'touch',cam:{},practice:null,ADVENTURE:null,NET:{role:null},SEATS:null,touchWanted:true,touchSeat:()=>1,
@@ -17,7 +16,7 @@ function view({w,h,me,text='normal',SET={},extra={}}){
   G:{ents:[me],mode:'ffa',clock:9,roundId:'r',feed:[],...extra}};
  Object.assign(me,{laps:0,cp:0,dead:false,human:1});c.sided??=()=>false;c.markFoot??=()=>0;vm.createContext(c);
  const at=page.indexOf(' if(!G.campaign&&G.feed.length){');
- vm.runInContext(cut('function thumbsOn(){','}\n')+cut('const THUMBS=',';\n')+cut('function underThumb(','}\n')+cut('function nextGoal(','}\n')+cut('function soleRival(','}\n')+cut('function leanView(')+cut('function updateCamera(){')+line('let ownTags=')+'\n'+cut('function underWords(')+cut('function ownBox(')+
+ vm.runInContext('floorFit=()=>({scale:fitS,x:fitX,y:fitY});'+cut('function thumbsOn(){','}\n')+cut('const THUMBS=',';\n')+cut('function underThumb(','}\n')+cut('function nextGoal(','}\n')+cut('function soleRival(','}\n')+cut('function leanView(')+cut('function updateCamera(){')+line('let ownTags=')+'\n'+cut('function underWords(')+cut('function ownBox(')+
   'function newsNow(){const W=1280,H=HUD_H;'+page.slice(at,page.indexOf('\n drawCards();',at))+'}',c);
  return {c,news,run(n=60,dt=.1){for(let i=0;i<n;i++){c.G.clock+=dt;vm.runInContext('updateCamera()',c);}},draw(){news.length=0;vm.runInContext('newsNow()',c);return news;},
   at:(x,y)=>[c.offX+c.scale*x,c.offY+c.scale*y],hud:(x,y)=>[(c.offX+c.scale*x-c.hudX)/hudS,(c.offY+c.scale*y-c.hudY)/hudS]};
@@ -64,7 +63,7 @@ test('a YOU label that has moved below your boots keeps clear of OI! as well, an
  for(const [w,h] of PHONES)for(let y=150;y<=360;y+=30){
   const me={x:1210,y},v=view({w,h,me});v.run();v.c.cam.tagLow=true;v.run();const [x,foot]=v.at(me.x,me.y+46);
   assert.ok(!covered([x,foot],w,h,0),w+' label covered at '+y+': '+[x,foot].map(Math.round));assert.ok(v.at(me.x,me.y-70)[1]>30,'his head stays on the screen: '+w+' '+y);
-  v.c.cam.tagLow=false;v.run(1);const was=v.c.offY;v.run();assert.ok(v.c.offY>=was-1,w+' '+y);
+  const far=()=>Math.hypot(v.c.cam.lean.x,v.c.cam.lean.y),was=far();v.c.cam.tagLow=false;v.run();assert.ok(far()<=was+1,w+' '+y);
  }
 });
 test('a long tip on a phone takes more lines and fits between the stick and DASH',()=>{

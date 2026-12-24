@@ -90,6 +90,8 @@ function mount(a){
  }
 
  /* ---- Two pages at the back of the King's Ledger ---- */
+ // A guest is told who bonked whom and with what, but not that anybody left over the wall.
+ const HOSTED=new Set(['went-wall','did-traffic']);
  const wearing=look=>!!a.wearing?.(look);
  function prize([at,id],p){
   const s=a.get(),look=F.look(id),mine=s.kept.includes(id),li=make('li',mine?'mine':''),words=make('div');
@@ -103,12 +105,12 @@ function mount(a){
   const s=a.get(),p=F.PAGES.find(x=>x.id===open),box=$('findsBook');
   for(const b of box.querySelectorAll('.finds-tabs button'))b.setAttribute('aria-pressed',String(b.dataset.page===open));
   const all=F.STICKERS.filter(x=>x.page===open),here=box.querySelector('.finds-sheet');here.replaceChildren();
-  here.append(make('p','note',p.note+(open==='went'||open==='did'?' Counts when the match is on your PC.':'')));
+  here.append(make('p','note',p.note));
   const list=make('ul','finds-grid');
   for(const x of all){
    const got=s.got[x.id],li=make('li',got?said[x.id]?'fresh':'':'bare'),words=make('div');li.append(picture('sticker',x.id,56,{bare:!got}),words);
    if(got){const b=make('b','',x.name);words.append(b,make('p','',x.joke));if(got.n>1)words.append(make('small','times','×'+got.n.toLocaleString('en-GB')))}
-   else words.append(make('p','',x.nudge));
+   else words.append(make('p','',x.nudge+(HOSTED.has(x.id)?' Online, this one only counts if you host.':'')));
    list.append(li);
   }
   const prizes=make('ul','finds-prizes');prizes.append(...p.prizes.map(x=>prize(x,p)));here.append(list,prizes);

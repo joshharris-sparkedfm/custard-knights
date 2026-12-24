@@ -133,7 +133,7 @@ test('an old save that was tampered with is still turned away',()=>{
  a.equal(edit('taught',d=>d.books=['jam',null]),null,'a book the first watch never offered');a.equal(edit('taught',d=>d.books=['crust','brew']),null,'a book from a wave not reached');
  a.equal(edit('taught',d=>d.books=['crust']),null);a.equal(edit('taught',d=>delete d.books),null);a.equal(edit('taught',d=>d.books=['slick',null]),null,'Beta 148 had no slick');
  a.equal(edit('both',d=>d.menu=undefined),null);a.equal(edit('taught',d=>d.oven=37),null);
- a.equal(edit('nightlate',d=>d.night[1][1]='crust'),null);a.equal(edit('nightlate',d=>d.night.push([46,'pin'])),null);a.equal(edit('nightlate',d=>d.night=777),null);a.equal(edit('taught',d=>d.v=3),null);
+ a.equal(edit('nightlate',d=>d.night[1][1]='crust'),null);a.equal(edit('nightlate',d=>d.night.push([46,'pin'])),null);a.equal(edit('nightlate',d=>d.night=777),null);a.equal(edit('nightlate',d=>d.night.splice(2,0,[17,'wood'])),null,'turned down a book nobody offered');a.equal(edit('taught',d=>d.v=3),null);
 });
 test('a new save holds every pick, level and card, and is worked out again on the way in',()=>{
  for(let seed=1;seed<60;seed++){
@@ -167,16 +167,17 @@ test('four dishes are for people who have been before, earned by playing, and th
  for(let seed=0;seed<400;seed++){const s=crew(seed*7919).horde;s.shut=['golden','kettle','lucky','sherb'];for(let w=2;w<16;w++)a.ok(!ids(at(s,w)).some(id=>s.shut.includes(id)))}
 });
 test('nobody burps for losing a heart they never had, on the way back in',()=>{
- const K=kitchen({ids:['chilli','burp']});K.at(500,440).run(1);K.gone(K.me);let burps=0;K.run(6,()=>{burps+=K.s.larder.show.filter(q=>q.kind==='burp').length});
+ const K=kitchen({ids:['chilli','burp']});K.at(500,440).run(2);K.gone(K.me);let burps=0;K.run(6,()=>{burps+=K.s.larder.show.filter(q=>q.kind==='burp').length});
  a.equal(K.me.dead,false);a.equal(K.me.hp,2);a.equal(burps,0);
 });
 test('the bell to stop clears the floor, and nothing follows a knight into a brawl',()=>{
  const every=P.LIST.filter(d=>d.id!=='lucky'&&!d.dash).flatMap(d=>Array(d.max).fill(d.id));
  const K=kitchen({ids:every,helpers:3,heat:2,wave:9});K.at(500,440);for(let i=0;i<14;i++)K.hen(560+i*20,300+i%5*60,{hp:3,speed:60});
  K.me.face=0;K.run(8,i=>K.hand({atk:i%30<4}));const f=K.s.larder;a.ok(f.crew.length>=4);a.ok(K.me.grown&&K.me.frail);
+ f.air.push({kind:'cherry',id:9001,x:900,y:600,t:9,max:9});f.bait.push({kind:'biscuit',id:9002,x:900,y:600,hp:7,max:7,t:9,life:9,r:22});f.proof.push({id:0,t:9});
  K.finish().run(.6);a.equal(K.s.phase,'build');for(const k of ['air','bait','floor','proof'])a.equal(f[k].length,0,k);a.equal(f.steve,null);a.equal(f.gold,null);
  const A=K.A;Object.assign(A.cfg,{players:2,mode:'ffa'});A.newGame(false);for(const e of A.G.ents)a.ok(!e.grown&&!e.frail);a.equal(A.G.horde,undefined);
- const e=A.G.ents.find(e=>e.human);e.grown=e.frail=true;K.world.__drive=(n,q)=>({mx:q===e?1:0,my:0,atk:false,dash:q===e,block:false,faceTo:null});const was=A.G.stats.dashes;for(let i=0;i<8;i++)A.update(1/60);a.ok(A.G.stats.dashes>was,'a leftover mark means nothing outside the Horde');
+ const e=A.G.ents.find(e=>e.human);e.grown=e.frail=true;K.world.__drive=(n,q)=>({mx:q===e?1:0,my:0,atk:false,dash:q===e,block:false,faceTo:null});Object.assign(e,{hp:3,inv:9,protect:9});const was=A.G.stats.dashes;for(let i=0;i<8;i++)A.update(1/60);a.equal(e.hp,3);a.ok(A.G.stats.dashes>was,'a leftover mark means nothing outside the Horde');
 });
 test('everything at once, with four people and every heat, still ends',()=>{
  const every=P.LIST.filter(d=>d.id!=='lucky'&&d.id!=='big').flatMap(d=>Array(d.max).fill(d.id));
@@ -186,4 +187,18 @@ test('everything at once, with four people and every heat, still ends',()=>{
   while(K.s.phase==='attack'&&secs<150){K.run(1,i=>{for(const e of K.people){const b=K.s.hens.find(b=>b.hp>0&&b.id%4===e.id%4)||K.s.hens[0];K.hand({mx:b?Math.sign(b.x-e.x):0,my:b?Math.sign(b.y-e.y):0,atk:i%24<4},e)}});secs++}
   a.equal(K.s.phase,'build','heat '+heat+' after '+secs+'s');for(const k of ['air','floor','show'])a.ok(K.s.larder[k].length<=70,k);
  }
+});
+test('honey never runs over the menu, the good news sits above a card, and every dish and helper can be drawn',()=>{
+ let log=[];
+ const pen=name=>new Proxy({name},{get:(o,k)=>k in o?o[k]:k==='getTransform'?()=>({a:1}):k==='measureText'?t=>({width:String(t).length*11}):/Gradient$/.test(String(k))?()=>({addColorStop(){}}):(...v)=>{if(k==='drawImage'&&name==='court')log.push(v[0].pen.name);if(k==='fillText')log.push([v[0],v[2],name])},set:(o,k,v)=>(o[k]=v,true)});
+ let made=0;const sheet=()=>{const c={width:0,height:0};c.pen=pen('sheet'+made++);c.getContext=()=>c.pen;return c};
+ const world={CKHorde:H,CKPantry:P,Math,document:{createElement:sheet},Image:class{},Path2D:class{},performance:{now:()=>0}};world.globalThis=world;vm.createContext(world);
+ for(const f of ['oven-watch','pantry-powers','pantry-art'])vm.runInContext(fs.readFileSync(path.join(__dirname,'../game/'+f+'.js'),'utf8'),world);
+ const art=world.CKPantryArt,g=crew(3),s=at(g.horde,9);Object.assign(g,{clock:1});for(const e of g.ents)Object.assign(e,{x:480,y:560});P.grant(s,'honey');P.grant(s,'slick');s.larder={floor:[],air:[],show:[],crew:[],bait:[],k:[]};s.offer={wave:9,ids:['buns','cake','cook']};
+ art.floor(pen('court'),g,1);g.clock=9;log=[];art.floor(pen('court'),g,1);const drawn=log.filter(x=>typeof x==='string'&&!x.startsWith('icon'));a.equal(drawn.length,6);
+ const text=log.filter(x=>Array.isArray(x)),ribbon=text.find(x=>x[0]==='Makes Crème brûlée!');a.ok(ribbon,'the ribbon');
+ const names=text.filter(x=>['Hot buns','Pancake day','Auntie Dough'].includes(x[0]));a.equal(names.length,3);a.ok(names.every(x=>ribbon[1]<x[1]-90),'above the picture and the name');
+ const papers=new Set(names.map(x=>x[2]));a.deepEqual(drawn.slice(3).map(n=>papers.has(n)),[true,true,true],'cards last');
+ for(const d of P.LIST)a.equal(typeof art.ICONS[d.id],'function',d.id+' has a picture');
+ const b={x:600,y:640,r:42,face:0,pal:'steve',wed:true,walk:0};for(const t of [0,1])art.dress(pen('court'),b,{...g,clock:t},true);
 });

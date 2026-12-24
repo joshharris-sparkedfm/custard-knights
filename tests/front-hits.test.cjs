@@ -194,6 +194,11 @@ test('PUT OFF! is small, sits by you, and gives way to anything bigger',()=>{
  const put={type:'putoff',how:'heavy',key:'o1',x:0,y:0,id:'me'},s=Hits.stage();s.add(put,me);assert.deepEqual([s.word.text,s.word.tone,s.word.id,s.held,!!s.kick],['PUT OFF!','pale','me',false,false]);
  assert.ok(s.word.size<24,'smaller than a miss');const hurt={type:'hurt',how:'heavy',key:'h',x:0,y:0,angle:0,took:36};
  s.add(hurt,me);assert.equal(s.word.kind,'byHeavy');s.add({...put,key:'o2'},me);assert.equal(s.word.kind,'byHeavy');
+ // It waits for the bigger word to go, then says its piece once.
+ const seen=t=>{const out=[];for(let i=0;i<t*60;i++){s.tick(1/60);if(s.word&&s.word.key!==out.at(-1))out.push(s.word.key);}return out;};assert.deepEqual(seen(3),['h','o2']);assert.equal(s.word,null);
+ // Not if there is so much to say that it is old news by then, and not over your own knockout.
+ s.add({...hurt,key:'h2'},me);s.add({...put,key:'o3'},me);seen(.6);s.add({...hurt,key:'h3'},me);assert.deepEqual(seen(3),['h3']);
+ s.add({...hurt,key:'h4'},me);s.add({...put,key:'o4'},me);s.add({...hurt,key:'h5',ko:true},me);assert.deepEqual(seen(3),['h4']);
  const ko=Hits.stage();ko.add(land('heavy',[foe('a',50,0,{ko:true,hp:0})],{key:'k'}),me);ko.add(put,me);assert.equal(ko.word.tone,'ko');
 });
 test('the words are short, ours and plain',()=>{

@@ -2617,7 +2617,7 @@ function update(dt){
 
  for(const e of G.ents){
   if(e.dead){ e.respawn-=dt; if(e.respawn<=0) respawn(e); continue; }
-  if(e.falling>0){ e.falling-=dt; e.x+=e.vx*dt; e.y+=e.vy*dt; if(e.falling<=0){ const cred=e.lastHit&&G.clock-e.lastHit.t<4?e.lastHit.by:null; e.falling=0; ko(e,cred,'fell in a pit'); } continue; }
+  if(e.falling>0){ e.falling-=dt; e.x=clamp(e.x+e.vx*dt,e.r,W-e.r); e.y=clamp(e.y+e.vy*dt,OY+e.r,H-e.r); if(e.falling<=0){ const cred=e.lastHit&&G.clock-e.lastHit.t<4?e.lastHit.by:null; e.falling=0; ko(e,cred,'fell in a pit'); } continue; }
   e.atkCd-=dt; e.dashCd-=dt; e.inv-=dt; e.flash-=dt; e.slip-=dt; e.bawkCd-=dt; e.fireCd-=dt; e.portalCd-=dt; e.springCd-=dt; if(e.spot>0)e.spot-=dt;
   if(e.goo>0) e.goo-=dt; e.stun-=dt; e.hitLock-=dt; e.guardLock-=dt; e.bashCd-=dt; e.dashAtkT-=dt; e.whiffT-=dt; if(e.protect>0)e.protect-=dt; if(e.riposte>0)e.riposte=Math.max(0,e.riposte-dt);
   for(const k in e.fx){ if(k==='big')continue; e.fx[k]-=dt; if(e.fx[k]<=0){ delete e.fx[k]; if(e.lvl) delete e.lvl[k]; if(k==='shield') e.shieldN=0; } }
